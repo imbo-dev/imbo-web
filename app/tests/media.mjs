@@ -143,9 +143,12 @@ try {
     const img = viewer.locator('img');
     const width = async () => (await img.boundingBox()).width;
     const w1 = await width();
-    // The zoom layer above the picture takes the pointer, so the double click goes to the picture's middle.
+    // The zoom layer above the picture takes the pointer, so the double click goes to the picture's middle: once the
+    // viewer takes the pointer there, which it doesn't for its first few milliseconds on the page.
     const b = await img.boundingBox();
-    await page.mouse.dblclick(b.x + b.width / 2, b.y + b.height / 2);
+    const middle = [b.x + b.width / 2, b.y + b.height / 2];
+    await page.waitForFunction(([x, y]) => document.elementFromPoint(x, y)?.closest('[data-testid="file-viewer"]'), middle);
+    await page.mouse.dblclick(...middle);
     await wait(600);
     const w2 = await width();
     await shot(page, 'tc533-3');
