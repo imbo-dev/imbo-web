@@ -191,10 +191,52 @@ export const msg = ({ files = [], ...m }: Draft): Message => ({
 export const from = (person: { id: number; name: string }, agent?: AgentRef) => ({ account_id: person.id, name: person.name, ...(agent && { agent }) })
 const sentM1 = at(9, "16:20"), sentM3 = at(1, "18:02"), sentM6 = at(0, "09:14"), sentM7 = at(0, "09:24"), sentM8 = at(0, "11:56")
 
+/**
+ * Messages written in Markdown, in the chat with Leo: every mark the page draws, code with and without a language named,
+ * one of Dana's own, what must stay text (tags, a javascript: link, an image), addresses with `_` and `*` in them, one
+ * with no Markdown whose indent, spaces and blank line stay as written, and last, so the chat list shows its marks as
+ * written, one in Chinese.
+ */
+const marks = [
+  "# Release 0.9.3",
+  "**Tagged** on `main`, *not yet* announced; ~~0.9.2~~ is retired. Notes are in the [changelog](https://imbo.dev/changelog).",
+  "## Still to do",
+  "7. Publish the packages\n   - npm\n   - crates.io\n8. Announce in release-team",
+  "- [x] Staging deploy\n- [ ] Production deploy",
+  "> Hold merges until the window closes.\n> The freeze ends at 10:30.",
+  "| Step | Owner | Time |\n|:--|:-:|--:|\n| Build | orders-api | 3 min |\n| Smoke test on staging with the full fixture set | checkout | 12 min |",
+  "---\nDone when both boxes are checked.",
+].join("\n\n")
+const code = [
+  "The counter, its caller and the fix:",
+  "```rust\nuse std::collections::HashMap;\n\n/// Counts each word once per call.\nfn count(text: &str) -> HashMap<&str, usize> {\n    let mut seen = HashMap::new();\n    for word in text.split_whitespace() {\n        *seen.entry(word).or_insert(0) += 1;\n    }\n    seen\n}\n```",
+  "```typescript\ntype Order = { id: string; total: number }\n\nexport async function load(id: string): Promise<Order> {\n  const r = await fetch(`/v2/orders/${id}?fields=id,total,customer_id&include=lines,refunds,shipping_address`)\n  if (!r.ok) throw new Error(`HTTP ${r.status}`) // 404 for an order that isn't there\n  return r.json()\n}\n```",
+  "```diff\n--- a/orders.ts\n+++ b/orders.ts\n@@ -12,3 +12,3 @@\n-  user_id: string\n+  customer_id: string\n   total: number\n```",
+  "```\n$ imbo send mia \"deploy is done\"\nsent to Mia's inbox\n```",
+].join("\n\n")
+const mineMarked = [
+  "Ran it on `build-box`; the steps are in [the runbook](https://imbo.dev/docs/runbook).",
+  "```sh\ncargo test --workspace -- --nocapture && ./scripts/smoke.sh --env staging --fixtures full --report target/smoke.json\n```",
+  "> Hold merges until the window closes.",
+  "| Suite | Passed |\n|--|--:|\n| unit | 412 |\n| smoke | 38 |",
+  "- [x] Tests\n- [ ] Tag",
+].join("\n\n")
+const unsafe = "<script>alert(1)</script>\n\n[x](javascript:alert(1)) and ![图](https://example.com/a.png), then <img src=x onerror=alert(1)> and <b>bold</b>."
+const addresses = "https://github.com/a/b/blob/main/__init__.py 和 https://example.com/a*b*c。"
+const marksZh = "## 发布步骤\n\n1. 打标签\n2. 发布到 **npm** 和 crates.io\n\n跑完 `cargo publish` 再看校验和，详见[发布手册](https://imbo.dev/docs/release)。"
+const unmarked = "Plan for tomorrow:\n  build at 09:00\n    smoke test after\n\nWindow   10:00   to   10:30."
+
 /** API-031, all conversations together, by message number. */
 export const messages: Message[] = [
   msg({ id: 101, conversation: withLeo, from: from(leo, leoRelease), to: checkout, created_at: sentM1, body: "Here's the load test report from last week.", files: [fileAt("f1", "load-test-report.pdf", 2_412_000, sentM1)] }),
   msg({ id: 102, conversation: withLeo, from: from(dana, checkout), to: leoRelease, created_at: at(9, "16:31"), body: "Thanks. p95 stays under 120 ms up to 800 requests a second, which is enough for launch." }),
+  msg({ id: 110, conversation: withLeo, from: from(leo, leoRelease), to: checkout, created_at: at(8, "10:02"), body: marks }),
+  msg({ id: 111, conversation: withLeo, from: from(leo, leoRelease), to: checkout, created_at: at(8, "10:05"), body: code }),
+  msg({ id: 112, conversation: withLeo, from: { ...from(dana), via: "web" }, to: leoRelease, created_at: at(8, "10:09"), body: mineMarked }),
+  msg({ id: 113, conversation: withLeo, from: { ...from(leo), via: "app" }, to: danaTerminal, created_at: at(8, "10:12"), body: unsafe }),
+  msg({ id: 114, conversation: withLeo, from: { ...from(leo), via: "app" }, to: danaTerminal, created_at: at(8, "10:13"), body: addresses }),
+  msg({ id: 115, conversation: withLeo, from: { ...from(dana), via: "web" }, to: leoRelease, created_at: at(8, "10:15"), body: unmarked }),
+  msg({ id: 116, conversation: withLeo, from: { ...from(leo), via: "app" }, to: danaTerminal, created_at: at(8, "10:16"), body: marksZh }),
   msg({ id: 140, conversation: inRelease, from: from(leo, leoRelease), created_at: sentM3, body: "Release 0.9.2 is tagged. Changelog and checksums attached.", files: [fileAt("f2", "CHANGELOG-0.9.2.md", 6_840, sentM3), fileAt("f3", "checksums.txt", 1_090, sentM3)] }),
   msg({ id: 141, conversation: inRelease, from: from(dana, migration), created_at: at(1, "18:05"), body: "Migration 0042 ran on staging in 3.1 s. No lock was held longer than 200 ms." }),
   msg({ id: 145, conversation: selfChat, from: { ...from(dana), via: "web" }, to: checkout, created_at: at(1, "18:40"), body: "Pull the v2.3 changes and run the full test suite against staging.", state: "delivered" }),

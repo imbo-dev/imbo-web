@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react"
+import { Fragment, useEffect, useRef, useState, type ComponentProps, type MouseEvent, type ReactNode } from "react"
 import { ArrowDown, CheckCheck, CircleAlert, Clock, Copy, Download, FileText, Play, Reply } from "lucide-react"
 import { toast } from "sonner"
 import { cn } from "@/lib/cn"
@@ -36,10 +36,10 @@ import {
   type ThreadKey,
 } from "@/data/store"
 import { t } from "@/i18n"
-import { clock, dayLabel, fileSize, langOf, sameDay } from "@/lib/format"
-import { pieces } from "@/lib/links"
+import { clock, dayLabel, fileSize, sameDay } from "@/lib/format"
 import { useFollow } from "@/lib/useFollow"
 import { useObjectUrl } from "@/lib/useObjectUrl"
+import { Markdown } from "./markdown"
 import { PictureViewer, VideoViewer } from "./viewer"
 
 // Messages as bubbles, as in the App. What I sent in person is on the right in the primary color, my picture after it;
@@ -278,36 +278,17 @@ export const afterName = (from: { agent?: { title: string }; via?: Via }) => fro
 const toText = (to: { owner: string; title: string; inbox: boolean }) =>
   to.inbox ? t("to {owner}'s inbox", { owner: to.owner }) : t("to {owner} {title}", { owner: to.owner, title: to.title })
 
+/** A right-click on a link or on selected text opens the browser's own menu, not the message's. */
+const ownMenu = (e: MouseEvent) => ((e.target instanceof Element && e.target.closest("a")) || String(getSelection() ?? "") ? e.stopPropagation() : undefined)
+
 /**
  * The message's text, in the primary color on my side; 3rem short of the far side, so a long one still reads as one side's.
- * Its http:// and https:// addresses are underlined links that open in a new tab (RULE-022).
+ * It is drawn as Markdown, and its http:// and https:// addresses are underlined links that open in a new tab (RULE-022).
  */
 function Bubble({ body, right }: { body: string; right: boolean }) {
   return (
     <div className={cn("mt-1 max-w-[min(calc(100%_-_3rem),42rem)] rounded-lg px-3.5 py-2.5", right ? "rounded-br-sm bg-primary text-primary-foreground" : "rounded-bl-sm bg-accent text-foreground")}>
-      {/* A right-click on a link or on selected text opens the browser's own menu, not the message's. */}
-      <p
-        lang={langOf(body)}
-        data-body
-        onContextMenu={(e) => (e.target instanceof Element && e.target.closest("a")) || String(getSelection() ?? "") ? e.stopPropagation() : undefined}
-        className="text-body whitespace-pre-wrap wrap-anywhere"
-      >
-        {pieces(body).map(({ text, url }, i) =>
-          url ? (
-            <a
-              key={i}
-              href={url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={cn("focus-ring rounded-sm underline underline-offset-4", right ? "text-(--semantic-color-text-link-on-action)" : "text-(--semantic-color-text-link)")}
-            >
-              {text}
-            </a>
-          ) : (
-            <Fragment key={i}>{text}</Fragment>
-          ),
-        )}
-      </p>
+      <Markdown body={body} right={right} data-body onContextMenu={ownMenu} />
     </div>
   )
 }
@@ -420,7 +401,8 @@ function Sender({ owner, session, via, group, you }: { owner: string; session?: 
 
 /**
  * What's selected in the body of the message `from` is in, trimmed and cut to 500 characters: the passage a reply
- * answers. None when the selection reaches outside that body or takes all of it (FLOW-REPLY S1).
+ * answers. None when the selection reaches outside that body or takes all of it (FLOW-REPLY S1), or isn't in the text
+ * as it was written: across a mark Markdown took out, say, or two paragraphs. The server takes only a part of that text.
  */
 function passage(from: Element, body: string) {
   const p = from.closest("article")?.querySelector("[data-body]")
@@ -429,7 +411,7 @@ function passage(from: Element, body: string) {
   const r = sel.getRangeAt(0)
   if (!p.contains(r.startContainer) || !p.contains(r.endContainer)) return undefined
   const text = sel.toString().trim()
-  return text && text !== body.trim() ? [...text].slice(0, 500).join("") : undefined
+  return text && text !== body.trim() && body.includes(text) ? [...text].slice(0, 500).join("") : undefined
 }
 
 /**

@@ -577,6 +577,10 @@ export const zh = {
   "The original message is no longer visible": "原消息已不可见",
   "The original message is too far back": "原消息太早，找不到了",
   "Can't find the message to reply to.": "找不到要回复的消息。",
+  // pages/inbox/markdown.tsx
+  "Code block": "代码块",
+  "Table": "表格",
+  "Not done": "未完成",
   // pages/inbox/views.tsx chat list (FLOW-CHAT-PREFS)
   "pinned": "已置顶",
   "Muted": "免打扰",

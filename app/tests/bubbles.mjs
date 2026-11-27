@@ -129,18 +129,24 @@ try {
         const b = e.getBoundingClientRect();
         return { l: Math.round(b.left), r: Math.round(b.right), t: Math.round(b.top), b: Math.round(b.bottom) };
       };
+      // A row's box without its padding: the padding only holds the flash of a message jumped to.
+      const inside = (e) => {
+        const b = e.getBoundingClientRect();
+        const s = getComputedStyle(e);
+        return { l: Math.round(b.left + parseFloat(s.paddingLeft)), r: Math.round(b.right - parseFloat(s.paddingRight)), t: Math.round(b.top), b: Math.round(b.bottom) };
+      };
       return list.map((a) => {
         const kids = [...a.children];
         const col = kids.find((e) => e.tagName === 'DIV');
         const picture = kids.find((e) => e !== col);
-        const bubble = [...col.children].find((e) => e.tagName === 'DIV' && e.children.length === 1 && e.firstElementChild.tagName === 'P');
+        const bubble = [...col.children].find((e) => e.tagName === 'DIV' && e.children.length === 1 && e.firstElementChild.hasAttribute('data-body'));
         const under = bubble ? [...col.children].slice([...col.children].indexOf(bubble) + 1) : [];
         const css = bubble && getComputedStyle(bubble);
         return {
           body: bubble?.textContent ?? '',
           side: picture ? (kids.indexOf(picture) === 0 ? 'left' : 'right') : null,
           pic: pic(picture),
-          row: r(a),
+          row: inside(a),
           bubble: bubble && r(bubble),
           avatar: picture && r(picture),
           under: under.map((e) => ({ text: e.innerText.replace(/\s+/g, ' ').trim(), ...r(e) })),

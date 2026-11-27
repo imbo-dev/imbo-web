@@ -10,7 +10,8 @@ import type { Conversation, Message } from "@/data/contract"
 import { conversationTitle, type State } from "@/data/store"
 import { t } from "@/i18n"
 import { cn } from "@/lib/cn"
-import { clock, fullDate, langOf, sameDay } from "@/lib/format"
+import { clock, fullDate, sameDay } from "@/lib/format"
+import { Markdown } from "./markdown"
 import { mine, SenderAvatar, sourceOf } from "./messages"
 
 // Picked messages drawn as one picture to share, the same picture as the App's: the chat's picture and name, the
@@ -54,9 +55,7 @@ function Item({ s, m }: { s: State; m: Message }) {
         </p>
         {m.body && (
           <div className={cn("max-w-full rounded-lg px-3.5 py-2.5", right ? "rounded-br-sm bg-primary text-primary-foreground" : "rounded-bl-sm bg-accent text-foreground")}>
-            <p lang={langOf(m.body)} className="text-body whitespace-pre-wrap wrap-anywhere">
-              {cut ? chars.slice(0, MAX_CHARS).join("") + "…" : m.body}
-            </p>
+            <Markdown body={cut ? chars.slice(0, MAX_CHARS).join("") + "…" : m.body} right={right} />
             {cut && <p className="mt-1 text-caption">{t("{n} more characters not shown", { n: chars.length - MAX_CHARS })}</p>}
           </div>
         )}
@@ -87,7 +86,7 @@ function ShareCard({ s, c, messages }: { s: State; c: Conversation; messages: Me
   const title = conversationTitle(c)
   const oneDay = messages.every((m) => sameDay(m.created_at, messages[0].created_at))
   return (
-    <div style={{ width: CARD_WIDTH }} className="bg-background px-5 pt-6 pb-5 text-foreground">
+    <div style={{ width: CARD_WIDTH }} className="share-card bg-background px-5 pt-6 pb-5 text-foreground">
       <div className="flex items-center gap-3 pb-3">
         <Avatar kind={c.group ? "group" : "person"} label={title} src={(c.group ?? c.peer)?.avatar_url} size="lg" />
         <div className="min-w-0">

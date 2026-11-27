@@ -440,12 +440,13 @@ try {
         [files, text]
       );
     const chips = (p) => p.getByRole('list', { name: 'Attached files' }).getByRole('listitem');
-    const chipText = async (p) => ((await chips(p).count()) ? (await chips(p).allInnerTexts()).map((t) => t.replace(/\s+/g, ' ').trim()) : []);
+    // A picture waits as a thumbnail with no words on it: its name and state are the image's alt.
+    const chipText = (p) => chips(p).evaluateAll((list) => list.map((li) => (li.innerText || li.querySelector('img')?.alt || '').replace(/\s+/g, ' ').trim()));
     const uploaded = (p) => until(() => chipText(p), (l) => l.length > 0 && l.every((t) => !t.includes('Uploading')), 20_000);
     await step('TC-451 #1', async () => {
       await openChat(page, 'bob');
       await paste(page, [file('t451.png')]);
-      const c = await until(() => chipText(page), (l) => l.length === 1);
+      const c = await until(() => chipText(page), (l) => l.length === 1 && !!l[0]);
       ok('TC-451 #1 t451.png waits to go, the box stays empty', c.length === 1 && c[0].startsWith('t451.png') && (await box(page).inputValue()) === '', `${c.join(' | ')} | box "${await box(page).inputValue()}"`);
     });
     await step('TC-451 #2', async () => {

@@ -41,6 +41,33 @@ body {
   scrollbar-color: var(--semantic-color-border-strong) transparent;
 }
 
+/* A message's text as Markdown (pages/inbox/markdown.tsx). Its blocks sit one line of body text apart, the space a
+   blank line takes between two paragraphs of plain text; a length, so a block in another type size keeps the same gap. */
+.md { --md-gap: calc(var(--semantic-typography-body-font-size) * var(--semantic-typography-body-line-height)); }
+/* A code block or a table wider than its bubble scrolls sideways by itself. The thumb is the text's color: on a
+   bubble border.strong falls under 3:1 (the selected surface, light mode). */
+.scroll-x {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  scrollbar-color: currentColor transparent;
+}
+/* In the picture made to share (pages/inbox/share.tsx) nothing scrolls: what is too wide ends at the edge, and no
+   scrollbar is drawn into the picture. */
+.share-card .scroll-x { overflow: hidden; }
+/* Code whose language is named: highlight.js's classes (lowlight) in the brand's six syntax colors. A class not
+   listed here keeps the color of the code around it. */
+.hljs-keyword, .hljs-selector-tag, .hljs-tag, .hljs-name, .hljs-doctag { color: var(--semantic-color-syntax-keyword); }
+.hljs-string, .hljs-regexp, .hljs-char, .hljs-template-string { color: var(--semantic-color-syntax-string); }
+.hljs-number, .hljs-literal, .hljs-symbol, .hljs-bullet, .hljs-link { color: var(--semantic-color-syntax-number); }
+.hljs-title, .hljs-section, .hljs-selector-id, .hljs-selector-class { color: var(--semantic-color-syntax-title); }
+.hljs-type, .hljs-built_in, .hljs-attr, .hljs-attribute, .hljs-variable, .hljs-template-variable, .hljs-property { color: var(--semantic-color-syntax-type); }
+.hljs-comment, .hljs-quote, .hljs-meta { color: var(--semantic-color-syntax-comment); }
+.hljs-addition { color: var(--semantic-color-feedback-success); }
+.hljs-deletion { color: var(--semantic-color-feedback-error); }
+.hljs-emphasis { font-style: italic; }
+.hljs-strong { font-weight: var(--semantic-typography-body-strong-font-weight); }
+
 /* Navigation lists (the left column) scroll without a visible scrollbar; an edge fades only on the side that has
    more to scroll, driven by the scroll position itself. Without scroll-timeline support there is no fade. */
 @property --fade-start { syntax: "<length>"; inherits: false; initial-value: 0px; }

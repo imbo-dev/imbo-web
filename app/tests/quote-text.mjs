@@ -56,7 +56,7 @@ try {
   page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
   const shot = (n) => page.screenshot({ path: `${out}/${n}.png` });
   const composer = () => page.locator('textarea.composer');
-  const row = (text) => page.locator('article', { has: page.locator('p[data-body]', { hasText: new RegExp(`^${text}$`) }) });
+  const row = (text) => page.locator('article', { has: page.locator('[data-body] > p', { hasText: new RegExp(`^${text}$`) }) });
   const bar = () => page.getByText(/^Replying to /);
   // Hover first: the button shows on hover, as a person would reach it.
   const reply = async (text) => {
@@ -69,7 +69,7 @@ try {
   const select = (text, from, to, into = text) =>
     page.evaluate(
       ([text, from, to, into]) => {
-        const body = (t) => [...document.querySelectorAll('p[data-body]')].find((p) => p.textContent === t).firstChild;
+        const body = (t) => [...document.querySelectorAll('[data-body] > p')].find((p) => p.textContent === t).firstChild;
         getSelection().setBaseAndExtent(body(text), from, body(into), to);
         return getSelection().toString();
       },
@@ -78,7 +78,7 @@ try {
   const send = async (body) => {
     await composer().fill(body);
     await composer().press('Enter');
-    await page.locator(`article[data-message]`, { has: page.locator('p[data-body]', { hasText: new RegExp(`^${body}$`) }) }).waitFor();
+    await page.locator(`article[data-message]`, { has: page.locator('[data-body] > p', { hasText: new RegExp(`^${body}$`) }) }).waitFor();
     return Number(await row(body).getAttribute('data-message'));
   };
 
