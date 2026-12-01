@@ -293,9 +293,45 @@ function Bubble({ body, right }: { body: string; right: boolean }) {
   )
 }
 
+/** RULE-030: a message more than this long after the one before it starts a new group, heading and all. */
+const RUN_GAP = 5 * 60_000
+
+/** Who sent a message and from where: one of their sessions, or in person from a terminal, the App or the web page. */
+const senderKey = (from: Message["from"]) => `${from.account_id}:${from.agent ? `a:${from.agent.id}` : (from.via ?? "terminal")}`
+
+/**
+ * RULE-030: `m` joins the group `prev` is in, so it shows no heading or picture of its own: the same sender from the
+ * same session or source, to the same session or inbox, on the same day, under 5 minutes after it.
+ */
+export const continues = (prev: Message | undefined, m: Message) =>
+  !!prev &&
+  senderKey(prev.from) === senderKey(m.from) &&
+  prev.to?.id === m.to?.id &&
+  sameDay(prev.created_at, m.created_at) &&
+  Date.parse(m.created_at) - Date.parse(prev.created_at) < RUN_GAP
+
+/**
+ * Where a picture would be, on a message that carries on a group: its time, shown while the pointer is on the row or
+ * it has focus, and always on touch screens. On my side it sits at the start of the space, on the other at its end.
+ */
+const Gutter = ({ at, right }: { at: string; right: boolean }) => (
+  <span aria-hidden="true" className="relative w-8 flex-none">
+    <time
+      dateTime={at}
+      className={cn(
+        "absolute top-1.5 text-caption tabular-nums whitespace-nowrap text-(--semantic-color-text-tertiary) opacity-0 group-focus-within/row:opacity-100 group-hover/row:opacity-100 [@media(hover:none)]:opacity-100",
+        right ? "-right-2 left-0" : "-left-2 right-0 text-right"
+      )}
+    >
+      {clock(at)}
+    </time>
+  </span>
+)
+
 /**
  * A message's row: the sender's picture before it on the left, mine after it on the right. `flash`: just jumped to.
- * The rest goes on the row, so a context menu trigger can wrap it.
+ * `cont`: it carries on the group above (RULE-030), so it sits closer to it. The rest goes on the row, so a context
+ * menu trigger can wrap it.
  */
 function Row({
   right,
@@ -304,11 +340,18 @@ function Row({
   id,
   flash,
   onFlashed,
+  cont,
   className,
   ...rest
-}: { right: boolean; picture: ReactNode; children: ReactNode; id?: number; flash?: boolean; onFlashed?: () => void } & Omit<ComponentProps<"article">, "id" | "children">) {
+}: { right: boolean; picture: ReactNode; children: ReactNode; id?: number; flash?: boolean; onFlashed?: () => void; cont?: boolean } & Omit<ComponentProps<"article">, "id" | "children">) {
   return (
-    <article {...rest} data-message={id} onAnimationEnd={flash ? onFlashed : undefined} className={cn("group/row -mx-2 flex gap-3 rounded-lg px-2", flash && "reply-flash", className)}>
+    <article
+      {...rest}
+      data-message={id}
+      data-cont={cont || undefined}
+      onAnimationEnd={flash ? onFlashed : undefined}
+      className={cn("group/row relative -mx-2 flex gap-3 rounded-lg px-2", cont && "-mt-3", flash && "reply-flash", className)}
+    >
       {!right && picture}
       <div className={cn("flex min-w-0 flex-1 flex-col", right ? "items-end" : "items-start")}>{children}</div>
       {right && picture}
@@ -426,6 +469,7 @@ export function MessageRow({
   onQuote,
   flash,
   onFlashed,
+  cont,
 }: {
   s: State
   m: Message
@@ -433,6 +477,8 @@ export function MessageRow({
   onQuote?: (id: number) => void
   flash?: boolean
   onFlashed?: () => void
+  /** It carries on the group above it (RULE-030): no heading or picture, its time beside it on hover. */
+  cont?: boolean
 }) {
   const to = recipientOf(s, m)
   const right = mine(s, m)
@@ -441,35 +487,51 @@ export function MessageRow({
   const replied = useRef(false)
   // Read as the button is pressed: some browsers drop the selection before the click.
   const picked = useRef<string>(undefined)
+  const heading = (
+    <span className="flex min-w-0 items-baseline gap-2">
+      <SenderName s={s} from={m.from} group={m.conversation.group}>
+        <Sender owner={m.from.name} session={m.from.agent?.title} via={m.from.via} group={!!m.conversation.group} you={right} />
+      </SenderName>
+      {to && <span className="min-w-0 truncate text-caption text-(--semantic-color-text-tertiary)">{toText(to)}</span>}
+      <time dateTime={m.created_at} className="flex-none text-caption tabular-nums text-(--semantic-color-text-tertiary)">
+        {clock(m.created_at)}
+      </time>
+    </span>
+  )
+  // Carrying on a group, the button has no heading to sit beside: it takes the space the bubble always leaves on the
+  // far side.
+  const reply = onReply && (
+    <Button
+      variant="ghost"
+      size="icon-sm"
+      aria-label={t("Reply")}
+      data-testid={`reply-${m.id}`}
+      onPointerDown={(e) => (picked.current = passage(e.currentTarget, m.body))}
+      onClick={(e) => {
+        onReply(picked.current ?? passage(e.currentTarget, m.body))
+        picked.current = undefined
+      }}
+      className={onHover}
+    >
+      <Reply size={14} aria-hidden="true" />
+    </Button>
+  )
+  const picture = cont ? <Gutter at={m.created_at} right={right} /> : right ? <Me s={s} /> : <SenderAvatar s={s} from={m.from} />
   const row = (
-    <Row right={right} picture={right ? <Me s={s} /> : <SenderAvatar s={s} from={m.from} />} id={m.id} flash={flash} onFlashed={onFlashed}>
-      <header className={cn("flex max-w-full min-w-0 items-baseline gap-2", right && "flex-row-reverse")}>
-        <span className="flex min-w-0 items-baseline gap-2">
-          <SenderName s={s} from={m.from} group={m.conversation.group}>
-            <Sender owner={m.from.name} session={m.from.agent?.title} via={m.from.via} group={!!m.conversation.group} you={right} />
-          </SenderName>
-          {to && <span className="min-w-0 truncate text-caption text-(--semantic-color-text-tertiary)">{toText(to)}</span>}
-          <time dateTime={m.created_at} className="flex-none text-caption tabular-nums text-(--semantic-color-text-tertiary)">
-            {clock(m.created_at)}
-          </time>
-        </span>
-        {onReply && (
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label={t("Reply")}
-            data-testid={`reply-${m.id}`}
-            onPointerDown={(e) => (picked.current = passage(e.currentTarget, m.body))}
-            onClick={(e) => {
-              onReply(picked.current ?? passage(e.currentTarget, m.body))
-              picked.current = undefined
-            }}
-            className={onHover}
-          >
-            <Reply size={14} aria-hidden="true" />
-          </Button>
-        )}
-      </header>
+    <Row right={right} picture={picture} id={m.id} flash={flash} onFlashed={onFlashed} cont={cont}>
+      {cont ? (
+        <>
+          {/* Who sent it is still read out, as on the group's first message. */}
+          <header className="sr-only">{heading}</header>
+          {/* Placed from a wrapper: the brand's state layer sets the button's own position. */}
+          {reply && <div className={cn("absolute top-1 flex", right ? "left-2" : "right-2")}>{reply}</div>}
+        </>
+      ) : (
+        <header className={cn("flex max-w-full min-w-0 items-baseline gap-2", right && "flex-row-reverse")}>
+          {heading}
+          {reply}
+        </header>
+      )}
       {m.body && <Bubble body={m.body} right={right} />}
       {m.files.length > 0 && <Attachments files={m.files} right={right} />}
       {m.quote && <Quoted q={m.quote} onOpen={onQuote} />}
@@ -545,13 +607,34 @@ function addressee(s: State, key: ThreadKey, to: string) {
   return { owner: p?.name ?? account, title: short ? (p?.sessions.find((x) => x.short_id === short)?.title ?? short) : "", inbox: !short }
 }
 
+/**
+ * What a message sent from this page goes to, the same for one on its way (`o`) and for the server's copy (`m`), so
+ * one can carry on the other's group (RULE-030): my session in its own pane, a group, or a contact's inbox or session.
+ */
+const sentTo = (key: ThreadKey, m: Message | Outgoing) => {
+  if ("cid" in m) return key.startsWith("a:") ? key.slice(2) : m.to.startsWith("#") ? "#" : m.to.includes("/") ? `s:${m.to}` : `i:${m.to}`
+  if (!m.to) return "#"
+  if (key.startsWith("a:")) return m.to.id
+  return m.to.tool === "terminal" ? `i:${m.conversation.peer?.id}` : `s:${m.conversation.peer?.id}/${m.to.short_id}`
+}
+
+/**
+ * An outgoing message carries on the group above when that is mine from this page to the same place, from today and
+ * under 5 minutes ago, or is another one on its way there (RULE-030).
+ */
+const outgoingContinues = (key: ThreadKey, prev: Message | Outgoing | undefined, o: Outgoing, s: State) => {
+  if (!prev) return false
+  if ("cid" in prev) return sentTo(key, prev) === sentTo(key, o)
+  return mine(s, prev) && prev.from.via === "web" && sentTo(key, prev) === sentTo(key, o) && sameDay(prev.created_at, new Date().toISOString()) && Date.now() - Date.parse(prev.created_at) < RUN_GAP
+}
+
 /** A message on its way, or refused: shown under the thread until the server's copy takes its place. */
-function OutgoingRow({ s, id, o }: { s: State; id: ThreadKey; o: Outgoing }) {
+function OutgoingRow({ s, id, o, cont }: { s: State; id: ThreadKey; o: Outgoing; cont?: boolean }) {
   const to = addressee(s, id, o.to)
   const e = o.status === "failed" ? o.error : undefined
   return (
-    <Row right picture={<Me s={s} />}>
-      <header className="flex max-w-full min-w-0 items-baseline gap-2">
+    <Row right picture={cont ? <span className="w-8 flex-none" /> : <Me s={s} />} cont={cont}>
+      <header className={cn("flex max-w-full min-w-0 items-baseline gap-2", cont && "sr-only")}>
         <Sender owner={s.account?.name ?? ""} via="web" group={o.to.startsWith("#")} you />
         {to && <span className="min-w-0 truncate text-caption text-(--semantic-color-text-tertiary)">{toText(to)}</span>}
       </header>
@@ -622,10 +705,13 @@ function Earlier({ id, thread }: { id: ThreadKey; thread: Thread }) {
 export type Picking = { picked: ReadonlySet<number>; toggle: (m: Message) => void }
 
 /** A message while picking: a click anywhere on it picks it or lets it go, and its own links and buttons rest. */
-function PickRow({ s, m, pick }: { s: State; m: Message; pick: Picking }) {
+function PickRow({ s, m, pick, cont }: { s: State; m: Message; pick: Picking; cont?: boolean }) {
   const on = pick.picked.has(m.id)
   return (
-    <div onClick={() => pick.toggle(m)} className={cn("state-layer -mx-2 -my-1.5 grid cursor-pointer grid-cols-[auto_minmax(0,1fr)] gap-3 rounded-md px-2 py-1.5", on && "bg-card")}>
+    <div
+      onClick={() => pick.toggle(m)}
+      className={cn("state-layer -mx-2 -my-1.5 grid cursor-pointer grid-cols-[auto_minmax(0,1fr)] gap-3 rounded-md px-2 py-1.5", cont && "-mt-4.5", on && "bg-card")}
+    >
       <Checkbox
         checked={on}
         onCheckedChange={() => pick.toggle(m)}
@@ -633,8 +719,9 @@ function PickRow({ s, m, pick }: { s: State; m: Message; pick: Picking }) {
         aria-label={`${m.from.name} ${afterName(m.from)} ${clock(m.created_at)}`}
         className="mt-1.5 size-5 rounded-full"
       />
-      <div inert>
-        <MessageRow s={s} m={m} />
+      {/* The row closes up to the group here, around its checkbox, not inside. */}
+      <div inert className="[&>article]:mt-0">
+        <MessageRow s={s} m={m} cont={cont} />
       </div>
     </div>
   )
@@ -673,25 +760,30 @@ export function MessageList({ s, id, thread, label, pick, goTo }: { s: State; id
       <div ref={ref} tabIndex={0} aria-label={label} className="scroll-pane focus-ring min-h-0 flex-1">
         <div className="flex flex-col gap-4 p-4">
           <Earlier id={id} thread={thread} />
-          {messages.map((m, i) => (
-            <Fragment key={m.id}>
-              {(i === 0 || !sameDay(messages[i - 1].created_at, m.created_at)) && <DayDivider at={m.created_at} />}
-              {pick ? (
-                <PickRow s={s} m={m} pick={pick} />
-              ) : (
-                <MessageRow
-                  s={s}
-                  m={m}
-                  onReply={repliable(s, id, m) ? (text) => replyTo(id, m, text) : undefined}
-                  onQuote={(q) => open(q)}
-                  flash={flash === m.id}
-                  onFlashed={() => setFlash(undefined)}
-                />
-              )}
-            </Fragment>
-          ))}
-          {outbox.map((o) => (
-            <OutgoingRow key={o.cid} s={s} id={id} o={o} />
+          {messages.map((m, i) => {
+            const day = i === 0 || !sameDay(messages[i - 1].created_at, m.created_at)
+            const cont = !day && continues(messages[i - 1], m)
+            return (
+              <Fragment key={m.id}>
+                {day && <DayDivider at={m.created_at} />}
+                {pick ? (
+                  <PickRow s={s} m={m} pick={pick} cont={cont} />
+                ) : (
+                  <MessageRow
+                    s={s}
+                    m={m}
+                    onReply={repliable(s, id, m) ? (text) => replyTo(id, m, text) : undefined}
+                    onQuote={(q) => open(q)}
+                    flash={flash === m.id}
+                    onFlashed={() => setFlash(undefined)}
+                    cont={cont}
+                  />
+                )}
+              </Fragment>
+            )
+          })}
+          {outbox.map((o, i) => (
+            <OutgoingRow key={o.cid} s={s} id={id} o={o} cont={outgoingContinues(id, i ? outbox[i - 1] : messages.at(-1), o, s)} />
           ))}
         </div>
       </div>
@@ -712,8 +804,8 @@ export function Outbox({ s, id }: { s: State; id: ThreadKey }) {
   return (
     <div className="scroll-pane min-h-0 flex-1">
       <div className="flex flex-col gap-4 p-4">
-        {(s.outbox[id] ?? []).map((o) => (
-          <OutgoingRow key={o.cid} s={s} id={id} o={o} />
+        {(s.outbox[id] ?? []).map((o, i, all) => (
+          <OutgoingRow key={o.cid} s={s} id={id} o={o} cont={outgoingContinues(id, all[i - 1], o, s)} />
         ))}
       </div>
     </div>
