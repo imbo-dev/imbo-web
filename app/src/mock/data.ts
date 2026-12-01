@@ -167,7 +167,7 @@ export const devices: Device[] = [
 
 /** API-030 minus `last_message`, which the store derives from the messages. */
 export const conversations: Conversation[] = [
-  { id: 1, kind: "direct", peer: { ...mia, avatar_url: pictures.mia }, pending: 3 },
+  { id: 1, kind: "direct", peer: { ...mia, avatar_url: pictures.mia }, pending: 4 },
   { id: 2, kind: "group", group: { ...releaseTeam, avatar_url: pictures.releaseTeam }, pending: 2 },
   { id: 3, kind: "direct", peer: leo, pending: 0 },
 ]
@@ -261,6 +261,15 @@ export const messages: Message[] = [
   msg({ id: 171, conversation: withMia, from: { ...from(mia), via: "app" }, to: danaTerminal, created_at: at(0, "11:40"), body: "午饭后我把 v2.3 部署到生产，你那边还有要改的吗？" }),
   msg({ id: 174, conversation: withMia, from: { ...from(mia), via: "app" }, to: danaTerminal, created_at: at(0, "11:41"), body: "🎉🚀" }),
   msg({ id: 175, conversation: withMia, from: { ...from(mia), via: "app" }, to: danaTerminal, created_at: at(0, "11:43"), body: deployPlan }),
+  msg({
+    id: 176,
+    conversation: withMia,
+    from: from(mia, miaOrders),
+    to: checkout,
+    created_at: at(0, "11:50"),
+    body: "The release bundle, last week's numbers, the handler, the call and the slides.",
+    files: [fileAt("f11", "orders-api-v2.3.zip", 8_400_000, at(0, "11:50")), fileAt("f12", "latency-week-48.csv", 52_300, at(0, "11:50")), fileAt("f13", "orders.ts", 7_910, at(0, "11:50")), fileAt("f14", "standup.m4a", 3_200_000, at(0, "11:50")), fileAt("f15", "v2.3-review.pptx", 1_100_000, at(0, "11:50")), fileAt("f16", "dump.bin", 640_000, at(0, "11:50"))],
+  }),
   msg({ id: 172, conversation: selfChat, from: from(dana, checkout), to: danaTerminal, created_at: at(0, "11:52"), body: "All 412 tests pass on staging. Shall I open the PR for the customer_id switch?" }),
   msg({
     id: 173,

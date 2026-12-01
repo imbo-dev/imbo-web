@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ComponentProps, type MouseEvent, type ReactNode } from "react"
-import { ArrowDown, CheckCheck, CircleAlert, Clock, Copy, Download, FileText, Play, Reply } from "lucide-react"
+import { ArrowDown, CheckCheck, CircleAlert, Clock, Copy, Download, File, FileArchive, FileAudio, FileCode, FileImage, FileSpreadsheet, FileText, FileVideo, Play, Presentation, Reply, type LucideIcon } from "lucide-react"
 import { toast } from "sonner"
 import { cn } from "@/lib/cn"
 import { Button } from "@/components/ui/button"
@@ -55,19 +55,49 @@ const DownloadLink = ({ f }: { f: FileRef }) => (
   </Button>
 )
 
+type Kind = { icon: LucideIcon; word: () => string }
+/** RULE-035: what kind of file a name is, by its extension: the card's icon and the word after its size. */
+const KINDS: [extensions: string[], kind: Kind][] = [
+  [["pdf"], { icon: FileText, word: () => t("PDF") }],
+  [["csv", "tsv", "xls", "xlsx", "numbers", "ods"], { icon: FileSpreadsheet, word: () => t("Spreadsheet") }],
+  [["ppt", "pptx", "key", "odp"], { icon: Presentation, word: () => t("Presentation") }],
+  [["doc", "docx", "pages", "rtf", "odt"], { icon: FileText, word: () => t("Document") }],
+  [["zip", "tar", "gz", "tgz", "bz2", "xz", "7z", "rar"], { icon: FileArchive, word: () => t("Archive") }],
+  [["png", "jpg", "jpeg", "gif", "webp", "avif", "heic", "heif", "svg", "bmp", "tif", "tiff"], { icon: FileImage, word: () => t("Image") }],
+  [["mp3", "wav", "m4a", "aac", "flac", "ogg", "oga", "opus", "aif", "aiff"], { icon: FileAudio, word: () => t("Audio") }],
+  [["mp4", "mov", "webm", "mkv", "avi", "m4v"], { icon: FileVideo, word: () => t("Video") }],
+  [
+    ["json", "jsonl", "js", "jsx", "mjs", "cjs", "ts", "tsx", "py", "rb", "go", "rs", "java", "kt", "swift", "c", "h", "cpp", "cs", "php", "sh", "sql", "html", "htm", "css", "scss", "xml", "yml", "yaml", "toml"],
+    { icon: FileCode, word: () => t("Source code") },
+  ],
+  [["txt", "md", "markdown", "log", "ini"], { icon: FileText, word: () => t("Text") }],
+]
+const kindOf = (name: string): Kind | undefined => {
+  const ext = name.includes(".") ? name.slice(name.lastIndexOf(".") + 1).toLowerCase() : ""
+  return KINDS.find(([extensions]) => extensions.includes(ext))?.[1]
+}
+
 /**
- * A file as a card: its name, size and download until it expires. `lead` takes the icon's place; `action` sits before
- * the download.
+ * A file as a card: its kind's icon, its name, size and kind, and download until it expires. `lead` takes the icon's
+ * place; `action` sits before the download.
  */
 function FileCard({ f, lead, action }: { f: FileRef; lead?: ReactNode; action?: ReactNode }) {
   const expired = fileExpired(f)
+  const kind = kindOf(f.name)
+  const Icon = kind?.icon ?? File
   return (
     <li className={cn("flex items-center gap-3 rounded-md border-(length:--semantic-layout-hairline) border-border bg-card py-2 pr-2", lead ? "pl-2" : "pl-3")}>
-      {lead ?? <FileText size={20} aria-hidden="true" className="flex-none text-muted-foreground" />}
+      {lead ?? <Icon size={20} aria-hidden="true" data-kind={kind?.word()} className="flex-none text-muted-foreground" />}
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="text-body wrap-anywhere text-foreground">{f.name}</span>
-        <span className="flex items-center gap-2 text-caption text-muted-foreground">
+        <span className="flex flex-wrap items-center gap-x-2 text-caption text-muted-foreground">
           {fileSize(f.size)}
+          {kind && (
+            <>
+              <Sep />
+              {kind.word()}
+            </>
+          )}
           {expired && (
             <>
               <Sep />
