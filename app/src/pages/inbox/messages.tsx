@@ -756,14 +756,23 @@ export function MessageList({ s, id, thread, label, pick, goTo }: { s: State; id
   // Sending something follows the thread to the bottom again.
   const { ref, showJump, jump, hold } = useFollow<HTMLDivElement>(`${messages.at(-1)?.id}:${outbox.length}`, `${id}:${s.sent[id] ?? 0}`)
   const unread = s.unreadFrom[id]
+  // RULE-032: what others sent after the reader left the newest message (or, opened on the unread ones, from where
+  // they start), counted on Jump to latest. `left`: the newest message then.
+  const [left, setLeft] = useState<number>()
   // Opened with more unread than fits below them: the pane opens on where they start, not on the newest.
   useLayoutEffect(() => {
     const pane = ref.current
     const line = pane?.querySelector<HTMLElement>("[data-unread]")
     if (!pane || !line) return
     const top = line.getBoundingClientRect().top - pane.getBoundingClientRect().top + pane.scrollTop - 16
-    if (top < pane.scrollHeight - pane.clientHeight) hold(top)
+    if (top < pane.scrollHeight - pane.clientHeight) {
+      hold(top)
+      setLeft(unread!.id - 1)
+    }
   }, [unread?.id, id])
+  if (!showJump && left !== undefined) setLeft(undefined)
+  if (showJump && left === undefined) setLeft(messages.at(-1)?.id ?? 0)
+  const below = left === undefined ? 0 : messages.filter((m) => m.id > left && (id.startsWith("c:") ? !isMe(s, m.from.account_id) : !m.from_me)).length
   const [flash, setFlash] = useState<number>()
   // A reply's quoted line or a message found: bring it in, up to 10 pages back, then scroll to it and flash it
   // (FLOW-REPLY S6, FLOW-CHAT-SEARCH S4).
@@ -817,6 +826,12 @@ export function MessageList({ s, id, thread, label, pick, goTo }: { s: State; id
           <Button variant="secondary" size="sm" onClick={jump} className="shadow-raised">
             <ArrowDown size={14} aria-hidden="true" />
             {t("Jump to latest")}
+            {below > 0 && (
+              <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-(--semantic-color-signal-unread) px-1 text-caption leading-none font-bold tabular-nums text-(--semantic-color-signal-on-unread)">
+                {below}
+                <span className="sr-only"> {below === 1 ? t("new message") : t("new messages")}</span>
+              </span>
+            )}
           </Button>
         </div>
       )}

@@ -361,6 +361,8 @@ export const zh = {
   "Jump to latest": "跳到最新",
   "1 new message": "1 条新消息",
   "{n} new messages": "{n} 条新消息",
+  "new message": "条新消息",
+  "new messages": "条新消息",
   "Load image": "加载图片",
   "Play {name}": "播放 {name}",
   // pages/inbox/safety.tsx
