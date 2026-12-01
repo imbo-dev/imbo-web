@@ -354,7 +354,7 @@ try {
 
   await step('6 the chat list and the line above the box show the text as written', async () => {
     const now = await preview('T668 plain');
-    await article('T668 mine').locator('header').hover();
+    await article('T668 mine').locator('[data-body]').hover();
     await article('T668 mine').getByRole('button', { name: 'Reply', exact: true }).click();
     const bar = page.getByText(/^Replying to /);
     await bar.waitFor();
@@ -374,7 +374,7 @@ try {
 
   await step('7 Copy in the message\'s menu gives the text as written', async () => {
     await page.evaluate(() => navigator.clipboard.writeText(''));
-    await article('T668 bold').locator('header').click({ button: 'right' });
+    await article('T668 bold').locator('[data-body]').click({ button: 'right' });
     const items = await page.getByRole('menu').getByRole('menuitem').allInnerTexts();
     await shot('07');
     await page.getByRole('menu').getByRole('menuitem', { name: 'Copy' }).click();

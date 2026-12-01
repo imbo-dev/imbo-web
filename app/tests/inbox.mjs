@@ -173,6 +173,8 @@ try {
         sep: !!sep && sep.previousElementSibling?.textContent !== '' && sep.nextElementSibling?.textContent !== '',
         pic: picture?.dataset.tool ? `mark ${picture.dataset.tool}` : picture?.querySelector('svg')?.getAttribute('class')?.match(/lucide-([a-z-]+)/)?.[1] ?? (picture ? `letter ${picture.textContent}` : null),
         under: [...h.parentElement.children].slice(-1)[0].innerText.replace(/\s+/g, ' ').trim(),
+        // On my side the picture, or the space where it would be, comes after the bubble.
+        right: !!picture && picture.getBoundingClientRect().left > a.getBoundingClientRect().left + a.getBoundingClientRect().width / 2,
       };
     });
   const say = (h) => `${h.text} [${h.pic}${h.sep ? ', hairline' : ''}] under: ${h.under}`;
@@ -326,7 +328,7 @@ try {
     await step('TC-454 #3', async () => {
       await box(page).fill('T454 from my web');
       await box(page).press('Enter');
-      await article(page, 'T454 from my web').locator('time').waitFor();
+      await article(page, 'T454 from my web').locator('header time').waitFor();
       const h = await heading(page, 'T454 from my web');
       const inbox = await until(() => as('bob', 'inbox'), (t) => t.includes('T454 from my web'));
       const line = inbox.split('\n').filter((l) => l.includes('alice · Web')).map((l) => l.trim());
@@ -453,11 +455,11 @@ try {
       await uploaded(page);
       await box(page).press('Enter');
       const row = article(page, 't451.png').last();
-      await row.locator('time').waitFor({ timeout: 15_000 });
+      await row.locator('header time').waitFor({ timeout: 15_000 });
       const h = await heading(page, 't451.png');
       const inbox = await until(() => as('bob', 'inbox'), (t) => t.includes('t451.png'));
       const line = inbox.split('\n').find((l) => l.includes('file') && l.includes('t451.png'));
-      ok('TC-451 #2 sent on the right with t451.png; bob\'s imbo inbox lists it with file t451.png', h.pic === 'letter A' && !!line, `${say(h)} | ${line?.trim()}`);
+      ok('TC-451 #2 sent on the right with t451.png; bob\'s imbo inbox lists it with file t451.png', h.right && !!line, `${say(h)} right ${h.right} | ${line?.trim()}`);
     });
     await step('TC-451 #3', async () => {
       const prevented = await paste(page, [file('t451-a.txt'), file('t451-b.pdf')], 't451-a.txt t451-b.pdf');
@@ -473,7 +475,7 @@ try {
       await uploaded(page);
       await box(page).press('Enter');
       const row = article(page, 'T451 text').last();
-      await row.locator('time').waitFor({ timeout: 15_000 });
+      await row.locator('header time').waitFor({ timeout: 15_000 });
       const files = await row.getByRole('link', { name: /^Download / }).evaluateAll((l) => l.map((a) => a.getAttribute('aria-label')));
       await shot(page, 'tc451-5');
       ok('TC-451 #5 sent: T451 text with the two files', files.length === 2 && files.includes('Download t451-a.txt') && files.includes('Download t451-b.pdf'), files.join(' | '));
@@ -486,7 +488,7 @@ try {
       await uploaded(page);
       await box(page).press('Enter');
       const row = article(page, 't451.png').last();
-      await row.locator('time').waitFor({ timeout: 15_000 });
+      await row.locator('header time').waitFor({ timeout: 15_000 });
       const got = asSession('alice', CHECKOUT, 'inbox', {});
       as('alice', `dev fake-session ${CHECKOUT} --title checkout`);
       ok('TC-451 #6 to checkout with t451.png; checkout\'s inbox lists it with 1 file', got.includes('t451.png') && got.includes('Attachments (1)'), got.split('\n').filter((l) => /t451|Attachments/.test(l)).join(' / '));

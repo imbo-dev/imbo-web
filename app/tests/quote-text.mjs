@@ -60,7 +60,7 @@ try {
   const bar = () => page.getByText(/^Replying to /);
   // Hover first: the button shows on hover, as a person would reach it.
   const reply = async (text) => {
-    await row(text).locator('header').hover();
+    await row(text).locator('[data-body]').hover();
     await row(text).getByRole('button', { name: 'Reply', exact: true }).click();
     await bar().waitFor();
   };

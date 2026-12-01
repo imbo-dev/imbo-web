@@ -89,7 +89,7 @@ try {
     ok('1 hover shows Reply, leaving hides it', on === 1 && off === 0, `opacity ${on} on hover, ${off} after`);
   });
   await step('2 right-click: Reply and Copy', async () => {
-    await row('T564 填充 60').locator('header').click({ button: 'right' });
+    await row('T564 填充 60').locator('[data-body]').click({ button: 'right' });
     const items = await page.getByRole('menu').getByRole('menuitem').allInnerTexts();
     await shot('02-menu');
     ok('2 right-click: Reply and Copy', items.join('|') === 'Reply|Copy', items.join(' | '));
@@ -166,7 +166,7 @@ try {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(page.url());
     await row('T564 填充 60').waitFor();
-    await row('T564 填充 60').locator('header').click({ button: 'right' });
+    await row('T564 填充 60').locator('[data-body]').click({ button: 'right' });
     await page.getByRole('menu').getByRole('menuitem', { name: 'Reply' }).click();
     await bar().waitFor();
     const fits = async (loc) => {

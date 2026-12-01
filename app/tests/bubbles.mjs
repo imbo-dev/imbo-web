@@ -40,8 +40,9 @@ async function codeFor(email, after) {
 }
 
 // TC-437 前置
-as('bob', 'send alice "$BODY"', { BODY: "T437 bob's terminal" });
+// Mine first: bob's then starts a group of its own rather than carrying on his seeded message (RULE-030).
 as('alice', 'send bob "$BODY"', { BODY: 'T437 my terminal' });
+as('bob', 'send alice "$BODY"', { BODY: "T437 bob's terminal" });
 asCheckout('send', { to: ids.bob, body: 'T437 my checkout' });
 asCheckout('send', { to: ids.alice, body: 'T437 checkout to me' });
 checkoutBack();
@@ -163,6 +164,8 @@ try {
   // The gap from a bubble to the far side of its row.
   const far = (m) => (m.side === 'left' ? m.row.r - m.bubble.r : m.bubble.l - m.row.l);
   const ME = 'letter A';
+  // Where the picture would be on a message that carries on the group above it (RULE-030): an empty space.
+  const GROUPED = 'letter ';
 
   // ── TC-437 ──
   let wide;
@@ -184,7 +187,7 @@ try {
   });
   await step('TC-437 #2', async () => {
     await send(page, 'bob', 'T437 from the web');
-    await article(page, 'T437 from the web').locator('time').waitFor();
+    await article(page, 'T437 from the web').locator('header time').waitFor();
     const m = find(await messages(page), 'T437 from the web');
     await shot(page, 'tc437-2');
     ok('TC-437 #2 sent from this page: on the right with my picture', placed(m, 'right', ME), say(m));
@@ -196,7 +199,7 @@ try {
     const theirs = list.filter((m) => /^T437 (my checkout|checkout to me)$/.test(m.body));
     await send(page, 'checkout', 'T437 to checkout');
     const row = article(page, 'T437 to checkout');
-    await row.locator('time').waitFor();
+    await row.locator('header time').waitFor();
     await row.getByText('Sending…').waitFor();
     const sending = find(await messages(page), 'T437 to checkout');
     await shot(page, 'tc437-3a');
@@ -237,8 +240,8 @@ try {
     await row.waitFor({ state: 'detached' });
     // The buttons' text lines up with the bubble: a ghost button's own 8 px of padding hangs past its edge.
     ok(
-      'TC-437 #4 a refused send: on the right with my picture; Not sent, then Try again and Discard under the bubble, ending where it ends; Discard takes it away',
-      placed(m, 'right', ME) && note.r === m.bubble.r && note.t >= m.bubble.b && again.t >= note.b && discard.t === again.t && again.r < discard.l && discard.r - m.bubble.r === 8,
+      'TC-437 #4 a refused send: on the right, carrying on T437 to checkout\'s group with no picture of its own; Not sent, then Try again and Discard under the bubble, ending where it ends; Discard takes it away',
+      placed(m, 'right', GROUPED) && note.r === m.bubble.r && note.t >= m.bubble.b && again.t >= note.b && discard.t === again.t && again.r < discard.l && discard.r - m.bubble.r === 8,
       `${say(m)} bottom ${m.bubble.b}; Not sent ${note.l}–${note.r} ${note.t}–${note.b}; Try again ${again.l}–${again.r}, Discard ${discard.l}–${discard.r} top ${discard.t}`
     );
   });
