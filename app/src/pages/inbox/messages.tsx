@@ -334,8 +334,79 @@ function Bubble({ body, right, open }: { body: string; right: boolean; open?: bo
         {body.trim()}
       </div>
     )
+  return <TextBubble body={body} right={right} open={open} />
+}
+
+/**
+ * Where the rightmost word in `el` ends, measured word by word: a line's box and the spaces it ends with reach past
+ * its last word.
+ */
+function rightmostWord(el: HTMLElement) {
+  const range = document.createRange()
+  const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
+  let right = 0
+  for (let node = walk.nextNode() as Text | null; node; node = walk.nextNode() as Text | null)
+    for (const word of node.data.matchAll(/\S+/g)) {
+      range.setStart(node, word.index)
+      range.setEnd(node, word.index + word[0].length)
+      for (const r of range.getClientRects()) right = Math.max(right, r.right)
+    }
+  return right
+}
+
+/** Bubbles waiting to be fitted (RULE-036), and the column each sits in, which is watched for a change of width. */
+const unfitted = new Set<HTMLElement>()
+const bubbleIn = new WeakMap<Element, HTMLElement>()
+let fitting = false
+/**
+ * Fits every bubble waiting, together: all widths cleared, then all lines read, then all widths set, so the page lays
+ * out once rather than once a bubble. Runs before the frame is drawn.
+ */
+function fitAll() {
+  fitting = false
+  const boxes = [...unfitted].filter((b) => b.isConnected)
+  unfitted.clear()
+  for (const b of boxes) b.style.width = ""
+  const widths = boxes.map((b) => {
+    const text = b.querySelector<HTMLElement>("[data-body]")!
+    if (text.querySelector("pre, table")) return undefined
+    const widest = rightmostWord(text) - text.getBoundingClientRect().left
+    return widest > 0 && widest < text.clientWidth - 1 ? Math.ceil(widest) + b.offsetWidth - text.clientWidth : undefined
+  })
+  boxes.forEach((b, i) => widths[i] !== undefined && (b.style.width = `${widths[i]}px`))
+}
+const fitSoon = (box: HTMLElement) => {
+  unfitted.add(box)
+  if (!fitting) {
+    fitting = true
+    queueMicrotask(fitAll)
+  }
+}
+const columns = new ResizeObserver((entries) => {
+  for (const e of entries) {
+    const box = bubbleIn.get(e.target)
+    if (box) fitSoon(box)
+  }
+})
+
+/**
+ * RULE-036: text that wraps takes a bubble only as wide as its widest line, where CSS alone would keep the widest the
+ * bubble may be. Measured from the lines as drawn, again when the pane changes width or the fonts arrive; text with a
+ * code block or a table, which scroll sideways, keeps the CSS width.
+ */
+function TextBubble({ body, right, open }: { body: string; right: boolean; open?: boolean }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const box = ref.current!
+    const column = box.parentElement!
+    bubbleIn.set(column, box)
+    columns.observe(column)
+    fitSoon(box)
+    void document.fonts.ready.then(() => box.isConnected && fitSoon(box))
+    return () => columns.unobserve(column)
+  }, [body])
   return (
-    <div className={cn("mt-1 max-w-[min(calc(100%_-_3rem),42rem)] rounded-lg px-3.5 py-2.5", right ? "rounded-br-sm bg-primary text-primary-foreground" : "rounded-bl-sm bg-accent text-foreground")}>
+    <div ref={ref} className={cn("mt-1 max-w-[min(calc(100%_-_3rem),42rem)] rounded-lg px-3.5 py-2.5", right ? "rounded-br-sm bg-primary text-primary-foreground" : "rounded-bl-sm bg-accent text-foreground")}>
       <Folded body={body} right={right} open={open} />
     </div>
   )
