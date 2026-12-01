@@ -167,7 +167,7 @@ export const devices: Device[] = [
 
 /** API-030 minus `last_message`, which the store derives from the messages. */
 export const conversations: Conversation[] = [
-  { id: 1, kind: "direct", peer: { ...mia, avatar_url: pictures.mia }, pending: 1 },
+  { id: 1, kind: "direct", peer: { ...mia, avatar_url: pictures.mia }, pending: 2 },
   { id: 2, kind: "group", group: { ...releaseTeam, avatar_url: pictures.releaseTeam }, pending: 2 },
   { id: 3, kind: "direct", peer: leo, pending: 0 },
 ]
@@ -257,6 +257,7 @@ export const messages: Message[] = [
   msg({ id: 160, conversation: inRelease, from: { ...from(leo), via: "web" }, created_at: at(0, "09:40"), body: "Deploy window starts at 10:00. Hold merges to main until I post here again." }),
   msg({ id: 161, conversation: inRelease, from: from(bob), created_at: at(0, "09:44"), body: "I'll keep messaging every session in this group until someone merges it." }),
   msg({ id: 171, conversation: withMia, from: { ...from(mia), via: "app" }, to: danaTerminal, created_at: at(0, "11:40"), body: "午饭后我把 v2.3 部署到生产，你那边还有要改的吗？" }),
+  msg({ id: 174, conversation: withMia, from: { ...from(mia), via: "app" }, to: danaTerminal, created_at: at(0, "11:41"), body: "🎉🚀" }),
   msg({ id: 172, conversation: selfChat, from: from(dana, checkout), to: danaTerminal, created_at: at(0, "11:52"), body: "All 412 tests pass on staging. Shall I open the PR for the customer_id switch?" }),
   msg({
     id: 173,

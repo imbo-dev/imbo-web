@@ -281,11 +281,29 @@ const toText = (to: { owner: string; title: string; inbox: boolean }) =>
 /** A right-click on a link or on selected text opens the browser's own menu, not the message's. */
 const ownMenu = (e: MouseEvent) => ((e.target instanceof Element && e.target.closest("a")) || String(getSelection() ?? "") ? e.stopPropagation() : undefined)
 
+const pictographic = /^(?:\p{Extended_Pictographic}|\p{Emoji_Modifier}|\p{Emoji_Component}|\u200d|\ufe0f|\s)+$/u
+const graphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" })
+
+/** RULE-033: one to three emoji and nothing else, which show large and with no bubble. A digit, # or * counts only as a keycap. */
+function emojiOnly(body: string) {
+  const text = body.trim()
+  if (!text || text.length > 40 || !pictographic.test(text) || /[\d#*](?!\ufe0f?\u20e3)/.test(text)) return false
+  let n = 0
+  for (const _ of graphemes.segment(text.replace(/\s+/g, ""))) if (++n > 3) return false
+  return n > 0
+}
+
 /**
  * The message's text, in the primary color on my side; 3rem short of the far side, so a long one still reads as one side's.
  * It is drawn as Markdown, and its http:// and https:// addresses are underlined links that open in a new tab (RULE-022).
  */
 function Bubble({ body, right }: { body: string; right: boolean }) {
+  if (emojiOnly(body))
+    return (
+      <div data-body data-emoji className="mt-1 text-heading1" onContextMenu={ownMenu}>
+        {body.trim()}
+      </div>
+    )
   return (
     <div className={cn("mt-1 max-w-[min(calc(100%_-_3rem),42rem)] rounded-lg px-3.5 py-2.5", right ? "rounded-br-sm bg-primary text-primary-foreground" : "rounded-bl-sm bg-accent text-foreground")}>
       <Markdown body={body} right={right} data-body onContextMenu={ownMenu} />
