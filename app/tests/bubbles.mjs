@@ -1,6 +1,6 @@
-// TC-437, TC-438 (docs/TEST.md): the chat page's bubbles, mine on the right and everyone else's on the left, and sessions'
+// TC-682, TC-438 (docs/TEST.md): the chat page's bubbles, mine on the right and everyone else's on the left, and sessions'
 // product marks, against the local test server. Setup is the TCs' 前置 (§3「网页对话页的气泡与会话图标」); the page must be
-// http://localhost:5190 (`npm run dev`). TC-437 runs first, then TC-438 adds its sessions and removes them when done.
+// http://localhost:5190 (`npm run dev`). TC-682 runs first, then TC-438 adds its sessions and removes them when done.
 // Prints PASS/FAIL per step, then any console errors the steps don't expect. Codes are read from $L/server.log and never
 // printed.
 // usage: node web/app/tests/bubbles.mjs <screenshot dir>
@@ -39,7 +39,7 @@ async function codeFor(email, after) {
   throw new Error(`no code for ${email}`);
 }
 
-// TC-437 前置
+// TC-682 前置
 // Mine first: bob's then starts a group of its own rather than carrying on his seeded message (RULE-030).
 as('alice', 'send bob "$BODY"', { BODY: 'T437 my terminal' });
 as('bob', 'send alice "$BODY"', { BODY: "T437 bob's terminal" });
@@ -64,8 +64,8 @@ const fake = (extra) => {
 
 let current = 'login';
 const consoleErrors = [];
-// TC-437 #4 blocks one send on purpose.
-const expected = { 'login alice': /status of 401 /, 'TC-437 #4': /ERR_FAILED/ };
+// TC-682 #4 blocks one send on purpose.
+const expected = { 'login alice': /status of 401 /, 'TC-682 #4': /ERR_FAILED/ };
 const browser = await chromium.launch();
 const step = async (id, fn) => {
   current = id;
@@ -167,9 +167,9 @@ try {
   // Where the picture would be on a message that carries on the group above it (RULE-030): an empty space.
   const GROUPED = 'letter ';
 
-  // ── TC-437 ──
+  // ── TC-682 ──
   let wide;
-  await step('TC-437 #1', async () => {
+  await step('TC-682 #1', async () => {
     await openChat(page, 'bob');
     await article(page, 'T437 my terminal').waitFor();
     wide = await messages(page);
@@ -180,19 +180,19 @@ try {
     const checkout = find(wide, 'T437 my checkout');
     const rest = wide.filter((m) => m !== mine);
     ok(
-      "TC-437 #1 bob's chat: my terminal's on the right with my picture after it; bob's and my checkout's on the left after bob's picture and the Claude Code mark; nothing else of mine on the right",
+      "TC-682 #1 bob's chat: my terminal's on the right with my picture after it; bob's and my checkout's on the left after bob's picture and the Claude Code mark; nothing else of mine on the right",
       placed(mine, 'right', ME) && placed(bobs, 'left', 'letter B') && placed(checkout, 'left', 'mark claude-code') && rest.every((m) => m.side === 'left'),
       [mine, bobs, checkout].map(say).join(' | ') + ` | ${wide.length} messages, ${wide.filter((m) => m.side === 'right').length} on the right`
     );
   });
-  await step('TC-437 #2', async () => {
+  await step('TC-682 #2', async () => {
     await send(page, 'bob', 'T437 from the web');
     await article(page, 'T437 from the web').locator('header time').waitFor();
     const m = find(await messages(page), 'T437 from the web');
     await shot(page, 'tc437-2');
-    ok('TC-437 #2 sent from this page: on the right with my picture', placed(m, 'right', ME), say(m));
+    ok('TC-682 #2 sent from this page: on the right with my picture', placed(m, 'right', ME), say(m));
   });
-  await step('TC-437 #3', async () => {
+  await step('TC-682 #3', async () => {
     await openSession(page, 'checkout');
     await article(page, 'T437 checkout to me').waitFor();
     const list = await messages(page);
@@ -213,12 +213,12 @@ try {
     const s = under(sending, 'Sending…');
     const d = under(done, 'Delivered');
     ok(
-      "TC-437 #3 checkout's thread: what checkout wrote on the left after the Claude Code mark; T437 to checkout on the right, Sending… and then Delivered under it, ending where the bubble ends",
+      "TC-682 #3 checkout's thread: what checkout wrote on the left after the Claude Code mark; T437 to checkout on the right, Sending… and then Delivered under it, ending where the bubble ends",
       theirs.length === 2 && theirs.every((m) => placed(m, 'left', 'mark claude-code')) && placed(done, 'right', ME) && !!s && !!d && s.r === sending.bubble.r && s.t >= sending.bubble.b && d.r === done.bubble.r && d.t >= done.bubble.b,
       `${theirs.map(say).join(' | ')} | ${say(done)}; Sending… ${s?.l}–${s?.r} top ${s?.t} (bubble bottom ${sending.bubble.b}), Delivered ${d?.l}–${d?.r} top ${d?.t}`
     );
   });
-  await step('TC-437 #4', async () => {
+  await step('TC-682 #4', async () => {
     const post = /\/v1\/agents\/[^/]+\/messages$/;
     const block = (route) => (route.request().method() === 'POST' ? route.abort('failed') : route.continue());
     await page.route(post, block);
@@ -240,14 +240,14 @@ try {
     await row.waitFor({ state: 'detached' });
     // The buttons' text lines up with the bubble: a ghost button's own 8 px of padding hangs past its edge.
     ok(
-      'TC-437 #4 a refused send: on the right, carrying on T437 to checkout\'s group with no picture of its own; Not sent, then Try again and Discard under the bubble, ending where it ends; Discard takes it away',
+      'TC-682 #4 a refused send: on the right, carrying on T437 to checkout\'s group with no picture of its own; Not sent, then Try again and Discard under the bubble, ending where it ends; Discard takes it away',
       placed(m, 'right', GROUPED) && note.r === m.bubble.r && note.t >= m.bubble.b && again.t >= note.b && discard.t === again.t && again.r < discard.l && discard.r - m.bubble.r === 8,
       `${say(m)} bottom ${m.bubble.b}; Not sent ${note.l}–${note.r} ${note.t}–${note.b}; Try again ${again.l}–${again.r}, Discard ${discard.l}–${discard.r} top ${discard.t}`
     );
   });
-  await step('TC-437 #5', async () => {
+  await step('TC-682 #5', async () => {
     const phone = await context({ width: 390, height: 844 }, cookies);
-    current = 'TC-437 #5';
+    current = 'TC-682 #5';
     await openChat(phone, 'bob');
     await article(phone, 'T437 from the web').waitFor();
     const list = await messages(phone);
@@ -257,13 +257,13 @@ try {
     const gaps = list.map(far);
     const right = list.filter((m) => m.side === 'right').map((m) => m.body);
     ok(
-      "TC-437 #5 390 px wide: the same sides and pictures; every bubble at least 48 px from the far side, a long one exactly 48",
+      "TC-682 #5 390 px wide: the same sides and pictures; every bubble at least 48 px from the far side, a long one exactly 48",
       placed(find(list, 'T437 my terminal'), 'right', ME) && placed(find(list, 'T437 from the web'), 'right', ME) && placed(find(list, "T437 bob's terminal"), 'left', 'letter B') &&
         placed(find(list, 'T437 my checkout'), 'left', 'mark claude-code') && right.length === 2 && Math.min(...gaps) === 48,
       `right: ${right.join(', ')}; far-side gaps ${gaps.join(', ')}`
     );
   });
-  await step('TC-437 #6', async () => {
+  await step('TC-682 #6', async () => {
     const lum = (c) => {
       const [r, g, b] = c.match(/\d+(\.\d+)?/g).slice(0, 3).map((v) => {
         const s = Number(v) / 255;
@@ -280,7 +280,7 @@ try {
     const bobs = find(wide, "T437 bob's terminal");
     const [cm, cb] = [contrast(mine.bg, mine.fg), contrast(bobs.bg, bobs.fg)];
     ok(
-      "TC-437 #6 colors: my bubble in the primary color 237,234,226, the others in the selected color 49,47,43; text at least 4.5:1 on both",
+      "TC-682 #6 colors: my bubble in the primary color 237,234,226, the others in the selected color 49,47,43; text at least 4.5:1 on both",
       rgb(mine.bg) === '237,234,226' && wide.filter((m) => m.side === 'left').every((m) => rgb(m.bg) === '49,47,43') && cm >= 4.5 && cb >= 4.5,
       `mine ${rgb(mine.bg)} text ${rgb(mine.fg)} ${cm.toFixed(1)}:1; bob's ${rgb(bobs.bg)} text ${rgb(bobs.fg)} ${cb.toFixed(1)}:1`
     );
