@@ -53,10 +53,19 @@ export function useFollow<T extends HTMLElement>(contentKey: unknown, resetKey: 
     if (el && following.current) el.scrollTo({ top: el.scrollHeight, behavior: "instant" })
   }, [contentKey, resetKey])
 
+  // Opening on something above the newest message (the unread ones, RULE-031): stay there, not following.
+  const hold = (top: number) => {
+    const el = ref.current
+    if (!el) return
+    following.current = false
+    el.scrollTo({ top, behavior: "instant" })
+    setShowJump(el.scrollHeight - el.scrollTop - el.clientHeight > JUMP_PX)
+  }
+
   const jump = () => {
     following.current = true
     ref.current?.scrollTo({ top: ref.current.scrollHeight, behavior: "instant" })
     setShowJump(false)
   }
-  return { ref, showJump, jump }
+  return { ref, showJump, jump, hold }
 }

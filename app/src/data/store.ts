@@ -69,6 +69,11 @@ export type State = {
   sent: Partial<Record<ThreadKey, number>>
   /** Per direct chat, the short ID of the peer's session it sends to; none is the peer's terminal inbox (FLOW-WEB-CHAT S2). */
   sendTo: Partial<Record<number, string>>
+  /**
+   * Per thread, where what was unread when its pane opened starts (RULE-031): that message, and how many there were.
+   * Gone when the pane closes.
+   */
+  unreadFrom: Partial<Record<ThreadKey, { id: number; n: number }>>
   /** Back from checkout: waiting for the payment notice, or it took longer than 60 s. */
   checkout?: "waiting" | "late"
 }
@@ -95,6 +100,7 @@ const fresh = (account: Account | null | undefined, isNew = false): State => ({
   composing: {},
   sent: {},
   sendTo: {},
+  unreadFrom: {},
 })
 
 let state = fresh(undefined)
@@ -273,6 +279,20 @@ async function fetchNewer(key: ThreadKey) {
 }
 
 const readUpTo = new Map<ThreadKey, number>()
+/** The pane just opened and when: the first time what it shows is counted read decides where the unread start. */
+let opened: { key: ThreadKey; at: number } | undefined
+/** Within this long of opening, the count in the list is what was unread when the pane opened. */
+const OPENING_MS = 5_000
+
+/**
+ * RULE-031: where the `n` messages unread when the pane opened start — the `n`th from the end that others sent in a
+ * chat, or the session sent in its pane. Fewer of them loaded than that, the first of those loaded.
+ */
+function markUnreadStart(key: ThreadKey, messages: Message[], n: number) {
+  const theirs = messages.filter((m) => (key.startsWith("c:") ? !isMe(state, m.from.account_id) : !m.from_me))
+  const first = theirs.at(-Math.min(n, theirs.length))
+  if (first) set({ unreadFrom: { ...state.unreadFrom, [key]: { id: first.id, n } } })
+}
 /**
  * An open chat or session pane counts what it shows as read; not while the tab is in the background. In a session pane
  * that takes the session's replies out of `imbo inbox` (FLOW-WEB-SEND S9); in a chat, what it sent my inbox, which takes
@@ -289,8 +309,17 @@ async function markShown(key: ThreadKey, arrived = false) {
   // Marked unread counts too: opening the chat takes the mark off (FLOW-CHAT-PREFS S5).
   const unread = (chat ? (c?.pending || Number(!!c?.marked_unread)) : dataOf(state.agents)?.find((a) => a.id === id)?.unread) ?? 0
   const before = readUpTo.get(key) ?? 0
+  // The first time the pane's messages and its count are both in, what is unread decides the line, if anything does:
+  // what arrives later, with the pane open, never draws one.
+  const known = chat ? !!c : !!dataOf(state.agents)?.some((a) => a.id === id)
+  const justOpened = known && opened?.key === key ? opened : undefined
+  if (justOpened) opened = undefined
   // A chat marked unread after it was read here still has its mark to take off.
   if (last === undefined || (last <= before && !c?.marked_unread) || (!unread && !arrived)) return
+  if (justOpened) {
+    const n = (chat ? c?.pending : unread) ?? 0
+    if (n && Date.now() - justOpened.at < OPENING_MS) markUnreadStart(key, t.data.messages, n)
+  }
   readUpTo.set(key, last)
   try {
     if (chat) {
@@ -312,11 +341,17 @@ async function markShown(key: ThreadKey, arrived = false) {
 /** A pane shows this thread: load it once, then keep it fresh while it stays open. Returns the cleanup. */
 export function openThread(key: ThreadKey) {
   openKey = key
+  opened = { key, at: Date.now() }
   const t = state.threads[key]
   if (!t || t.status === "error") loadThread(key)
   else if (t.status === "ready") newer(key), markShown(key)
   return () => {
     if (openKey === key) openKey = undefined
+    // Gone as the pane closes, so the next time it opens draws no line before it has counted again.
+    if (state.unreadFrom[key]) {
+      const { [key]: _, ...rest } = state.unreadFrom
+      set({ unreadFrom: rest })
+    }
   }
 }
 

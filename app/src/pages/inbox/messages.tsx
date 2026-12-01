@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState, type ComponentProps, type MouseEvent, type ReactNode } from "react"
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ComponentProps, type MouseEvent, type ReactNode } from "react"
 import { ArrowDown, CheckCheck, CircleAlert, Clock, Copy, Download, FileText, Play, Reply } from "lucide-react"
 import { toast } from "sonner"
 import { cn } from "@/lib/cn"
@@ -684,6 +684,20 @@ function DayDivider({ at }: { at: string }) {
   )
 }
 
+/** RULE-031: above what was unread when the pane opened, how many there were. */
+function UnreadDivider({ n }: { n: number }) {
+  return (
+    <div role="separator" data-unread className="flex items-center gap-3 text-caption text-(--semantic-color-text-secondary)">
+      <span className="h-(--semantic-layout-hairline) flex-1 bg-border" />
+      <span className="flex items-center gap-1.5">
+        <span aria-hidden="true" className="size-1.5 rounded-full bg-(--semantic-color-signal-unread)" />
+        {n === 1 ? t("1 new message") : t("{n} new messages", { n })}
+      </span>
+      <span className="h-(--semantic-layout-hairline) flex-1 bg-border" />
+    </div>
+  )
+}
+
 /** The thread opens on its newest 50 messages; older pages load on request, above what's shown. */
 function Earlier({ id, thread }: { id: ThreadKey; thread: Thread }) {
   if (!thread.hasMore) return null
@@ -740,7 +754,16 @@ export function MessageList({ s, id, thread, label, pick, goTo }: { s: State; id
   const { messages } = thread
   const outbox = s.outbox[id] ?? []
   // Sending something follows the thread to the bottom again.
-  const { ref, showJump, jump } = useFollow<HTMLDivElement>(`${messages.at(-1)?.id}:${outbox.length}`, `${id}:${s.sent[id] ?? 0}`)
+  const { ref, showJump, jump, hold } = useFollow<HTMLDivElement>(`${messages.at(-1)?.id}:${outbox.length}`, `${id}:${s.sent[id] ?? 0}`)
+  const unread = s.unreadFrom[id]
+  // Opened with more unread than fits below them: the pane opens on where they start, not on the newest.
+  useLayoutEffect(() => {
+    const pane = ref.current
+    const line = pane?.querySelector<HTMLElement>("[data-unread]")
+    if (!pane || !line) return
+    const top = line.getBoundingClientRect().top - pane.getBoundingClientRect().top + pane.scrollTop - 16
+    if (top < pane.scrollHeight - pane.clientHeight) hold(top)
+  }, [unread?.id, id])
   const [flash, setFlash] = useState<number>()
   // A reply's quoted line or a message found: bring it in, up to 10 pages back, then scroll to it and flash it
   // (FLOW-REPLY S6, FLOW-CHAT-SEARCH S4).
@@ -762,10 +785,12 @@ export function MessageList({ s, id, thread, label, pick, goTo }: { s: State; id
           <Earlier id={id} thread={thread} />
           {messages.map((m, i) => {
             const day = i === 0 || !sameDay(messages[i - 1].created_at, m.created_at)
-            const cont = !day && continues(messages[i - 1], m)
+            const fresh = unread?.id === m.id
+            const cont = !day && !fresh && continues(messages[i - 1], m)
             return (
               <Fragment key={m.id}>
                 {day && <DayDivider at={m.created_at} />}
+                {fresh && <UnreadDivider n={unread.n} />}
                 {pick ? (
                   <PickRow s={s} m={m} pick={pick} cont={cont} />
                 ) : (
