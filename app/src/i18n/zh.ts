@@ -359,6 +359,8 @@ export const zh = {
   "Show earlier messages": "显示更早的消息",
   "Couldn't load them. Try again.": "没加载出来，再试一次。",
   "Jump to latest": "跳到最新",
+  "Show more": "展开",
+  "Show less": "收起",
   "1 new message": "1 条新消息",
   "{n} new messages": "{n} 条新消息",
   "new message": "条新消息",

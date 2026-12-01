@@ -297,7 +297,7 @@ function emojiOnly(body: string) {
  * The message's text, in the primary color on my side; 3rem short of the far side, so a long one still reads as one side's.
  * It is drawn as Markdown, and its http:// and https:// addresses are underlined links that open in a new tab (RULE-022).
  */
-function Bubble({ body, right }: { body: string; right: boolean }) {
+function Bubble({ body, right, open }: { body: string; right: boolean; open?: boolean }) {
   if (emojiOnly(body))
     return (
       <div data-body data-emoji className="mt-1 text-heading1" onContextMenu={ownMenu}>
@@ -306,8 +306,43 @@ function Bubble({ body, right }: { body: string; right: boolean }) {
     )
   return (
     <div className={cn("mt-1 max-w-[min(calc(100%_-_3rem),42rem)] rounded-lg px-3.5 py-2.5", right ? "rounded-br-sm bg-primary text-primary-foreground" : "rounded-bl-sm bg-accent text-foreground")}>
-      <Markdown body={body} right={right} data-body onContextMenu={ownMenu} />
+      <Folded body={body} right={right} open={open} />
     </div>
+  )
+}
+
+/** RULE-034: text taller than this many lines shows its first `FOLD_TO` lines until Show more. */
+const FOLD_OVER = 16
+const FOLD_TO = 10
+
+/**
+ * A message's text, folded when it is long (RULE-034). `open`: jumped to, say from a quote or a search, so it shows
+ * whole. Its height is measured as drawn, wraps and code blocks and all, and again when the pane changes width; the
+ * fold hides what is below it rather than clipping it, so the full height can still be measured.
+ */
+function Folded({ body, right, open }: { body: string; right: boolean; open?: boolean }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [long, setLong] = useState(false)
+  const [shown, setShown] = useState(false)
+  useLayoutEffect(() => {
+    const el = ref.current!
+    const measure = () => setLong(el.scrollHeight > parseFloat(getComputedStyle(el).lineHeight) * FOLD_OVER)
+    measure()
+    const sized = new ResizeObserver(measure)
+    sized.observe(el)
+    return () => sized.disconnect()
+  }, [body])
+  if (open && long && !shown) setShown(true)
+  const folded = long && !shown
+  return (
+    <>
+      <Markdown ref={ref} body={body} right={right} data-body data-folded={folded || undefined} onContextMenu={ownMenu} style={folded ? { maxHeight: `${FOLD_TO}lh`, overflow: "hidden" } : undefined} />
+      {long && (
+        <Button variant="link" size="sm" aria-expanded={shown} onClick={() => setShown(!shown)} className="mt-1 text-current">
+          {shown ? t("Show less") : t("Show more")}
+        </Button>
+      )}
+    </>
   )
 }
 
@@ -550,7 +585,7 @@ export function MessageRow({
           {reply}
         </header>
       )}
-      {m.body && <Bubble body={m.body} right={right} />}
+      {m.body && <Bubble body={m.body} right={right} open={flash} />}
       {m.files.length > 0 && <Attachments files={m.files} right={right} />}
       {m.quote && <Quoted q={m.quote} onOpen={onQuote} />}
       <Delivery s={s} m={m} />

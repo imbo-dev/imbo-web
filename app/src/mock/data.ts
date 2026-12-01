@@ -167,7 +167,7 @@ export const devices: Device[] = [
 
 /** API-030 minus `last_message`, which the store derives from the messages. */
 export const conversations: Conversation[] = [
-  { id: 1, kind: "direct", peer: { ...mia, avatar_url: pictures.mia }, pending: 2 },
+  { id: 1, kind: "direct", peer: { ...mia, avatar_url: pictures.mia }, pending: 3 },
   { id: 2, kind: "group", group: { ...releaseTeam, avatar_url: pictures.releaseTeam }, pending: 2 },
   { id: 3, kind: "direct", peer: leo, pending: 0 },
 ]
@@ -224,6 +224,8 @@ const mineMarked = [
 const unsafe = "<script>alert(1)</script>\n\n[x](javascript:alert(1)) and ![图](https://example.com/a.png), then <img src=x onerror=alert(1)> and <b>bold</b>."
 const addresses = "https://github.com/a/b/blob/main/__init__.py 和 https://example.com/a*b*c。"
 const marksZh = "## 发布步骤\n\n1. 打标签\n2. 发布到 **npm** 和 crates.io\n\n跑完 `cargo publish` 再看校验和，详见[发布手册](https://imbo.dev/docs/release)。"
+/** Long enough to fold (RULE-034): 24 lines. */
+const deployPlan = ["Production deploy plan for v2.3, step by step:", ...Array.from({ length: 22 }, (_, i) => `${i + 1}. ${["Freeze merges to main", "Tag the release", "Build the images", "Push them to the registry", "Run migrations on a replica", "Check the replica's lag", "Drain the first node", "Deploy it", "Smoke test it", "Put it back"][i % 10]}`), "Ping me here if any step fails."].join("\n")
 const unmarked = "Plan for tomorrow:\n  build at 09:00\n    smoke test after\n\nWindow   10:00   to   10:30."
 
 /** API-031, all conversations together, by message number. */
@@ -258,6 +260,7 @@ export const messages: Message[] = [
   msg({ id: 161, conversation: inRelease, from: from(bob), created_at: at(0, "09:44"), body: "I'll keep messaging every session in this group until someone merges it." }),
   msg({ id: 171, conversation: withMia, from: { ...from(mia), via: "app" }, to: danaTerminal, created_at: at(0, "11:40"), body: "午饭后我把 v2.3 部署到生产，你那边还有要改的吗？" }),
   msg({ id: 174, conversation: withMia, from: { ...from(mia), via: "app" }, to: danaTerminal, created_at: at(0, "11:41"), body: "🎉🚀" }),
+  msg({ id: 175, conversation: withMia, from: { ...from(mia), via: "app" }, to: danaTerminal, created_at: at(0, "11:43"), body: deployPlan }),
   msg({ id: 172, conversation: selfChat, from: from(dana, checkout), to: danaTerminal, created_at: at(0, "11:52"), body: "All 412 tests pass on staging. Shall I open the PR for the customer_id switch?" }),
   msg({
     id: 173,
