@@ -78,8 +78,22 @@ export const contactShare = z.object({
   sessions: z.array(agentRef.extend({ device_id: z.string().nullable(), online: z.boolean() })),
 })
 
-/** API-026 `file`; downloads (API-027) return 404 after `expires_at`. */
-export const file = z.object({ id: z.string(), name: z.string(), size: z.number(), sha256: z.string(), expires_at: time })
+/** Pixels: a picture's upright size, or a video cover's (ADR-077). */
+export const size = z.object({ width: z.number(), height: z.number() })
+/**
+ * API-026 `file`; downloads (API-027) return 404 after `expires_at`. `width`, `height`: a picture's upright size, when
+ * the server could read it; `cover`: a video's cover (API-095), when one was uploaded. Servers before ADR-077 send none.
+ */
+export const file = z.object({
+  id: z.string(),
+  name: z.string(),
+  size: z.number(),
+  sha256: z.string(),
+  expires_at: time,
+  width: z.number().optional(),
+  height: z.number().optional(),
+  cover: size.optional(),
+})
 
 /**
  * No `agent` when sent in person. `via`: where it was sent in person (ADR-056); left out on what a session sent and on
@@ -374,6 +388,7 @@ export type Member = z.infer<typeof member>
 export type Block = z.infer<typeof block>
 export type Device = z.infer<typeof device>
 export type Uploaded = z.infer<typeof uploaded>
+export type Size = z.infer<typeof size>
 export type ContactAsked = z.infer<typeof contactAsked>
 export type ReportParty = z.infer<typeof reportParty>
 export type Report = z.infer<typeof report>

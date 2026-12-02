@@ -30,6 +30,7 @@ import type {
   Resolved,
   Sent,
   ShareLevel,
+  Size,
   Stats,
   Uploaded,
   WebLogin,
@@ -115,6 +116,10 @@ export type DataLayer = {
    * arrived, 0 to 1; `signal` stops the download, which then rejects with the signal's reason.
    */
   fileBytes(f: FileRef, signal?: AbortSignal, progress?: (share: number) => void): Promise<Blob>
+  /** API-094: a JPEG cover for a video I uploaded and haven't sent yet. */
+  uploadCover(fileId: string, jpeg: Blob): Promise<Size>
+  /** API-095: a video's cover. */
+  coverBytes(f: FileRef): Promise<Blob>
   /** API-019: the groups I'm in, with their members. */
   groups(): Promise<Group[]>
   /** API-018: a group I own, its messages going to `sessions` (agent IDs). */

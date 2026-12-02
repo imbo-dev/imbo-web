@@ -5,6 +5,8 @@ import type { Account, AdminAccount, AgentRef, Billing, Block, Contact, Conversa
 import deployGif from "./media/deploy-progress.gif"
 import walkthrough from "./media/checkout-walkthrough.webm"
 import render from "./media/render-full.jpg"
+import renderDetail from "./media/render-detail.jpg"
+import walkthroughCover from "./media/checkout-walkthrough-cover.jpg"
 import latency from "./media/staging-latency.png"
 
 const DAY = 86_400_000
@@ -278,8 +280,11 @@ export const messages: Message[] = [
     to: danaTerminal,
     created_at: sentM8,
     body: "Recordings of the checkout flow on staging, and the flow diagram.",
-    files: [fileAt("f8", "checkout-walkthrough.webm", 38_400_000, sentM8), fileAt("f9", "screen-recording.mov", 52_000_000, sentM8), fileAt("f10", "checkout-flow.webp", 240_000, sentM8)],
+    files: [{ ...fileAt("f8", "checkout-walkthrough.webm", 38_400_000, sentM8), cover: { width: 640, height: 360 } }, fileAt("f9", "screen-recording.mov", 52_000_000, sentM8), fileAt("f10", "checkout-flow.webp", 240_000, sentM8)],
   }),
+  // One picture a message, with its size from the server (RULE-020): a tall one and a wide one.
+  msg({ id: 177, conversation: selfChat, from: from(dana, checkout), to: danaTerminal, created_at: at(0, "11:57"), body: "The order summary as it renders on staging.", files: [{ ...fileAt("f17", "order-summary.jpg", 76_410, at(0, "11:57")), width: 480, height: 800 }] }),
+  msg({ id: 178, conversation: selfChat, from: from(dana, checkout), to: danaTerminal, created_at: at(0, "11:58"), body: "And p95 for the week.", files: [{ ...fileAt("f18", "latency-week.png", 3_271, at(0, "11:58")), width: 960, height: 600 }] }),
 ]
 
 /**
@@ -293,7 +298,12 @@ export const media: Record<string, string> = {
   f8: walkthrough,
   f9: "data:,not%20a%20video",
   f10: "data:,not%20a%20picture",
+  f17: renderDetail,
+  f18: latency,
 }
+
+/** API-095 for the demo's videos that have a cover, by file ID. */
+export const covers: Record<string, string> = { f8: walkthroughCover }
 
 /** Contact sessions that answer in the demo, by the address a chat sends to (`<account>/<short ID>`). */
 export const contactSessions: Record<string, AgentRef> = { [`${mia.id}/e91d07`]: miaOrders, [`${mia.id}/52ab3f`]: miaBilling, [`${leo.id}/a0c4e2`]: leoRelease }

@@ -16,6 +16,7 @@ import {
   contactOf,
   dataOf,
   discard,
+  fetchCover,
   fetchedFile,
   fetchFile,
   fileExpired,
@@ -141,13 +142,37 @@ function usePicture(f: FileRef) {
   return { got, setGot, url }
 }
 
+/**
+ * RULE-020, RULE-021: the box for a picture alone or a video's cover, in the shape the server gave, held between 1:2 and
+ * 2:1 and at most 256 px wide and 320 px high. None without a size, where a picture keeps 4:3.
+ */
+function frameOf(size?: { width?: number; height?: number }) {
+  if (!size?.width || !size.height) return undefined
+  const ratio = Math.min(2, Math.max(0.5, size.width / size.height))
+  return { width: Math.round(Math.min(256, 320 * ratio)), ratio }
+}
+
+/** Under a picture alone or a video's cover: its name, size and download. */
+const Caption = ({ f }: { f: FileRef }) => (
+  <div className="flex items-center gap-2">
+    <span className="flex min-w-0 flex-1 flex-col">
+      <span className="text-caption wrap-anywhere text-foreground">{f.name}</span>
+      <span className="text-caption text-muted-foreground">{fileSize(f.size)}</span>
+    </span>
+    <DownloadLink f={f} />
+  </div>
+)
+
 function Picture({ f, right }: { f: FileRef; right: boolean }) {
   const shown = f.size <= PICTURE_SHOWN_BYTES
   const { got, setGot, url } = usePicture(f)
   const [open, setOpen] = useState(false)
+  const frame = frameOf(f)
+  // The box keeps the server's shape whatever the picture turns out to be; one that differs is cropped to it.
+  const shape = frame ? { aspectRatio: frame.ratio } : undefined
 
   if (got === "failed") return <FileCard f={f} />
-  if (!(got instanceof Blob) && !shown)
+  if (!(got instanceof Blob) && !shown && !frame)
     return (
       <FileCard
         f={f}
@@ -159,14 +184,18 @@ function Picture({ f, right }: { f: FileRef; right: boolean }) {
       />
     )
   return (
-    <li className={cn("flex w-64 max-w-full flex-col gap-1.5", right && "self-end")}>
+    <li style={frame && { width: frame.width }} className={cn("flex max-w-full flex-col gap-1.5", !frame && "w-64", right && "self-end")}>
       {url && got instanceof Blob ? (
         <>
           <button
             type="button"
             data-testid={`file-thumb-${f.id}`}
             onClick={() => setOpen(true)}
-            className="state-layer focus-ring aspect-4/3 w-full cursor-zoom-in overflow-hidden rounded-md border-(length:--semantic-layout-hairline) border-border bg-muted"
+            style={shape}
+            className={cn(
+              "state-layer focus-ring w-full cursor-zoom-in overflow-hidden rounded-md border-(length:--semantic-layout-hairline) border-border bg-muted",
+              !frame && "aspect-4/3"
+            )}
           >
             <img src={url} alt={f.name} draggable={false} onError={() => setGot("failed")} className="size-full object-cover" />
           </button>
@@ -174,18 +203,19 @@ function Picture({ f, right }: { f: FileRef; right: boolean }) {
             <ChatLightbox f={f} onClose={() => setOpen(false)} />
           </Dialog>
         </>
+      ) : got === "wait" ? (
+        // Over 10 MB with a size: the box is there before anything is fetched.
+        <span data-testid={`file-frame-${f.id}`} style={shape} className="grid w-full place-items-center rounded-md border-(length:--semantic-layout-hairline) border-border bg-muted">
+          <Button variant="secondary" size="sm" data-testid={`file-load-${f.id}`} onClick={() => setGot("fetch")}>
+            {t("Load image")}
+          </Button>
+        </span>
       ) : (
-        <span aria-hidden="true" className="block aspect-4/3 w-full overflow-hidden rounded-md">
+        <span aria-hidden="true" data-testid={`file-frame-${f.id}`} style={shape} className={cn("block w-full overflow-hidden rounded-md", !frame && "aspect-4/3")}>
           <span className="skeleton block size-full" />
         </span>
       )}
-      <div className="flex items-center gap-2">
-        <span className="flex min-w-0 flex-1 flex-col">
-          <span className="text-caption wrap-anywhere text-foreground">{f.name}</span>
-          <span className="text-caption text-muted-foreground">{fileSize(f.size)}</span>
-        </span>
-        <DownloadLink f={f} />
-      </div>
+      <Caption f={f} />
     </li>
   )
 }
@@ -257,24 +287,69 @@ function ChatLightbox({ f, onClose }: { f: FileRef; onClose: () => void }) {
   return <Lightbox items={media.some((x) => x.id === f.id) ? media : [f]} start={f.id} onClose={onClose} />
 }
 
-/** RULE-021: a video is a card with a play button, which opens it full screen to download and play. */
-function Video({ f }: { f: FileRef }) {
+/**
+ * RULE-021: a video with a cover is the cover in its own shape (as a picture alone) with a play button; without one, or
+ * when the cover can't be fetched, a card with a play button. Either opens it full screen to download and play.
+ */
+function Video({ f, right }: { f: FileRef; right: boolean }) {
   const [open, setOpen] = useState(false)
+  const frame = frameOf(f.cover)
+  const [cover, setCover] = useState<Blob | "failed">()
+  const url = useObjectUrl(cover instanceof Blob ? cover : undefined)
+  useEffect(() => {
+    if (!frame) return
+    let live = true
+    fetchCover(f).then(
+      (blob) => live && setCover(blob),
+      () => live && setCover("failed")
+    )
+    return () => {
+      live = false
+    }
+  }, [f.id, !!frame])
+  const player = (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <ChatLightbox f={f} onClose={() => setOpen(false)} />
+    </Dialog>
+  )
+  if (!frame || cover === "failed")
+    return (
+      <FileCard
+        f={f}
+        lead={
+          <>
+            <Button size="icon" data-testid={`file-video-${f.id}`} aria-label={t("Play {name}", { name: f.name })} onClick={() => setOpen(true)} className="size-10 rounded-full">
+              {/* Optical centering: a play triangle's weight sits left of its box, so it moves 2px right. */}
+              <Play size={16} aria-hidden="true" className="ml-0.5" />
+            </Button>
+            {player}
+          </>
+        }
+      />
+    )
   return (
-    <FileCard
-      f={f}
-      lead={
-        <>
-          <Button size="icon" data-testid={`file-video-${f.id}`} aria-label={t("Play {name}", { name: f.name })} onClick={() => setOpen(true)} className="size-10 rounded-full">
-            {/* Optical centering: a play triangle's weight sits left of its box, so it moves 2px right. */}
-            <Play size={16} aria-hidden="true" className="ml-0.5" />
-          </Button>
-          <Dialog open={open} onOpenChange={setOpen}>
-            <ChatLightbox f={f} onClose={() => setOpen(false)} />
-          </Dialog>
-        </>
-      }
-    />
+    <li style={{ width: frame.width }} className={cn("flex max-w-full flex-col gap-1.5", right && "self-end")}>
+      <button
+        type="button"
+        data-testid={`file-video-${f.id}`}
+        aria-label={t("Play {name}", { name: f.name })}
+        onClick={() => setOpen(true)}
+        style={{ aspectRatio: frame.ratio }}
+        className="state-layer focus-ring relative grid w-full place-items-center overflow-hidden rounded-md border-(length:--semantic-layout-hairline) border-border bg-muted"
+      >
+        {url ? (
+          <img src={url} alt="" draggable={false} onError={() => setCover("failed")} className="absolute inset-0 size-full object-cover" />
+        ) : (
+          <span aria-hidden="true" className="skeleton absolute inset-0" />
+        )}
+        <span aria-hidden="true" className="relative grid size-10 place-items-center rounded-full bg-primary text-primary-foreground">
+          {/* Optical centering, as on the card's button. */}
+          <Play size={16} className="ml-0.5" />
+        </span>
+      </button>
+      {player}
+      <Caption f={f} />
+    </li>
   )
 }
 
@@ -291,7 +366,7 @@ function Attachments({ files, right }: { files: FileRef[]; right: boolean }) {
       {files.map((f) => {
         const media = mediaOf(f)
         if (media === "image") return grid ? null : <Picture key={f.id} f={f} right={right} />
-        if (media === "video") return <Video key={f.id} f={f} />
+        if (media === "video") return <Video key={f.id} f={f} right={right} />
         return <FileCard key={f.id} f={f} />
       })}
     </ul>

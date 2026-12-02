@@ -136,6 +136,17 @@ const sentByCid = new Map<string, Sent>()
 /** Files Dana uploaded, by ID, with their bytes, and how much she uploaded today. */
 const uploads = new Map<string, FileRef>()
 const uploadedBytes = new Map<string, Blob>()
+const uploadedCovers = new Map<string, Blob>()
+/** A picture's upright size, as the server reads it (ADR-077); none when the browser can't read it as a picture. */
+async function sizeOf(file: Blob) {
+  try {
+    const b = await createImageBitmap(file, { imageOrientation: "from-image" })
+    b.close()
+    return { width: b.width, height: b.height }
+  } catch {
+    return undefined
+  }
+}
 let uploadedToday = 0
 const LIMIT = 2_147_483_648
 const filesOf = (ids: string[] = []) => ids.map((id) => uploads.get(id)!)
@@ -422,6 +433,7 @@ export const mock = {
       throw new ApiError(429, "/errors/upload-quota-exceeded", "Today's 2 GB upload limit is used up; it resets at 00:00 Beijing time.")
     uploadedToday += file.size
     const ref: FileRef = { id: `f-${uploads.size + 1}`, name: file.name, size: file.size, sha256, expires_at: new Date(Date.now() + 7 * 86_400_000).toISOString() }
+    if (file.type.startsWith("image/")) Object.assign(ref, await sizeOf(file))
     uploads.set(ref.id, ref)
     uploadedBytes.set(ref.id, file)
     const midnight = new Date()
@@ -594,6 +606,25 @@ export const mock = {
     }
     const bytes = uploadedBytes.get(file.id) ?? (f.media[file.id] && (await (await fetch(f.media[file.id])).blob()))
     if (!bytes) throw new ApiError(404, "/errors/not-found", "File not found.")
+    return bytes
+  },
+  /** Only for a file Dana uploaded and hasn't sent; the last cover wins. */
+  async uploadCover(id, jpeg) {
+    signedIn()
+    await wait(300)
+    const ref = uploads.get(id)
+    if (!ref) throw new ApiError(404, "/errors/not-found", "File not found.")
+    const size = await sizeOf(jpeg)
+    if (jpeg.type !== "image/jpeg" || !size) throw new ApiError(422, "/errors/image-invalid", "The cover must be a JPEG.")
+    uploads.set(id, { ...ref, cover: size })
+    uploadedCovers.set(id, jpeg)
+    return size
+  },
+  async coverBytes(file) {
+    signedIn()
+    await wait(200)
+    const bytes = uploadedCovers.get(file.id) ?? (f.covers[file.id] && (await (await fetch(f.covers[file.id])).blob()))
+    if (!bytes) throw new ApiError(404, "/errors/not-found", "This file has no cover.")
     return bytes
   },
   groups: () => data(() => f.groups, []),

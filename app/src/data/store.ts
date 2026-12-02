@@ -3,7 +3,7 @@ import type { Accepted, Account, Area, Billing, Block, Contact, ContactShare, Co
 import { ApiError, noAnswer, type DataLayer, type Page, type Plan, type ReportReason } from "./layer"
 import { online } from "./online"
 import { t } from "@/i18n"
-import { shrinkPicture } from "@/lib/picture"
+import { shrinkPicture, videoCover } from "@/lib/picture"
 import { navigate } from "@/lib/router"
 
 // The only module components read data from. It loads what the pages show through the data layer, keeps it in one
@@ -527,11 +527,24 @@ async function uploadOne(a: Attachment): Promise<Partial<Attachment>> {
   try {
     const r = await api.upload(a.file, sha256)
     quota = r.quota
+    if (typeOf(r.file)?.startsWith("video/")) await uploadCover(a.file, r.file.id)
     return { ref: r.file }
   } catch (e) {
     expired(e)
     const err = asApiError(e)
     return { error: err.type === "/errors/upload-quota-exceeded" ? quotaUsed() : err.message }
+  }
+}
+
+/**
+ * RULE-021: a cover for a video just uploaded, before the message goes. A video the browser can't play, a cover the
+ * server refuses and a server without API-094 (404) all leave the video without one; the message goes all the same.
+ */
+async function uploadCover(video: File, id: string) {
+  try {
+    await api.uploadCover(id, await videoCover(video))
+  } catch {
+    // Without a cover the video shows as a card with a play button.
   }
 }
 
@@ -585,6 +598,18 @@ export function fetchFile(f: FileRef, signal?: AbortSignal, progress?: (share: n
     inFlight.set(f.id, p)
     const forget = () => inFlight.delete(f.id)
     p.then(forget, forget)
+  }
+  return p
+}
+
+/** API-095: video covers fetched while the page lives, by file ID; one that failed is asked for again next time. */
+const covers = new Map<string, Promise<Blob>>()
+export function fetchCover(f: FileRef): Promise<Blob> {
+  let p = covers.get(f.id)
+  if (!p) {
+    p = api.coverBytes(f).then((b) => b.slice(0, b.size, "image/jpeg"))
+    covers.set(f.id, p)
+    p.catch(() => covers.delete(f.id))
   }
   return p
 }

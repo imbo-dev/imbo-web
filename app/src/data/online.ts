@@ -155,6 +155,17 @@ export const online = {
       throw new ApiError(0, "network", noAnswer())
     }
   },
+  uploadCover: (id, jpeg) => call(c.size, "PUT", `/v1/files/${encodeURIComponent(id)}/cover`, jpeg),
+  coverBytes: async (f) => {
+    let r: Response
+    try {
+      r = await fetch(`${API}/v1/files/${encodeURIComponent(f.id)}/cover`, { credentials: "include" })
+    } catch {
+      throw new ApiError(0, "network", noAnswer())
+    }
+    if (!r.ok) throw refused(r, await r.json().catch(() => undefined))
+    return r.blob()
+  },
   groups: async () => (await get(c.groups, "/v1/groups")).groups,
   createGroup: async (name, sessions) => (await call(c.groupOne, "POST", "/v1/groups", { name, sessions })).group,
   renameGroup: async (id, name) => (await call(c.groupOne, "PATCH", `/v1/groups/${id}`, { name })).group,
