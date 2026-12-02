@@ -139,7 +139,8 @@ try {
       return list.map((a) => {
         const kids = [...a.children];
         const col = kids.find((e) => e.tagName === 'DIV');
-        const picture = kids.find((e) => e !== col);
+        // Only the left side has a picture (or, carrying on a group, its empty place); mine has none.
+        const picture = kids.find((e) => e !== col && !e.classList.contains('sr-only'));
         // The bubble holds the text (data-body), with the group's route line over it on the group's first.
         const bubble = [...col.children].find((e) => e.tagName === 'DIV' && e.querySelector(':scope > [data-body]'));
         const text = bubble?.querySelector(':scope > [data-body]');
@@ -147,7 +148,7 @@ try {
         const css = bubble && getComputedStyle(bubble);
         return {
           body: text?.textContent ?? '',
-          side: picture ? (kids.indexOf(picture) === 0 ? 'left' : 'right') : null,
+          side: getComputedStyle(col).alignItems === 'flex-end' ? 'right' : 'left',
           pic: pic(picture),
           row: inside(a),
           bubble: bubble && r(bubble),
@@ -159,15 +160,17 @@ try {
       });
     }, PIC);
   const find = (list, body) => list.find((m) => m.body === body);
-  // 12 px between a bubble and its picture, and the picture at the row's edge on its side. On my side there is no
-  // picture: its place is kept empty (GROUPED), where a group's later messages show their time.
+  // On the left, 12 px between a bubble and its picture, and the picture at the row's edge. On my side there is no
+  // picture (NONE): the bubble ends at the row's edge.
   const placed = (m, side, pic) =>
-    !!m && m.side === side && m.pic === pic && (side === 'left' ? m.bubble.l - m.avatar.r === 12 && m.avatar.l === m.row.l : m.avatar.l - m.bubble.r === 12 && m.avatar.r === m.row.r);
-  const say = (m) => (m ? `${m.body} ${m.side}:${m.pic} bubble ${m.bubble.l}–${m.bubble.r} picture ${m.avatar.l}–${m.avatar.r} row ${m.row.l}–${m.row.r}` : 'missing');
+    !!m && !!m.bubble && m.side === side && m.pic === pic && (side === 'left' ? m.bubble.l - m.avatar.r === 12 && m.avatar.l === m.row.l : m.bubble.r === m.row.r);
+  const say = (m) => (m ? `${m.body} ${m.side}:${m.pic} bubble ${m.bubble?.l}–${m.bubble?.r} picture ${m.avatar?.l}–${m.avatar?.r} row ${m.row.l}–${m.row.r}` : 'missing');
   // The gap from a bubble to the far side of its row.
   const far = (m) => (m.side === 'left' ? m.row.r - m.bubble.r : m.bubble.l - m.row.l);
   // Where the picture would be on a message that carries on the group above it (RULE-030): an empty space.
   const GROUPED = 'letter ';
+  // My side: no picture at all.
+  const NONE = null;
 
   // ── TC-682 ──
   let wide;
@@ -183,7 +186,7 @@ try {
     const left = wide.filter((m) => m.side === 'left');
     ok(
       "TC-682 #1 bob's chat: my terminal's and my checkout's on the right with no picture; bob's on the left after bob's picture; nothing of mine on the left",
-      placed(mine, 'right', GROUPED) && placed(checkout, 'right', GROUPED) && placed(bobs, 'left', 'letter B') && left.every((m) => m.pic === 'letter B' || m.pic === GROUPED) && !left.some((m) => /^T437 my /.test(m.body)),
+      placed(mine, 'right', NONE) && placed(checkout, 'right', NONE) && placed(bobs, 'left', 'letter B') && left.every((m) => m.pic === 'letter B' || m.pic === GROUPED) && !left.some((m) => /^T437 my /.test(m.body)),
       [mine, bobs, checkout].map(say).join(' | ') + ` | ${wide.length} messages, ${left.length} on the left`
     );
   });
@@ -193,7 +196,7 @@ try {
     await page.locator('main article[data-message]', { hasText: 'T437 from the web' }).waitFor();
     const m = find(await messages(page), 'T437 from the web');
     await shot(page, 'tc437-2');
-    ok('TC-682 #2 sent from this page: on the right with no picture', placed(m, 'right', GROUPED), say(m));
+    ok('TC-682 #2 sent from this page: on the right with no picture', placed(m, 'right', NONE), say(m));
   });
   await step('TC-682 #3', async () => {
     await openSession(page, 'checkout');
@@ -216,7 +219,7 @@ try {
     const d = under(done, 'Delivered');
     ok(
       "TC-682 #3 checkout's thread: what checkout wrote and T437 to checkout all on the right, my side, with no picture; Sending… and then Delivered under mine, ending where the bubble ends",
-      theirs.length === 2 && theirs.every((m) => m.side === 'right' && m.pic === GROUPED) && placed(done, 'right', GROUPED) && !!s && !!d && s.r === sending.bubble.r && s.t >= sending.bubble.b && d.r === done.bubble.r && d.t >= done.bubble.b,
+      theirs.length === 2 && theirs.every((m) => m.side === 'right' && m.pic === NONE) && placed(done, 'right', NONE) && !!s && !!d && s.r === sending.bubble.r && s.t >= sending.bubble.b && d.r === done.bubble.r && d.t >= done.bubble.b,
       `${theirs.map(say).join(' | ')} | ${say(done)}; Sending… ${s?.l}–${s?.r} top ${s?.t} (bubble bottom ${sending.bubble.b}), Delivered ${d?.l}–${d?.r} top ${d?.t}`
     );
   });
@@ -243,7 +246,7 @@ try {
     // The buttons' text lines up with the bubble: a ghost button's own 8 px of padding hangs past its edge.
     ok(
       'TC-682 #4 a refused send: on the right, carrying on T437 to checkout\'s group with no picture of its own; Not sent, then Try again and Discard under the bubble, ending where it ends; Discard takes it away',
-      placed(m, 'right', GROUPED) && note.r === m.bubble.r && note.t >= m.bubble.b && again.t >= note.b && discard.t === again.t && again.r < discard.l && discard.r - m.bubble.r === 8,
+      placed(m, 'right', NONE) && note.r === m.bubble.r && note.t >= m.bubble.b && again.t >= note.b && discard.t === again.t && again.r < discard.l && discard.r - m.bubble.r === 8,
       `${say(m)} bottom ${m.bubble.b}; Not sent ${note.l}–${note.r} ${note.t}–${note.b}; Try again ${again.l}–${again.r}, Discard ${discard.l}–${discard.r} top ${discard.t}`
     );
   });
@@ -260,8 +263,8 @@ try {
     const right = list.filter((m) => m.side === 'right').map((m) => m.body);
     ok(
       "TC-682 #5 390 px wide: the same sides and pictures; every bubble at least 48 px from the far side, a long one exactly 48",
-      placed(find(list, 'T437 my terminal'), 'right', GROUPED) && placed(find(list, 'T437 from the web'), 'right', GROUPED) && placed(find(list, "T437 bob's terminal"), 'left', 'letter B') &&
-        placed(find(list, 'T437 my checkout'), 'right', GROUPED) && !right.includes("T437 bob's terminal") && Math.min(...gaps) === 48,
+      placed(find(list, 'T437 my terminal'), 'right', NONE) && placed(find(list, 'T437 from the web'), 'right', NONE) && placed(find(list, "T437 bob's terminal"), 'left', 'letter B') &&
+        placed(find(list, 'T437 my checkout'), 'right', NONE) && !right.includes("T437 bob's terminal") && Math.min(...gaps) === 48,
       `right: ${right.join(', ')}; far-side gaps ${gaps.join(', ')}`
     );
   });

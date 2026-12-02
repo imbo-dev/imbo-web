@@ -304,13 +304,6 @@ export const mine = (s: State, m: Message) => isMe(s, m.from.account_id) && !m.f
 const mySide = (s: State, m: Message) => isMe(s, m.from.account_id)
 
 /**
- * Where a message's time shows, the one place to change it (RULE-030, RULE-040): "gutter" puts it on the group's route
- * line and, carrying on a group, where a picture would be; "bubble" puts it in each bubble's bottom corner, as prototype
- * B draws it. Which one the user wants is still open (RULE-040 待用户确认); until then the page keeps "gutter".
- */
-const TIME_AT: "gutter" | "bubble" = "gutter"
-
-/**
  * Where a message sent in person came from (ADR-056), as it leads a chat list row's preview ("App: …") and after a
  * name ("Mia | App", a hairline between), as share images and search results write it. Messages from before `via` came
  * from a terminal.
@@ -338,13 +331,12 @@ const toWords = (to: { owner: string; title: string; inbox: boolean; yours?: boo
  * a hairline, then the session; sent in person, only the person, who opens their profile card. What it shows is
  * hidden from screen readers, which read `said` instead: who sent it and from where, where to and when.
  */
-function Route({ s, from, to, group, you, time, said }: {
+function Route({ s, from, to, group, you, said }: {
   s: State
   from: Message["from"]
   to?: { owner: string; title: string; inbox: boolean; tool?: string }
   group?: { id: number; name: string }
   you: boolean
-  time?: ReactNode
   said: string
 }) {
   return (
@@ -377,11 +369,6 @@ function Route({ s, from, to, group, you, time, said }: {
               <End tool={to.inbox ? "terminal" : to.tool} title={to.inbox ? t("inbox") : to.title} />
             </>
           )}
-        </span>
-      )}
-      {time && (
-        <span aria-hidden="true" className="opacity-75">
-          {time}
         </span>
       )}
     </span>
@@ -436,11 +423,11 @@ function Bubble({ body, fill, first, route, stamp, open, tools }: { body: string
     return (
       <>
         {route && <div className="mt-1 px-1 text-muted-foreground">{route}</div>}
-        <div className="relative mt-1">
+        <div className="relative mt-1 flow-root">
           <div data-body data-emoji className="text-heading1" onContextMenu={ownMenu}>
             {body.trim()}
-            {stamp}
           </div>
+          {stamp}
           {tools}
         </div>
       </>
@@ -583,23 +570,6 @@ export const continues = (prev: Message | undefined, m: Message) =>
   sameDay(prev.created_at, m.created_at) &&
   Date.parse(m.created_at) - Date.parse(prev.created_at) < RUN_GAP
 
-/**
- * Where a picture would be, on a message that carries on a group: its time, shown while the pointer is on the row or
- * it has focus, and always on touch screens. On my side it sits at the start of the space, on the other at its end.
- */
-const Gutter = ({ at, right }: { at: string; right: boolean }) => (
-  <span aria-hidden="true" className="relative w-8 flex-none">
-    <time
-      dateTime={at}
-      className={cn(
-        "absolute top-1.5 text-caption tabular-nums whitespace-nowrap text-(--semantic-color-text-tertiary) opacity-0 group-focus-within/row:opacity-100 group-hover/row:opacity-100 [@media(hover:none)]:opacity-100",
-        right ? "-right-2 left-0" : "-left-2 right-0 text-right"
-      )}
-    >
-      {clock(at)}
-    </time>
-  </span>
-)
 
 /**
  * A message's row: the sender's picture before it on the left, mine after it on the right. `flash`: just jumped to.
@@ -712,7 +682,7 @@ function passage(from: Element, body: string) {
   return text && text !== body.trim() && body.includes(text) ? [...text].slice(0, 500).join("") : undefined
 }
 
-/** In "bubble" mode, a message's time in its bubble's bottom corner: beside short text, under long text. */
+/** A message's time in its bubble's bottom corner (RULE-030), at the end of its text. */
 const Stamp = ({ at }: { at: string }) => (
   <time dateTime={at} aria-hidden="true" className="relative top-1.5 float-right ml-3 text-caption leading-none tabular-nums opacity-60">
     {clock(at)}
@@ -800,12 +770,13 @@ export function MessageRow({
   const replied = useRef(false)
   const said = routeWords(m.from, to, !!group, right, m.created_at)
   const route = !cont && (
-    <Route s={s} from={m.from} to={to} group={group} you={right} said={said} time={TIME_AT === "gutter" && clock(m.created_at)} />
+    <Route s={s} from={m.from} to={to} group={group} you={right} said={said} />
   )
   const fill: Fill = !right ? "other" : m.from.agent ? "session" : "me"
-  const stamp = TIME_AT === "bubble" && <Stamp at={m.created_at} />
+  const stamp = <Stamp at={m.created_at} />
   const tools = <Tools m={m} right={right} onReply={onReply} onSelect={onSelect} />
-  const picture = !right ? (cont ? <Gutter at={m.created_at} right={false} /> : <SenderAvatar s={s} from={m.from} />) : TIME_AT === "gutter" ? cont ? <Gutter at={m.created_at} right /> : <span className="w-8 flex-none" /> : null
+  // Carrying on a group, the space where the picture would be stays empty.
+  const picture = right ? null : cont ? <span className="w-8 flex-none" /> : <SenderAvatar s={s} from={m.from} />
   const row = (
     <Row right={right} picture={picture} id={m.id} flash={flash} onFlashed={onFlashed} cont={cont}>
       {/* Carrying on a group, who sent it is still read out, as on the group's first message. */}
@@ -824,7 +795,11 @@ export function MessageRow({
             {tools}
           </div>
         ))}
-      {!m.body && stamp && <p className="mt-1 px-1 text-caption tabular-nums text-(--semantic-color-text-tertiary)">{clock(m.created_at)}</p>}
+      {!m.body && (
+        <time dateTime={m.created_at} aria-hidden="true" className="mt-1 block px-1 text-caption tabular-nums text-(--semantic-color-text-tertiary)">
+          {clock(m.created_at)}
+        </time>
+      )}
       {m.quote && <Quoted q={m.quote} onOpen={onQuote} />}
       <Delivery s={s} m={m} />
     </Row>
@@ -939,7 +914,7 @@ function OutgoingRow({ s, id, o, cont }: { s: State; id: ThreadKey; o: Outgoing;
   const said = routeWords(me, to, group, true)
   const route = !cont && <Route s={s} from={me} to={to} you said={said} group={group ? { id: Number(o.to.slice(1)), name: "" } : undefined} />
   return (
-    <Row right picture={TIME_AT === "gutter" ? <span className="w-8 flex-none" /> : null} cont={cont}>
+    <Row right picture={null} cont={cont}>
       {cont && <p className="sr-only">{said}</p>}
       {o.body ? (
         <Bubble body={o.body} fill="me" first={!cont} route={route} />

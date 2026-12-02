@@ -343,10 +343,10 @@ try {
       const checkout = await heading(page, 'customer_id. user_id was dropped');
       await shot(page, 'tc454-2');
       // Drawn: an arrow, the terminal icon and "inbox", no name or source; read out: bob, the source, your inbox.
-      const okay = (h, src, pic) => h.text.startsWith(`bob ${src} to your inbox`) && /^inbox \d\d:\d\d$/.test(h.shown) && h.ends === 'arrow-right square-terminal' && !h.sep && h.pic === pic;
+      const okay = (h, src, pic) => h.text.startsWith(`bob ${src} to your inbox`) && h.shown === 'inbox' && h.ends === 'arrow-right square-terminal' && !h.sep && h.pic === pic;
       ok(
         "TC-454 #2 drawn → inbox, read out bob terminal, bob App, bob Web to your inbox, all with bob's picture; the one to checkout → checkout, read out bob terminal to alice checkout",
-        okay(term, 'terminal', 'letter B') && okay(app, 'App', 'letter B') && okay(web, 'Web', 'letter B') && /^bob terminal to alice checkout/.test(checkout.text) && /^checkout /.test(checkout.shown),
+        okay(term, 'terminal', 'letter B') && okay(app, 'App', 'letter B') && okay(web, 'Web', 'letter B') && /^bob terminal to alice checkout/.test(checkout.text) && checkout.shown === 'checkout',
         [term, app, web, checkout].map(say).join(' | ')
       );
     });
@@ -358,7 +358,7 @@ try {
       const inbox = await until(() => as('bob', 'inbox'), (t) => t.includes('T454 from my web'));
       const line = inbox.split('\n').filter((l) => l.includes('alice · Web')).map((l) => l.trim());
       await shot(page, 'tc454-3');
-      ok("TC-454 #3 mine on the right, no picture: drawn → inbox, read out You Web to bob's inbox; bob's imbo inbox has it from alice · Web", h.right && h.pic === null && h.text.startsWith("You Web to bob's inbox") && /^inbox /.test(h.shown) && inbox.includes('T454 from my web') && line.length > 0, `${say(h)} | ${line[0] ?? 'no alice · Web line'}`);
+      ok("TC-454 #3 mine on the right, no picture: drawn → inbox, read out You Web to bob's inbox; bob's imbo inbox has it from alice · Web", h.right && h.pic === null && h.text.startsWith("You Web to bob's inbox") && h.shown === 'inbox' && inbox.includes('T454 from my web') && line.length > 0, `${say(h)} | ${line[0] ?? 'no alice · Web line'}`);
     });
     await step('TC-454 #4', async () => {
       await openChat(page, 'release-team', false);
@@ -368,7 +368,7 @@ try {
       const carol = await heading(page, 'Billing webhooks');
       await shot(page, 'tc454-4');
       // Sent in person to a group, the line shows only the name; the source is read out.
-      const only = (h, name) => new RegExp(`^${name} \\d\\d:\\d\\d$`).test(h.shown);
+      const only = (h, name) => h.shown === name;
       ok("TC-454 #4 group: drawn bob, bob, carol; read out bob App, bob terminal, carol terminal; each with its sender's picture", /^bob App/.test(app.text) && only(app, 'bob') && app.pic === 'letter B' && /^bob terminal/.test(bob.text) && only(bob, 'bob') && bob.pic === 'letter B' && /^carol terminal/.test(carol.text) && only(carol, 'carol') && carol.pic === 'letter C', [app, bob, carol].map(say).join(' | '));
     });
     await step('TC-454 #5', async () => {
@@ -441,7 +441,7 @@ try {
       const web = await heading(z, "T454 from bob's web");
       const label = await z.getByRole('button', { name: /^发给/ }).getAttribute('aria-label');
       await shot(z, 'tc455-4');
-      ok('TC-455 #4 in Chinese: read out bob 终端 发给 你的收件箱, bob 网页 发给 你的收件箱; drawn → 收件箱; 发给 bob 的收件箱，点按更改', term.text.startsWith('bob 终端 发给 你的收件箱') && /^收件箱 /.test(term.shown) && web.text.startsWith('bob 网页 发给 你的收件箱') && label === '发给 bob 的收件箱，点按更改', `${say(term)} | ${say(web)} | ${label}`);
+      ok('TC-455 #4 in Chinese: read out bob 终端 发给 你的收件箱, bob 网页 发给 你的收件箱; drawn → 收件箱; 发给 bob 的收件箱，点按更改', term.text.startsWith('bob 终端 发给 你的收件箱') && term.shown === '收件箱' && web.text.startsWith('bob 网页 发给 你的收件箱') && label === '发给 bob 的收件箱，点按更改', `${say(term)} | ${say(web)} | ${label}`);
     });
     await step('TC-455 #5', async () => {
       const z = await zhPage();

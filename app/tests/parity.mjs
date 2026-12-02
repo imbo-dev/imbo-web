@@ -184,7 +184,7 @@ try {
     await shot(alice, 'tc380-1');
     ok(
       'TC-380 #1 drawn bob, carol; read out bob terminal, carol terminal; no "to #"',
-      /^bob terminal/.test(bobHead.said) && /^bob \d\d:\d\d$/.test(bobHead.shown) && /^carol terminal/.test(carolHead.said) && /^carol \d\d:\d\d$/.test(carolHead.shown) && !heads.some((t) => /\bto #/.test(t)),
+      /^bob terminal/.test(bobHead.said) && /^bob$/.test(bobHead.shown) && /^carol terminal/.test(carolHead.said) && /^carol$/.test(carolHead.shown) && !heads.some((t) => /\bto #/.test(t)),
       `${says(bobHead)} | ${says(carolHead)}`
     );
   });
@@ -193,7 +193,7 @@ try {
     as('bob', `dev fake-session ${ordersApi} --title orders-api`);
     await row(alice, 'T380 from orders-api').waitFor({ timeout: 15000 });
     const head = await route(alice, 'T380 from orders-api');
-    ok('TC-380 #2 session message: bob, a hairline, orders-api; read out bob orders-api', /^bob orders-api/.test(head.said) && /^bob orders-api \d\d:\d\d$/.test(head.shown) && head.sep, says(head));
+    ok('TC-380 #2 session message: bob, a hairline, orders-api; read out bob orders-api', /^bob orders-api/.test(head.said) && /^bob orders-api$/.test(head.shown) && head.sep, says(head));
   });
   await step('TC-380 #3', async () => {
     await composer(alice).fill('T380 from the web');
@@ -223,7 +223,7 @@ try {
     await row(alice, 'T380 from a session named Terminal').waitFor({ timeout: 15000 });
     const head = await route(alice, 'T380 from a session named Terminal');
     const [back] = await pageApi(alice, 'PUT', `/v1/agents/${id}/title`, { title: '' });
-    ok('TC-380 #5 my session named Terminal: You, a hairline, the session Terminal; read out You Terminal', st === 200 && back === 200 && /^You Terminal/.test(head.said) && /^You Terminal \d\d:\d\d$/.test(head.shown) && head.sep, `${st}/${back} ${says(head)}`);
+    ok('TC-380 #5 my session named Terminal: You, a hairline, the session Terminal; read out You Terminal', st === 200 && back === 200 && /^You Terminal/.test(head.said) && /^You Terminal$/.test(head.shown) && head.sep, `${st}/${back} ${says(head)}`);
   });
 
   // TC-381: add a contact by account ID; Sent until they accept

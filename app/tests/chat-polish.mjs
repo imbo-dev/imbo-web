@@ -196,31 +196,42 @@ try {
       await shot('TC-677', '01');
       check({ 'first has heading and picture': a.heading && a.picture && !a.cont, 'second has neither': b.cont && !b.heading && !b.picture, 'bubbles 8px apart': space === 8 }, `${JSON.stringify([a, b])}; ${space}px between the bubbles`);
     });
-    await step('TC-677 2 hovering the second: its time shows where the picture would be, Reply over the far top corner', async () => {
+    await step('TC-677 2 the second: its time in its bubble\'s bottom right corner, nothing where the picture would be; hovering shows Reply over the far top corner', async () => {
       const row = article('T-G second');
-      // The one where the picture would be; the heading read out has its own.
-      const time = row.locator('span[aria-hidden="true"] > time');
       await page.mouse.move(0, 0);
       await wait(300);
-      const hidden = await time.evaluate((e) => getComputedStyle(e).opacity);
+      // The bubble, its time, and the space where a picture would be (the row's first child, before the column).
+      const look = () =>
+        row.evaluate((a) => {
+          const bubble = a.querySelector('[data-body]').parentElement;
+          const time = bubble.querySelector(':scope > time');
+          const [b, t] = [bubble.getBoundingClientRect(), time?.getBoundingClientRect()];
+          return {
+            clock: time?.textContent.trim() ?? '',
+            opacity: time ? getComputedStyle(time).opacity : '',
+            corner: !!t && b.right - t.right <= 16 && b.bottom - t.bottom <= 12 && t.top > b.top + b.height / 2,
+            slot: a.firstElementChild.textContent.trim(),
+            bubble: { r: Math.round(b.right), t: Math.round(b.top) },
+          };
+        });
+      const before = await look();
       await row.locator('[data-body]').hover();
       await wait(300);
-      const shown = await time.evaluate((e) => getComputedStyle(e).opacity);
-      const clock = (await time.textContent()).trim();
       // The bar Reply sits in, over the bubble's far top corner.
       const reply = await row.getByRole('button', { name: 'Reply' }).evaluate((b) => {
         const bar = b.parentElement.getBoundingClientRect();
         return { opacity: getComputedStyle(b.parentElement).opacity, r: Math.round(bar.right), t: Math.round(bar.top) };
       });
-      const bubble = await row.locator('[data-body]').evaluate((e) => {
-        const r = e.parentElement.getBoundingClientRect();
-        return { r: Math.round(r.right), t: Math.round(r.top) };
-      });
       const said = await row.locator('p.sr-only').textContent();
       await shot('TC-677', '02');
       check(
-        { 'time hidden before': hidden === '0', 'time shows on hover': shown === '1' && /^\d\d:\d\d$/.test(clock), 'Reply shows, over the bubble\'s far top corner': reply.opacity === '1' && reply.r <= bubble.r && reply.t < bubble.t, 'who sent it is still read out': /bob/.test(said) && /your inbox/.test(said) },
-        `opacity ${hidden} → ${shown}, "${clock}"; Reply's bar opacity ${reply.opacity}, right ${reply.r} top ${reply.t}, bubble right ${bubble.r} top ${bubble.t}; read out "${said}"`
+        {
+          'time in the bubble\'s bottom right corner, shown without hovering': /^\d\d:\d\d$/.test(before.clock) && before.opacity !== '0' && before.corner,
+          'nothing where the picture would be': before.slot === '',
+          'Reply shows, over the bubble\'s far top corner': reply.opacity === '1' && reply.r <= before.bubble.r && reply.t < before.bubble.t,
+          'who sent it is still read out': /bob/.test(said) && /your inbox/.test(said),
+        },
+        `${JSON.stringify(before)}; Reply's bar opacity ${reply.opacity}, right ${reply.r} top ${reply.t}; read out "${said}"`
       );
     });
     await step('TC-677 3 to alice\'s session checkout instead: a heading again', async () => {
