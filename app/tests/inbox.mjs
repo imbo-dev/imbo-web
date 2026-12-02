@@ -159,11 +159,6 @@ try {
           return label + a.textContent.slice(0, -label.length);
         }),
   });
-  // Wide windows show the Details column, and the recipient is chosen there; the header's picker shows with it closed.
-  const noDetails = async (p) => {
-    const d = p.locator('main').getByRole('button', { name: /^(Details|详情)$/ });
-    if ((await d.count()) && (await d.getAttribute('aria-pressed')) === 'true') await d.click();
-  };
   const article = (p, text) => p.locator('main article', { hasText: text });
   const box = (p) => p.locator('main textarea');
   const openChat = async (p, name, reload = true) => {
@@ -400,7 +395,6 @@ try {
   if (runs(455)) {
     await step('TC-455 #1', async () => {
       await openChat(page, 'bob');
-      await noDetails(page);
       const picker = page.getByRole('button', { name: /^Sending to/ });
       const label = await picker.getAttribute('aria-label');
       await picker.click();
@@ -436,7 +430,6 @@ try {
       await z.goto(base + '/chats');
       await openChat(z, 'bob', false);
       await article(z, "T454 from bob's web").waitFor();
-      await noDetails(z);
       const term = await heading(z, '午饭后');
       const web = await heading(z, "T454 from bob's web");
       const label = await z.getByRole('button', { name: /^发给/ }).getAttribute('aria-label');

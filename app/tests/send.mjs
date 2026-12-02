@@ -174,7 +174,7 @@ try {
     await composer().waitFor();
     const ph = await composer().getAttribute('placeholder');
     const btn = await page.getByRole('button', { name: /^Sending to/ }).innerText();
-    ok('TC-162 #1 direct chat defaults to the inbox', ph === "Message bob's inbox" && btn.trim() === 'Inbox', `${ph} / ${btn}`);
+    ok('TC-162 #1 direct chat defaults to the inbox', ph === "Message bob's inbox" && btn.trim() === "To bob's inbox", `${ph} / ${btn}`);
   });
   await step("TC-162 #2 sent to bob's inbox", async () => {
     await send('T162 lunch is fine');
@@ -197,7 +197,7 @@ try {
     await send('T162 keep user_id until Friday?');
     await rows('T162 keep user_id').getByText('to bob orders-api').waitFor({ timeout: 6000 });
     const btn = await page.getByRole('button', { name: /^Sending to/ }).innerText();
-    ok('TC-162 #5 sent to orders-api', btn.trim() === 'orders-api', btn);
+    ok('TC-162 #5 sent to orders-api', btn.trim() === 'To bob orders-api', btn);
   });
   await step('TC-162 #6 group has no picker', async () => {
     await chat(/release-team/).click();

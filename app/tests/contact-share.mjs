@@ -76,8 +76,6 @@ const run = (tc) => !only.length || only.includes(tc);
 try {
   const context = async (opts, cookies) => {
     const ctx = await browser.newContext({ locale: 'en-US', timezoneId: 'Asia/Shanghai', viewport: { width: 1440, height: 900 }, ...opts, ...(cookies && { storageState: { cookies, origins: [] } }) });
-    // The Details column closed, as the page remembers it: these cases use the recipient picker in the chat's header.
-    await ctx.addInitScript(() => localStorage.setItem('imbo.details', '1'));
     const page = await ctx.newPage();
     page.on('console', (m) => m.type() === 'error' && consoleErrors.push([current, m.text()]));
     page.on('pageerror', (e) => consoleErrors.push([current, `pageerror: ${e.message}`]));
@@ -393,7 +391,7 @@ try {
       const items = (await page.getByRole('menuitemradio').allInnerTexts()).map((x) => x.split('\n')[0].trim());
       await page.screenshot({ path: `${out}/tc498-5.png` });
       await page.keyboard.press('Escape');
-      ok("TC-498 #5 bob shows alice none: within 5 s the button goes back to Inbox; the list has bob's inbox only", label === 'Inbox' && same(items, ["bob's inbox"]), `${took} ms; button ${label}; list ${items.join(' | ')}`);
+      ok("TC-498 #5 bob shows alice none: within 5 s the button goes back to To bob's inbox; the list has bob's inbox only", label === "To bob's inbox" && same(items, ["bob's inbox"]), `${took} ms; button ${label}; list ${items.join(' | ')}`);
     });
     await step('TC-498 #6', async () => {
       const box = page.getByRole('textbox', { name: /^Message bob/ });

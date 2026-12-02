@@ -409,8 +409,6 @@ export function ChatPane({ s, id }: { s: State; id: string }) {
 
   const title = conversationTitle(c)
   const peer = c.peer && contactOf(s, c.peer.id)
-  // I blocked them: nothing to pick a recipient for (FLOW-BLOCK S5).
-  const blocked = !!c.peer && isBlocked(s, c.peer.id)
   const thread = s.threads[key]
   const messages = thread?.status === "ready" ? thread.data.messages : []
   const picked = pick?.chat === id ? pick.ids : undefined
@@ -446,8 +444,8 @@ export function ChatPane({ s, id }: { s: State; id: string }) {
       {t("Select messages")}
     </DropdownMenuItem>
   )
-  // With the details column open, the members and where my messages go are in it, not in the header. On a phone the
-  // members are a tap away in the group's details, and the name gets the room.
+  // With the details column open, the members are in it, not in the header. On a phone they are a tap away in the
+  // group's details, and the name gets the room.
   const inColumn = details ? "xl:hidden" : undefined
   const header = (end: ReactNode, count?: ReactNode) => (
       <PaneHeader back={back} end={end}>
@@ -532,11 +530,6 @@ export function ChatPane({ s, id }: { s: State; id: string }) {
             <span className="flex flex-none items-center gap-1">
               {find}
               {select}
-              {peer?.active && !blocked && (
-                <span className={inColumn}>
-                  <RecipientPicker s={s} c={c} />
-                </span>
-              )}
               <DetailsButton c={c} />
               <PeerMenu s={s} who={c.peer} lead={selectItem} />
             </span>
@@ -615,6 +608,7 @@ function ChatComposer({ s, c, title }: { s: State; c: Conversation; title: strin
       to={addressOf(s, c)}
       label={x ? `${title} ${x.title}` : t("{name}'s inbox", { name: title })}
       note={x && !x.online ? t("{name} is offline. It gets your message when it comes back online.", { name: x.title }) : undefined}
+      recipient={<RecipientPicker s={s} c={c} />}
     />
   )
 }
@@ -1154,7 +1148,7 @@ export function NewChatPane({ s, id }: { s: State; id: string }) {
   const paused = sendingPaused(s)
   return (
     <>
-      <PaneHeader back={back} end={p.active && !isBlocked(s, p.id) && <RecipientPicker s={s} c={c} />}>
+      <PaneHeader back={back}>
         <Avatar kind="person" label={p.name} src={p.avatar_url} />
         <div className="min-w-0">
           <h1 className="truncate text-body-strong text-foreground">{p.name}</h1>
@@ -1202,6 +1196,7 @@ export function NewChatPane({ s, id }: { s: State; id: string }) {
           to={addressOf(s, c)}
           label={x ? `${p.name} ${x.title}` : t("{name}'s inbox", { name: p.name })}
           note={x && !x.online ? t("{name} is offline. It gets your message when it comes back online.", { name: x.title }) : undefined}
+          recipient={<RecipientPicker s={s} c={c} />}
         />
       )}
     </>

@@ -148,7 +148,7 @@ export const zh = {
   "Messages can be up to 32,000 characters. This one has {n}.": "一条消息最多 32,000 个字符，这条有 {n} 个。",
   "Sending to {name}'s session {session}. Change": "发给 {name} 的会话 {session}，点按更改",
   "Sending to {name}'s inbox. Change": "发给 {name} 的收件箱，点按更改",
-  "Inbox": "收件箱",
+  "To": "发给",
   "Send to": "发给",
   "You send as yourself, from your inbox. Replies show up here.": "以你本人的身份、从你的收件箱发出，回复会显示在这里。",
   "{name}'s inbox": "{name} 的收件箱",

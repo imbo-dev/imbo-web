@@ -1,5 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react"
-import { ArrowUp, Bot, ChevronDown, CircleAlert, FileText, Inbox, Paperclip, Pause, Reply, X } from "lucide-react"
+import { Bot, ChevronUp, CircleAlert, FileText, Inbox, Paperclip, Pause, Reply, SendHorizontal, X } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import {
@@ -11,7 +11,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { agentAvatar, Avatar, Sep } from "@/components/bits"
+import { agentAvatar, Avatar, Mark, Sep } from "@/components/bits"
 import type { Conversation, Group } from "@/data/contract"
 import { cn } from "@/lib/cn"
 import {
@@ -254,8 +254,27 @@ function useFileDrop(onFiles: (files: File[]) => void) {
   return over
 }
 
-/** `to`: the API-015 address in a chat; a session pane sends to its own session. `label` names who it goes to. */
-export function Composer({ s, threadKey, to, label, note, group }: { s: State; threadKey: ThreadKey; to: string; label: string; note?: string; group?: Group }) {
+/**
+ * `to`: the API-015 address in a chat; a session pane sends to its own session. `label` names who it goes to.
+ * `recipient`: in a direct chat, the line that picks who it goes to, over the box beside the message being replied to.
+ */
+export function Composer({
+  s,
+  threadKey,
+  to,
+  label,
+  note,
+  group,
+  recipient,
+}: {
+  s: State
+  threadKey: ThreadKey
+  to: string
+  label: string
+  note?: string
+  group?: Group
+  recipient?: ReactNode
+}) {
   const [text, setText] = useState(() => draftOf(threadKey))
   const { shell, area } = useGrow(text)
   const composedAt = useRef(-Infinity)
@@ -374,35 +393,40 @@ export function Composer({ s, threadKey, to, label, note, group }: { s: State; t
   }
 
   return (
-    <div className="flex flex-none flex-col gap-2 border-t-(length:--semantic-layout-hairline) border-border px-4 py-3">
+    <div className="flex flex-none flex-col gap-1.5 border-t-(length:--semantic-layout-hairline) border-border px-4 pt-2 pb-3 max-sm:px-2">
       {note && (
-        <p key={note} className="composer-note text-caption text-muted-foreground">
+        <p key={note} className="composer-note px-1 text-caption text-muted-foreground">
           {note}
         </p>
       )}
       {dragging && (
-        <p role="status" className="text-caption text-muted-foreground">
+        <p role="status" className="px-1 text-caption text-muted-foreground">
           {t("Drop to attach")}
         </p>
       )}
-      {quote && (
-        <div className="flex min-w-0 items-center gap-2 rounded-md bg-muted py-1 pr-1 pl-2.5">
-          <Reply size={14} aria-hidden="true" className="flex-none text-muted-foreground" />
-          <p className="min-w-0 flex-1 truncate text-caption text-muted-foreground">
-            {t("Replying to {name}: {text}", { name: quote.from_name ?? "", text: quote.text ?? quote.preview ?? "" })}
-          </p>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label={t("Stop replying")}
-            className="flex-none text-muted-foreground"
-            onClick={() => {
-              stopReplying(threadKey)
-              area.current?.focus()
-            }}
-          >
-            <X size={14} aria-hidden="true" />
-          </Button>
+      {(recipient || quote) && (
+        <div className="flex min-w-0 items-center gap-2">
+          {recipient}
+          {quote && (
+            <div className="flex min-w-0 flex-1 items-center gap-2 rounded-sm border-l-2 border-primary bg-muted py-1 pr-1 pl-2">
+              <Reply size={14} aria-hidden="true" className="flex-none text-muted-foreground" />
+              <p className="min-w-0 flex-1 truncate text-caption text-muted-foreground">
+                {t("Replying to {name}: {text}", { name: quote.from_name ?? "", text: quote.text ?? quote.preview ?? "" })}
+              </p>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label={t("Stop replying")}
+                className="flex-none text-muted-foreground"
+                onClick={() => {
+                  stopReplying(threadKey)
+                  area.current?.focus()
+                }}
+              >
+                <X size={14} aria-hidden="true" />
+              </Button>
+            </div>
+          )}
         </div>
       )}
       {files.length > 0 && (
@@ -435,12 +459,12 @@ export function Composer({ s, threadKey, to, label, note, group }: { s: State; t
             if (picked.length) attach(threadKey, picked)
           }}
         />
-        <Button type="button" variant="ghost" size="icon" aria-label={t("Attach files")} className="mb-1 flex-none text-muted-foreground" onClick={() => picker.current?.click()}>
+        <Button type="button" variant="ghost" size="icon" aria-label={t("Attach files")} className="flex-none text-muted-foreground" onClick={() => picker.current?.click()}>
           <Paperclip size={16} aria-hidden="true" />
         </Button>
         <div className="relative min-w-0 flex-1">
           {shown.length > 0 && <MentionList id={listId} rows={shown} active={active} onPick={pick} onHover={(i) => setNav({ at, i })} />}
-          <div ref={shell} className={cn("composer-shell state-layer focus-ring is-field rounded-md border border-input bg-muted", dragging && "is-focus")}>
+          <div ref={shell} className={cn("composer-shell state-layer focus-ring is-field rounded-lg border border-input bg-muted", dragging && "is-focus")}>
             {spans.length > 0 && <Named text={text} spans={spans} ref={named} />}
             <textarea
               ref={area}
@@ -482,17 +506,17 @@ export function Composer({ s, threadKey, to, label, note, group }: { s: State; t
             />
           </div>
         </div>
-        <Button type="submit" size="icon" aria-label={t("Send")} aria-disabled={blank || tooLong || refused || held} className="mb-1">
-          <ArrowUp size={16} aria-hidden="true" />
+        <Button type="submit" size="icon" aria-label={t("Send")} aria-disabled={blank || tooLong || refused || held} className="flex-none rounded-full">
+          <SendHorizontal size={16} aria-hidden="true" />
         </Button>
       </form>
       {held && (
-        <p role="status" className="text-caption text-muted-foreground">
+        <p role="status" className="px-1 text-caption text-muted-foreground">
           {t("Sending when the files finish uploading…")}
         </p>
       )}
       {tooLong && (
-        <p id={errorId} role="alert" className="text-caption text-destructive">
+        <p id={errorId} role="alert" className="px-1 text-caption text-destructive">
           {t("Messages can be up to 32,000 characters. This one has {n}.", { n: length.toLocaleString("en-US") })}
         </p>
       )}
@@ -569,8 +593,9 @@ export function SendingClosed({ children, action }: { children: ReactNode; actio
 }
 
 /**
- * Who a direct chat sends to: the peer's terminal inbox by default, or one of their sessions online or seen in the last
- * 7 days (FLOW-WEB-CHAT S2). The choice stays with the chat while the page is open.
+ * Who a direct chat sends to, on the line over its text box: the peer's terminal inbox by default, or one of their
+ * sessions online or seen in the last 7 days (FLOW-WEB-CHAT S2). The list opens upward. The choice stays with the chat
+ * while the page is open.
  */
 export function RecipientPicker({ s, c }: { s: State; c: Conversation }) {
   const name = c.peer?.name ?? ""
@@ -579,15 +604,20 @@ export function RecipientPicker({ s, c }: { s: State; c: Conversation }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" className="max-w-44 px-2 text-foreground" aria-label={
-            chosen ? t("Sending to {name}'s session {session}. Change", { name, session: chosen.title }) : t("Sending to {name}'s inbox. Change", { name })
-          }>
-          {chosen ? <Bot size={16} aria-hidden="true" /> : <Inbox size={16} aria-hidden="true" />}
-          <span className="truncate max-sm:hidden">{chosen ? chosen.title : t("Inbox")}</span>
-          <ChevronDown size={14} aria-hidden="true" className="text-muted-foreground" />
-        </Button>
+        <button
+          type="button"
+          className="state-layer focus-ring inline-flex h-6 max-w-56 flex-none items-center gap-1.5 rounded-sm px-1.5 text-caption text-muted-foreground"
+          aria-label={chosen ? t("Sending to {name}'s session {session}. Change", { name, session: chosen.title }) : t("Sending to {name}'s inbox. Change", { name })}
+        >
+          {chosen ? <Mark tool={chosen.tool} /> : <Inbox size={14} aria-hidden="true" className="flex-none" />}
+          <span className="truncate">
+            {t("To")}{" "}
+            <span className="text-foreground">{chosen ? `${name} ${chosen.title}` : t("{name}'s inbox", { name })}</span>
+          </span>
+          <ChevronUp size={12} aria-hidden="true" className="flex-none" />
+        </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-72">
+      <DropdownMenuContent side="top" align="start" className="w-72">
         <DropdownMenuLabel className="flex flex-col gap-0.5">
           <span className="text-body-strong">{t("Send to")}</span>
           <span className="text-caption text-muted-foreground">{t("You send as yourself, from your inbox. Replies show up here.")}</span>

@@ -122,10 +122,6 @@ try {
     return page;
   };
   const alice = await newPage('alice');
-  // At this width the Details column would be open, and a direct chat's recipient chosen there; closed, the header has
-  // the picker these cases use. The page remembers it.
-  await alice.evaluate(() => localStorage.setItem('imbo.details', '1'));
-  await alice.reload();
   const bob = await newPage('bob');
   const shot = (p, n) => p.screenshot({ path: `${out}/${n}.png` });
   const dialog = (p) => p.getByRole('dialog');
