@@ -471,11 +471,7 @@ export function ChatPane({ s, id }: { s: State; id: string }) {
           </div>
           <p className="flex min-w-0 items-center gap-2 overflow-hidden text-caption whitespace-nowrap text-muted-foreground">
             {c.group ? (
-              <>
-                <span className="tabular-nums">#{c.group.id}</span>
-                <Sep />
-                {count}
-              </>
+              count
             ) : peer ? (
               <span className="truncate">{t("{n} of {total} sessions online", { n: peer.sessions.filter((x) => x.online).length, total: peer.sessions.length })}</span>
             ) : null}

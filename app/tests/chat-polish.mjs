@@ -183,12 +183,13 @@ try {
       // One to alice's session first, so the two to her inbox start a group of their own.
       as('bob', 'send', 'alice/checkout', 'T-G before');
       as('bob', 'send', 'alice', 'T-G first');
-      as('bob', 'send', 'alice', 'T-G second');
+      // Two lines, the last the widest: the time still goes on it (RULE-036).
+      as('bob', 'send', 'alice', 'T-G second\nT-G second, whose last line is the widest');
       await article('T-G second').waitFor();
       await wait(500);
       const all = await rows();
       const a = all.find((r) => r.text === 'T-G first');
-      const b = all.find((r) => r.text === 'T-G second');
+      const b = all.find((r) => r.text.startsWith('T-G second'));
       const space = await page.evaluate(() => {
         const [x, y] = [...document.querySelectorAll('main article')].filter((e) => /T-G (first|second)/.test(e.textContent)).map((e) => e.querySelector('[data-body]').parentElement.getBoundingClientRect());
         return Math.round(y.top - x.bottom);
@@ -231,6 +232,23 @@ try {
         return { opacity: getComputedStyle(b.parentElement).opacity, r: Math.round(bar.right), t: Math.round(bar.top) };
       });
       const said = await row.locator('p.sr-only').textContent();
+      // Each bubble's lines of text, and whether its time shares the last of them with nothing drawn under it.
+      const lines = (text) =>
+        article(text).evaluate((a) => {
+          const body = a.querySelector('[data-body]');
+          const bubble = body.parentElement;
+          const range = document.createRange();
+          const rects = [];
+          const walk = document.createTreeWalker(body, NodeFilter.SHOW_TEXT);
+          for (let n = walk.nextNode(); n; n = walk.nextNode()) if (n.data.trim()) (range.selectNodeContents(n), rects.push(...[...range.getClientRects()].filter((r) => r.width > 0)));
+          const last = rects.at(-1);
+          const t = bubble.querySelector('[data-stamp]').getBoundingClientRect();
+          const b = bubble.getBoundingClientRect();
+          // No line under the last one: what is left below it is less than half a line.
+          const under = b.bottom - parseFloat(getComputedStyle(bubble).paddingBottom) - last.bottom;
+          return { lines: new Set(rects.map((r) => Math.round(r.top))).size, sameLine: t.top < last.bottom && t.bottom > last.top, under: Math.round(under), half: Math.round(last.height / 2) };
+        });
+      const [one, two] = [await lines('T-G first'), await lines('T-G second')];
       await shot('TC-677', '02');
       check(
         {
@@ -238,8 +256,10 @@ try {
           'nothing where the picture would be': before.slot === '',
           'Reply shows, over the bubble\'s far top corner': reply.opacity === '1' && reply.r <= before.bubble.r && reply.t < before.bubble.t,
           'who sent it is still read out': /bob/.test(said) && /your inbox/.test(said),
+          'a one-line message: one line high, its time on that line': one.lines === 1 && one.sameLine && one.under < one.half,
+          'last line the widest: the time on it, no line of its own': two.lines === 2 && two.sameLine && two.under < two.half,
         },
-        `${JSON.stringify(before)}; Reply's bar opacity ${reply.opacity}, right ${reply.r} top ${reply.t}; read out "${said}"`
+        `${JSON.stringify(before)}; Reply's bar opacity ${reply.opacity}, right ${reply.r} top ${reply.t}; read out "${said}"; T-G first ${JSON.stringify(one)}, T-G second ${JSON.stringify(two)}`
       );
     });
     await step('TC-677 3 to alice\'s session checkout instead: a heading again', async () => {

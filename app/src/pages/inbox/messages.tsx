@@ -479,7 +479,8 @@ function fitAll() {
   fitting = false
   const boxes = [...unfitted].filter((b) => b.isConnected)
   unfitted.clear()
-  for (const b of boxes) b.style.width = ""
+  // Measured at the widest the bubble may be, so the lines break as they would there.
+  for (const b of boxes) b.style.width = "100%"
   const widths = boxes.map((b) => {
     const text = b.querySelector<HTMLElement>("[data-body]")!
     if (text.querySelector("pre, table")) return undefined
@@ -490,11 +491,11 @@ function fitAll() {
     const stamp = text.querySelector<HTMLElement>("[data-stamp]")
     const room = stamp ? stamp.getBoundingClientRect().width + parseFloat(getComputedStyle(stamp).marginLeft) : 0
     const after = stamp ? lastWordEnd(stamp.parentElement!) - left + room : 0
-    const tail = !stamp ? 0 : after <= text.clientWidth ? after : room
+    const tail = !stamp ? 0 : after <= text.getBoundingClientRect().width ? after : room
     const widest = Math.max(rightmostWord(text) - left, route, tail)
     return widest > 0 && widest < text.clientWidth - 1 ? Math.ceil(widest) + b.offsetWidth - text.clientWidth : undefined
   })
-  boxes.forEach((b, i) => widths[i] !== undefined && (b.style.width = `${widths[i]}px`))
+  boxes.forEach((b, i) => (b.style.width = widths[i] === undefined ? "" : `${widths[i]}px`))
 }
 const fitSoon = (box: HTMLElement) => {
   unfitted.add(box)

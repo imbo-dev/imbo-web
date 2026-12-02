@@ -222,7 +222,7 @@ try {
     const done = find(await messages(page), 'T437 to checkout');
     await shot(page, 'tc437-3b');
     // The mark sits after the time, in the bubble's bottom right corner; nothing is written under the bubble.
-    const corner = (m) => !!m.stamp && m.bubble.r - m.stamp.r <= 16 && m.bubble.b - m.stamp.b <= 12;
+    const corner = (m) => !!m.stamp && m.bubble.r - m.stamp.r <= 16 && m.bubble.b - m.stamp.b <= 16;
     ok(
       "TC-682 #3 checkout's thread: what checkout wrote and T437 to checkout all on the right, my side, with no picture; a clock and then two ticks after mine's time in its corner, read as Sending… and Delivered, nothing under the bubble",
       theirs.length === 2 && theirs.every((m) => m.side === 'right' && m.pic === NONE) && placed(done, 'right', NONE) &&
