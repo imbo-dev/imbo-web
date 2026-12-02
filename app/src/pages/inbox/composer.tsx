@@ -1,5 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react"
 import { ArrowUp, Bot, ChevronDown, CircleAlert, FileText, Inbox, Paperclip, Pause, Reply, X } from "lucide-react"
+import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -35,8 +36,9 @@ import { ago, fileSize, toolName } from "@/lib/format"
 import { useObjectUrl } from "@/lib/useObjectUrl"
 
 // The text box at the bottom of an open chat or session (FLOW-WEB-CHAT S3, FLOW-WEB-SEND S3): text and files, sent as me
-// from my inbox. Enter sends, Shift+Enter starts a new line. Files pasted into it are attached like picked ones. In a group,
-// typing @ lists who can be mentioned. Above it, the message being replied to, if any (FLOW-REPLY S1).
+// from my inbox. Enter sends, Shift+Enter starts a new line. Files pasted into it or dropped anywhere on the page are attached
+// like picked ones. In a group, typing @ lists who can be mentioned. Above it, the message being replied to, if any
+// (FLOW-REPLY S1).
 
 const MAX_CHARS = 32_000
 const INBOX = "inbox"
@@ -211,6 +213,47 @@ function Named({ text, spans, ref }: { text: string; spans: [number, number][]; 
   )
 }
 
+/**
+ * Files dragged onto the page while the box is open (REQ-105): whether some are over it now. Dropped anywhere, they go to
+ * `onFiles`; folders are left out. A drag of text is left to the browser.
+ */
+function useFileDrop(onFiles: (files: File[]) => void) {
+  const [over, setOver] = useState(false)
+  const take = useRef(onFiles)
+  take.current = onFiles
+  useEffect(() => {
+    // dragenter and dragleave fire for every element crossed; the count reaches 0 once the drag leaves the page.
+    let depth = 0
+    const files = (e: DragEvent) => !!e.dataTransfer?.types.includes("Files")
+    const on: Record<string, (e: DragEvent) => void> = {
+      dragenter: (e) => files(e) && (depth++, setOver(true)),
+      dragleave: (e) => files(e) && --depth <= 0 && ((depth = 0), setOver(false)),
+      // Without this the browser opens the file in place of the page.
+      dragover: (e) => {
+        if (!files(e)) return
+        e.preventDefault()
+        e.dataTransfer!.dropEffect = "copy"
+      },
+      drop: (e) => {
+        if (!files(e)) return
+        e.preventDefault()
+        depth = 0
+        setOver(false)
+        const items = [...e.dataTransfer!.items].filter((i) => i.kind === "file")
+        const folders = items.filter((i) => i.webkitGetAsEntry()?.isDirectory)
+        const dropped = items.filter((i) => !folders.includes(i)).flatMap((i) => i.getAsFile() ?? [])
+        if (folders.length) toast.error(t("Only files can be attached, not folders."))
+        if (dropped.length) take.current(dropped)
+      },
+    }
+    for (const [type, f] of Object.entries(on)) window.addEventListener(type, f as EventListener)
+    return () => {
+      for (const [type, f] of Object.entries(on)) window.removeEventListener(type, f as EventListener)
+    }
+  }, [])
+  return over
+}
+
 /** `to`: the API-015 address in a chat; a session pane sends to its own session. `label` names who it goes to. */
 export function Composer({ s, threadKey, to, label, note, group }: { s: State; threadKey: ThreadKey; to: string; label: string; note?: string; group?: Group }) {
   const [text, setText] = useState(() => draftOf(threadKey))
@@ -227,6 +270,10 @@ export function Composer({ s, threadKey, to, label, note, group }: { s: State; t
   const refused = files.some((a) => a.error)
   const uploading = files.some((a) => !a.ref && !a.error)
   const [held, setHeld] = useState(false)
+  const dragging = useFileDrop((dropped) => {
+    attach(threadKey, dropped)
+    area.current?.focus()
+  })
   const quote = s.replying[threadKey]
   useEffect(() => {
     showingComposer(threadKey, true)
@@ -333,6 +380,11 @@ export function Composer({ s, threadKey, to, label, note, group }: { s: State; t
           {note}
         </p>
       )}
+      {dragging && (
+        <p role="status" className="text-caption text-muted-foreground">
+          {t("Drop to attach")}
+        </p>
+      )}
       {quote && (
         <div className="flex min-w-0 items-center gap-2 rounded-md bg-muted py-1 pr-1 pl-2.5">
           <Reply size={14} aria-hidden="true" className="flex-none text-muted-foreground" />
@@ -388,7 +440,7 @@ export function Composer({ s, threadKey, to, label, note, group }: { s: State; t
         </Button>
         <div className="relative min-w-0 flex-1">
           {shown.length > 0 && <MentionList id={listId} rows={shown} active={active} onPick={pick} onHover={(i) => setNav({ at, i })} />}
-          <div ref={shell} className="composer-shell state-layer focus-ring is-field rounded-md border border-input bg-muted">
+          <div ref={shell} className={cn("composer-shell state-layer focus-ring is-field rounded-md border border-input bg-muted", dragging && "is-focus")}>
             {spans.length > 0 && <Named text={text} spans={spans} ref={named} />}
             <textarea
               ref={area}
