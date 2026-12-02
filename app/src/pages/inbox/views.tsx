@@ -476,18 +476,8 @@ export function ChatPane({ s, id }: { s: State; id: string }) {
                 <Sep />
                 {count}
               </>
-            ) : c.peer ? (
-              <>
-                <a href={`/contacts/${c.peer.id}`} onClick={onLinkClick} className="focus-ring rounded-sm tabular-nums underline-offset-4 hover:underline">
-                  {t("ID {id}", { id: c.peer.id })}
-                </a>
-                {peer && (
-                  <>
-                    <Sep />
-                    {t("{n} of {total} sessions online", { n: peer.sessions.filter((x) => x.online).length, total: peer.sessions.length })}
-                  </>
-                )}
-              </>
+            ) : peer ? (
+              <span className="truncate">{t("{n} of {total} sessions online", { n: peer.sessions.filter((x) => x.online).length, total: peer.sessions.length })}</span>
             ) : null}
           </p>
         </div>
@@ -1152,13 +1142,7 @@ export function NewChatPane({ s, id }: { s: State; id: string }) {
         <Avatar kind="person" label={p.name} src={p.avatar_url} />
         <div className="min-w-0">
           <h1 className="truncate text-body-strong text-foreground">{p.name}</h1>
-          <p className="flex min-w-0 items-center gap-2 text-caption whitespace-nowrap text-muted-foreground">
-            <a href={`/contacts/${p.id}`} onClick={onLinkClick} className="focus-ring rounded-sm tabular-nums underline-offset-4 hover:underline">
-              {t("ID {id}", { id: p.id })}
-            </a>
-            <Sep />
-            {online ? t("{n} of {total} sessions online", { n: online, total: p.sessions.length }) : t("Offline")}
-          </p>
+          <p className="truncate text-caption text-muted-foreground">{online ? t("{n} of {total} sessions online", { n: online, total: p.sessions.length }) : t("Offline")}</p>
         </div>
       </PaneHeader>
       {s.outbox[key]?.length ? (

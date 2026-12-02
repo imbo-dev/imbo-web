@@ -151,10 +151,10 @@ try {
       return {
         said: (r?.querySelector('.sr-only') ?? a.querySelector(':scope > div > p.sr-only'))?.textContent.trim() ?? '',
         shown: r ? [...r.children].filter((e) => !e.classList.contains('sr-only')).map((e) => e.innerText).join(' ').replace(/\s+/g, ' ').trim() : '',
-        sep: !!r && [...r.querySelectorAll('span[aria-hidden="true"]')].some((e) => Math.round(e.getBoundingClientRect().height) === 10),
+        sep: !!r && [...r.querySelectorAll('span[aria-hidden="true"] > span')].some((e) => e.textContent.trim() === '·'),
       };
     });
-  const says = (h) => `"${h.said}" shown "${h.shown}"${h.sep ? ' [hairline]' : ''}`;
+  const says = (h) => `"${h.said}" shown "${h.shown}"${h.sep ? ' [dot]' : ''}`;
   // The page's own API calls go with its cookie and Origin.
   const pageApi = (p, method, path, body) =>
     p.evaluate(async ([method, path, body]) => {
@@ -189,7 +189,7 @@ try {
     as('bob', `dev fake-session ${ordersApi} --title orders-api`);
     await row(alice, 'T380 from orders-api').waitFor({ timeout: 15000 });
     const head = await route(alice, 'T380 from orders-api');
-    ok('TC-380 #2 session message: bob, a hairline, orders-api; read out bob orders-api', /^bob orders-api/.test(head.said) && /^bob orders-api$/.test(head.shown) && head.sep, says(head));
+    ok('TC-380 #2 session message: bob, a dot, orders-api; read out bob orders-api', /^bob orders-api/.test(head.said) && /^bob · orders-api$/.test(head.shown) && head.sep, says(head));
   });
   await step('TC-380 #3', async () => {
     await composer(alice).fill('T380 from the web');
@@ -219,7 +219,7 @@ try {
     await row(alice, 'T380 from a session named Terminal').waitFor({ timeout: 15000 });
     const head = await route(alice, 'T380 from a session named Terminal');
     const [back] = await pageApi(alice, 'PUT', `/v1/agents/${id}/title`, { title: '' });
-    ok('TC-380 #5 my session named Terminal: You, a hairline, the session Terminal; read out You Terminal', st === 200 && back === 200 && /^You Terminal/.test(head.said) && /^You Terminal$/.test(head.shown) && head.sep, `${st}/${back} ${says(head)}`);
+    ok('TC-380 #5 my session named Terminal: You, a dot, the session Terminal; read out You Terminal', st === 200 && back === 200 && /^You Terminal/.test(head.said) && /^You · Terminal$/.test(head.shown) && head.sep, `${st}/${back} ${says(head)}`);
   });
 
   // TC-381: add a contact by account ID; Sent until they accept

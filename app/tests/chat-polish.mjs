@@ -204,12 +204,20 @@ try {
       const look = () =>
         row.evaluate((a) => {
           const bubble = a.querySelector('[data-body]').parentElement;
-          const time = bubble.querySelector(':scope > time');
+          // The time is drawn from its data-clock attribute, after the last word.
+          const time = bubble.querySelector('[data-stamp] time');
           const [b, t] = [bubble.getBoundingClientRect(), time?.getBoundingClientRect()];
+          // The text's last line: the time sits on it, at the bubble's right end, or under it when that line is full.
+          const walk = document.createTreeWalker(bubble.querySelector('[data-body]'), NodeFilter.SHOW_TEXT);
+          let node;
+          for (let n = walk.nextNode(); n; n = walk.nextNode()) if (n.data.trim()) node = n;
+          const range = document.createRange();
+          if (node) range.selectNodeContents(node);
+          const last = node && [...range.getClientRects()].at(-1);
           return {
-            clock: time?.textContent.trim() ?? '',
-            opacity: time ? getComputedStyle(time).opacity : '',
-            corner: !!t && b.right - t.right <= 16 && b.bottom - t.bottom <= 12 && t.top > b.top + b.height / 2,
+            clock: time?.dataset.clock ?? '',
+            opacity: time ? getComputedStyle(time.parentElement).opacity : '',
+            corner: !!t && !!last && b.right - t.right <= 16 && t.top >= last.top && t.bottom <= b.bottom,
             slot: a.firstElementChild.textContent.trim(),
             bubble: { r: Math.round(b.right), t: Math.round(b.top) },
           };

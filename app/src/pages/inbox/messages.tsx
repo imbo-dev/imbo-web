@@ -40,7 +40,7 @@ import { t } from "@/i18n"
 import { clock, dayLabel, fileSize, sameDay } from "@/lib/format"
 import { useFollow } from "@/lib/useFollow"
 import { useObjectUrl } from "@/lib/useObjectUrl"
-import { Markdown } from "./markdown"
+import { endsInline, Markdown } from "./markdown"
 import { ChatMedia, Lightbox } from "./viewer"
 
 // Messages as bubbles (DESIGN.md §13「网页工作台」). Mine and my sessions' are on the right with no picture; everyone
@@ -351,7 +351,7 @@ function Route({ s, from, to, group, you, said }: {
           </SenderName>
           {from.agent && (
             <span aria-hidden="true" className="flex min-w-0 items-center gap-1.5">
-              <Sep />
+              <span className="opacity-60">·</span>
               <End tool={from.agent.tool} title={from.agent.title} />
             </span>
           )}
@@ -452,6 +452,21 @@ function rightmostWord(el: HTMLElement) {
   return right
 }
 
+/** Where the last word in `el` ends, on the line it ends. */
+function lastWordEnd(el: HTMLElement) {
+  const range = document.createRange()
+  const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
+  let end = 0
+  for (let node = walk.nextNode() as Text | null; node; node = walk.nextNode() as Text | null) {
+    const word = [...node.data.matchAll(/\S+/g)].at(-1)
+    if (!word) continue
+    range.setStart(node, word.index)
+    range.setEnd(node, word.index + word[0].length)
+    end = [...range.getClientRects()].at(-1)?.right ?? end
+  }
+  return end
+}
+
 /** Bubbles waiting to be fitted (RULE-036), and the column each sits in, which is watched for a change of width. */
 const unfitted = new Set<HTMLElement>()
 const bubbleIn = new WeakMap<Element, HTMLElement>()
@@ -470,7 +485,13 @@ function fitAll() {
     if (text.querySelector("pre, table")) return undefined
     // The route line keeps its own width: the bubble is never narrower than it.
     const route = b.querySelector<HTMLElement>("[data-route]")?.getBoundingClientRect().width ?? 0
-    const widest = Math.max(rightmostWord(text) - text.getBoundingClientRect().left, route)
+    const left = text.getBoundingClientRect().left
+    // The time after the last word: kept on that line when it fits there, else on a line of its own.
+    const stamp = text.querySelector<HTMLElement>("[data-stamp]")
+    const room = stamp ? stamp.getBoundingClientRect().width + parseFloat(getComputedStyle(stamp).marginLeft) : 0
+    const after = stamp ? lastWordEnd(stamp.parentElement!) - left + room : 0
+    const tail = !stamp ? 0 : after <= text.clientWidth ? after : room
+    const widest = Math.max(rightmostWord(text) - left, route, tail)
     return widest > 0 && widest < text.clientWidth - 1 ? Math.ceil(widest) + b.offsetWidth - text.clientWidth : undefined
   })
   boxes.forEach((b, i) => widths[i] !== undefined && (b.style.width = `${widths[i]}px`))
@@ -511,8 +532,7 @@ function TextBubble({ body, fill, first, route, stamp, open, tools }: { body: st
       className={cn("relative mt-1 flow-root max-w-[min(calc(100%_-_3rem),42rem)] rounded-lg px-3.5 py-2.5", FILLS[fill], first && (fill === "other" ? "rounded-tl-sm" : "rounded-tr-sm"))}
     >
       {route && <div className="mb-0.5 opacity-80">{route}</div>}
-      <Folded body={body} right={fill === "me"} open={open} />
-      {stamp}
+      <Folded body={body} right={fill === "me"} open={open} stamp={stamp} />
       {tools}
     </div>
   )
@@ -525,9 +545,10 @@ const FOLD_TO = 10
 /**
  * A message's text, folded when it is long (RULE-034). `open`: jumped to, say from a quote or a search, so it shows
  * whole. Its height is measured as drawn, wraps and code blocks and all, and again when the pane changes width; the
- * fold hides what is below it rather than clipping it, so the full height can still be measured.
+ * fold hides what is below it rather than clipping it, so the full height can still be measured. `stamp` follows the
+ * last word when the text ends in words and isn't long, else it goes on a line of its own under the text.
  */
-function Folded({ body, right, open }: { body: string; right: boolean; open?: boolean }) {
+function Folded({ body, right, open, stamp }: { body: string; right: boolean; open?: boolean; stamp?: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null)
   const [long, setLong] = useState(false)
   const [shown, setShown] = useState(false)
@@ -541,14 +562,25 @@ function Folded({ body, right, open }: { body: string; right: boolean; open?: bo
   }, [body])
   if (open && long && !shown) setShown(true)
   const folded = long && !shown
+  const inLine = !long && endsInline(body)
   return (
     <>
-      <Markdown ref={ref} body={body} right={right} data-body data-folded={folded || undefined} onContextMenu={ownMenu} style={folded ? { maxHeight: `${FOLD_TO}lh`, overflow: "hidden" } : undefined} />
+      <Markdown
+        ref={ref}
+        body={body}
+        right={right}
+        tail={inLine ? stamp : undefined}
+        data-body
+        data-folded={folded || undefined}
+        onContextMenu={ownMenu}
+        style={folded ? { maxHeight: `${FOLD_TO}lh`, overflow: "hidden" } : undefined}
+      />
       {long && (
         <Button variant="link" size="sm" aria-expanded={shown} onClick={() => setShown(!shown)} className="mt-1 text-current">
           {shown ? t("Show less") : t("Show more")}
         </Button>
       )}
+      {!inLine && stamp}
     </>
   )
 }
@@ -645,16 +677,16 @@ function StatusLine({ icon, tone, children }: { icon: ReactNode; tone?: "error";
  * (FLOW-WEB-CHAT S1). In a group the line names mine, else counts them: a bare "your sessions" reads as the others'
  * sessions, online and replying.
  */
-function Delivery({ s, m }: { s: State; m: Message }) {
-  if (!m.state) return null
-  if (m.state === "delivered" && m.to) return <StatusLine icon={<CheckCheck size={14} aria-hidden="true" />}>{t("Delivered")}</StatusLine>
-  if (m.state === "canceled" && m.to) return <StatusLine icon={<CircleAlert size={14} aria-hidden="true" />}>{t("Not delivered")}</StatusLine>
-  if (m.state !== "pending" && m.state !== "pushed") return null
+function deliveryOf(s: State, m: Message): { mark?: Mark; line?: ReactNode } {
+  if (!m.state) return {}
+  if (m.state === "delivered" && m.to) return { mark: "delivered" }
+  if (m.state === "canceled" && m.to) return { line: <StatusLine icon={<CircleAlert size={14} aria-hidden="true" />}>{t("Not delivered")}</StatusLine> }
+  if (m.state !== "pending" && m.state !== "pushed") return {}
   const online = (id: string) => !!dataOf(s.agents)?.some((a) => a.id === id && a.online)
-  const line = (text: string) => <StatusLine icon={<Clock size={14} aria-hidden="true" />}>{text}</StatusLine>
+  const line = (text: string) => ({ line: <StatusLine icon={<Clock size={14} aria-hidden="true" />}>{text}</StatusLine> })
   if (!m.to) {
     const mine = (m.conversation.group && groupOf(s, m.conversation.group.id)?.my_sessions) || []
-    if (mine.some((x) => online(x.id))) return null
+    if (mine.some((x) => online(x.id))) return {}
     return line(
       mine.length === 1
         ? t("Waiting for your session {name} to come online", { name: mine[0].title })
@@ -664,7 +696,7 @@ function Delivery({ s, m }: { s: State; m: Message }) {
     )
   }
   if (!online(m.to.id)) return line(t("Waiting for {name} to come online", { name: m.to.title }))
-  return mine(s, m) ? line(t("Sending…")) : null
+  return mine(s, m) ? { mark: "sending" } : {}
 }
 
 /**
@@ -682,12 +714,39 @@ function passage(from: Element, body: string) {
   return text && text !== body.trim() && body.includes(text) ? [...text].slice(0, 500).join("") : undefined
 }
 
-/** A message's time in its bubble's bottom corner (RULE-030), at the end of its text. */
-const Stamp = ({ at }: { at: string }) => (
-  <time dateTime={at} aria-hidden="true" className="relative top-1.5 float-right ml-3 text-caption leading-none tabular-nums opacity-60">
-    {clock(at)}
-  </time>
-)
+/** Under a message with only files, its time and mark (RULE-030). */
+const FilesStamp = ({ at, mark }: { at?: string; mark?: Mark }) => {
+  const Icon = mark && MARK_ICON[mark]
+  return (
+    <span aria-hidden="true" className="mt-1 flex items-center gap-1 px-1 text-caption tabular-nums text-(--semantic-color-text-tertiary)">
+      {at && <time dateTime={at}>{clock(at)}</time>}
+      {Icon && <Icon size={12} />}
+    </span>
+  )
+}
+
+/** How far a message of mine has got, drawn after its time (RULE-040): on its way, or delivered. */
+type Mark = "sending" | "delivered"
+const MARK_ICON = { sending: Clock, delivered: CheckCheck }
+const MARK_WORDS = { sending: () => t("Sending…"), delivered: () => t("Delivered") }
+
+/**
+ * A message's time in its bubble's bottom corner (RULE-030), after its last word when that line has room, then `mark`.
+ * The time is drawn from an attribute, so it is no part of the text when that is selected or read. A message not
+ * saved yet has no time, only its mark.
+ */
+function Stamp({ at, mark }: { at?: string; mark?: Mark }) {
+  const Icon = mark && MARK_ICON[mark]
+  return (
+    <span data-stamp aria-hidden="true" className="relative top-1.5 float-right ml-3 inline-flex items-center gap-1 text-caption leading-none tabular-nums opacity-60">
+      {at && <time dateTime={at} data-clock={clock(at)} className="before:content-[attr(data-clock)]" />}
+      {Icon && <Icon size={12} />}
+    </span>
+  )
+}
+
+/** What a screen reader says for a mark, which is only drawn. */
+const MarkWords = ({ mark }: { mark?: Mark }) => mark && <span className="sr-only">{MARK_WORDS[mark]()}</span>
 
 /**
  * The bar over a message's far top corner while the pointer is on it or it has focus (a touch screen opens the same
@@ -773,7 +832,8 @@ export function MessageRow({
     <Route s={s} from={m.from} to={to} group={group} you={right} said={said} />
   )
   const fill: Fill = !right ? "other" : m.from.agent ? "session" : "me"
-  const stamp = <Stamp at={m.created_at} />
+  const delivery = deliveryOf(s, m)
+  const stamp = <Stamp at={m.created_at} mark={delivery.mark} />
   const tools = <Tools m={m} right={right} onReply={onReply} onSelect={onSelect} />
   // Carrying on a group, the space where the picture would be stays empty.
   const picture = right ? null : cont ? <span className="w-8 flex-none" /> : <SenderAvatar s={s} from={m.from} />
@@ -795,13 +855,10 @@ export function MessageRow({
             {tools}
           </div>
         ))}
-      {!m.body && (
-        <time dateTime={m.created_at} aria-hidden="true" className="mt-1 block px-1 text-caption tabular-nums text-(--semantic-color-text-tertiary)">
-          {clock(m.created_at)}
-        </time>
-      )}
+      {!m.body && <FilesStamp at={m.created_at} mark={delivery.mark} />}
+      <MarkWords mark={delivery.mark} />
       {m.quote && <Quoted q={m.quote} onOpen={onQuote} />}
-      <Delivery s={s} m={m} />
+      {delivery.line}
     </Row>
   )
   if (!onReply) return row
@@ -917,14 +974,15 @@ function OutgoingRow({ s, id, o, cont }: { s: State; id: ThreadKey; o: Outgoing;
     <Row right picture={null} cont={cont}>
       {cont && <p className="sr-only">{said}</p>}
       {o.body ? (
-        <Bubble body={o.body} fill="me" first={!cont} route={route} />
+        <Bubble body={o.body} fill="me" first={!cont} route={route} stamp={!e && <Stamp mark="sending" />} />
       ) : (
         route && <div className="mt-1 px-1 text-muted-foreground">{route}</div>
       )}
       {o.files.length > 0 && <Attachments files={o.files} right />}
+      {!o.body && !e && <FilesStamp mark="sending" />}
       {o.reply && <Quoted q={o.reply} />}
       {!e ? (
-        <StatusLine icon={<Clock size={14} aria-hidden="true" />}>{t("Sending…")}</StatusLine>
+        <MarkWords mark="sending" />
       ) : (
         <div role="alert" className="flex flex-col items-end">
           <StatusLine icon={<CircleAlert size={14} aria-hidden="true" />} tone="error">

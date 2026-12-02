@@ -43,6 +43,9 @@ async function codeFor(email, after) {
 // Mine first: bob's then starts a group of its own rather than carrying on his seeded message (RULE-030).
 as('alice', 'send bob "$BODY"', { BODY: 'T437 my terminal' });
 as('bob', 'send alice "$BODY"', { BODY: "T437 bob's terminal" });
+// A long one with a code block: text with a code block keeps the widest a bubble may be (RULE-036), so it shows the
+// limit exactly at any width (TC-682 #5); a line of plain text stops short of it by part of a character.
+as('bob', 'send alice "$BODY"', { BODY: `T437 long: the checksums for the v2.3 images, one per line\n\n\`\`\`\nsha256:${'9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08'} orders-api\n\`\`\`` });
 asCheckout('send', { to: ids.bob, body: 'T437 my checkout' });
 asCheckout('send', { to: ids.alice, body: 'T437 checkout to me' });
 checkoutBack();
@@ -153,7 +156,12 @@ try {
           row: inside(a),
           bubble: bubble && r(bubble),
           avatar: picture && r(picture),
-          under: under.map((e) => ({ text: e.innerText.replace(/\s+/g, ' ').trim(), ...r(e) })),
+          // What's drawn under the bubble; words only for a screen reader take no room.
+          under: under.filter((e) => !e.classList.contains('sr-only')).map((e) => ({ text: e.innerText.replace(/\s+/g, ' ').trim(), ...r(e) })),
+          // The mark after the time in the bubble's corner: clock while on its way, two ticks once delivered.
+          mark: bubble?.querySelector('[data-stamp] svg')?.getAttribute('class')?.match(/lucide-(clock|check-check)\b/)?.[1] ?? null,
+          stamp: bubble?.querySelector('[data-stamp]') ? r(bubble.querySelector('[data-stamp]')) : null,
+          said: [...a.querySelectorAll('.sr-only')].map((e) => e.textContent.trim()),
           bg: css?.backgroundColor,
           fg: text && getComputedStyle(text).color,
         };
@@ -213,14 +221,14 @@ try {
     await row.getByText('Delivered').waitFor({ timeout: 15_000 });
     const done = find(await messages(page), 'T437 to checkout');
     await shot(page, 'tc437-3b');
-    // The line under the bubble ends where the bubble does.
-    const under = (m, text) => m.under.find((u) => u.text === text);
-    const s = under(sending, 'Sending…');
-    const d = under(done, 'Delivered');
+    // The mark sits after the time, in the bubble's bottom right corner; nothing is written under the bubble.
+    const corner = (m) => !!m.stamp && m.bubble.r - m.stamp.r <= 16 && m.bubble.b - m.stamp.b <= 12;
     ok(
-      "TC-682 #3 checkout's thread: what checkout wrote and T437 to checkout all on the right, my side, with no picture; Sending… and then Delivered under mine, ending where the bubble ends",
-      theirs.length === 2 && theirs.every((m) => m.side === 'right' && m.pic === NONE) && placed(done, 'right', NONE) && !!s && !!d && s.r === sending.bubble.r && s.t >= sending.bubble.b && d.r === done.bubble.r && d.t >= done.bubble.b,
-      `${theirs.map(say).join(' | ')} | ${say(done)}; Sending… ${s?.l}–${s?.r} top ${s?.t} (bubble bottom ${sending.bubble.b}), Delivered ${d?.l}–${d?.r} top ${d?.t}`
+      "TC-682 #3 checkout's thread: what checkout wrote and T437 to checkout all on the right, my side, with no picture; a clock and then two ticks after mine's time in its corner, read as Sending… and Delivered, nothing under the bubble",
+      theirs.length === 2 && theirs.every((m) => m.side === 'right' && m.pic === NONE) && placed(done, 'right', NONE) &&
+        sending.mark === 'clock' && corner(sending) && sending.said.includes('Sending…') && !sending.under.length &&
+        done.mark === 'check-check' && corner(done) && done.said.includes('Delivered') && !done.under.length,
+      `${theirs.map(say).join(' | ')} | ${say(done)}; sending: ${sending.mark} ${JSON.stringify(sending.stamp)} read ${sending.said.join('/')} under ${JSON.stringify(sending.under)}; done: ${done.mark} ${JSON.stringify(done.stamp)} read ${done.said.join('/')} under ${JSON.stringify(done.under)}`
     );
   });
   await step('TC-682 #4', async () => {

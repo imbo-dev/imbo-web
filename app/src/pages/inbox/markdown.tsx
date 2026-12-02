@@ -200,18 +200,48 @@ function inline(tokens: Token[], right: boolean, inLink = false): ReactNode[] {
 /** One line of body text between the blocks in an element (index.css). */
 const APART = "space-y-(--md-gap)"
 
-/** Blocks, one under another; the element they go in sets how far apart. */
-function blocks(tokens: Token[], right: boolean): ReactNode[] {
+/** The last block that isn't blank space. */
+const lastBlock = (tokens: Token[]) => tokens.findLastIndex((x) => x.type !== "space")
+
+/** Whether the text ends in a run of words a line can carry on from: not a code block, a table, a rule or a checkbox. */
+function endsInWords(tokens: Token[]): boolean {
+  const tok = tokens[lastBlock(tokens)] as MarkedToken | undefined
+  if (!tok) return false
+  if (tok.type === "blockquote") return endsInWords(tok.tokens)
+  if (tok.type === "list") return endsInWords(tok.items.at(-1)?.tokens ?? [])
+  return !["code", "table", "hr", "checkbox"].includes(tok.type)
+}
+
+/** Whether `body` drawn as Markdown ends in words, so something can follow on its last line (`tail` in Markdown). */
+export const endsInline = (body: string) => endsInWords(lex(body))
+
+/**
+ * Blocks, one under another; the element they go in sets how far apart. `tail` goes at the end of the last one, after
+ * its last word; it ends in words (endsInWords).
+ */
+function blocks(tokens: Token[], right: boolean, tail?: ReactNode): ReactNode[] {
+  const last = lastBlock(tokens)
   return tokens.map((token, i) => {
     const tok = token as MarkedToken
+    const end = i === last ? tail : undefined
     switch (tok.type) {
       case "space":
         return null
       case "paragraph":
-        return <p key={i}>{inline(tok.tokens, right)}</p>
+        return (
+          <p key={i}>
+            {inline(tok.tokens, right)}
+            {end}
+          </p>
+        )
       case "text":
         // In a list with no blank lines an item's text is no paragraph: it runs on in the item.
-        return <Fragment key={i}>{tok.tokens ? inline(tok.tokens, right) : tok.raw}</Fragment>
+        return (
+          <Fragment key={i}>
+            {tok.tokens ? inline(tok.tokens, right) : tok.raw}
+            {end}
+          </Fragment>
+        )
       case "checkbox":
         return <Box key={i} checked={tok.checked} />
       case "heading": {
@@ -220,6 +250,7 @@ function blocks(tokens: Token[], right: boolean): ReactNode[] {
         return (
           <H key={i} className={cn("font-semibold", tok.depth === 1 && "text-body-large")}>
             {inline(tok.tokens, right)}
+            {end}
           </H>
         )
       }
@@ -229,13 +260,13 @@ function blocks(tokens: Token[], right: boolean): ReactNode[] {
         return (
           // The secondary text color is made for the page's surfaces; on my side the quote keeps the bubble's.
           <blockquote key={i} className={cn(APART, "border-s-2 border-input ps-3", !right && "text-muted-foreground")}>
-            {blocks(tok.tokens, right)}
+            {blocks(tok.tokens, right, end)}
           </blockquote>
         )
       case "list": {
         const items = tok.items.map((item, j) => (
           <li key={j} className={cn(item.task && "list-none", item.loose && APART)}>
-            {blocks(item.tokens, right)}
+            {blocks(item.tokens, right, j === tok.items.length - 1 ? end : undefined)}
           </li>
         ))
         if (!tok.ordered)
@@ -258,20 +289,26 @@ function blocks(tokens: Token[], right: boolean): ReactNode[] {
         return <hr key={i} className="border-t-(length:--semantic-layout-hairline) border-input" />
       default:
         // An HTML block, a link's definition, and anything else there is no drawing for: as written.
-        return <p key={i}>{tok.raw.trimEnd()}</p>
+        return (
+          <p key={i}>
+            {tok.raw.trimEnd()}
+            {end}
+          </p>
+        )
     }
   })
 }
 
 /**
- * `right`: on my side, in the primary color, where links and inline code take the colors made for it. Anything else
- * goes on the element that holds all of the text.
+ * `right`: on my side, in the primary color, where links and inline code take the colors made for it. `tail`: drawn
+ * after the last word when the text ends in words (endsInline). Anything else goes on the element that holds all of
+ * the text.
  */
-export const Markdown = memo(function Markdown({ body, right, ...rest }: { body: string; right: boolean } & Omit<ComponentProps<"div">, "children">) {
+export const Markdown = memo(function Markdown({ body, right, tail, ...rest }: { body: string; right: boolean; tail?: ReactNode } & Omit<ComponentProps<"div">, "children">) {
   const tokens = useMemo(() => lex(body), [body])
   return (
     <div {...rest} lang={langOf(body)} className={cn("md text-body whitespace-pre-wrap wrap-anywhere", APART)}>
-      {blocks(tokens, right)}
+      {blocks(tokens, right, endsInWords(tokens) ? tail : undefined)}
     </div>
   )
 })
