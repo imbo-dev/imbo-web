@@ -1,0 +1,27 @@
+/*
+ * RULE-035: the colours of the file icons, the only place they are set. Each hue has three steps, taken from the
+ * Mimicset AI chat template's file icons: the page, the lighter fold, and the deep marks. A kind with no hue of its
+ * own is drawn in Imbo's neutrals. The App uses the same values.
+ */
+.file-icon {
+  --file-icon-page: var(--primitive-color-neutral-300);
+  --file-icon-fold: var(--primitive-color-neutral-100);
+  --file-icon-mark: var(--primitive-color-neutral-600);
+}
+.file-icon[data-hue="red"] { --file-icon-page: #FF8A84; --file-icon-fold: #FFBCB6; --file-icon-mark: #B24342; }
+.file-icon[data-hue="orange"] { --file-icon-page: #FFAB6D; --file-icon-fold: #FFCCA8; --file-icon-mark: #A94E00; }
+.file-icon[data-hue="yellow"] { --file-icon-page: #FFD335; --file-icon-fold: #FCE293; --file-icon-mark: #886200; }
+.file-icon[data-hue="green"] { --file-icon-page: #60E385; --file-icon-fold: #A6EEB5; --file-icon-mark: #007935; }
+.file-icon[data-hue="cyan"] { --file-icon-page: #3ADFD7; --file-icon-fold: #96ECE6; --file-icon-mark: #007570; }
+.file-icon[data-hue="blue"] { --file-icon-page: #6EB0FF; --file-icon-fold: #ABD1FF; --file-icon-mark: #1F69B9; }
+.file-icon[data-hue="purple"] { --file-icon-page: #B495FF; --file-icon-fold: #D1C2FF; --file-icon-mark: #7556B5; }
+.file-icon[data-hue="pink"] { --file-icon-page: #FA8AC2; --file-icon-fold: #FFBADA; --file-icon-mark: #A84379; }
+
+/* The art reads its colours from these names */
+.file-icon {
+  --icon-back: var(--file-icon-page);
+  --semantic-color-icon-front: var(--file-icon-fold);
+  --semantic-color-icon-soft: var(--file-icon-fold);
+  --icon-inset: var(--file-icon-mark);
+  --semantic-color-icon-mark: var(--file-icon-mark);
+}

@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ComponentProps, type MouseEvent, type ReactNode } from "react"
-import { ArrowDown, CheckCheck, CircleAlert, Clock, Copy, Download, File, FileArchive, FileAudio, FileCode, FileImage, FileSpreadsheet, FileText, FileVideo, Play, Presentation, Reply, type LucideIcon } from "lucide-react"
+import { ArrowDown, CheckCheck, CircleAlert, Clock, Copy, Download, FileText, Play, Reply } from "lucide-react"
 import { toast } from "sonner"
 import { cn } from "@/lib/cn"
 import { Button } from "@/components/ui/button"
@@ -7,6 +7,7 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from "@/components/ui/context-menu"
 import { Dialog } from "@/components/ui/dialog"
 import { agentAvatar, Avatar, SessionName, Sep, Tag } from "@/components/bits"
+import { FileIcon, type FileArt, type FileHue } from "@/components/FileIcon"
 import { SenderName, unblockNow } from "./safety"
 import type { FileRef, Message, Via } from "@/data/contract"
 import { type ApiError } from "@/data/layer"
@@ -55,22 +56,22 @@ const DownloadLink = ({ f }: { f: FileRef }) => (
   </Button>
 )
 
-type Kind = { icon: LucideIcon; word: () => string }
-/** RULE-035: what kind of file a name is, by its extension: the card's icon and the word after its size. */
+type Kind = { art: FileArt; hue: FileHue; word: () => string }
+/** RULE-035: what kind of file a name is, by its extension: the card's icon, its hue, and the word after its size. */
 const KINDS: [extensions: string[], kind: Kind][] = [
-  [["pdf"], { icon: FileText, word: () => t("PDF") }],
-  [["csv", "tsv", "xls", "xlsx", "numbers", "ods"], { icon: FileSpreadsheet, word: () => t("Spreadsheet") }],
-  [["ppt", "pptx", "key", "odp"], { icon: Presentation, word: () => t("Presentation") }],
-  [["doc", "docx", "pages", "rtf", "odt"], { icon: FileText, word: () => t("Document") }],
-  [["zip", "tar", "gz", "tgz", "bz2", "xz", "7z", "rar"], { icon: FileArchive, word: () => t("Archive") }],
-  [["png", "jpg", "jpeg", "gif", "webp", "avif", "heic", "heif", "svg", "bmp", "tif", "tiff"], { icon: FileImage, word: () => t("Image") }],
-  [["mp3", "wav", "m4a", "aac", "flac", "ogg", "oga", "opus", "aif", "aiff"], { icon: FileAudio, word: () => t("Audio") }],
-  [["mp4", "mov", "webm", "mkv", "avi", "m4v"], { icon: FileVideo, word: () => t("Video") }],
+  [["pdf"], { art: "file-pdf", hue: "red", word: () => t("PDF") }],
+  [["csv", "tsv", "xls", "xlsx", "numbers", "ods"], { art: "file-sheet", hue: "green", word: () => t("Spreadsheet") }],
+  [["ppt", "pptx", "key", "odp"], { art: "file-slides", hue: "orange", word: () => t("Presentation") }],
+  [["doc", "docx", "pages", "rtf", "odt"], { art: "file-text", hue: "blue", word: () => t("Document") }],
+  [["zip", "tar", "gz", "tgz", "bz2", "xz", "7z", "rar"], { art: "file-archive", hue: "yellow", word: () => t("Archive") }],
+  [["png", "jpg", "jpeg", "gif", "webp", "avif", "heic", "heif", "svg", "bmp", "tif", "tiff"], { art: "file-image", hue: "cyan", word: () => t("Image") }],
+  [["mp3", "wav", "m4a", "aac", "flac", "ogg", "oga", "opus", "aif", "aiff"], { art: "file-audio", hue: "pink", word: () => t("Audio") }],
+  [["mp4", "mov", "webm", "mkv", "avi", "m4v"], { art: "file-video", hue: "purple", word: () => t("Video") }],
   [
     ["json", "jsonl", "js", "jsx", "mjs", "cjs", "ts", "tsx", "py", "rb", "go", "rs", "java", "kt", "swift", "c", "h", "cpp", "cs", "php", "sh", "sql", "html", "htm", "css", "scss", "xml", "yml", "yaml", "toml"],
-    { icon: FileCode, word: () => t("Source code") },
+    { art: "file-code", hue: "cyan", word: () => t("Source code") },
   ],
-  [["txt", "md", "markdown", "log", "ini"], { icon: FileText, word: () => t("Text") }],
+  [["txt", "md", "markdown", "log", "ini"], { art: "file-text", hue: "blue", word: () => t("Text") }],
 ]
 const kindOf = (name: string): Kind | undefined => {
   const ext = name.includes(".") ? name.slice(name.lastIndexOf(".") + 1).toLowerCase() : ""
@@ -84,10 +85,9 @@ const kindOf = (name: string): Kind | undefined => {
 function FileCard({ f, lead, action }: { f: FileRef; lead?: ReactNode; action?: ReactNode }) {
   const expired = fileExpired(f)
   const kind = kindOf(f.name)
-  const Icon = kind?.icon ?? File
   return (
     <li className={cn("flex items-center gap-3 rounded-md border-(length:--semantic-layout-hairline) border-border bg-card py-2 pr-2", lead ? "pl-2" : "pl-3")}>
-      {lead ?? <Icon size={20} aria-hidden="true" data-kind={kind?.word()} className="flex-none text-muted-foreground" />}
+      {lead ?? <FileIcon art={kind?.art ?? "file"} hue={kind?.hue} className="size-8 flex-none" />}
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="text-body wrap-anywhere text-foreground">{f.name}</span>
         <span className="flex flex-wrap items-center gap-x-2 text-caption text-muted-foreground">
