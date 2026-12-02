@@ -66,8 +66,8 @@ async function signIn(ctx) {
 }
 
 // A chat's row in the list, found by its title; the list from the top as titles.
-const rowOf = (page, title) => page.getByRole('navigation', { name: 'Chats' }).locator('a', { has: page.locator('span.block.truncate.text-body', { hasText: new RegExp(`^${title}`) }) });
-const order = (page) => page.getByRole('navigation', { name: 'Chats' }).locator('a span.block.truncate.text-body').evaluateAll((els) => els.map((e) => e.firstChild.textContent));
+const rowOf = (page, title) => page.getByRole('navigation', { name: 'Chats' }).locator('a', { has: page.locator('[data-title]', { hasText: new RegExp(`^${title}`) }) });
+const order = (page) => page.getByRole('navigation', { name: 'Chats' }).locator('a [data-title]').evaluateAll((els) => els.map((e) => e.firstChild.textContent));
 const menu = async (page, title) => {
   await rowOf(page, title).click({ button: 'right' });
   const items = await page.getByRole('menu').getByRole('menuitem').allInnerTexts();

@@ -71,8 +71,8 @@ import { ComputersField, DeleteAccount, NameField } from "./account"
 import { ShareSection } from "./contact-share"
 import { ChangeEmail } from "./email"
 import { openAddContact } from "./contacts"
-import { openFindGroup, openGroupDetails, openNewGroup } from "./groups"
-import { MessageList, Outbox, PaneHeader, leadOf, type Picking } from "./messages"
+import { openGroupDetails } from "./groups"
+import { MessageList, Outbox, PaneHeader, type Picking } from "./messages"
 import { RenameButtons, RenameHint, RenameInput, useRename, useReturnFocus } from "./rename"
 import { BlockedField, BlockedNote, BlockedTag, GroupMembers, PeerMenu, PictureField, unblockNow } from "./safety"
 import { SearchBar, SearchResults, useChatSearch } from "./search"
@@ -193,98 +193,128 @@ export function GetStarted() {
 
 // ── Chats ────────────────────────────────────────────────────────────────────
 
+/** Which chats the list shows (DESIGN.md §13「网页工作台」): all, the ones with something unread, or groups. */
+type ChatFilter = "all" | "unread" | "groups"
+const isUnread = (c: Conversation) => c.pending > 0 || !!c.marked_unread
+
+function ChatFilters({ value, onChange, unread }: { value: ChatFilter; onChange: (f: ChatFilter) => void; unread: number }) {
+  const chip = (id: ChatFilter, label: string, n?: number) => (
+    <button
+      type="button"
+      aria-pressed={value === id}
+      onClick={() => onChange(id)}
+      className="state-layer focus-ring inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-caption text-muted-foreground aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+    >
+      {label}
+      {!!n && <span className="tabular-nums opacity-70">{n}</span>}
+    </button>
+  )
+  return (
+    <div role="group" aria-label={t("Show")} className="flex gap-1.5 px-4 pt-2">
+      {chip("all", t("All"))}
+      {chip("unread", t("Unread"), unread)}
+      {chip("groups", t("Groups"))}
+    </div>
+  )
+}
+
+/** A 40 px avatar with the online dot at its corner when any of the person's sessions is online. */
+function WithDot({ online, children }: { online: boolean; children: ReactNode }) {
+  if (!online) return children
+  return (
+    <span className="relative flex-none">
+      {children}
+      <span aria-hidden="true" className="absolute -right-0.5 -bottom-0.5 size-3 rounded-full bg-(--semantic-color-feedback-success) ring-2 ring-background" />
+    </span>
+  )
+}
+
 export function ChatList({ s, open }: { s: State; open?: string }) {
   // Narrows the loaded list by chat name, without asking the server; kept while chats open beside it (FLOW-CHAT-LIST S1).
   const [q, setQ] = useState("")
+  const [filter, setFilter] = useState<ChatFilter>("all")
   const l = s.conversations
   if (l.status === "loading") return <ListSkeleton />
   if (l.status === "error") return <ErrorState title={t("Couldn't load chats")} error={l.error} onRetry={() => retry("conversations")} />
-  const newGroup = (
-    <div className="grid grid-cols-2 gap-2 px-4 pt-2">
-      <Button variant="outline" size="sm" onClick={openFindGroup}>
-        <Search size={14} aria-hidden="true" />
-        {t("Find a group")}
-      </Button>
-      <Button variant="outline" size="sm" onClick={openNewGroup}>
-        <Users size={14} aria-hidden="true" />
-        {t("New group")}
-      </Button>
-    </div>
-  )
   if (!l.data.length)
     return (
-      <>
-        {newGroup}
-        <EmptyState icon={<MessageSquare size={24} />} title={t("No chats yet")}>
-          <p>{t("Chats show up here when your sessions message a contact, or a contact's sessions message yours.")}</p>
-          <div className="sm:hidden">
-            <Command text={INSTALL} />
-          </div>
-        </EmptyState>
-      </>
+      <EmptyState icon={<MessageSquare size={24} />} title={t("No chats yet")}>
+        <p>{t("Chats show up here when your sessions message a contact, or a contact's sessions message yours.")}</p>
+        <div className="sm:hidden">
+          <Command text={INSTALL} />
+        </div>
+      </EmptyState>
     )
   const words = q.trim()
-  const shown = words ? l.data.filter((c) => conversationTitle(c).toLowerCase().includes(words.toLowerCase())) : l.data
+  const kept = l.data.filter((c) => (filter === "unread" ? isUnread(c) : filter === "groups" ? c.kind === "group" : true))
+  const shown = words ? kept.filter((c) => conversationTitle(c).toLowerCase().includes(words.toLowerCase())) : kept
+  const none = words ? t("No chat names contain “{q}”", { q: words }) : filter === "unread" ? t("No unread chats") : t("No groups yet")
   return (
     <>
       <ListSearch label={t("Search chats")} value={q} onChange={setQ} />
-      {newGroup}
+      <ChatFilters value={filter} onChange={setFilter} unread={l.data.filter(isUnread).length} />
       {!shown.length && (
         <p role="status" className="px-4 py-6 text-body text-muted-foreground">
-          {t("No chat names contain “{q}”", { q: words })}
+          {none}
         </p>
       )}
       <nav aria-label={t("Chats")} hidden={!shown.length} className="flex flex-col gap-0.5 p-2">
         {shown.map((c) => {
           const title = conversationTitle(c)
           const last = c.last_message
-          const who = !last ? "" : isMe(s, last.from.account_id) ? t("You") : c.kind === "group" ? last.from.name : (last.from.agent?.title ?? leadOf(last.from.via))
+          const who = !last ? "" : isMe(s, last.from.account_id) ? t("You") : (last.from.agent?.title ?? last.from.name)
           // Unsent text from this page, once the chat is no longer the one open (FLOW-CHAT-LIST S2).
           const draft = String(c.id) === open ? "" : draftOf(`c:${c.id}`).replace(/\s+/g, " ").trim()
+          const unread = c.pending > 0
+          const online = !!c.peer && !!contactOf(s, c.peer.id)?.sessions.some((x) => x.online)
           return (
             <ChatMenu key={c.id} c={c}>
-              <ListRow href={`/chats/${c.id}`} current={String(c.id) === open} className={cn(c.pinned && "bg-(--semantic-color-surface-sunken)")}>
-                <Avatar kind={c.kind === "group" ? "group" : "person"} label={title} src={(c.group ?? c.peer)?.avatar_url} />
-                <span className="min-w-0">
-                  <span className="block truncate text-body">
-                    {title}
-                    {c.pinned && <span className="sr-only">, {t("pinned")}</span>}
-                  </span>
-                  {draft ? (
-                    <span lang={langOf(draft)} className="block truncate text-caption text-muted-foreground">
-                      <span className="text-(--semantic-color-feedback-warning)">{t("Draft")}:</span> {draft}
+              <ListRow href={`/chats/${c.id}`} current={String(c.id) === open} className={cn("py-2.5", c.pinned && "bg-(--semantic-color-surface-sunken)")}>
+                <WithDot online={online}>
+                  <Avatar kind={c.kind === "group" ? "group" : "person"} label={title} src={(c.group ?? c.peer)?.avatar_url} size="lg" />
+                </WithDot>
+                <span className="flex min-w-0 flex-col gap-0.5">
+                  <span className="flex min-w-0 items-baseline gap-2">
+                    <span data-title className={cn("min-w-0 flex-1 truncate", unread ? "text-body-strong" : "text-body")}>
+                      {title}
+                      {c.pinned && <span className="sr-only">, {t("pinned")}</span>}
+                      {online && <span className="sr-only">, {t("Online")}</span>}
                     </span>
-                  ) : (
-                    last && (
-                      <span lang={langOf(last.preview)} className="block truncate text-caption text-muted-foreground">
+                    {last && (
+                      <time dateTime={last.created_at} className={cn("flex-none text-caption tabular-nums", unread ? "text-foreground" : "text-(--semantic-color-text-tertiary)")}>
+                        {shortWhen(last.created_at)}
+                      </time>
+                    )}
+                  </span>
+                  <span className="flex min-w-0 items-center gap-2">
+                    {draft ? (
+                      <span data-preview lang={langOf(draft)} className="min-w-0 flex-1 truncate text-caption text-muted-foreground">
+                        <span className="text-(--semantic-color-feedback-warning)">{t("Draft")}:</span> {draft}
+                      </span>
+                    ) : last ? (
+                      <span data-preview lang={langOf(last.preview)} className="min-w-0 flex-1 truncate text-caption text-muted-foreground">
                         {who}: {last.preview}
                       </span>
-                    )
-                  )}
-                </span>
-                <span className="flex flex-col items-end gap-1">
-                  {last && (
-                    <time dateTime={last.created_at} className="text-caption tabular-nums text-(--semantic-color-text-tertiary)">
-                      {shortWhen(last.created_at)}
-                    </time>
-                  )}
-                  <span className="flex h-5 items-center gap-1">
+                    ) : (
+                      <span className="flex-1" />
+                    )}
                     {c.muted && (
-                      <BellOff size={12} className="text-(--semantic-color-text-tertiary)">
+                      <BellOff size={12} className="flex-none text-(--semantic-color-text-tertiary)">
                         <title>{t("Muted")}</title>
                       </BellOff>
                     )}
-                    {c.pending > 0 ? (
+                    {unread ? (
                       <PendingBadge n={c.pending} quiet={c.muted} />
                     ) : (
                       c.marked_unread && (
-                        <span className="mx-1.5 size-2 rounded-full bg-(--semantic-color-signal-unread)">
+                        <span className="mx-1.5 size-2 flex-none rounded-full bg-(--semantic-color-signal-unread)">
                           <span className="sr-only">{t("Marked unread")}</span>
                         </span>
                       )
                     )}
                   </span>
                 </span>
+                <span />
               </ListRow>
             </ChatMenu>
           )
@@ -670,7 +700,7 @@ export function SessionList({ s, open }: { s: State; open?: string }) {
       <nav ref={nav} aria-label={t("My sessions")} hidden={!found.length} className="flex flex-col gap-0.5 p-2">
         {found.slice(0, limit).map((x, i) => (
           <ListRow key={x.id} href={`/sessions/${x.id}`} current={x.id === open} appear={i >= PAGE}>
-            <Avatar kind="agent" tool={x.tool} />
+            <Avatar kind="agent" tool={x.tool} size="lg" />
             <span className="min-w-0">
               <span className="block truncate text-body">{x.title}</span>
               <span className="flex min-w-0 items-center gap-2 text-caption whitespace-nowrap text-muted-foreground">
@@ -960,7 +990,9 @@ export function ContactList({ s, open }: { s: State; open?: string }) {
           const online = p.sessions.filter((x) => x.online).length
           return (
             <ListRow key={p.id} href={`/contacts/${p.id}`} current={String(p.id) === open}>
-              <Avatar kind="person" label={p.name} src={p.avatar_url} />
+              <WithDot online={online > 0}>
+                <Avatar kind="person" label={p.name} src={p.avatar_url} size="lg" />
+              </WithDot>
               <span className="min-w-0">
                 <span className="block truncate text-body">{p.name}</span>
                 <span className="block text-caption tabular-nums text-muted-foreground">{t("ID {id}", { id: p.id })}</span>

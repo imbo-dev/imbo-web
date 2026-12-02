@@ -63,9 +63,9 @@ try {
   });
   const shot = (n) => page.screenshot({ path: `${out}/${n}.png` });
   const list = () => page.getByRole('navigation', { name: 'Chats', includeHidden: true });
-  const titles = () => list().locator('a span.block.truncate.text-body').evaluateAll((els) => els.map((e) => e.firstChild.textContent));
+  const titles = () => list().locator('a [data-title]').evaluateAll((els) => els.map((e) => e.firstChild.textContent));
   const box = () => page.getByRole('searchbox', { name: 'Search chats' });
-  const rowOf = (title) => list().locator('a', { has: page.locator('span.block.truncate.text-body', { hasText: new RegExp(`^${title}`) }) });
+  const rowOf = (title) => list().locator('a', { has: page.locator('[data-title]', { hasText: new RegExp(`^${title}`) }) });
   const empty = () => page.getByRole('status').filter({ hasText: /^No chat names contain/ });
 
   await page.goto(base + '/login');
@@ -78,12 +78,12 @@ try {
   await rowOf('bob').waitFor();
   const all = await titles();
 
-  await step('1 the box is above New group; BO leaves bob', async () => {
-    const [b, g] = [await box().boundingBox(), await page.getByRole('button', { name: 'New group' }).boundingBox()];
+  await step('1 the box is under the list title; BO leaves bob', async () => {
+    const [b, g] = [await box().boundingBox(), await page.getByRole('heading', { name: 'Chats', exact: true }).boundingBox()];
     await box().fill('BO');
     const t = await titles();
     await shot('01-bo');
-    ok('1 the box is above New group; BO leaves bob', b.y + b.height <= g.y && t.join() === 'bob', `box bottom ${Math.round(b.y + b.height)}, New group top ${Math.round(g.y)}; ${t}`);
+    ok('1 the box is under the list title; BO leaves bob', g.y + g.height <= b.y && t.join() === 'bob', `title bottom ${Math.round(g.y + g.height)}, box top ${Math.round(b.y)}; ${t}`);
   });
   await step('2 t571 and 设计 both leave the group', async () => {
     await box().fill('t571');

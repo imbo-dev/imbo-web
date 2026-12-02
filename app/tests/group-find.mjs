@@ -75,7 +75,8 @@ try {
   const field = (p) => drawer(p).getByRole('searchbox');
   const row = (p, name) => drawer(p).locator('li', { has: p.locator('span', { hasText: new RegExp(`^${name}$`) }) });
   const openFind = async (p) => {
-    await p.getByRole('button', { name: 'Find a group' }).click();
+    await p.getByRole('button', { name: 'New', exact: true }).click();
+    await p.getByRole('menuitem', { name: 'Find a group' }).click();
     await field(p).waitFor();
   };
   /** Types `q` and waits for the answer: a row, or the line saying nothing was found. */

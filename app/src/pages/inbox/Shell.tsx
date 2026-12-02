@@ -1,19 +1,18 @@
 import { useEffect } from "react"
-import { LogOut, TriangleAlert, UserRound } from "lucide-react"
+import { Bot, LogOut, MessageSquare, Plus, Search, TriangleAlert, UserPlus, UserRound, Users, type LucideIcon } from "lucide-react"
+import symbol from "../../../../../brand/releases/1.1.0/logo/imbo-symbol-dark.svg"
 import { toast } from "sonner"
 import { cn } from "@/lib/cn"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
-import { AppStage } from "@/components/Stage"
-import { Wordmark } from "@/components/Wordmark"
 import { Avatar } from "@/components/bits"
 import { t } from "@/i18n"
 import { messageOf } from "@/data/layer"
 import { dataOf, pendingTotal, refreshList, signOut, unreadTotal, useStore, type State } from "@/data/store"
 import { daysUntil, longDate } from "@/lib/format"
 import { navigate, onLinkClick } from "@/lib/router"
-import { ContactDialogs } from "./contacts"
-import { GroupDialogs } from "./groups"
+import { ContactDialogs, openAddContact } from "./contacts"
+import { GroupDialogs, openFindGroup, openNewGroup } from "./groups"
 import { BlocksPane, SafetyDialogs } from "./safety"
 import { AccountPane, BackLink, ChatList, ChatPane, ContactList, ContactPane, GetStarted, NewChatPane, NothingOpen, NotFound, PendingBadge, SessionList, SessionPane } from "./views"
 
@@ -48,38 +47,39 @@ export function AccountMenu({ s }: { s: State }) {
 }
 
 /**
- * Plan status in the top bar (API-032): only what needs acting on or knowing. Nothing when billing is off or hasn't
- * started, or while a subscription renews normally; an inactive account gets the strip below.
+ * Plan status at the foot of the rail (API-032): only what needs acting on or knowing, as a short label with the full
+ * sentence for screen readers and on hover. Nothing when billing is off or hasn't started, or while a subscription
+ * renews normally; an inactive account gets the strip over the pane. Each one goes to the account page.
  */
 function PlanStatus({ s }: { s: State }) {
   const b = dataOf(s.billing)
   if (!b?.enabled) return null
   const sub = b.subscription
-  const [text, action] =
+  const [short, full, warn] =
     b.access.state === "trial"
-      ? [<span className="tabular-nums">{t("Trial: {n} days left", { n: daysUntil(b.trial_ends_at!) })}</span>, t("Subscribe")]
+      ? [t("{n}d trial", { n: daysUntil(b.trial_ends_at!) }), t("Trial: {n} days left", { n: daysUntil(b.trial_ends_at!) })]
       : b.access.state === "paid" && sub?.status === "past_due"
-        ? [<span className="text-(--semantic-color-feedback-warning)">{t("Payment failed")}</span>, t("Details")]
-        : b.access.state === "paid"
-          ? [
-              sub?.status === "active"
-                ? undefined
-                : sub?.status === "scheduled_cancel" || sub?.status === "canceled"
-                  ? t("Ends {date}", { date: longDate(sub.paid_until) })
-                  : t("Paid until {date}", { date: longDate(b.access.until!) }),
-              undefined,
-            ]
-          : [undefined, undefined]
-  if (!text) return null
+        ? [t("Payment"), t("Payment failed"), true]
+        : b.access.state === "paid" && sub?.status !== "active"
+          ? sub?.status === "scheduled_cancel" || sub?.status === "canceled"
+            ? [t("Ends"), t("Ends {date}", { date: longDate(sub.paid_until) })]
+            : [t("Paid"), t("Paid until {date}", { date: longDate(b.access.until!) })]
+          : []
+  if (!full) return null
   return (
-    <span className="flex min-w-0 items-center gap-2">
-      <span className="truncate text-caption text-muted-foreground">{text}</span>
-      {action && (
-        <Button variant="outline" size="sm" onClick={goAccount}>
-          {action}
-        </Button>
+    <a
+      href="/account"
+      onClick={onLinkClick}
+      title={full}
+      aria-label={full}
+      className={cn(
+        "state-layer focus-ring flex w-full flex-col items-center gap-0.5 rounded-md py-1.5 text-center text-caption",
+        warn ? "text-(--semantic-color-feedback-warning)" : "text-muted-foreground"
       )}
-    </span>
+    >
+      {warn && <TriangleAlert size={16} aria-hidden="true" />}
+      <span className="tabular-nums">{short}</span>
+    </a>
   )
 }
 
@@ -99,29 +99,107 @@ function EndedStrip({ s }: { s: State }) {
   )
 }
 
-const TABS = ["chats", "sessions", "contacts"] as const
-const tabLabel = { chats: () => t("Chats"), sessions: () => t("Sessions"), contacts: () => t("Contacts") }
+/** The rail's sections, with what each one's badge counts (DESIGN.md §13「网页工作台」). */
+const SECTIONS = [
+  { id: "chats", label: () => t("Chats"), Icon: MessageSquare },
+  { id: "sessions", label: () => t("Sessions"), Icon: Bot },
+  { id: "contacts", label: () => t("Contacts"), Icon: Users },
+] as const
 
-function Tabs({ s, tab }: { s: State; tab: Tab }) {
-  const pending = pendingTotal(s)
-  const unread = unreadTotal(s)
+function badgeOf(s: State, id: Tab) {
+  if (id === "chats") return { n: pendingTotal(s), sr: t("unread") }
+  if (id === "sessions") {
+    const n = unreadTotal(s)
+    return { n, sr: n === 1 ? t("new reply") : t("new replies") }
+  }
+  if (id === "contacts") return { n: s.requests.length, sr: t("waiting") }
+  return { n: 0, sr: "" }
+}
+
+/** One section link: the icon in a pill (filled when it's the current one) with its badge, the name under it. */
+function SectionLink({ s, tab, id, label, Icon, size }: { s: State; tab: Tab; id: Tab; label: string; Icon: LucideIcon; size: "rail" | "tab" }) {
+  const { n, sr } = badgeOf(s, id)
   return (
-    <nav aria-label={t("Sections")} className="flex flex-none border-b-(length:--semantic-layout-hairline) border-border px-2">
-      {TABS.map((id) => (
-        <a
-          key={id}
-          href={`/${id}`}
-          onClick={onLinkClick}
-          aria-current={tab === id ? "page" : undefined}
-          className="state-layer focus-ring relative flex h-10 flex-1 items-center justify-center gap-1.5 text-label whitespace-nowrap text-muted-foreground aria-[current=page]:text-foreground aria-[current=page]:after:hidden"
-        >
-          {tabLabel[id]()}
-          {id === "chats" && pending > 0 && <PendingBadge n={pending} small />}
-          {id === "sessions" && unread > 0 && <PendingBadge n={unread} small sr={unread === 1 ? t("new reply") : t("new replies")} />}
-          {tab === id && <span aria-hidden="true" className="absolute inset-x-3 bottom-0 h-(--primitive-dimension-ring-width) rounded-full bg-primary" />}
-        </a>
+    <a
+      href={`/${id}`}
+      onClick={onLinkClick}
+      aria-current={tab === id ? "page" : undefined}
+      aria-label={n > 0 ? `${label}, ${n} ${sr}` : undefined}
+      className={cn(
+        "state-layer focus-ring group/section flex flex-col items-center text-caption text-muted-foreground aria-[current=page]:text-foreground",
+        size === "rail" ? "w-full gap-1 rounded-md py-1.5" : "h-14 flex-1 justify-center gap-0.5"
+      )}
+    >
+      <span className={cn("relative grid w-12 place-items-center rounded-full group-aria-[current=page]/section:bg-accent", size === "rail" ? "h-8" : "h-7")}>
+        <Icon size={size === "rail" ? 20 : 18} aria-hidden="true" />
+        {n > 0 && (
+          <span className="absolute -top-1 right-0">
+            <PendingBadge n={n} small sr={sr} />
+          </span>
+        )}
+      </span>
+      {label}
+    </a>
+  )
+}
+
+/** Wide screens: the rail down the left edge, the mark, the sections, and at its foot the plan and the account menu. */
+function Rail({ s, tab }: { s: State; tab: Tab }) {
+  return (
+    <nav aria-label={t("Sections")} className="nav-scroll flex w-rail flex-none flex-col items-center gap-1 border-r-(length:--semantic-layout-hairline) border-border bg-(--semantic-color-surface-sunken) px-1.5 py-3 max-sm:hidden">
+      <a href="/chats" onClick={onLinkClick} className="focus-ring mb-3 flex-none rounded-sm" aria-label={t("Imbo, chats")}>
+        <img src={symbol} alt="" width={32} height={32} className="block size-8" />
+      </a>
+      {SECTIONS.map((x) => (
+        <SectionLink key={x.id} s={s} tab={tab} id={x.id} label={x.label()} Icon={x.Icon} size="rail" />
       ))}
+      <span className="flex-1" />
+      <PlanStatus s={s} />
+      <span className="pt-1">
+        <AccountMenu s={s} />
+      </span>
     </nav>
+  )
+}
+
+/** Phones: the sections and the account as tabs along the bottom, hidden while something is open over the list. */
+function BottomTabs({ s, tab }: { s: State; tab: Tab }) {
+  return (
+    <nav aria-label={t("Sections")} className="flex flex-none border-t-(length:--semantic-layout-hairline) border-border bg-(--semantic-color-surface-sunken) pb-[env(safe-area-inset-bottom)] sm:hidden">
+      {SECTIONS.map((x) => (
+        <SectionLink key={x.id} s={s} tab={tab} id={x.id} label={x.label()} Icon={x.Icon} size="tab" />
+      ))}
+      <SectionLink s={s} tab={tab} id="account" label={t("Account")} Icon={UserRound} size="tab" />
+    </nav>
+  )
+}
+
+const listTitle = { chats: () => t("Chats"), sessions: () => t("Sessions"), contacts: () => t("Contacts") }
+
+/** The list column's "+": what can be started from the chats list. */
+function NewMenu() {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" size="icon" aria-label={t("New")}>
+          <Plus size={20} aria-hidden="true" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuItem onSelect={openNewGroup}>
+          <Users size={16} aria-hidden="true" />
+          {t("New group")}
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={openFindGroup}>
+          <Search size={16} aria-hidden="true" />
+          {t("Find a group")}
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={openAddContact}>
+          <UserPlus size={16} aria-hidden="true" />
+          {t("Add contact")}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }
 
@@ -139,28 +217,28 @@ export function Inbox({ tab, item, missing, chat }: { tab: Tab; item?: string; m
   // Nothing in this tab's list yet: the right pane says how things get here.
   const list = dataOf<unknown[]>(listTab === "chats" ? s.conversations : listTab === "sessions" ? s.agents : s.contacts)
 
+  const listed = tab !== "account"
   return (
-    <AppStage>
-      <header className="flex h-12 flex-none items-center gap-3 border-b-(length:--semantic-layout-hairline) border-border pr-3 pl-4">
-        <a href="/chats" onClick={onLinkClick} className="focus-ring flex-none rounded-sm" aria-label={t("Imbo, chats")}>
-          <Wordmark />
-        </a>
-        <span className="flex min-w-0 flex-1 justify-end">
-          <PlanStatus s={s} />
-        </span>
-        <AccountMenu s={s} />
-      </header>
-      <EndedStrip s={s} />
-      <div className="grid min-h-0 flex-1 sm:grid-cols-[17.5rem_minmax(0,1fr)]">
-        <aside className={cn("flex min-h-0 flex-col sm:border-r-(length:--semantic-layout-hairline) sm:border-border", detail && "max-sm:hidden")}>
-          <Tabs s={s} tab={tab} />
-          <div className="nav-scroll min-h-0 flex-1">
-            {listTab === "chats" && <ChatList s={s} open={item} />}
-            {listTab === "sessions" && <SessionList s={s} open={item} />}
-            {listTab === "contacts" && <ContactList s={s} open={item} />}
-          </div>
-        </aside>
+    <div className="flex h-dvh overflow-hidden bg-background max-sm:flex-col">
+      <Rail s={s} tab={tab} />
+      <div className={cn("grid min-h-0 min-w-0 flex-1", listed && "sm:grid-cols-[var(--spacing-list)_minmax(0,1fr)]")}>
+        {listed && (
+          <section aria-labelledby="list-title" className={cn("flex min-h-0 flex-col sm:border-r-(length:--semantic-layout-hairline) sm:border-border", detail && "max-sm:hidden")}>
+            <header className="flex h-14 flex-none items-center gap-2 pr-3 pl-4">
+              <h2 id="list-title" className="min-w-0 flex-1 truncate text-heading3 text-foreground">
+                {listTitle[listTab]()}
+              </h2>
+              {listTab === "chats" && <NewMenu />}
+            </header>
+            <div className="nav-scroll min-h-0 flex-1">
+              {listTab === "chats" && <ChatList s={s} open={item} />}
+              {listTab === "sessions" && <SessionList s={s} open={item} />}
+              {listTab === "contacts" && <ContactList s={s} open={item} />}
+            </div>
+          </section>
+        )}
         <main className={cn("flex min-h-0 min-w-0 flex-col", !detail && "max-sm:hidden")}>
+          <EndedStrip s={s} />
           {missing ? (
             <NotFound back={<BackLink to="/chats" label={t("Back to chats")} />} title={t("This page isn't here")} />
           ) : tab === "account" && item === "blocks" ? (
@@ -184,9 +262,10 @@ export function Inbox({ tab, item, missing, chat }: { tab: Tab; item?: string; m
           )}
         </main>
       </div>
+      {!item && !missing && <BottomTabs s={s} tab={tab} />}
       <SafetyDialogs s={s} />
       <GroupDialogs s={s} />
       <ContactDialogs s={s} />
-    </AppStage>
+    </div>
   )
 }

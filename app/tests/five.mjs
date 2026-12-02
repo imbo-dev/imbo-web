@@ -168,7 +168,8 @@ try {
   });
   await step('TC-420 #3', async () => {
     await alice.goto(base + '/chats');
-    await alice.getByRole('button', { name: 'New group' }).click();
+    await alice.getByRole('button', { name: 'New', exact: true }).click();
+    await alice.getByRole('menuitem', { name: 'New group' }).click();
     const g = await drawer(alice, 'New group');
     await shot(alice, 'tc420-3');
     ok('TC-420 #3 New group: Cancel | Create group', wide(g) && barOk(g, 'Cancel', 'Create group'), geo(g));
@@ -288,7 +289,8 @@ try {
   let last;
   await step('TC-422 #1', async () => {
     await alice.goto(base + '/chats');
-    await alice.getByRole('button', { name: 'New group' }).click();
+    await alice.getByRole('button', { name: 'New', exact: true }).click();
+    await alice.getByRole('menuitem', { name: 'New group' }).click();
     const d = dialog(alice);
     await d.getByRole('heading', { name: 'New group' }).waitFor();
     await rows(d).first().waitFor();
@@ -410,7 +412,8 @@ try {
   await step('TC-424 #3', async () => {
     const seen = [];
     await phone.goto(base + '/chats');
-    await phone.getByRole('button', { name: 'New group' }).click();
+    await phone.getByRole('button', { name: 'New', exact: true }).click();
+    await phone.getByRole('menuitem', { name: 'New group' }).click();
     let g = await drawer(phone, 'New group');
     seen.push(['New group', narrow(g) && barOk(g, 'Cancel', 'Create group'), g.rect]);
     await shot(phone, 'tc424-3a');

@@ -16,6 +16,15 @@
   }
 }
 
+/* The inbox workbench's column widths (DESIGN.md §13「网页工作台」): layout sizes, not brand tokens, kept here only.
+   w-rail, w-list, w-details, w-drawer and grid-cols-(--spacing-list) read them. */
+@theme {
+  --spacing-rail: 4.5rem;
+  --spacing-list: 20rem;
+  --spacing-details: 18rem;
+  --spacing-drawer: 28rem;
+}
+
 :root { color-scheme: dark light; }
 [data-theme="dark"] { color-scheme: dark; }
 [data-theme="light"] { color-scheme: light; }

@@ -160,7 +160,8 @@ try {
   // TC-330: a new group
   await step('TC-330 #1', async () => {
     await page.goto(base + '/chats');
-    await page.getByRole('button', { name: 'New group' }).click();
+    await page.getByRole('button', { name: 'New', exact: true }).click();
+    await page.getByRole('menuitem', { name: 'New group' }).click();
     await dialog().getByRole('heading', { name: 'New group' }).waitFor();
     await box(page, /checkout/).waitFor();
     const text = await dialog().innerText();
@@ -218,7 +219,8 @@ try {
   });
   await step('TC-330 #7', async () => {
     await dark(page, 1280, 800);
-    await page.getByRole('button', { name: 'New group' }).click();
+    await page.getByRole('button', { name: 'New', exact: true }).click();
+    await page.getByRole('menuitem', { name: 'New group' }).click();
     await dialog().getByRole('heading', { name: 'New group' }).waitFor();
     await wait(400);
     await shot(page, 'tc330-7-dark');

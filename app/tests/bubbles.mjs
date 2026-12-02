@@ -347,7 +347,8 @@ try {
   const picks = (d) => d.locator('section').filter({ has: page.getByRole('heading', { name: /^Your sessions/ }) }).locator('li');
   await step('TC-438 #4', async () => {
     await page.goto(base + '/chats');
-    await page.getByRole('button', { name: 'New group' }).click();
+    await page.getByRole('button', { name: 'New', exact: true }).click();
+    await page.getByRole('menuitem', { name: 'New group' }).click();
     const d = page.getByRole('dialog').last();
     await picks(d).filter({ hasText: 't438-kimi' }).waitFor();
     const seen = await avatars(picks(d));

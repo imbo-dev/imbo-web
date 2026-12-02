@@ -55,9 +55,9 @@ try {
   page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
   const shot = (n) => page.screenshot({ path: `${out}/${n}.png` });
   const list = () => page.getByRole('navigation', { name: 'Chats' });
-  const rowOf = (title) => list().locator('a', { has: page.locator('span.block.truncate.text-body', { hasText: new RegExp(`^${title}`) }) });
-  const preview = (title) => rowOf(title).locator('span.block.truncate.text-caption').innerText();
-  const order = () => list().locator('a span.block.truncate.text-body').evaluateAll((els) => els.map((e) => e.firstChild.textContent));
+  const rowOf = (title) => list().locator('a', { has: page.locator('[data-title]', { hasText: new RegExp(`^${title}`) }) });
+  const preview = (title) => rowOf(title).locator('[data-preview]').innerText();
+  const order = () => list().locator('a [data-title]').evaluateAll((els) => els.map((e) => e.firstChild.textContent));
   const composer = () => page.locator('textarea.composer');
   // The warning colour as the page resolves it, and the colour the Draft label is drawn in.
   const warning = () => page.evaluate(() => {
@@ -68,7 +68,7 @@ try {
     p.remove();
     return c;
   });
-  const label = (title) => rowOf(title).locator('span.block.truncate.text-caption > span').evaluate((el) => [el.textContent, getComputedStyle(el).color]);
+  const label = (title) => rowOf(title).locator('[data-preview] > span').evaluate((el) => [el.textContent, getComputedStyle(el).color]);
 
   await page.goto(base + '/login');
   const before = codeLines('alice@imbo.test').length;
