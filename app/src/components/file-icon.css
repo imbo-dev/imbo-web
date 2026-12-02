@@ -1,21 +1,20 @@
 /*
- * RULE-035: the colours of the file icons, the only place they are set. Each hue has three steps, taken from the
- * Mimicset AI chat template's file icons: the page, the lighter fold, and the deep marks. A kind with no hue of its
- * own is drawn in Imbo's neutrals. The App uses the same values.
+ * RULE-035: the colours of the file icons, from brand/ (semantic.color.fileIcon): each hue in three steps, the page,
+ * the lighter fold, and the deep marks. A kind with no hue of its own is drawn in Imbo's neutrals.
  */
 .file-icon {
   --file-icon-page: var(--primitive-color-neutral-300);
   --file-icon-fold: var(--primitive-color-neutral-100);
   --file-icon-mark: var(--primitive-color-neutral-600);
 }
-.file-icon[data-hue="red"] { --file-icon-page: #FF8A84; --file-icon-fold: #FFBCB6; --file-icon-mark: #B24342; }
-.file-icon[data-hue="orange"] { --file-icon-page: #FFAB6D; --file-icon-fold: #FFCCA8; --file-icon-mark: #A94E00; }
-.file-icon[data-hue="yellow"] { --file-icon-page: #FFD335; --file-icon-fold: #FCE293; --file-icon-mark: #886200; }
-.file-icon[data-hue="green"] { --file-icon-page: #60E385; --file-icon-fold: #A6EEB5; --file-icon-mark: #007935; }
-.file-icon[data-hue="cyan"] { --file-icon-page: #3ADFD7; --file-icon-fold: #96ECE6; --file-icon-mark: #007570; }
-.file-icon[data-hue="blue"] { --file-icon-page: #6EB0FF; --file-icon-fold: #ABD1FF; --file-icon-mark: #1F69B9; }
-.file-icon[data-hue="purple"] { --file-icon-page: #B495FF; --file-icon-fold: #D1C2FF; --file-icon-mark: #7556B5; }
-.file-icon[data-hue="pink"] { --file-icon-page: #FA8AC2; --file-icon-fold: #FFBADA; --file-icon-mark: #A84379; }
+.file-icon[data-hue="red"] { --file-icon-page: var(--semantic-color-file-icon-red-page); --file-icon-fold: var(--semantic-color-file-icon-red-fold); --file-icon-mark: var(--semantic-color-file-icon-red-mark); }
+.file-icon[data-hue="orange"] { --file-icon-page: var(--semantic-color-file-icon-orange-page); --file-icon-fold: var(--semantic-color-file-icon-orange-fold); --file-icon-mark: var(--semantic-color-file-icon-orange-mark); }
+.file-icon[data-hue="yellow"] { --file-icon-page: var(--semantic-color-file-icon-yellow-page); --file-icon-fold: var(--semantic-color-file-icon-yellow-fold); --file-icon-mark: var(--semantic-color-file-icon-yellow-mark); }
+.file-icon[data-hue="green"] { --file-icon-page: var(--semantic-color-file-icon-green-page); --file-icon-fold: var(--semantic-color-file-icon-green-fold); --file-icon-mark: var(--semantic-color-file-icon-green-mark); }
+.file-icon[data-hue="cyan"] { --file-icon-page: var(--semantic-color-file-icon-cyan-page); --file-icon-fold: var(--semantic-color-file-icon-cyan-fold); --file-icon-mark: var(--semantic-color-file-icon-cyan-mark); }
+.file-icon[data-hue="blue"] { --file-icon-page: var(--semantic-color-file-icon-blue-page); --file-icon-fold: var(--semantic-color-file-icon-blue-fold); --file-icon-mark: var(--semantic-color-file-icon-blue-mark); }
+.file-icon[data-hue="purple"] { --file-icon-page: var(--semantic-color-file-icon-purple-page); --file-icon-fold: var(--semantic-color-file-icon-purple-fold); --file-icon-mark: var(--semantic-color-file-icon-purple-mark); }
+.file-icon[data-hue="pink"] { --file-icon-page: var(--semantic-color-file-icon-pink-page); --file-icon-fold: var(--semantic-color-file-icon-pink-fold); --file-icon-mark: var(--semantic-color-file-icon-pink-mark); }
 
 /* The art reads its colours from these names */
 .file-icon {
