@@ -84,14 +84,17 @@ try {
   const chat = (name) => page.getByRole('navigation', { name: 'Chats' }).getByRole('link', { name }).first();
   const pane = () => page.locator('main .scroll-pane').first();
   const article = (text) => page.locator('main article', { hasText: text }).last();
-  /** Each message drawn, in order: its first line of text, whether it carries on a group, and whether a heading shows. */
+  /**
+   * Each message drawn, in order: its first line of text, whether it carries on a group, and whether a heading shows:
+   * the group's route line (RULE-040).
+   */
   const rows = () =>
     page.$$eval('main article[data-message]', (as) =>
       as.map((a) => ({
         id: Number(a.dataset.message),
         text: (a.querySelector('[data-body]')?.textContent ?? '').split('\n')[0],
         cont: a.dataset.cont === 'true',
-        heading: !!a.querySelector('header:not(.sr-only)'),
+        heading: !!a.querySelector('[data-route]'),
         picture: !!a.querySelector(':scope > img, :scope > span[aria-hidden="true"]:not(.relative)'),
       }))
     );
@@ -120,7 +123,8 @@ try {
         return n && Number(n.dataset.message);
       });
       // Only what others sent counts: alice's own replies between them were never unread.
-      const theirs = await page.$$eval('main article[data-message]', (as) => as.map((a) => ({ id: Number(a.dataset.message), bob: /^bob/.test(a.querySelector('header')?.textContent ?? '') })));
+      // Who sent each, as a screen reader hears it: the route line's words, or a group's later message's own.
+      const theirs = await page.$$eval('main article[data-message]', (as) => as.map((a) => ({ id: Number(a.dataset.message), bob: /^bob/.test(a.querySelector('.sr-only')?.textContent ?? '') })));
       const from = theirs.findIndex((r) => r.id === after);
       const bobs = theirs.slice(from).filter((r) => r.bob).length;
       const top = await line.evaluate((el) => Math.round(el.getBoundingClientRect().top - el.closest('.scroll-pane').getBoundingClientRect().top));
@@ -128,7 +132,7 @@ try {
       check(
         {
           'the list said some were unread': badge > 2,
-          'the line says the same number': said.trim() === `${badge} new messages`,
+          'the line says the same number': said.trim() === `${badge} unread messages`,
           'that many from bob from it to the end': bobs === badge,
           'the pane opened on the line, near its top': top >= 0 && top < 60,
           'not at the newest': (await gap()) > 120,
@@ -192,7 +196,7 @@ try {
       await shot('TC-677', '01');
       check({ 'first has heading and picture': a.heading && a.picture && !a.cont, 'second has neither': b.cont && !b.heading && !b.picture, 'bubbles 8px apart': space === 8 }, `${JSON.stringify([a, b])}; ${space}px between the bubbles`);
     });
-    await step('TC-677 2 hovering the second: its time shows where the picture would be, Reply on the far side', async () => {
+    await step('TC-677 2 hovering the second: its time shows where the picture would be, Reply over the far top corner', async () => {
       const row = article('T-G second');
       // The one where the picture would be; the heading read out has its own.
       const time = row.locator('span[aria-hidden="true"] > time');
@@ -203,13 +207,20 @@ try {
       await wait(300);
       const shown = await time.evaluate((e) => getComputedStyle(e).opacity);
       const clock = (await time.textContent()).trim();
-      const reply = await row.getByRole('button', { name: 'Reply' }).evaluate((b) => ({ opacity: getComputedStyle(b).opacity, x: Math.round(b.getBoundingClientRect().left) }));
-      const bubbleRight = await row.locator('[data-body]').evaluate((e) => Math.round(e.parentElement.getBoundingClientRect().right));
-      const said = await row.locator('header.sr-only').textContent();
+      // The bar Reply sits in, over the bubble's far top corner.
+      const reply = await row.getByRole('button', { name: 'Reply' }).evaluate((b) => {
+        const bar = b.parentElement.getBoundingClientRect();
+        return { opacity: getComputedStyle(b.parentElement).opacity, r: Math.round(bar.right), t: Math.round(bar.top) };
+      });
+      const bubble = await row.locator('[data-body]').evaluate((e) => {
+        const r = e.parentElement.getBoundingClientRect();
+        return { r: Math.round(r.right), t: Math.round(r.top) };
+      });
+      const said = await row.locator('p.sr-only').textContent();
       await shot('TC-677', '02');
       check(
-        { 'time hidden before': hidden === '0', 'time shows on hover': shown === '1' && /^\d\d:\d\d$/.test(clock), 'Reply shows, right of the bubble': reply.opacity === '1' && reply.x > bubbleRight, 'the heading is still read out': /bob/.test(said) && /alice's inbox/.test(said) },
-        `opacity ${hidden} → ${shown}, "${clock}"; Reply opacity ${reply.opacity} at x ${reply.x}, bubble ends at ${bubbleRight}; hidden heading "${said}"`
+        { 'time hidden before': hidden === '0', 'time shows on hover': shown === '1' && /^\d\d:\d\d$/.test(clock), 'Reply shows, over the bubble\'s far top corner': reply.opacity === '1' && reply.r <= bubble.r && reply.t < bubble.t, 'who sent it is still read out': /bob/.test(said) && /your inbox/.test(said) },
+        `opacity ${hidden} → ${shown}, "${clock}"; Reply's bar opacity ${reply.opacity}, right ${reply.r} top ${reply.t}, bubble right ${bubble.r} top ${bubble.t}; read out "${said}"`
       );
     });
     await step('TC-677 3 to alice\'s session checkout instead: a heading again', async () => {
@@ -217,7 +228,7 @@ try {
       await article('T-G to checkout').waitFor();
       await wait(300);
       const r = (await rows()).find((x) => x.text === 'T-G to checkout');
-      const head = await article('T-G to checkout').locator('header').first().textContent();
+      const head = await article('T-G to checkout').locator('[data-route]').first().textContent();
       check({ 'new heading': !r.cont && r.heading && /to alice checkout/.test(head) }, `${JSON.stringify(r)}; "${head}"`);
     });
     await step('TC-677 4 from bob\'s session orders-api: a heading again; its next one closes up', async () => {
@@ -369,7 +380,7 @@ try {
     });
     await step('TC-679 4 14 lines: not folded', async () => {
       await carolSays(lines(14, 'T-F short'));
-      const m = await page.locator('main [data-body]', { hasText: 'T-F short line 1 of 14' }).last().evaluate((e) => ({ folded: e.hasAttribute('data-folded'), buttons: e.parentElement.querySelectorAll('button').length }));
+      const m = await page.locator('main [data-body]', { hasText: 'T-F short line 1 of 14' }).last().evaluate((e) => ({ folded: e.hasAttribute('data-folded'), buttons: [...e.parentElement.querySelectorAll('button')].filter((b) => /^Show (more|less)$/.test(b.textContent.trim())).length }));
       check({ 'whole, no Show more': !m.folded && m.buttons === 0 }, JSON.stringify(m));
     });
   }

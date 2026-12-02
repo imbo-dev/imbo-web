@@ -122,6 +122,10 @@ try {
     return page;
   };
   const alice = await newPage('alice');
+  // At this width the Details column would be open, and a direct chat's recipient chosen there; closed, the header has
+  // the picker these cases use. The page remembers it.
+  await alice.evaluate(() => localStorage.setItem('imbo.details', '1'));
+  await alice.reload();
   const bob = await newPage('bob');
   const shot = (p, n) => p.screenshot({ path: `${out}/${n}.png` });
   const dialog = (p) => p.getByRole('dialog');
@@ -144,6 +148,17 @@ try {
     await composer(p).waitFor();
   };
   const row = (p, text) => p.locator('article', { hasText: text }).last();
+  // A group message's route line (RULE-040): `said` what a screen reader reads, `shown` the line as drawn.
+  const route = (p, text) =>
+    row(p, text).evaluate((a) => {
+      const r = a.querySelector('[data-route]');
+      return {
+        said: (r?.querySelector('.sr-only') ?? a.querySelector(':scope > div > p.sr-only'))?.textContent.trim() ?? '',
+        shown: r ? [...r.children].filter((e) => !e.classList.contains('sr-only')).map((e) => e.innerText).join(' ').replace(/\s+/g, ' ').trim() : '',
+        sep: !!r && [...r.querySelectorAll('span[aria-hidden="true"]')].some((e) => Math.round(e.getBoundingClientRect().height) === 10),
+      };
+    });
+  const says = (h) => `"${h.said}" shown "${h.shown}"${h.sep ? ' [hairline]' : ''}`;
   // The page's own API calls go with its cookie and Origin.
   const pageApi = (p, method, path, body) =>
     p.evaluate(async ([method, path, body]) => {
@@ -163,35 +178,39 @@ try {
   await step('TC-380 #1', async () => {
     await openChat(alice, /release-team/);
     await row(alice, 'Deploy window starts').waitFor();
-    const heads = await alice.locator('article header').allInnerTexts();
-    const bobHead = await row(alice, 'Deploy window starts').locator('header').innerText();
-    const carolHead = await row(alice, 'Billing webhooks').locator('header').innerText();
+    const heads = await alice.locator('main article[data-message]').evaluateAll((as) => as.map((a) => a.querySelector('.sr-only')?.textContent ?? ''));
+    const bobHead = await route(alice, 'Deploy window starts');
+    const carolHead = await route(alice, 'Billing webhooks');
     await shot(alice, 'tc380-1');
-    ok('TC-380 #1 Terminal #bob, Terminal #carol, no "to #"', /Terminal\s*#bob/.test(bobHead) && /Terminal\s*#carol/.test(carolHead) && !heads.some((t) => /\bto #/.test(t)), `${bobHead} | ${carolHead}`);
+    ok(
+      'TC-380 #1 drawn bob, carol; read out bob terminal, carol terminal; no "to #"',
+      /^bob terminal/.test(bobHead.said) && /^bob \d\d:\d\d$/.test(bobHead.shown) && /^carol terminal/.test(carolHead.said) && /^carol \d\d:\d\d$/.test(carolHead.shown) && !heads.some((t) => /\bto #/.test(t)),
+      `${says(bobHead)} | ${says(carolHead)}`
+    );
   });
   await step('TC-380 #2', async () => {
     sh(`python3 $M $L/bob send '{"to":"#${G}","body":"T380 from orders-api"}' --session claude-code:${ordersApi}`);
     as('bob', `dev fake-session ${ordersApi} --title orders-api`);
     await row(alice, 'T380 from orders-api').waitFor({ timeout: 15000 });
-    const head = await row(alice, 'T380 from orders-api').locator('header').innerText();
-    ok('TC-380 #2 session message reads orders-api #bob', /orders-api\s*#bob/.test(head), head);
+    const head = await route(alice, 'T380 from orders-api');
+    ok('TC-380 #2 session message: bob, a hairline, orders-api; read out bob orders-api', /^bob orders-api/.test(head.said) && /^bob orders-api \d\d:\d\d$/.test(head.shown) && head.sep, says(head));
   });
   await step('TC-380 #3', async () => {
     await composer(alice).fill('T380 from the web');
     await composer(alice).press('Enter');
     await row(alice, 'T380 from the web').waitFor();
     await wait(1500);
-    const head = await row(alice, 'T380 from the web').locator('header').innerText();
+    const head = await route(alice, 'T380 from the web');
     await shot(alice, 'tc380-3');
-    ok('TC-380 #3 my own message reads You', /^You\b/.test(head.trim()) && !head.includes('#alice'), head);
+    ok('TC-380 #3 my own message reads You', /^You\b/.test(head.said) && /^You\b/.test(head.shown) && !head.said.includes('alice') && !head.shown.includes('alice'), says(head));
   });
   await step('TC-380 #4', async () => {
-    const head = row(alice, 'T380 from orders-api').locator('header');
-    const owner = head.getByText('#bob', { exact: true });
+    // The route line's name and session, each against the bubble they sit in.
+    const head = row(alice, 'T380 from orders-api').locator('[data-route]');
+    const owner = head.getByText('bob', { exact: true });
     const title = head.getByText('orders-api', { exact: true });
-    const [oc, tc] = [await owner.evaluate((e) => getComputedStyle(e).color), await title.evaluate((e) => getComputedStyle(e).color)];
-    const ratio = await contrast(owner);
-    ok('TC-380 #4 #bob muted, readable', oc !== tc && ratio >= 4.5, `#bob ${oc} vs title ${tc}, ${ratio}:1`);
+    const [rb, rt] = [await contrast(owner), await contrast(title)];
+    ok('TC-380 #4 bob and orders-api both readable', rb >= 4.5 && rt >= 4.5, `bob ${rb}:1, orders-api ${rt}:1`);
   });
 
   await step('TC-380 #5', async () => {
@@ -202,9 +221,9 @@ try {
     sh(`python3 $M $L/alice send '{"to":"#${G}","body":"T380 from a session named Terminal"}' --session claude-code:${checkout}`);
     as('alice', `dev fake-session ${checkout} --title checkout`);
     await row(alice, 'T380 from a session named Terminal').waitFor({ timeout: 15000 });
-    const head = await row(alice, 'T380 from a session named Terminal').locator('header').innerText();
+    const head = await route(alice, 'T380 from a session named Terminal');
     const [back] = await pageApi(alice, 'PUT', `/v1/agents/${id}/title`, { title: '' });
-    ok('TC-380 #5 my session named Terminal reads Terminal #alice, not You', st === 200 && back === 200 && /^Terminal\s*#alice/.test(head.trim()), `${st}/${back} ${head}`);
+    ok('TC-380 #5 my session named Terminal: You, a hairline, the session Terminal; read out You Terminal', st === 200 && back === 200 && /^You Terminal/.test(head.said) && /^You Terminal \d\d:\d\d$/.test(head.shown) && head.sep, `${st}/${back} ${says(head)}`);
   });
 
   // TC-381: add a contact by account ID; Sent until they accept
@@ -575,10 +594,10 @@ try {
     await dialog(alice).getByRole('button', { name: 'Dissolve group…' }).click();
     await dialog(alice).getByRole('heading', { name: 'Dissolve t392?' }).waitFor();
     await wait(300);
-    const text = await dialog(alice).innerText();
+    const text = await alice.getByRole('dialog', { name: 'Dissolve t392?' }).innerText();
     await shot(alice, 'tc392-1');
     ok('TC-392 #1 confirm says all 3 leave, focus on Cancel', text.includes('All 3 members leave the group, you included.') && (await focused(alice)) === 'Cancel', text.slice(0, 160));
-    await dialog(alice).getByRole('button', { name: 'Dissolve group' }).click();
+    await alice.getByRole('dialog', { name: 'Dissolve t392?' }).getByRole('button', { name: 'Dissolve group' }).click();
     const t = await toast(alice, 'dissolved');
     await alice.waitForURL('**/chats', { timeout: 5000 });
     const [, bg] = await api('bob', 'GET', '/v1/groups');

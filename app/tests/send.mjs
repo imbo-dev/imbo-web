@@ -46,7 +46,14 @@ const step = async (id, fn) => {
     ok(id, false, e.message.split('\n')[0]);
   }
 };
-const tabs = () => document.querySelector('nav[aria-label="Sections"]').innerText;
+// The sections as they read, each name then its count ("Sessions 1 new reply"): the count is drawn over the icon, above the name.
+const tabs = () =>
+  [...document.querySelector('nav[aria-label="Sections"]').querySelectorAll('a')]
+    .map((a) => {
+      const label = a.lastChild.textContent;
+      return `${label} ${a.textContent.slice(0, -label.length)}`.trim();
+    })
+    .join('\n');
 
 try {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
@@ -71,6 +78,10 @@ try {
   await page.getByText('Check your email').waitFor();
   await page.keyboard.type(await codeFor('alice@imbo.test', before));
   await page.waitForURL('**/chats');
+  // At this width the Details column is open, and a direct chat's recipient is chosen there; closed, the header has
+  // the picker these cases use. The page remembers it.
+  await chat(/bob/).click();
+  await page.getByRole('button', { name: 'Details', pressed: true }).click();
 
   // TC-428: my own sessions
   await step('TC-428 #1 sessions listed, no unread', async () => {

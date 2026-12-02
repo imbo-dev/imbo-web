@@ -76,6 +76,8 @@ const run = (tc) => !only.length || only.includes(tc);
 try {
   const context = async (opts, cookies) => {
     const ctx = await browser.newContext({ locale: 'en-US', timezoneId: 'Asia/Shanghai', viewport: { width: 1440, height: 900 }, ...opts, ...(cookies && { storageState: { cookies, origins: [] } }) });
+    // The Details column closed, as the page remembers it: these cases use the recipient picker in the chat's header.
+    await ctx.addInitScript(() => localStorage.setItem('imbo.details', '1'));
     const page = await ctx.newPage();
     page.on('console', (m) => m.type() === 'error' && consoleErrors.push([current, m.text()]));
     page.on('pageerror', (e) => consoleErrors.push([current, `pageerror: ${e.message}`]));

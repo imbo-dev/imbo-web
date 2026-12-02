@@ -147,8 +147,7 @@ try {
     await box.press('Enter');
     await box.pressSequentially('看下 T460');
     await box.press('Enter');
-    const row = page.locator('main article', { hasText: '@carol 看下 T460' }).last();
-    await row.locator('header time').waitFor();
+    await page.locator('main article[data-message]', { hasText: '@carol 看下 T460' }).last().waitFor();
     await shot(page, 'tc460-7');
     const lines = as('carol', 'inbox').split('\n');
     const head = lines.findIndex((l) => l.includes('alice · Web @ release-team'));

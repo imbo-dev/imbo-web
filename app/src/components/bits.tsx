@@ -52,6 +52,17 @@ export function Avatar({ kind, label, size = "md", src, tool }: { kind: "agent" 
   )
 }
 
+/**
+ * A product's mark at text size, no circle (RULE-040 route lines): the session's tool, a bot for a tool this page has no
+ * mark for, the terminal icon for an inbox.
+ */
+export function Mark({ tool }: { tool?: string }) {
+  const svg = tool ? MARKS[tool] : undefined
+  if (svg) return <span aria-hidden="true" data-tool={tool} className="inline-grid size-4 flex-none place-items-center [&>svg]:size-4" dangerouslySetInnerHTML={{ __html: svg }} />
+  const Icon = !tool || tool === "terminal" ? SquareTerminal : Bot
+  return <Icon size={16} aria-hidden="true" className="flex-none" />
+}
+
 /** A session shows its product's mark; a terminal inbox, or no tool, the terminal icon. */
 export const agentAvatar = (tool?: string) => (!tool || tool === "terminal" ? "terminal" : "agent")
 

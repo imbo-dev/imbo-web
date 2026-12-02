@@ -148,7 +148,22 @@ try {
   const shot = (p, n) => p.screenshot({ path: `${out}/${n}.png` });
   const list = (p) => p.getByRole('navigation', { name: /^(Chats|对话)$/ });
   const chatRow = (p, name) => list(p).getByRole('link', { name: new RegExp(`^${name}`) }).first();
-  const chatsTab = (p) => p.getByRole('navigation', { name: /^(Sections|分区)$/ }).getByRole('link').first();
+  // The Chats section as it reads: its name, then its red dot's count ("Chats5 unread"), the dot drawn over the icon.
+  const chatsTab = (p) => ({
+    textContent: () =>
+      p
+        .getByRole('navigation', { name: /^(Sections|分区)$/ })
+        .getByRole('link', { name: /^(Chats|对话)/ })
+        .evaluate((a) => {
+          const label = a.lastChild.textContent;
+          return label + a.textContent.slice(0, -label.length);
+        }),
+  });
+  // Wide windows show the Details column, and the recipient is chosen there; the header's picker shows with it closed.
+  const noDetails = async (p) => {
+    const d = p.locator('main').getByRole('button', { name: /^(Details|详情)$/ });
+    if ((await d.count()) && (await d.getAttribute('aria-pressed')) === 'true') await d.click();
+  };
   const article = (p, text) => p.locator('main article', { hasText: text });
   const box = (p) => p.locator('main textarea');
   const openChat = async (p, name, reload = true) => {
@@ -159,25 +174,34 @@ try {
   };
   const conversations = async () => (await page.evaluate(() => fetch('/v1/conversations').then((r) => r.json()))).conversations;
   const pendingWith = async (peer) => (await conversations()).find((c) => c.peer?.name === peer)?.pending;
-  // A message's heading as it reads, and how its parts sit: the sender's name, the hairline after it, the source.
+  // A message's route line (RULE-040) and what a screen reader says for it: `text` is what's read out (who sent it and
+  // from where, where to, when), `shown` the line as drawn, `ends` the marks on it (an arrow, then a session's product
+  // or the terminal icon for an inbox), `sep` a hairline between a name and a session; `pic` the picture beside it.
   const heading = (p, text) =>
     article(p, text).first().evaluate((a) => {
-      const h = a.querySelector('header');
-      const sep = [...h.querySelectorAll('span[aria-hidden="true"]')].find((e) => {
+      const route = a.querySelector('[data-route]');
+      const col = a.querySelector(':scope > div');
+      const sep = route && [...route.querySelectorAll('span[aria-hidden="true"]')].find((e) => {
         const r = e.getBoundingClientRect();
         return r.width > 0 && r.width <= 1.5 && Math.round(r.height) === 10;
       });
-      const picture = [...a.children].find((e) => e.tagName !== 'DIV');
+      const picture = [...a.children].find((e) => e.tagName !== 'DIV' && e.childElementCount + e.textContent.length > 0);
       return {
-        text: h.innerText.replace(/\s+/g, ' ').trim(),
-        sep: !!sep && sep.previousElementSibling?.textContent !== '' && sep.nextElementSibling?.textContent !== '',
+        text: (route?.querySelector('.sr-only') ?? col.querySelector(':scope > p.sr-only'))?.textContent.trim() ?? '',
+        shown: route ? [...route.children].filter((e) => !e.classList.contains('sr-only')).map((e) => e.innerText).join(' ').replace(/\s+/g, ' ').trim() : '',
+        ends: route ? [...route.querySelectorAll('svg, [data-tool]')].map((e) => e.dataset?.tool ?? e.getAttribute('class')?.match(/lucide-([a-z-]+)/)?.[1]).join(' ') : '',
+        sep: !!sep,
         pic: picture?.dataset.tool ? `mark ${picture.dataset.tool}` : picture?.querySelector('svg')?.getAttribute('class')?.match(/lucide-([a-z-]+)/)?.[1] ?? (picture ? `letter ${picture.textContent}` : null),
-        under: [...h.parentElement.children].slice(-1)[0].innerText.replace(/\s+/g, ' ').trim(),
-        // On my side the picture, or the space where it would be, comes after the bubble.
-        right: !!picture && picture.getBoundingClientRect().left > a.getBoundingClientRect().left + a.getBoundingClientRect().width / 2,
+        under: [...col.children].slice(-1)[0].innerText.replace(/\s+/g, ' ').trim(),
+        // On my side the bubble sits against the right edge.
+        right: (() => {
+          const shown = [...col.children].find((e) => !e.classList.contains('sr-only')).getBoundingClientRect();
+          const row = a.getBoundingClientRect();
+          return shown.right > row.left + row.width * 0.6 && shown.left > row.left + 48;
+        })(),
       };
     });
-  const say = (h) => `${h.text} [${h.pic}${h.sep ? ', hairline' : ''}] under: ${h.under}`;
+  const say = (h) => `"${h.text}" shown "${h.shown}" [${h.ends}${h.sep ? ', hairline' : ''}; picture ${h.pic}] under: ${h.under}`;
   const WAITING_DOCS = 'Waiting for docs-site to come online';
   const WAITING_GROUP = 'Waiting for your session docs-site to come online';
   const G = as('alice', 'group list').match(/#(\d+)/)[1];
@@ -318,22 +342,23 @@ try {
       const web = await heading(page, "T454 from bob's web");
       const checkout = await heading(page, 'customer_id. user_id was dropped');
       await shot(page, 'tc454-2');
-      const okay = (h, src, pic) => h.text.startsWith(`bob ${src} to alice's inbox`) && h.sep && h.pic === pic;
+      // Drawn: an arrow, the terminal icon and "inbox", no name or source; read out: bob, the source, your inbox.
+      const okay = (h, src, pic) => h.text.startsWith(`bob ${src} to your inbox`) && /^inbox \d\d:\d\d$/.test(h.shown) && h.ends === 'arrow-right square-terminal' && !h.sep && h.pic === pic;
       ok(
-        "TC-454 #2 bob | terminal, bob | App, bob | Web, all with bob's picture, all to alice's inbox; the one to checkout says to alice checkout",
-        okay(term, 'terminal', 'letter B') && okay(app, 'App', 'letter B') && okay(web, 'Web', 'letter B') && /^bob terminal to alice checkout/.test(checkout.text),
+        "TC-454 #2 drawn → inbox, read out bob terminal, bob App, bob Web to your inbox, all with bob's picture; the one to checkout → checkout, read out bob terminal to alice checkout",
+        okay(term, 'terminal', 'letter B') && okay(app, 'App', 'letter B') && okay(web, 'Web', 'letter B') && /^bob terminal to alice checkout/.test(checkout.text) && /^checkout /.test(checkout.shown),
         [term, app, web, checkout].map(say).join(' | ')
       );
     });
     await step('TC-454 #3', async () => {
       await box(page).fill('T454 from my web');
       await box(page).press('Enter');
-      await article(page, 'T454 from my web').locator('header time').waitFor();
+      await page.locator('main article[data-message]', { hasText: 'T454 from my web' }).waitFor();
       const h = await heading(page, 'T454 from my web');
       const inbox = await until(() => as('bob', 'inbox'), (t) => t.includes('T454 from my web'));
       const line = inbox.split('\n').filter((l) => l.includes('alice · Web')).map((l) => l.trim());
       await shot(page, 'tc454-3');
-      ok("TC-454 #3 mine on the right: alice | Web to bob's inbox; bob's imbo inbox has it from alice · Web", h.text.startsWith("alice Web to bob's inbox") && h.sep && h.pic === 'letter A' && inbox.includes('T454 from my web') && line.length > 0, `${say(h)} | ${line[0] ?? 'no alice · Web line'}`);
+      ok("TC-454 #3 mine on the right, no picture: drawn → inbox, read out You Web to bob's inbox; bob's imbo inbox has it from alice · Web", h.right && h.pic === null && h.text.startsWith("You Web to bob's inbox") && /^inbox /.test(h.shown) && inbox.includes('T454 from my web') && line.length > 0, `${say(h)} | ${line[0] ?? 'no alice · Web line'}`);
     });
     await step('TC-454 #4', async () => {
       await openChat(page, 'release-team', false);
@@ -342,7 +367,9 @@ try {
       const bob = await heading(page, 'Deploy window starts');
       const carol = await heading(page, 'Billing webhooks');
       await shot(page, 'tc454-4');
-      ok("TC-454 #4 group: App #bob, Terminal #bob, Terminal #carol, each with its sender's picture", /^App #bob/.test(app.text) && app.pic === 'letter B' && /^Terminal #bob/.test(bob.text) && bob.pic === 'letter B' && /^Terminal #carol/.test(carol.text) && carol.pic === 'letter C', [app, bob, carol].map(say).join(' | '));
+      // Sent in person to a group, the line shows only the name; the source is read out.
+      const only = (h, name) => new RegExp(`^${name} \\d\\d:\\d\\d$`).test(h.shown);
+      ok("TC-454 #4 group: drawn bob, bob, carol; read out bob App, bob terminal, carol terminal; each with its sender's picture", /^bob App/.test(app.text) && only(app, 'bob') && app.pic === 'letter B' && /^bob terminal/.test(bob.text) && only(bob, 'bob') && bob.pic === 'letter B' && /^carol terminal/.test(carol.text) && only(carol, 'carol') && carol.pic === 'letter C', [app, bob, carol].map(say).join(' | '));
     });
     await step('TC-454 #5', async () => {
       await openChat(page, 'bob', false);
@@ -373,6 +400,7 @@ try {
   if (runs(455)) {
     await step('TC-455 #1', async () => {
       await openChat(page, 'bob');
+      await noDetails(page);
       const picker = page.getByRole('button', { name: /^Sending to/ });
       const label = await picker.getAttribute('aria-label');
       await picker.click();
@@ -395,10 +423,11 @@ try {
       await d.getByRole('heading', { name: 'Members' }).waitFor();
       await d.getByRole('button', { name: 'Actions for carol' }).click();
       await page.getByRole('menuitem', { name: 'Remove carol…' }).click();
-      await d.getByRole('heading', { name: 'Remove carol from release-team?' }).waitFor();
-      const text = await d.innerText();
+      const confirm = page.getByRole('dialog', { name: 'Remove carol from release-team?' });
+      await confirm.waitFor();
+      const text = await confirm.innerText();
       await shot(page, 'tc455-3');
-      await d.getByRole('button', { name: 'Cancel' }).click();
+      await confirm.getByRole('button', { name: 'Cancel' }).click();
       await page.keyboard.press('Escape');
       ok('TC-455 #3 carol sees a notice in their inbox.', text.includes('carol sees a notice in their inbox. You can invite them again later.'), text.split('\n').filter((l) => l.includes('notice')).join(' / '));
     });
@@ -407,11 +436,12 @@ try {
       await z.goto(base + '/chats');
       await openChat(z, 'bob', false);
       await article(z, "T454 from bob's web").waitFor();
+      await noDetails(z);
       const term = await heading(z, '午饭后');
       const web = await heading(z, "T454 from bob's web");
       const label = await z.getByRole('button', { name: /^发给/ }).getAttribute('aria-label');
       await shot(z, 'tc455-4');
-      ok('TC-455 #4 in Chinese: bob | 终端 发给 alice 本人, bob | 网页, 发给 bob 的收件箱，点按更改', term.text.startsWith('bob 终端 发给 alice 本人') && term.sep && web.text.startsWith('bob 网页 发给 alice 本人') && label === '发给 bob 的收件箱，点按更改', `${say(term)} | ${say(web)} | ${label}`);
+      ok('TC-455 #4 in Chinese: read out bob 终端 发给 你的收件箱, bob 网页 发给 你的收件箱; drawn → 收件箱; 发给 bob 的收件箱，点按更改', term.text.startsWith('bob 终端 发给 你的收件箱') && /^收件箱 /.test(term.shown) && web.text.startsWith('bob 网页 发给 你的收件箱') && label === '发给 bob 的收件箱，点按更改', `${say(term)} | ${say(web)} | ${label}`);
     });
     await step('TC-455 #5', async () => {
       const z = await zhPage();
@@ -419,7 +449,7 @@ try {
       await article(z, 'T454 group from the App').waitFor();
       const bob = await heading(z, 'Deploy window starts');
       const app = await heading(z, 'T454 group from the App');
-      ok('TC-455 #5 in Chinese: 终端 #bob, App #bob', /^终端 #bob/.test(bob.text) && /^App #bob/.test(app.text), `${say(bob)} | ${say(app)}`);
+      ok('TC-455 #5 in Chinese: read out bob 终端, bob App', /^bob 终端/.test(bob.text) && /^bob App/.test(app.text), `${say(bob)} | ${say(app)}`);
     });
   }
 
@@ -454,8 +484,7 @@ try {
     await step('TC-451 #2', async () => {
       await uploaded(page);
       await box(page).press('Enter');
-      const row = article(page, 't451.png').last();
-      await row.locator('header time').waitFor({ timeout: 15_000 });
+      await page.locator('main article[data-message]', { hasText: 't451.png' }).last().waitFor({ timeout: 15_000 });
       const h = await heading(page, 't451.png');
       const inbox = await until(() => as('bob', 'inbox'), (t) => t.includes('t451.png'));
       const line = inbox.split('\n').find((l) => l.includes('file') && l.includes('t451.png'));
@@ -474,8 +503,8 @@ try {
     await step('TC-451 #5', async () => {
       await uploaded(page);
       await box(page).press('Enter');
-      const row = article(page, 'T451 text').last();
-      await row.locator('header time').waitFor({ timeout: 15_000 });
+      const row = page.locator('main article[data-message]', { hasText: 'T451 text' }).last();
+      await row.waitFor({ timeout: 15_000 });
       const files = await row.getByRole('link', { name: /^Download / }).evaluateAll((l) => l.map((a) => a.getAttribute('aria-label')));
       await shot(page, 'tc451-5');
       ok('TC-451 #5 sent: T451 text with the two files', files.length === 2 && files.includes('Download t451-a.txt') && files.includes('Download t451-b.pdf'), files.join(' | '));
@@ -487,8 +516,7 @@ try {
       await paste(page, [file('t451.png')]);
       await uploaded(page);
       await box(page).press('Enter');
-      const row = article(page, 't451.png').last();
-      await row.locator('header time').waitFor({ timeout: 15_000 });
+      await page.locator('main article[data-message]', { hasText: 't451.png' }).last().waitFor({ timeout: 15_000 });
       const got = asSession('alice', CHECKOUT, 'inbox', {});
       as('alice', `dev fake-session ${CHECKOUT} --title checkout`);
       ok('TC-451 #6 to checkout with t451.png; checkout\'s inbox lists it with 1 file', got.includes('t451.png') && got.includes('Attachments (1)'), got.split('\n').filter((l) => /t451|Attachments/.test(l)).join(' / '));

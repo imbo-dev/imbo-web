@@ -28,7 +28,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle, Dr
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
 import { Switch } from "@/components/ui/switch"
-import { Avatar, Presence, Sep, Tag } from "@/components/bits"
+import { Avatar, CopyId, Mark, Presence, Sep, Tag } from "@/components/bits"
 import type { AgentRef, Contact, Group, GroupHit, Member, MyAgent } from "@/data/contract"
 import { ApiError, messageOf } from "@/data/layer"
 import {
@@ -61,7 +61,7 @@ import { navigate } from "@/lib/router"
 import { ConfirmContent } from "./confirm"
 import { NOTE_MAX } from "./contacts"
 import { RenameRow, useRename, useReturnFocus } from "./rename"
-import { pictureRefusal } from "./safety"
+import { BlockedTag, pictureRefusal } from "./safety"
 import { ListSkeleton } from "./states"
 
 // Groups on the web (FLOW-GROUP-CREATE, FLOW-GROUP-SESSIONS, FLOW-GROUP-JOIN, FLOW-GROUP-DISCOVER, FLOW-GROUP-ADMIN):
@@ -541,12 +541,27 @@ export function Retry({ failed, message, onRetry }: { failed: string; message: s
 
 const same = (a: Set<string>, b: AgentRef[]) => a.size === b.length && b.every((x) => a.has(x.id))
 
-/**
- * API-021: the sessions already in the group first, then the rest of API-014, then any in the group that API-014 no
- * longer lists. Save shows once changed.
- */
-function MySessions({ s, g }: { s: State; g: Group }) {
-  const [chosen, setChosen] = useState(() => new Set(g.my_sessions.map((x) => x.id)))
+/** My sessions as the group's details list them: the ones already in it first, then the rest of API-014, then any in it API-014 no longer lists. */
+function sessionList(s: State, g: Group) {
+  if (s.agents.status !== "ready") return []
+  const listed = new Set(s.agents.data.map((a) => a.id))
+  const picked = new Set(g.my_sessions.map((x) => x.id))
+  const all = [...s.agents.data, ...g.my_sessions.filter((x) => !listed.has(x.id))]
+  return [...all.filter((a) => picked.has(a.id)), ...all.filter((a) => !picked.has(a.id))]
+}
+
+/** API-021: which of my sessions get the group's messages, ticked here; the drawer's bar saves them (MySessionsBar). */
+function MySessions({ s, g, chosen, onChange }: { s: State; g: Group; chosen: Set<string>; onChange: (next: Set<string>) => void }) {
+  const agents = s.agents
+  if (agents.status === "loading") return <ListSkeleton rows={2} />
+  if (agents.status === "error") return <Retry failed={t("Couldn't load your sessions.")} message={agents.error.message} onRetry={() => retry("agents")} />
+  const list = sessionList(s, g)
+  if (!list.length) return <Note>{t("No sessions online or seen in the last 7 days.")}</Note>
+  return <SessionPicks list={list} chosen={chosen} onChange={onChange} keep={g.my_sessions.length} />
+}
+
+/** At the drawer's foot once the ticks differ from what the group has: they aren't saved yet, and Save. */
+function MySessionsBar({ g, chosen, onSaved }: { g: Group; chosen: Set<string>; onSaved: () => void }) {
   const [busy, setBusy] = useState(false)
   const save = async () => {
     if (busy) return
@@ -561,31 +576,20 @@ function MySessions({ s, g }: { s: State; g: Group }) {
             ? t("Saved. 1 session gets {group}'s messages.", { group: g.name })
             : t("Saved. {n} sessions get {group}'s messages.", { n, group: g.name })
       )
+      onSaved()
     } catch (e) {
       toast.error(messageOf(e))
     } finally {
       setBusy(false)
     }
   }
-  const agents = s.agents
-  if (agents.status === "loading") return <ListSkeleton rows={2} />
-  if (agents.status === "error") return <Retry failed={t("Couldn't load your sessions.")} message={agents.error.message} onRetry={() => retry("agents")} />
-  const listed = new Set(agents.data.map((a) => a.id))
-  const picked = new Set(g.my_sessions.map((x) => x.id))
-  const all = [...agents.data, ...g.my_sessions.filter((x) => !listed.has(x.id))]
-  const list = [...all.filter((a) => picked.has(a.id)), ...all.filter((a) => !picked.has(a.id))]
-  if (!list.length) return <Note>{t("No sessions online or seen in the last 7 days.")}</Note>
   return (
     <>
-      <SessionPicks list={list} chosen={chosen} onChange={setChosen} keep={picked.size} />
-      {!same(chosen, g.my_sessions) && (
-        <div className="px-2 pt-2">
-          <Button aria-disabled={busy} onClick={save}>
-            <Check size={16} aria-hidden="true" />
-            {busy ? t("Saving…") : t("Save")}
-          </Button>
-        </div>
-      )}
+      <p className="mr-auto min-w-0 text-caption text-muted-foreground">{t("Your session changes aren't saved yet.")}</p>
+      <Button aria-disabled={busy} onClick={save}>
+        <Check size={16} aria-hidden="true" />
+        {busy ? t("Saving…") : t("Save")}
+      </Button>
     </>
   )
 }
@@ -655,42 +659,105 @@ function Findable({ g }: { g: Group }) {
   )
 }
 
-/**
- * Each member with the sessions they picked for the group, which everyone in it sees. The owner and admins get the "…" of
- * everyone else but the owner.
- */
-function Members({ s, g, mine, onAsk }: { s: State; g: Group; mine?: "owner" | "admin"; onAsk: (kind: "transfer" | "remove", m: Member) => void }) {
-  const admin = async (m: Member) => {
-    const on = m.role !== "admin"
-    try {
-      await setGroupAdmin(g.id, m.id, on)
-      toast(on ? t("{name} is now an admin of {group}.", { name: m.name, group: g.name }) : t("{name} is no longer an admin of {group}.", { name: m.name, group: g.name }))
-    } catch (e) {
-      toast.error(messageOf(e))
-    }
+/** Make or unmake an admin (API-089, API-090), saying what happened. */
+export async function toggleAdmin(g: Group, m: Member) {
+  const on = m.role !== "admin"
+  try {
+    await setGroupAdmin(g.id, m.id, on)
+    toast(on ? t("{name} is now an admin of {group}.", { name: m.name, group: g.name }) : t("{name} is no longer an admin of {group}.", { name: m.name, group: g.name }))
+  } catch (e) {
+    toast.error(messageOf(e))
   }
+}
+
+/** My standing in a group: its owner, an admin, or neither. */
+export const standing = (s: State, g: Group) => (g.owner && isMe(s, g.owner.id) ? "owner" : g.members.some((m) => m.role === "admin" && isMe(s, m.id)) ? "admin" : undefined)
+
+/**
+ * The group's members, one row each (DESIGN.md §13「网页工作台」): the name with Owner, Admin, You or Inactive, then the
+ * marks of the sessions they picked for the group and how many. A row opens to list those sessions (mark, name, short
+ * ID) and the account ID. The owner and admins get the "…" of everyone else but the owner.
+ */
+export function MemberRows({ s, g, onAsk }: { s: State; g: Group; onAsk: (kind: "transfer" | "remove", m: Member) => void }) {
+  const [open, setOpen] = useState<ReadonlySet<number>>(new Set())
+  const mine = standing(s, g)
   const managed = (m: Member) => !!mine && !isMe(s, m.id) && g.owner?.id !== m.id
+  const id = useId()
   return (
     <ul className="flex flex-col">
-      {g.members.map((m) => (
-        <li key={m.id} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 px-2 py-1.5">
-          <Avatar kind="person" label={m.name} src={m.avatar_url} />
-          <span className="min-w-0">
-            <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <span className="text-body wrap-anywhere text-foreground">{m.name}</span>
-              {g.owner?.id === m.id && <Tag>{t("Owner")}</Tag>}
-              {m.role === "admin" && <Tag>{t("Admin")}</Tag>}
-              {isMe(s, m.id) && <Tag>{t("You")}</Tag>}
-              {!m.active && <Tag>{t("Inactive")}</Tag>}
-            </span>
-            <span className="block text-caption tabular-nums text-muted-foreground">{t("ID {id}", { id: m.id })}</span>
-            <span className="block text-caption wrap-anywhere text-muted-foreground">
-              {m.sessions.length ? t("Sessions: {list}", { list: m.sessions.map((x) => `${x.title} ${x.short_id}`).join(", ") }) : t("No sessions get this group's messages.")}
-            </span>
-          </span>
-          {managed(m) ? <MemberActions m={m} owner={mine === "owner"} onAsk={(kind) => onAsk(kind, m)} onAdmin={() => admin(m)} /> : <span />}
-        </li>
-      ))}
+      {g.members.map((m) => {
+        const on = open.has(m.id)
+        const n = m.sessions.length
+        return (
+          <li key={m.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-1">
+            <button
+              type="button"
+              aria-expanded={on}
+              aria-controls={`${id}-${m.id}`}
+              onClick={() => setOpen(flip(new Set(open), m.id))}
+              className="state-layer focus-ring grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-md px-2 py-2 text-left"
+            >
+              <Avatar kind="person" label={m.name} src={m.avatar_url} />
+              <span className="flex min-w-0 flex-col gap-0.5">
+                <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                  <span className="truncate text-body text-foreground">{m.name}</span>
+                  {g.owner?.id === m.id && (
+                    <Tag>
+                      <Crown size={12} aria-hidden="true" />
+                      {t("Owner")}
+                    </Tag>
+                  )}
+                  {m.role === "admin" && (
+                    <Tag>
+                      <Shield size={12} aria-hidden="true" />
+                      {t("Admin")}
+                    </Tag>
+                  )}
+                  {isMe(s, m.id) && <Tag>{t("You")}</Tag>}
+                  {!m.active && <Tag>{t("Inactive")}</Tag>}
+                  {isBlocked(s, m.id) && <BlockedTag />}
+                </span>
+                <span className="flex min-w-0 items-center gap-2 text-caption text-muted-foreground">
+                  {n > 0 && (
+                    <span className="flex flex-none -space-x-1">
+                      {m.sessions.map((x) => (
+                        <span key={x.id} className="rounded-full bg-background ring-(length:--primitive-dimension-ring-width) ring-background">
+                          <Mark tool={x.tool} />
+                        </span>
+                      ))}
+                    </span>
+                  )}
+                  <span className="truncate">{n === 0 ? t("No sessions in this group") : n === 1 ? t("1 session") : t("{n} sessions", { n })}</span>
+                </span>
+              </span>
+              <ChevronDown
+                size={16}
+                aria-hidden="true"
+                className={cn("text-muted-foreground transition-transform duration-(--semantic-motion-duration-fast) ease-(--semantic-motion-easing-standard) motion-reduce:transition-none", on && "rotate-180")}
+              />
+            </button>
+            {managed(m) ? <MemberActions m={m} owner={mine === "owner"} onAsk={(kind) => onAsk(kind, m)} onAdmin={() => toggleAdmin(g, m)} /> : <span />}
+            {on && (
+              <div id={`${id}-${m.id}`} className="col-span-2 flex flex-col pr-2 pb-2 pl-13">
+                {n ? (
+                  <ul className="flex flex-col">
+                    {m.sessions.map((x) => (
+                      <li key={x.id} className="flex min-h-6 min-w-0 items-center gap-2 py-0.5 text-caption">
+                        <Mark tool={x.tool} />
+                        <span className="min-w-0 flex-1 wrap-anywhere text-foreground">{x.title}</span>
+                        <span className="flex-none tabular-nums text-(--semantic-color-text-tertiary)">{x.short_id}</span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="text-caption text-muted-foreground">{t("No sessions get this group's messages.")}</p>
+                )}
+                <p className="pt-1 text-caption tabular-nums text-(--semantic-color-text-tertiary)">{t("Account ID {id}", { id: m.id })}</p>
+              </div>
+            )}
+          </li>
+        )
+      })}
     </ul>
   )
 }
@@ -721,9 +788,9 @@ function GroupPicture({ g }: { g: Group }) {
           onPointerDown={(e) => busy && e.preventDefault()}
         >
           <span className={cn("block", busy && "opacity-60")}>
-            <Avatar kind="group" label={g.name} src={g.avatar_url} size="lg" />
+            <Avatar kind="group" label={g.name} src={g.avatar_url} size="xl" />
           </span>
-          <span aria-hidden="true" className="absolute -right-1 -bottom-1 grid size-5 place-items-center rounded-full border-(length:--semantic-layout-hairline) border-border bg-popover text-muted-foreground">
+          <span aria-hidden="true" className="absolute -right-0.5 -bottom-0.5 grid size-6 place-items-center rounded-full border-(length:--semantic-layout-hairline) border-border bg-popover text-muted-foreground">
             <Camera size={12} />
           </span>
         </DropdownMenuTrigger>
@@ -769,11 +836,8 @@ function RenameGroup({ g, onDone }: { g: Group; onDone: () => void }) {
   )
 }
 
-type View =
-  | { kind: "details" }
-  | { kind: "invite" }
-  | { kind: "remove" | "transfer"; m: Member }
-  | { kind: "dissolve" | "leave" }
+export type Question = { kind: "remove" | "transfer"; m: Member } | { kind: "dissolve" | "leave" }
+type View = { kind: "details" } | { kind: "invite" } | Question
 
 /** Out of the group or the group is gone: the drawer closes, and its chat with it if that's where I am. */
 function left(g: Group, s: State, say: string) {
@@ -784,7 +848,7 @@ function left(g: Group, s: State, say: string) {
 }
 
 /** One of the owner's, an admin's or a member's questions over the details; Cancel goes back to them. */
-function GroupConfirm({
+export function GroupConfirm({
   s,
   g,
   v,
@@ -793,7 +857,7 @@ function GroupConfirm({
 }: {
   s: State
   g: Group
-  v: Exclude<View, { kind: "details" | "invite" }>
+  v: Question
   onBack: () => void
   onCloseAutoFocus: (e: Event) => void
 }) {
@@ -887,12 +951,14 @@ function GroupConfirm({
  * (API-019), inviting contacts (API-020), who accept in Contacts or from a terminal, and which of my sessions get its
  * messages (API-021). Its owner and admins rename it, change its picture, let anyone find it, make admins and remove
  * anyone but the owner (API-077, API-056/057, API-089/090, API-037); its owner also hands it on and dissolves it
- * (API-038, API-039); anyone but the owner can leave it (API-022). Nothing here is one form, so the drawer's bar has
- * only Close.
+ * (API-038, API-039); anyone but the owner can leave it (API-022). Only my sessions' ticks wait for a Save, so the
+ * drawer's bar shows only while they differ from the group's.
  */
 function GroupDetailsDialog({ s, groupId }: { s: State; groupId: number }) {
   const [view, setView] = useState<View>({ kind: "details" })
   const [renaming, setRenaming] = useState(false)
+  // My sessions as ticked here, until saved; undefined while they are as the group has them.
+  const [chosen, setChosen] = useState<Set<string>>()
   const pencil = useReturnFocus(renaming)
   // What had focus when a question or the invitations opened over the details, to have it back after.
   const opener = useRef<Element | null>(null)
@@ -905,7 +971,7 @@ function GroupDetailsDialog({ s, groupId }: { s: State; groupId: number }) {
   const g = groupOf(s, groupId)
   if (l.status !== "ready" || !g)
     return (
-      <DrawerContent title={t("Group details")} cancel={t("Close")} onCloseAutoFocus={giveFocusBack}>
+      <DrawerContent title={t("Group details")} onCloseAutoFocus={giveFocusBack}>
         {l.status === "loading" ? (
           <ListSkeleton rows={3} />
         ) : l.status === "error" ? (
@@ -915,10 +981,12 @@ function GroupDetailsDialog({ s, groupId }: { s: State; groupId: number }) {
         )}
       </DrawerContent>
     )
-  const owner = !!g.owner && isMe(s, g.owner.id)
-  const mine = owner ? "owner" : g.members.some((m) => m.role === "admin" && isMe(s, m.id)) ? "admin" : undefined
+  const mine = standing(s, g)
+  const owner = mine === "owner"
   const manager = !!mine
   const n = g.members.length
+  const ticked = chosen ?? new Set(g.my_sessions.map((x) => x.id))
+  const changed = !!chosen && !same(chosen, g.my_sessions)
   const renamed = () => setRenaming(false)
   const ask = (v: View) => {
     opener.current = document.activeElement
@@ -931,7 +999,6 @@ function GroupDetailsDialog({ s, groupId }: { s: State; groupId: number }) {
   }
   return (
     <DrawerContent
-      cancel={t("Close")}
       onCloseAutoFocus={giveFocusBack}
       // Escape while renaming leaves the name as it was and keeps the details open.
       onEscapeKeyDown={(e) => {
@@ -940,55 +1007,69 @@ function GroupDetailsDialog({ s, groupId }: { s: State; groupId: number }) {
         renamed()
       }}
       header={
-        <div className="flex items-center gap-3">
-          {manager ? <GroupPicture g={g} /> : <Avatar kind="group" label={g.name} src={g.avatar_url} size="lg" />}
+        <div className="flex items-center gap-4">
+          {manager ? <GroupPicture g={g} /> : <Avatar kind="group" label={g.name} src={g.avatar_url} size="xl" />}
           {manager && renaming ? (
             <RenameGroup g={g} onDone={renamed} />
           ) : (
-            <div className="min-w-0">
+            <div className="flex min-w-0 flex-col gap-1">
               <div className="flex min-w-0 items-center gap-1">
                 <DialogTitle className="min-w-0 wrap-anywhere">{g.name}</DialogTitle>
                 {manager && (
-                  <Button ref={pencil} variant="ghost" size="icon" aria-label={t("Rename group")} className="flex-none text-muted-foreground" onClick={() => setRenaming(true)}>
+                  <Button ref={pencil} variant="ghost" size="icon-sm" aria-label={t("Rename group")} className="flex-none text-muted-foreground" onClick={() => setRenaming(true)}>
                     <Pencil size={14} aria-hidden="true" />
                   </Button>
                 )}
               </div>
-              <p className="flex items-center gap-2 text-caption tabular-nums text-muted-foreground">
-                {t("Group {id}", { id: g.id })}
+              <p className="-ml-1.5 flex items-center gap-2 text-caption text-muted-foreground">
+                <CopyId id={`#${g.id}`} label={t("Copy group ID")} />
                 <Sep />
-                {n === 1 ? t("1 member") : t("{n} members", { n })}
+                <span className="tabular-nums">{n === 1 ? t("1 member") : t("{n} members", { n })}</span>
               </p>
             </div>
           )}
         </div>
       }
+      footer={changed && <MySessionsBar g={g} chosen={chosen} onSaved={() => setChosen(undefined)} />}
     >
-      {manager && <Findable g={g} />}
-      <Section title={t("Members")}>
+      <Part
+        title={t("Members")}
+        end={
+          <Button variant="ghost" size="sm" aria-label={t("Invite contacts")} className="text-foreground" onClick={() => ask({ kind: "invite" })}>
+            <UserPlus size={14} aria-hidden="true" />
+            {t("Invite")}
+          </Button>
+        }
+      >
         {/* A member's menu asks on the next frame, once it has closed and handed focus back to its "…". */}
-        <Members s={s} g={g} mine={mine} onAsk={(kind, m) => requestAnimationFrame(() => ask({ kind, m }))} />
-      </Section>
-      <div className="flex flex-wrap gap-2">
-        <Button variant="outline" onClick={() => ask({ kind: "invite" })}>
-          <UserPlus size={16} aria-hidden="true" />
-          {t("Invite contacts")}
-        </Button>
-        {owner ? (
-          <Button variant="destructive" onClick={() => ask({ kind: "dissolve" })}>
-            <Trash2 size={16} aria-hidden="true" />
-            {t("Dissolve group…")}
-          </Button>
-        ) : (
-          <Button variant="destructive" onClick={() => ask({ kind: "leave" })}>
-            <LogOut size={16} aria-hidden="true" />
-            {t("Leave group…")}
-          </Button>
-        )}
-      </div>
-      <Section title={t("Your sessions in this group")} hint={t("They get the group's messages and can reply.")}>
-        <MySessions key={g.my_sessions.map((x) => x.id).join()} s={s} g={g} />
-      </Section>
+        <MemberRows s={s} g={g} onAsk={(kind, m) => requestAnimationFrame(() => ask({ kind, m }))} />
+      </Part>
+      <Part
+        title={t("Your sessions in this group")}
+        hint={t("They get the group's messages and can reply.")}
+        end={s.agents.status === "ready" && <span className="text-caption tabular-nums text-muted-foreground">{t("{n} of {total}", { n: ticked.size, total: sessionList(s, g).length })}</span>}
+      >
+        <MySessions s={s} g={g} chosen={ticked} onChange={setChosen} />
+      </Part>
+      {manager && (
+        <Part title={t("Settings")}>
+          <div className="px-2">
+            <Findable g={g} />
+          </div>
+        </Part>
+      )}
+      <section className="border-t-(length:--semantic-layout-hairline) border-border pt-3">
+        <div className="-mx-2">
+          <button
+            type="button"
+            onClick={() => ask({ kind: owner ? "dissolve" : "leave" })}
+            className="state-layer focus-ring flex h-10 w-full items-center gap-3 rounded-md px-2 text-body text-destructive"
+          >
+            {owner ? <Trash2 size={16} aria-hidden="true" /> : <LogOut size={16} aria-hidden="true" />}
+            {owner ? t("Dissolve group…") : t("Leave group…")}
+          </button>
+        </div>
+      </section>
       <Dialog open={view.kind !== "details"} onOpenChange={(open) => !open && back()}>
         {view.kind === "invite" ? (
           <InviteView s={s} g={g} onDone={back} onCloseAutoFocus={focusOpener} />
@@ -997,6 +1078,20 @@ function GroupDetailsDialog({ s, groupId }: { s: State; groupId: number }) {
         )}
       </Dialog>
     </DrawerContent>
+  )
+}
+
+/** A part of the group's details: a small heading, with what goes at its end, and a hairline over every part but the first. */
+function Part({ title, hint, end, children }: { title: string; hint?: string; end?: ReactNode; children: ReactNode }) {
+  return (
+    <section className="flex flex-col gap-2 border-t-(length:--semantic-layout-hairline) border-border pt-4 first:border-t-0 first:pt-0">
+      <div className="flex min-h-8 items-center gap-2">
+        <h3 className="min-w-0 flex-1 text-label text-muted-foreground">{title}</h3>
+        {end}
+      </div>
+      {hint && <p className="-mt-2 text-caption text-muted-foreground">{hint}</p>}
+      <div className="-mx-2">{children}</div>
+    </section>
   )
 }
 

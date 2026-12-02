@@ -67,7 +67,8 @@ try {
   const row = (text) => page.locator('article', { has: page.locator('p', { hasText: new RegExp(`^${text}$`) }) });
   const replyButton = (text) => row(text).getByRole('button', { name: 'Reply', exact: true });
   const bar = () => page.getByText(/^Replying to /);
-  const opacity = (loc) => loc.evaluate((el) => Number(getComputedStyle(el).opacity));
+  // Reply sits in a bar over the bubble's corner, which shows and hides as a whole.
+  const opacity = (loc) => loc.evaluate((el) => Number(getComputedStyle(el.parentElement).opacity));
 
   await page.goto(base + '/login');
   const before = codeLines('alice@imbo.test').length;
@@ -80,7 +81,7 @@ try {
   await step('1 hover shows Reply, leaving hides it', async () => {
     await page.getByRole('navigation', { name: 'Chats' }).getByRole('link', { name: /bob/ }).click();
     await row('T564 填充 60').waitFor();
-    await row('T564 填充 60').locator('p').hover();
+    await row('T564 填充 60').locator('[data-body]').hover();
     await wait(300);
     const on = await opacity(replyButton('T564 填充 60'));
     await composer().hover();
@@ -88,11 +89,11 @@ try {
     const off = await opacity(replyButton('T564 填充 60'));
     ok('1 hover shows Reply, leaving hides it', on === 1 && off === 0, `opacity ${on} on hover, ${off} after`);
   });
-  await step('2 right-click: Reply and Copy', async () => {
+  await step('2 right-click: Reply, Copy and Select', async () => {
     await row('T564 填充 60').locator('[data-body]').click({ button: 'right' });
     const items = await page.getByRole('menu').getByRole('menuitem').allInnerTexts();
     await shot('02-menu');
-    ok('2 right-click: Reply and Copy', items.join('|') === 'Reply|Copy', items.join(' | '));
+    ok('2 right-click: Reply, Copy and Select', items.join('|') === 'Reply|Copy|Select', items.join(' | '));
   });
   await step('3 Reply: the line above the box, focus in the box', async () => {
     await page.getByRole('menu').getByRole('menuitem', { name: 'Reply' }).click();
@@ -113,7 +114,7 @@ try {
   });
   await step('5 a reply goes out with its quoted line', async () => {
     await composer().fill('');
-    await row('T564 填充 60').locator('p').hover();
+    await row('T564 填充 60').locator('[data-body]').hover();
     await replyButton('T564 填充 60').click();
     await bar().waitFor();
     await composer().fill('T564 回复');
@@ -124,7 +125,7 @@ try {
     ok('5 a reply goes out with its quoted line', gone && quote === 'bob: T564 填充 60', `bar gone ${gone}; quoted "${quote}"`);
   });
   await step('6 replying to my own message', async () => {
-    await row('T564 回复').locator('p').hover();
+    await row('T564 回复').locator('[data-body]').hover();
     await replyButton('T564 回复').click();
     await composer().fill('T564 回自己');
     await composer().press('Enter');

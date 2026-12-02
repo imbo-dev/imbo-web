@@ -1,12 +1,12 @@
-import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ComponentProps, type MouseEvent, type ReactNode } from "react"
-import { ArrowDown, CheckCheck, CircleAlert, Clock, Copy, Download, FileText, Play, Reply } from "lucide-react"
+import { Fragment, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type MouseEvent, type ReactNode } from "react"
+import { ArrowDown, ArrowRight, CheckCheck, CircleAlert, CircleCheck, Clock, Copy, Download, FileText, Play, Reply } from "lucide-react"
 import { toast } from "sonner"
 import { cn } from "@/lib/cn"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from "@/components/ui/context-menu"
 import { Dialog } from "@/components/ui/dialog"
-import { agentAvatar, Avatar, SessionName, Sep, Tag } from "@/components/bits"
+import { agentAvatar, Avatar, Mark, Sep, Tag } from "@/components/bits"
 import { FileIcon, type FileArt, type FileHue } from "@/components/FileIcon"
 import { SenderName, unblockNow } from "./safety"
 import type { FileRef, Message, Via } from "@/data/contract"
@@ -41,14 +41,14 @@ import { clock, dayLabel, fileSize, sameDay } from "@/lib/format"
 import { useFollow } from "@/lib/useFollow"
 import { useObjectUrl } from "@/lib/useObjectUrl"
 import { Markdown } from "./markdown"
-import { PictureViewer, VideoViewer } from "./viewer"
+import { ChatMedia, Lightbox } from "./viewer"
 
-// Messages as bubbles, as in the App. What I sent in person is on the right in the primary color, my picture after it;
-// everything else, my sessions' messages included, is on the left after its sender's picture: a session's product mark,
-// or the picture of whoever sent it in person, from whichever terminal, App or web page. Above each bubble a heading says who sent it — "Mia orders-api", "Mia · App" —
-// and, where it matters, which session or inbox it went to; under it, how its delivery is going.
+// Messages as bubbles (DESIGN.md §13「网页工作台」). Mine and my sessions' are on the right with no picture; everyone
+// else's on the left after the sender's picture: a session's product mark, or the picture of whoever sent it in person.
+// A group's first bubble starts with its route line (RULE-040): "orders-api → checkout", "→ inbox", "Mia | billing";
+// under a message, how its delivery is going.
 
-const DownloadLink = ({ f }: { f: FileRef }) => (
+export const DownloadLink = ({ f }: { f: FileRef }) => (
   <Button asChild variant="ghost" size="icon">
     <a href={fileUrl(f)} download={f.name} aria-label={t("Download {name}", { name: f.name })}>
       <Download size={16} aria-hidden="true" />
@@ -73,7 +73,7 @@ const KINDS: [extensions: string[], kind: Kind][] = [
   ],
   [["txt", "md", "markdown", "log", "ini"], { art: "file-text", hue: "blue", word: () => t("Text") }],
 ]
-const kindOf = (name: string): Kind | undefined => {
+export const kindOf = (name: string): Kind | undefined => {
   const ext = name.includes(".") ? name.slice(name.lastIndexOf(".") + 1).toLowerCase() : ""
   return KINDS.find(([extensions]) => extensions.includes(ext))?.[1]
 }
@@ -171,7 +171,7 @@ function Picture({ f, right }: { f: FileRef; right: boolean }) {
             <img src={url} alt={f.name} draggable={false} onError={() => setGot("failed")} className="size-full object-cover" />
           </button>
           <Dialog open={open} onOpenChange={setOpen}>
-            <PictureViewer f={f} blob={got} url={url} onClose={() => setOpen(false)} />
+            <ChatLightbox f={f} onClose={() => setOpen(false)} />
           </Dialog>
         </>
       ) : (
@@ -217,7 +217,7 @@ function Tile({ f, side }: { f: FileRef; side: number }) {
           <img src={url} alt={f.name} draggable={false} onError={() => setGot("failed")} className="size-full object-cover" />
         </button>
         <Dialog open={open} onOpenChange={setOpen}>
-          <PictureViewer f={f} blob={got} url={url} onClose={() => setOpen(false)} />
+          <ChatLightbox f={f} onClose={() => setOpen(false)} />
         </Dialog>
       </li>
     )
@@ -251,6 +251,12 @@ function Pictures({ files, right }: { files: FileRef[]; right: boolean }) {
   )
 }
 
+/** The lightbox opened on `f`, going through the chat's pictures and videos; on its own where the chat isn't around. */
+function ChatLightbox({ f, onClose }: { f: FileRef; onClose: () => void }) {
+  const media = useContext(ChatMedia)
+  return <Lightbox items={media.some((x) => x.id === f.id) ? media : [f]} start={f.id} onClose={onClose} />
+}
+
 /** RULE-021: a video is a card with a play button, which opens it full screen to download and play. */
 function Video({ f }: { f: FileRef }) {
   const [open, setOpen] = useState(false)
@@ -264,7 +270,7 @@ function Video({ f }: { f: FileRef }) {
             <Play size={16} aria-hidden="true" className="ml-0.5" />
           </Button>
           <Dialog open={open} onOpenChange={setOpen}>
-            <VideoViewer f={f} />
+            <ChatLightbox f={f} onClose={() => setOpen(false)} />
           </Dialog>
         </>
       }
@@ -292,21 +298,106 @@ function Attachments({ files, right }: { files: FileRef[]; right: boolean }) {
   )
 }
 
-/** Sent by me in person, so on the right: from this page, the App or a terminal. My sessions' messages aren't. */
+/** Sent by me in person: from this page, the App or a terminal. My sessions' messages aren't. */
 export const mine = (s: State, m: Message) => isMe(s, m.from.account_id) && !m.from.agent
+/** On my side of a thread, the right: what I sent in person and what my sessions sent (DESIGN.md §13「网页工作台」). */
+const mySide = (s: State, m: Message) => isMe(s, m.from.account_id)
 
 /**
- * Where a message sent in person came from (ADR-056), as it leads a group heading ("App #Mia") and after a name
- * ("Mia | App", a hairline between). Messages from before `via` came from a terminal.
+ * Where a message's time shows, the one place to change it (RULE-030, RULE-040): "gutter" puts it on the group's route
+ * line and, carrying on a group, where a picture would be; "bubble" puts it in each bubble's bottom corner, as prototype
+ * B draws it. Which one the user wants is still open (RULE-040 待用户确认); until then the page keeps "gutter".
+ */
+const TIME_AT: "gutter" | "bubble" = "gutter"
+
+/**
+ * Where a message sent in person came from (ADR-056), as it leads a chat list row's preview ("App: …") and after a
+ * name ("Mia | App", a hairline between), as share images and search results write it. Messages from before `via` came
+ * from a terminal.
  */
 export const leadOf = (via?: Via) => (via === "app" ? t("App") : via === "web" ? t("Web") : t("Terminal"))
 export const sourceOf = (via?: Via) => (via === "app" ? t("App") : via === "web" ? t("Web") : t("terminal"))
 /** What follows the sender's name: its session ("orders-api"), or where it was sent in person from ("App"). */
 export const afterName = (from: { agent?: { title: string }; via?: Via }) => from.agent?.title ?? sourceOf(from.via)
 
-/** Who a one-to-one message went to: "to Mia orders-api", or "to Mia's inbox". */
-const toText = (to: { owner: string; title: string; inbox: boolean }) =>
-  to.inbox ? t("to {owner}'s inbox", { owner: to.owner }) : t("to {owner} {title}", { owner: to.owner, title: to.title })
+/** One end of a route: a session's mark and its name, or the terminal icon and "inbox". */
+const End = ({ tool, title }: { tool?: string; title: string }) => (
+  <span className="inline-flex min-w-0 items-center gap-1">
+    <Mark tool={tool} />
+    <span className="truncate">{title}</span>
+  </span>
+)
+
+/** Where a message went, as a screen reader says it: "Mia checkout", "your inbox" or "Mia's inbox" (RULE-040). */
+const toWords = (to: { owner: string; title: string; inbox: boolean; yours?: boolean }) =>
+  !to.inbox ? `${to.owner} ${to.title}` : to.yours ? t("your inbox") : t("{owner}'s inbox", { owner: to.owner })
+
+/**
+ * RULE-040: a group's route line. One to one: the sending session, an arrow, then the session or inbox it went to;
+ * sent in person, only where it went. No names, nor App, web or terminal. In a group: the person ("You" on my side),
+ * a hairline, then the session; sent in person, only the person, who opens their profile card. What it shows is
+ * hidden from screen readers, which read `said` instead: who sent it and from where, where to and when.
+ */
+function Route({ s, from, to, group, you, time, said }: {
+  s: State
+  from: Message["from"]
+  to?: { owner: string; title: string; inbox: boolean; tool?: string }
+  group?: { id: number; name: string }
+  you: boolean
+  time?: ReactNode
+  said: string
+}) {
+  return (
+    <span data-route className="inline-flex max-w-full min-w-0 flex-wrap items-center gap-x-1.5 align-top text-caption">
+      <span className="sr-only">{said}</span>
+      {group ? (
+        <>
+          <SenderName s={s} from={from} group={group}>
+            <span aria-hidden="true" className="text-label">
+              {you ? t("You") : from.name}
+            </span>
+          </SenderName>
+          {from.agent && (
+            <span aria-hidden="true" className="flex min-w-0 items-center gap-1.5">
+              <Sep />
+              <End tool={from.agent.tool} title={from.agent.title} />
+            </span>
+          )}
+        </>
+      ) : (
+        <span aria-hidden="true" className="flex min-w-0 flex-wrap items-center gap-x-1.5">
+          {from.agent && (
+            <span className="text-label">
+              <End tool={from.agent.tool} title={from.agent.title} />
+            </span>
+          )}
+          {to && (
+            <>
+              <ArrowRight size={12} className="flex-none opacity-60" />
+              <End tool={to.inbox ? "terminal" : to.tool} title={to.inbox ? t("inbox") : to.title} />
+            </>
+          )}
+        </span>
+      )}
+      {time && (
+        <span aria-hidden="true" className="opacity-75">
+          {time}
+        </span>
+      )}
+    </span>
+  )
+}
+
+/**
+ * What a screen reader says for a message's route (RULE-040, as much as RULE-030 had it say): who sent it with their
+ * session or where they sent it from, where to, when.
+ */
+function routeWords(from: Message["from"], to: Parameters<typeof toWords>[0] | undefined, group: boolean, you: boolean, at?: string) {
+  const sender = `${you ? t("You") : from.name} ${afterName(from)}`
+  const time = at ? clock(at) : ""
+  if (group || !to) return time ? t("{from}, {time}", { from: sender, time }) : sender
+  return time ? t("{from} to {to}, {time}", { from: sender, to: toWords(to), time }) : t("{from} to {to}", { from: sender, to: toWords(to) })
+}
 
 /** A right-click on a link or on selected text opens the browser's own menu, not the message's. */
 const ownMenu = (e: MouseEvent) => ((e.target instanceof Element && e.target.closest("a")) || String(getSelection() ?? "") ? e.stopPropagation() : undefined)
@@ -324,17 +415,37 @@ function emojiOnly(body: string) {
 }
 
 /**
- * The message's text, in the primary color on my side; 3rem short of the far side, so a long one still reads as one side's.
- * It is drawn as Markdown, and its http:// and https:// addresses are underlined links that open in a new tab (RULE-022).
+ * Whose bubble it is (DESIGN.md §13「网页工作台」): someone else's, outlined on the muted surface; mine sent in person, the
+ * primary color; one of my sessions', the accent surface.
  */
-function Bubble({ body, right, open }: { body: string; right: boolean; open?: boolean }) {
+type Fill = "other" | "me" | "session"
+const FILLS: Record<Fill, string> = {
+  other: "border-(length:--semantic-layout-hairline) border-border bg-muted text-foreground",
+  me: "bg-primary text-primary-foreground",
+  session: "bg-accent text-foreground",
+}
+
+/**
+ * The message's text; 3rem short of the far side, so a long one still reads as one side's. The group's first bubble
+ * carries the route line at its top (RULE-040) and has its corner by the sender tucked in. It is drawn as Markdown, and
+ * its http:// and https:// addresses are underlined links that open in a new tab (RULE-022). One to three emoji show
+ * large with no bubble (RULE-033), the route line over them.
+ */
+function Bubble({ body, fill, first, route, stamp, open, tools }: { body: string; fill: Fill; first?: boolean; route?: ReactNode; stamp?: ReactNode; open?: boolean; tools?: ReactNode }) {
   if (emojiOnly(body))
     return (
-      <div data-body data-emoji className="mt-1 text-heading1" onContextMenu={ownMenu}>
-        {body.trim()}
-      </div>
+      <>
+        {route && <div className="mt-1 px-1 text-muted-foreground">{route}</div>}
+        <div className="relative mt-1">
+          <div data-body data-emoji className="text-heading1" onContextMenu={ownMenu}>
+            {body.trim()}
+            {stamp}
+          </div>
+          {tools}
+        </div>
+      </>
     )
-  return <TextBubble body={body} right={right} open={open} />
+  return <TextBubble body={body} fill={fill} first={first} route={route} stamp={stamp} open={open} tools={tools} />
 }
 
 /**
@@ -370,7 +481,9 @@ function fitAll() {
   const widths = boxes.map((b) => {
     const text = b.querySelector<HTMLElement>("[data-body]")!
     if (text.querySelector("pre, table")) return undefined
-    const widest = rightmostWord(text) - text.getBoundingClientRect().left
+    // The route line keeps its own width: the bubble is never narrower than it.
+    const route = b.querySelector<HTMLElement>("[data-route]")?.getBoundingClientRect().width ?? 0
+    const widest = Math.max(rightmostWord(text) - text.getBoundingClientRect().left, route)
     return widest > 0 && widest < text.clientWidth - 1 ? Math.ceil(widest) + b.offsetWidth - text.clientWidth : undefined
   })
   boxes.forEach((b, i) => widths[i] !== undefined && (b.style.width = `${widths[i]}px`))
@@ -394,7 +507,7 @@ const columns = new ResizeObserver((entries) => {
  * bubble may be. Measured from the lines as drawn, again when the pane changes width or the fonts arrive; text with a
  * code block or a table, which scroll sideways, keeps the CSS width.
  */
-function TextBubble({ body, right, open }: { body: string; right: boolean; open?: boolean }) {
+function TextBubble({ body, fill, first, route, stamp, open, tools }: { body: string; fill: Fill; first?: boolean; route?: ReactNode; stamp?: ReactNode; open?: boolean; tools?: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     const box = ref.current!
@@ -406,8 +519,14 @@ function TextBubble({ body, right, open }: { body: string; right: boolean; open?
     return () => columns.unobserve(column)
   }, [body])
   return (
-    <div ref={ref} className={cn("mt-1 max-w-[min(calc(100%_-_3rem),42rem)] rounded-lg px-3.5 py-2.5", right ? "rounded-br-sm bg-primary text-primary-foreground" : "rounded-bl-sm bg-accent text-foreground")}>
-      <Folded body={body} right={right} open={open} />
+    <div
+      ref={ref}
+      className={cn("relative mt-1 flow-root max-w-[min(calc(100%_-_3rem),42rem)] rounded-lg px-3.5 py-2.5", FILLS[fill], first && (fill === "other" ? "rounded-tl-sm" : "rounded-tr-sm"))}
+    >
+      {route && <div className="mb-0.5 opacity-80">{route}</div>}
+      <Folded body={body} right={fill === "me"} open={open} />
+      {stamp}
+      {tools}
     </div>
   )
 }
@@ -532,8 +651,6 @@ function Quoted({ q, onOpen }: { q: Quote; onOpen?: (id: number) => void }) {
   )
 }
 
-const Me = ({ s }: { s: State }) => <Avatar kind="person" label={s.account?.name} src={s.account?.avatar_url} />
-
 /** A session's mark; sent in person, the sender's own picture, wherever they sent it from. */
 export const SenderAvatar = ({ s, from, size }: { s: State; from: Message["from"]; size?: "sm" }) =>
   from.agent ? (
@@ -581,22 +698,6 @@ function Delivery({ s, m }: { s: State; m: Message }) {
 }
 
 /**
- * In a group the session or the source leads ("orders-api #Mia", "App #Mia"); what I sent in person there is "You".
- * Elsewhere the name leads: "Mia orders-api", "Mia | App". `session` only when a session sent it.
- */
-function Sender({ owner, session, via, group, you }: { owner: string; session?: string; via?: Via; group: boolean; you: boolean }) {
-  if (group && you) return <span className="truncate text-body-strong">{t("You")}</span>
-  if (session !== undefined || group) return <SessionName owner={owner} title={session ?? leadOf(via)} strong group={group} />
-  return (
-    <span className="flex min-w-0 items-center gap-2">
-      <span className="truncate text-body-strong">{owner}</span>
-      <Sep />
-      <span className="flex-none text-muted-foreground">{sourceOf(via)}</span>
-    </span>
-  )
-}
-
-/**
  * What's selected in the body of the message `from` is in, trimmed and cut to 500 characters: the passage a reply
  * answers. None when the selection reaches outside that body or takes all of it (FLOW-REPLY S1), or isn't in the text
  * as it was written: across a mark Markdown took out, say, or two paragraphs. The server takes only a part of that text.
@@ -611,16 +712,71 @@ function passage(from: Element, body: string) {
   return text && text !== body.trim() && body.includes(text) ? [...text].slice(0, 500).join("") : undefined
 }
 
+/** In "bubble" mode, a message's time in its bubble's bottom corner: beside short text, under long text. */
+const Stamp = ({ at }: { at: string }) => (
+  <time dateTime={at} aria-hidden="true" className="relative top-1.5 float-right ml-3 text-caption leading-none tabular-nums opacity-60">
+    {clock(at)}
+  </time>
+)
+
 /**
- * A message with no `from.agent` was sent in person, from `from.via`. Group messages have no `to`. With `onReply`, a
- * Reply button shows beside the heading on hover (always on touch screens), and a right-click opens Reply and Copy.
- * The button replies to the passage selected in the message, if any.
+ * The bar over a message's far top corner while the pointer is on it or it has focus (a touch screen opens the same
+ * from a long press, the context menu): Reply (to the passage
+ * selected in it, if any), Copy, and Select, which starts picking messages with this one.
+ */
+function Tools({ m, right, onReply, onSelect }: { m: Message; right: boolean; onReply?: (passage?: string) => void; onSelect?: () => void }) {
+  // Read as the button is pressed: some browsers drop the selection before the click.
+  const picked = useRef<string>(undefined)
+  if (!onReply && !onSelect) return null
+  return (
+    // Placed from a wrapper: the brand's state layer sets the buttons' own position.
+    <div
+      className={cn(
+        "absolute -top-4 z-10 flex items-center gap-0.5 rounded-md border-(length:--semantic-layout-hairline) border-border bg-popover p-0.5 text-muted-foreground shadow-raised",
+        right ? "left-2" : "right-2",
+        onHover
+      )}
+    >
+      {onReply && (
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label={t("Reply")}
+          data-testid={`reply-${m.id}`}
+          onPointerDown={(e) => (picked.current = passage(e.currentTarget, m.body))}
+          onClick={(e) => {
+            onReply(picked.current ?? passage(e.currentTarget, m.body))
+            picked.current = undefined
+          }}
+        >
+          <Reply size={14} aria-hidden="true" />
+        </Button>
+      )}
+      {m.body && (
+        <Button variant="ghost" size="icon-sm" aria-label={t("Copy")} onClick={() => navigator.clipboard.writeText(m.body).then(() => toast(t("Copied")))}>
+          <Copy size={14} aria-hidden="true" />
+        </Button>
+      )}
+      {onSelect && (
+        <Button variant="ghost" size="icon-sm" aria-label={t("Select")} onClick={onSelect}>
+          <CircleCheck size={14} aria-hidden="true" />
+        </Button>
+      )}
+    </div>
+  )
+}
+
+/**
+ * A message with no `from.agent` was sent in person, from `from.via`. Group messages have no `to`. Mine and my sessions'
+ * sit on the right with no picture, everyone else's on the left after theirs. With `onReply`, a right-click or a long
+ * press opens Reply and Copy, and Select with `onSelect`, as the bar over it does.
  */
 export function MessageRow({
   s,
   m,
   onReply,
   onQuote,
+  onSelect,
   flash,
   onFlashed,
   cont,
@@ -629,65 +785,46 @@ export function MessageRow({
   m: Message
   onReply?: (passage?: string) => void
   onQuote?: (id: number) => void
+  onSelect?: () => void
   flash?: boolean
   onFlashed?: () => void
-  /** It carries on the group above it (RULE-030): no heading or picture, its time beside it on hover. */
+  /** It carries on the group above it (RULE-030): no route line or picture. */
   cont?: boolean
 }) {
-  const to = recipientOf(s, m)
-  const right = mine(s, m)
+  const r = recipientOf(s, m)
+  const right = mySide(s, m)
+  const group = m.conversation.group
+  const to = r && { ...r, tool: m.to?.tool, yours: !right }
   // Reply from the menu starts once the menu has closed, so the box can take the caret: an open menu keeps focus
   // inside itself, and a closing one hands it back to the row.
   const replied = useRef(false)
-  // Read as the button is pressed: some browsers drop the selection before the click.
-  const picked = useRef<string>(undefined)
-  const heading = (
-    <span className="flex min-w-0 items-baseline gap-2">
-      <SenderName s={s} from={m.from} group={m.conversation.group}>
-        <Sender owner={m.from.name} session={m.from.agent?.title} via={m.from.via} group={!!m.conversation.group} you={right} />
-      </SenderName>
-      {to && <span className="min-w-0 truncate text-caption text-(--semantic-color-text-tertiary)">{toText(to)}</span>}
-      <time dateTime={m.created_at} className="flex-none text-caption tabular-nums text-(--semantic-color-text-tertiary)">
-        {clock(m.created_at)}
-      </time>
-    </span>
+  const said = routeWords(m.from, to, !!group, right, m.created_at)
+  const route = !cont && (
+    <Route s={s} from={m.from} to={to} group={group} you={right} said={said} time={TIME_AT === "gutter" && clock(m.created_at)} />
   )
-  // Carrying on a group, the button has no heading to sit beside: it takes the space the bubble always leaves on the
-  // far side.
-  const reply = onReply && (
-    <Button
-      variant="ghost"
-      size="icon-sm"
-      aria-label={t("Reply")}
-      data-testid={`reply-${m.id}`}
-      onPointerDown={(e) => (picked.current = passage(e.currentTarget, m.body))}
-      onClick={(e) => {
-        onReply(picked.current ?? passage(e.currentTarget, m.body))
-        picked.current = undefined
-      }}
-      className={onHover}
-    >
-      <Reply size={14} aria-hidden="true" />
-    </Button>
-  )
-  const picture = cont ? <Gutter at={m.created_at} right={right} /> : right ? <Me s={s} /> : <SenderAvatar s={s} from={m.from} />
+  const fill: Fill = !right ? "other" : m.from.agent ? "session" : "me"
+  const stamp = TIME_AT === "bubble" && <Stamp at={m.created_at} />
+  const tools = <Tools m={m} right={right} onReply={onReply} onSelect={onSelect} />
+  const picture = !right ? (cont ? <Gutter at={m.created_at} right={false} /> : <SenderAvatar s={s} from={m.from} />) : TIME_AT === "gutter" ? cont ? <Gutter at={m.created_at} right /> : <span className="w-8 flex-none" /> : null
   const row = (
     <Row right={right} picture={picture} id={m.id} flash={flash} onFlashed={onFlashed} cont={cont}>
-      {cont ? (
-        <>
-          {/* Who sent it is still read out, as on the group's first message. */}
-          <header className="sr-only">{heading}</header>
-          {/* Placed from a wrapper: the brand's state layer sets the button's own position. */}
-          {reply && <div className={cn("absolute top-1 flex", right ? "left-2" : "right-2")}>{reply}</div>}
-        </>
+      {/* Carrying on a group, who sent it is still read out, as on the group's first message. */}
+      {cont && <p className="sr-only">{said}</p>}
+      {m.body ? (
+        <Bubble body={m.body} fill={fill} first={!cont} route={route} stamp={stamp} open={flash} tools={tools} />
       ) : (
-        <header className={cn("flex max-w-full min-w-0 items-baseline gap-2", right && "flex-row-reverse")}>
-          {heading}
-          {reply}
-        </header>
+        route && <div className="mt-1 px-1 text-muted-foreground">{route}</div>
       )}
-      {m.body && <Bubble body={m.body} right={right} open={flash} />}
-      {m.files.length > 0 && <Attachments files={m.files} right={right} />}
+      {m.files.length > 0 &&
+        (m.body ? (
+          <Attachments files={m.files} right={right} />
+        ) : (
+          <div className="relative max-w-full">
+            <Attachments files={m.files} right={right} />
+            {tools}
+          </div>
+        ))}
+      {!m.body && stamp && <p className="mt-1 px-1 text-caption tabular-nums text-(--semantic-color-text-tertiary)">{clock(m.created_at)}</p>}
       {m.quote && <Quoted q={m.quote} onOpen={onQuote} />}
       <Delivery s={s} m={m} />
     </Row>
@@ -712,13 +849,19 @@ export function MessageRow({
           <Copy size={16} aria-hidden="true" />
           {t("Copy")}
         </ContextMenuItem>
+        {onSelect && (
+          <ContextMenuItem onSelect={onSelect}>
+            <CircleCheck size={16} aria-hidden="true" />
+            {t("Select")}
+          </ContextMenuItem>
+        )}
       </ContextMenuContent>
     </ContextMenu>
   )
 }
 
-/** The buttons beside a message's heading: shown on hover or focus, always on touch screens. */
-const onHover = "-my-1 flex-none self-center text-muted-foreground opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
+/** The bar over a message: shown on hover or focus; on touch screens the context menu stands in for it. */
+const onHover = "opacity-0 group-focus-within/row:opacity-100 group-hover/row:opacity-100"
 
 /** Refusals worth another try: no answer, over the rate limit, a server fault. The same `client_msg_id` makes it safe. */
 const retryable = (e: ApiError) => e.status === 0 || e.status === 429 || e.status >= 500 || e.type === "contract"
@@ -754,11 +897,15 @@ function refusal(e: ApiError, group: boolean, who: string) {
 
 /** Who an outgoing message is addressed to: my own session, the group (nobody named), or a contact's inbox or session. */
 function addressee(s: State, key: ThreadKey, to: string) {
-  if (key.startsWith("a:")) return { owner: s.account?.name ?? "", title: dataOf(s.agents)?.find((a) => a.id === key.slice(2))?.title ?? "", inbox: false }
+  if (key.startsWith("a:")) {
+    const a = dataOf(s.agents)?.find((x) => x.id === key.slice(2))
+    return { owner: s.account?.name ?? "", title: a?.title ?? "", inbox: false, tool: a?.tool }
+  }
   if (to.startsWith("#")) return undefined
   const [account, short] = to.split("/")
   const p = contactOf(s, Number(account))
-  return { owner: p?.name ?? account, title: short ? (p?.sessions.find((x) => x.short_id === short)?.title ?? short) : "", inbox: !short }
+  const x = short ? p?.sessions.find((y) => y.short_id === short) : undefined
+  return { owner: p?.name ?? account, title: short ? (x?.title ?? short) : "", inbox: !short, tool: x?.tool }
 }
 
 /**
@@ -786,13 +933,19 @@ const outgoingContinues = (key: ThreadKey, prev: Message | Outgoing | undefined,
 function OutgoingRow({ s, id, o, cont }: { s: State; id: ThreadKey; o: Outgoing; cont?: boolean }) {
   const to = addressee(s, id, o.to)
   const e = o.status === "failed" ? o.error : undefined
+  // Mine from this page, not sent yet, so no time on it (RULE-030).
+  const me = { account_id: s.account?.id ?? 0, name: s.account?.name ?? "", via: "web" as const }
+  const group = o.to.startsWith("#")
+  const said = routeWords(me, to, group, true)
+  const route = !cont && <Route s={s} from={me} to={to} you said={said} group={group ? { id: Number(o.to.slice(1)), name: "" } : undefined} />
   return (
-    <Row right picture={cont ? <span className="w-8 flex-none" /> : <Me s={s} />} cont={cont}>
-      <header className={cn("flex max-w-full min-w-0 items-baseline gap-2", cont && "sr-only")}>
-        <Sender owner={s.account?.name ?? ""} via="web" group={o.to.startsWith("#")} you />
-        {to && <span className="min-w-0 truncate text-caption text-(--semantic-color-text-tertiary)">{toText(to)}</span>}
-      </header>
-      {o.body && <Bubble body={o.body} right />}
+    <Row right picture={TIME_AT === "gutter" ? <span className="w-8 flex-none" /> : null} cont={cont}>
+      {cont && <p className="sr-only">{said}</p>}
+      {o.body ? (
+        <Bubble body={o.body} fill="me" first={!cont} route={route} />
+      ) : (
+        route && <div className="mt-1 px-1 text-muted-foreground">{route}</div>
+      )}
       {o.files.length > 0 && <Attachments files={o.files} right />}
       {o.reply && <Quoted q={o.reply} />}
       {!e ? (
@@ -830,24 +983,19 @@ function OutgoingRow({ s, id, o, cont }: { s: State; id: ThreadKey; o: Outgoing;
 
 function DayDivider({ at }: { at: string }) {
   return (
-    <div role="separator" className="flex items-center gap-3 text-caption text-(--semantic-color-text-tertiary)">
-      <span className="h-(--semantic-layout-hairline) flex-1 bg-border" />
+    <p role="separator" className="self-center rounded-full border-(length:--semantic-layout-hairline) border-border bg-popover px-3 py-0.5 text-caption text-muted-foreground shadow-raised">
       {dayLabel(at)}
-      <span className="h-(--semantic-layout-hairline) flex-1 bg-border" />
-    </div>
+    </p>
   )
 }
 
 /** RULE-031: above what was unread when the pane opened, how many there were. */
 function UnreadDivider({ n }: { n: number }) {
   return (
-    <div role="separator" data-unread className="flex items-center gap-3 text-caption text-(--semantic-color-text-secondary)">
-      <span className="h-(--semantic-layout-hairline) flex-1 bg-border" />
-      <span className="flex items-center gap-1.5">
-        <span aria-hidden="true" className="size-1.5 rounded-full bg-(--semantic-color-signal-unread)" />
-        {n === 1 ? t("1 new message") : t("{n} new messages", { n })}
-      </span>
-      <span className="h-(--semantic-layout-hairline) flex-1 bg-border" />
+    <div role="separator" data-unread className="flex items-center gap-3 py-1 text-caption text-(--semantic-color-signal-unread)">
+      <span className="h-(--semantic-layout-hairline) flex-1 bg-current" />
+      <span className="text-label">{n === 1 ? t("1 unread message") : t("{n} unread messages", { n })}</span>
+      <span className="h-(--semantic-layout-hairline) flex-1 bg-current" />
     </div>
   )
 }
@@ -904,7 +1052,8 @@ const repliable = (s: State, id: ThreadKey, m: Message) =>
 
 /** Scrolling message list that stays on the newest message while you're at the bottom, with a day divider per day. */
 /** `goTo`: a message to scroll to and flash, from outside the list (FLOW-CHAT-SEARCH S4); a new object jumps again. */
-export function MessageList({ s, id, thread, label, pick, goTo }: { s: State; id: ThreadKey; thread: Thread; label: string; pick?: Picking; goTo?: { id: number } }) {
+/** `onSelect`: starts picking messages with the one given (the Select tool beside a message). */
+export function MessageList({ s, id, thread, label, pick, goTo, onSelect }: { s: State; id: ThreadKey; thread: Thread; label: string; pick?: Picking; goTo?: { id: number }; onSelect?: (m: Message) => void }) {
   const { messages } = thread
   const outbox = s.outbox[id] ?? []
   // Sending something follows the thread to the bottom again.
@@ -941,7 +1090,18 @@ export function MessageList({ s, id, thread, label, pick, goTo }: { s: State; id
   useEffect(() => {
     if (goTo) void open(goTo.id, t("The message is too far back"))
   }, [goTo])
+  // What the lightbox goes through: the pictures and videos of the messages loaded, in the order they show.
+  const media = useMemo(
+    () =>
+      messages.flatMap((m) => {
+        const pictures = m.files.filter((f) => mediaOf(f) === "image")
+        // Two or more pictures go first, in their grid (Attachments).
+        return pictures.length > 1 ? [...pictures, ...m.files.filter((f) => mediaOf(f) === "video")] : m.files.filter((f) => mediaOf(f))
+      }),
+    [messages]
+  )
   return (
+    <ChatMedia.Provider value={media}>
     <div className="relative flex min-h-0 flex-1 flex-col">
       <div ref={ref} tabIndex={0} aria-label={label} className="scroll-pane focus-ring min-h-0 flex-1">
         <div className="flex flex-col gap-4 p-4">
@@ -962,6 +1122,7 @@ export function MessageList({ s, id, thread, label, pick, goTo }: { s: State; id
                     m={m}
                     onReply={repliable(s, id, m) ? (text) => replyTo(id, m, text) : undefined}
                     onQuote={(q) => open(q)}
+                    onSelect={onSelect && (() => onSelect(m))}
                     flash={flash === m.id}
                     onFlashed={() => setFlash(undefined)}
                     cont={cont}
@@ -976,20 +1137,26 @@ export function MessageList({ s, id, thread, label, pick, goTo }: { s: State; id
         </div>
       </div>
       {showJump && (
-        <div className="absolute bottom-3 left-1/2 -translate-x-1/2">
-          <Button variant="secondary" size="sm" onClick={jump} className="shadow-raised">
-            <ArrowDown size={14} aria-hidden="true" />
-            {t("Jump to latest")}
+        // Placed from a wrapper: the brand's state layer sets the button's own position.
+        <div className="absolute right-4 bottom-4">
+          <button
+            type="button"
+            onClick={jump}
+            className="state-layer focus-ring grid size-10 place-items-center rounded-full border-(length:--semantic-layout-hairline) border-border bg-popover text-foreground shadow-raised"
+          >
+            <ArrowDown size={18} aria-hidden="true" />
+            <span className="sr-only">{t("Jump to latest")}</span>
             {below > 0 && (
-              <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-(--semantic-color-signal-unread) px-1 text-caption leading-none font-bold tabular-nums text-(--semantic-color-signal-on-unread)">
+              <span className="absolute -top-1.5 -right-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-(--semantic-color-signal-unread) px-1 text-caption leading-none font-bold tabular-nums text-(--semantic-color-signal-on-unread)">
                 {below}
                 <span className="sr-only"> {below === 1 ? t("new message") : t("new messages")}</span>
               </span>
             )}
-          </Button>
+          </button>
         </div>
       )}
     </div>
+    </ChatMedia.Provider>
   )
 }
 

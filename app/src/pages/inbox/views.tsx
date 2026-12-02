@@ -12,6 +12,7 @@ import {
   MessageSquare,
   MessageSquareDot,
   MessageSquareText,
+  MoreHorizontal,
   Pencil,
   Pin,
   PinOff,
@@ -26,6 +27,7 @@ import { cn } from "@/lib/cn"
 import { Button } from "@/components/ui/button"
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from "@/components/ui/context-menu"
 import { Dialog } from "@/components/ui/dialog"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Avatar, Command, CopyId, Presence, Sep, Tag } from "@/components/bits"
 import type { Billing, Conversation, Message, MyAgent, Request, SentRequest } from "@/data/contract"
 import { messageOf, type Plan } from "@/data/layer"
@@ -72,7 +74,8 @@ import { ShareSection } from "./contact-share"
 import { ChangeEmail } from "./email"
 import { openAddContact } from "./contacts"
 import { openGroupDetails } from "./groups"
-import { MessageList, Outbox, PaneHeader, type Picking } from "./messages"
+import { ChatDetails, DetailsButton, useDetailsShown } from "./details"
+import { MessageList, Outbox, PaneHeader, leadOf, type Picking } from "./messages"
 import { RenameButtons, RenameHint, RenameInput, useRename, useReturnFocus } from "./rename"
 import { BlockedField, BlockedNote, BlockedTag, GroupMembers, PeerMenu, PictureField, unblockNow } from "./safety"
 import { SearchBar, SearchResults, useChatSearch } from "./search"
@@ -262,7 +265,7 @@ export function ChatList({ s, open }: { s: State; open?: string }) {
         {shown.map((c) => {
           const title = conversationTitle(c)
           const last = c.last_message
-          const who = !last ? "" : isMe(s, last.from.account_id) ? t("You") : (last.from.agent?.title ?? last.from.name)
+          const who = !last ? "" : isMe(s, last.from.account_id) ? t("You") : c.kind === "group" ? last.from.name : (last.from.agent?.title ?? leadOf(last.from.via))
           // Unsent text from this page, once the chat is no longer the one open (FLOW-CHAT-LIST S2).
           const draft = String(c.id) === open ? "" : draftOf(`c:${c.id}`).replace(/\s+/g, " ").trim()
           const unread = c.pending > 0
@@ -397,6 +400,7 @@ export function ChatPane({ s, id }: { s: State; id: string }) {
   const [searching, setSearching] = useState(false)
   const [jump, setJump] = useState<{ id: number }>()
   const searchButton = useRef<HTMLButtonElement>(null)
+  const details = useDetailsShown()
   const back = <BackLink to="/chats" label={t("Back to chats")} />
   const early = paneState(s.conversations, back, t("Couldn't load this chat"), () => retry("conversations"))
   if (early) return early
@@ -429,14 +433,27 @@ export function ChatPane({ s, id }: { s: State; id: string }) {
       <Search size={16} aria-hidden="true" />
     </Button>
   )
+  const startPicking = () => setPick({ chat: id, ids: new Set() })
+  // Narrower than 640 px the button gives way, and Select messages is in the More menu.
   const select = messages.length > 0 && (
-    <Button variant="ghost" size="icon" aria-label={t("Select messages")} onClick={() => setPick({ chat: id, ids: new Set() })}>
+    <Button variant="ghost" size="icon" aria-label={t("Select messages")} className="max-sm:hidden" onClick={startPicking}>
       <ListChecks size={16} aria-hidden="true" />
     </Button>
   )
+  const selectItem = messages.length > 0 && (
+    <DropdownMenuItem className="sm:hidden" onSelect={startPicking}>
+      <ListChecks size={16} aria-hidden="true" />
+      {t("Select messages")}
+    </DropdownMenuItem>
+  )
+  // With the details column open, the members and where my messages go are in it, not in the header. On a phone the
+  // members are a tap away in the group's details, and the name gets the room.
+  const inColumn = details ? "xl:hidden" : undefined
   const header = (end: ReactNode, count?: ReactNode) => (
       <PaneHeader back={back} end={end}>
-        <Avatar kind={c.group ? "group" : "person"} label={title} src={(c.group ?? c.peer)?.avatar_url} />
+        <WithDot online={!!peer?.sessions.some((x) => x.online)}>
+          <Avatar kind={c.group ? "group" : "person"} label={title} src={(c.group ?? c.peer)?.avatar_url} />
+        </WithDot>
         <div className="min-w-0">
           <div className="flex min-w-0 items-center gap-2">
             <h1 className="min-w-0 truncate text-body-strong text-foreground">
@@ -479,7 +496,8 @@ export function ChatPane({ s, id }: { s: State; id: string }) {
       </PaneHeader>
   )
   return (
-    <>
+    <div className="flex min-h-0 flex-1">
+      <div className="flex min-w-0 flex-1 flex-col">
       {picked ? (
         <PickHeader n={picked.size} onCancel={() => setPick(undefined)} />
       ) : searching ? (
@@ -491,7 +509,18 @@ export function ChatPane({ s, id }: { s: State; id: string }) {
               <span className="flex flex-none items-center gap-1">
                 {find}
                 {select}
-                {stack}
+                <span className={cn("max-sm:hidden", inColumn)}>{stack}</span>
+                <DetailsButton c={c} />
+                {selectItem && (
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="ghost" size="icon" aria-label={t("More")} className="sm:hidden">
+                        <MoreHorizontal size={16} aria-hidden="true" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">{selectItem}</DropdownMenuContent>
+                  </DropdownMenu>
+                )}
               </span>,
               count
             )
@@ -503,14 +532,19 @@ export function ChatPane({ s, id }: { s: State; id: string }) {
             <span className="flex flex-none items-center gap-1">
               {find}
               {select}
-              {peer?.active && !blocked && <RecipientPicker s={s} c={c} />}
-              <PeerMenu s={s} who={c.peer} />
+              {peer?.active && !blocked && (
+                <span className={inColumn}>
+                  <RecipientPicker s={s} c={c} />
+                </span>
+              )}
+              <DetailsButton c={c} />
+              <PeerMenu s={s} who={c.peer} lead={selectItem} />
             </span>
           )
         )
       )}
       <div className="relative flex min-h-0 flex-1 flex-col">
-        <ThreadBody s={s} id={key} label={t("Messages with {name}", { name: title })} pick={picking} jump={jump} />
+        <ThreadBody s={s} id={key} label={t("Messages with {name}", { name: title })} pick={picking} jump={jump} onSelect={(m) => setPick({ chat: id, ids: new Set([m.id]) })} />
         {searching && (
           <SearchResults
             s={s}
@@ -533,10 +567,12 @@ export function ChatPane({ s, id }: { s: State; id: string }) {
       ) : (
         <ChatComposer s={s} c={c} title={title} />
       )}
+      </div>
+      {details && <ChatDetails s={s} c={c} />}
       <Dialog open={sharing} onOpenChange={setSharing}>
         {shot && <ShareDialogContent s={s} c={c} messages={shot} />}
       </Dialog>
-    </>
+    </div>
   )
 }
 
@@ -625,7 +661,7 @@ function paneState(l: Load<unknown>, back: ReactNode, failed: string, onRetry: (
 }
 
 /** The messages of a chat or session under its header: skeleton, failure with retry, `empty`, or the list. */
-function ThreadBody({ s, id, label, empty, pick, jump }: { s: State; id: ThreadKey; label: string; empty?: ReactNode; pick?: Picking; jump?: { id: number } }) {
+function ThreadBody({ s, id, label, empty, pick, jump, onSelect }: { s: State; id: ThreadKey; label: string; empty?: ReactNode; pick?: Picking; jump?: { id: number }; onSelect?: (m: Message) => void }) {
   const thread = s.threads[id]
   if (!thread || thread.status === "loading") return <ThreadSkeleton />
   if (thread.status === "error")
@@ -635,7 +671,7 @@ function ThreadBody({ s, id, label, empty, pick, jump }: { s: State; id: ThreadK
       </div>
     )
   if (!thread.data.messages.length && !s.outbox[id]?.length && empty) return empty
-  return <MessageList s={s} id={id} thread={thread.data} label={label} pick={pick} goTo={jump} />
+  return <MessageList s={s} id={id} thread={thread.data} label={label} pick={pick} goTo={jump} onSelect={onSelect} />
 }
 
 // ── Sessions ─────────────────────────────────────────────────────────────────

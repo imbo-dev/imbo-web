@@ -364,8 +364,8 @@ function ReportSent({ s, who, already }: { s: State; who: Profile; already: bool
 
 // ── Menus, members and the profile card ──────────────────────────────────────
 
-/** The "…" menu on a contact and in a direct chat's header: report, and block or unblock. */
-export function PeerMenu({ s, who }: { s: State; who: Profile }) {
+/** The "…" menu on a contact and in a direct chat's header: report, and block or unblock; `lead` goes first. */
+export function PeerMenu({ s, who, lead }: { s: State; who: Profile; lead?: ReactNode }) {
   const blocked = isBlocked(s, who.id)
   return (
     <DropdownMenu>
@@ -375,6 +375,7 @@ export function PeerMenu({ s, who }: { s: State; who: Profile }) {
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
+        {lead}
         <DropdownMenuItem onSelect={() => askReport(who)}>
           <Flag size={16} aria-hidden="true" />
           {t("Report {name}…", { name: who.name })}

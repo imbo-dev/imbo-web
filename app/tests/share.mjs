@@ -130,8 +130,14 @@ try {
     await p.getByRole('heading', { name: title, level: 1 }).waitFor();
     await p.getByRole('article').first().waitFor();
   };
+  // On a phone Select messages is in the header's menu (More, or More for <name> in a direct chat).
   const select = async (p, label = 'Select messages') => {
-    await p.getByRole('button', { name: label }).click();
+    const button = p.getByRole('button', { name: label });
+    if (await button.isVisible()) await button.click();
+    else {
+      await p.getByRole('main').getByRole('button', { name: /^(More|更多)$|^More for |的更多操作$/ }).first().click();
+      await p.getByRole('menuitem', { name: label }).click();
+    }
     await boxes(p).first().waitFor();
   };
   // Opens the dialog and waits for the picture; returns the requests the page sent meanwhile.
@@ -249,7 +255,8 @@ try {
     );
   });
   await step('TC-429 #3', async () => {
-    const file = await box(page.getByText('orders-api-v2.3.md'));
+    // The file card in the thread; the Details column lists the file too, after it.
+    const file = await box(page.getByText('orders-api-v2.3.md').first());
     let downloaded = false;
     const onDl = () => (downloaded = true);
     page.on('download', onDl);

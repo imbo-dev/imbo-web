@@ -1,5 +1,6 @@
 import * as React from "react"
 import { Dialog as DialogPrimitive } from "radix-ui"
+import { X } from "lucide-react"
 import { t } from "@/i18n"
 import { cn } from "@/lib/cn"
 import { Button } from "./button"
@@ -45,11 +46,12 @@ function Counted() {
 }
 
 /**
- * A panel with fields to fill in (RULE-017): Cancel and the main button (`action`) in a bar at its top, then the title,
- * the line under it and the fields, which scroll when they don't fit. Wider than 40rem it slides in from the right at
- * full height; narrower it rises to 12 px below the window's top and keeps that height, so a keyboard opening doesn't
- * move it. `header` takes the place of the title and its line, and holds a DialogTitle of its own; `cancel` renames
- * Cancel where nothing would be cancelled.
+ * A panel with fields to fill in (RULE-017, prototype B): the title and the line under it at its top with Close in the
+ * corner, then the fields, which scroll when they don't fit, then Cancel and the main button (`action`) in a bar at its
+ * foot. Wider than 40rem it slides in from the right at full height, 448 px wide (w-drawer); narrower it rises to 12 px
+ * below the window's top and keeps that height, so a keyboard opening doesn't move it. `header` takes the place of the
+ * title and its line, and holds a DialogTitle of its own; `footer` takes the place of the bar; `cancel` renames Cancel.
+ * Without a field marked data-autofocus, focus starts on Cancel, or on Close when there is no bar.
  */
 function DrawerContent({
   className,
@@ -57,6 +59,7 @@ function DrawerContent({
   description,
   header,
   action,
+  footer,
   cancel = t("Cancel"),
   children,
   onOpenAutoFocus,
@@ -66,8 +69,21 @@ function DrawerContent({
   description?: React.ReactNode
   header?: React.ReactNode
   action?: React.ReactNode
+  footer?: React.ReactNode
   cancel?: string
 }) {
+  const bar =
+    footer ??
+    (action && (
+      <>
+        <DialogPrimitive.Close asChild>
+          <Button variant="ghost" className="text-foreground" data-cancel>
+            {cancel}
+          </Button>
+        </DialogPrimitive.Close>
+        {action}
+      </>
+    ))
   return (
     <DialogPrimitive.Portal>
       <DialogPrimitive.Overlay className="dialog-scrim fixed inset-0 z-(--semantic-layout-z-index-overlay) bg-(--semantic-color-surface-scrim)" />
@@ -75,7 +91,7 @@ function DrawerContent({
         {...(description ? {} : { "aria-describedby": undefined })}
         className={cn(
           "drawer-panel fixed z-(--semantic-layout-z-index-modal) flex flex-col border-(length:--semantic-layout-hairline) border-border bg-popover text-popover-foreground shadow-overlay outline-none",
-          "sm:inset-y-0 sm:right-0 sm:w-[min(28rem,100vw)] sm:border-y-0 sm:border-r-0",
+          "sm:inset-y-0 sm:right-0 sm:w-[min(var(--spacing-drawer),100vw)] sm:border-y-0 sm:border-r-0",
           "max-sm:inset-x-0 max-sm:top-3 max-sm:h-[calc(100dvh-0.75rem)] max-sm:rounded-t-lg max-sm:border-b-0",
           className
         )}
@@ -84,30 +100,36 @@ function DrawerContent({
           onOpenAutoFocus?.(e)
           // The field marked data-autofocus takes focus, without scrolling: the drawer is still sliding in, and
           // scrolling to where the field is mid-slide would leave the page or the drawer's fields out of place.
-          const field = (e.target as HTMLElement).querySelector<HTMLElement>("[data-autofocus]")
+          const field = (e.target as HTMLElement).querySelector<HTMLElement>("[data-autofocus]") ?? (e.target as HTMLElement).querySelector<HTMLElement>("[data-cancel]")
           if (e.defaultPrevented || !field) return
           e.preventDefault()
           field.focus({ preventScroll: true })
         }}
       >
         <Counted />
-        <div className="flex h-14 flex-none items-center justify-between gap-2 border-b-(length:--semantic-layout-hairline) border-border px-3">
+        <div className="flex flex-none items-start gap-3 border-b-(length:--semantic-layout-hairline) border-border py-4 pr-3 pl-6 max-sm:pl-5">
+          <div className="min-w-0 flex-1">
+            {header ?? (
+              <div className="flex flex-col gap-1">
+                <DialogTitle className="wrap-anywhere">{title}</DialogTitle>
+                {description && <DialogDescription>{description}</DialogDescription>}
+              </div>
+            )}
+          </div>
           <DialogPrimitive.Close asChild>
-            <Button variant="ghost" className="text-foreground">
-              {cancel}
+            <Button variant="ghost" size="icon" className="flex-none" aria-label={t("Close")}>
+              <X size={20} aria-hidden="true" />
             </Button>
           </DialogPrimitive.Close>
-          {action}
         </div>
-        <div className="scroll-pane flex min-h-0 flex-1 flex-col gap-4 overscroll-contain px-6 pt-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] max-sm:px-5">
-          {header ?? (
-            <div className="flex flex-col gap-1">
-              <DialogTitle className="wrap-anywhere">{title}</DialogTitle>
-              {description && <DialogDescription>{description}</DialogDescription>}
-            </div>
-          )}
+        <div className={cn("scroll-pane flex min-h-0 flex-1 flex-col gap-4 overscroll-contain px-6 pt-5 max-sm:px-5", bar ? "pb-5" : "pb-[max(1.5rem,env(safe-area-inset-bottom))]")}>
           {children}
         </div>
+        {bar && (
+          <div className="flex flex-none items-center justify-end gap-2 border-t-(length:--semantic-layout-hairline) border-border px-6 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] max-sm:px-5 max-sm:[&>button]:flex-1">
+            {bar}
+          </div>
+        )}
       </DialogPrimitive.Content>
     </DialogPrimitive.Portal>
   )

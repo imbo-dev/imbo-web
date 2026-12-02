@@ -86,7 +86,7 @@ try {
     const shown = await notice().isVisible();
     const b = await invite().boundingBox();
     const [x, y] = [b.x + b.width / 2, b.y + b.height / 2];
-    const hit = await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('button')?.textContent?.trim() ?? '', [x, y]);
+    const hit = await page.evaluate(([x, y]) => ((b) => b?.getAttribute('aria-label') ?? b?.textContent?.trim() ?? '')(document.elementFromPoint(x, y)?.closest('button')), [x, y]);
     await page.mouse.click(x, y);
     const opened = await dialog().getByRole('heading', { name: 'Invite to T346' }).waitFor({ timeout: 3000 }).then(() => true, () => false);
     await page.screenshot({ path: `${out}/tc346-2.png` });

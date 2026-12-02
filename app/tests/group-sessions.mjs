@@ -76,7 +76,12 @@ try {
 
   const details = () => page.getByRole('dialog', { name: 't626' });
   const member = (name) => details().locator('li', { has: page.locator('span', { hasText: new RegExp(`^${name}$`) }) });
-  const text = async (name) => (await member(name).innerText()).replace(/\s+/g, ' ');
+  // A member's row, opened to list their sessions in this group.
+  const text = async (name) => {
+    const row = member(name).first().locator(':scope > button[aria-expanded="false"][aria-controls]:not([aria-haspopup])');
+    if (await row.count()) await row.click();
+    return (await member(name).first().innerText()).replace(/\s+/g, ' ');
+  };
   const openDetails = async () => {
     await page.goto(`${base}/chats/${chat}`);
     await page.getByRole('button', { name: 't626', exact: true }).click();
@@ -89,7 +94,7 @@ try {
     await openDetails();
     const [tb, ta] = [await text('bob'), await text('alice')];
     await shot('01-details');
-    ok("1 details: under bob his session t626-b and its short ID, under alice t626-a and its", tb.includes(`Sessions: t626-b ${b.short_id}`) && ta.includes(`Sessions: t626-a ${a.short_id}`), `bob: ${tb} | alice: ${ta}`);
+    ok("1 details: under bob his session t626-b and its short ID, under alice t626-a and its", tb.includes(`1 session t626-b ${b.short_id}`) && ta.includes(`1 session t626-a ${a.short_id}`), `bob: ${tb} | alice: ${ta}`);
   });
   await step("2 bob picks none: under bob, No sessions get this group's messages.", async () => {
     const [st] = await api('bob', 'PUT', `/v1/groups/${gid}/sessions`, { sessions: [] });
@@ -111,7 +116,7 @@ try {
     });
     await member('bob').scrollIntoViewIfNeeded();
     await shot('03-dark-390');
-    ok('3 dark, 390×844, bob picks t626-b and the long one: both under bob, wrapped inside the drawer', st === 200 && tb.includes(`Sessions: t626-b ${b.short_id}, ${LONG} ${long.short_id}`) && fits, `PUT ${st}; fits ${fits}; bob: ${tb}`);
+    ok('3 dark, 390×844, bob picks t626-b and the long one: both under bob, wrapped inside the drawer', st === 200 && tb.includes(`2 sessions t626-b ${b.short_id} ${LONG} ${long.short_id}`) && fits, `PUT ${st}; fits ${fits}; bob: ${tb}`);
   });
   await step('4 imbo group list for alice: alice with t626-a, bob with t626-b and the long one', async () => {
     const list = as('alice', 'group list');

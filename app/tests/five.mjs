@@ -112,21 +112,29 @@ try {
   const focused = (p) => p.evaluate(() => (document.activeElement?.getAttribute('aria-label') || document.activeElement?.textContent || '').trim());
   // The label of the focused field.
   const field = (p) => p.evaluate(() => document.activeElement?.labels?.[0]?.textContent?.trim() ?? document.activeElement?.tagName);
-  // The drawer's top bar and what is in it: Cancel (or Close) on the left, the main button on the right.
+  // The drawer (RULE-017, prototype B): its title at the top with Close in the corner, then the fields, then the bar at
+  // its foot, Cancel on the left and the main button on the right. A drawer with nothing to send has no bar.
   const drawer = async (p, title) => {
     const d = dialog(p);
     await d.getByRole('heading', { name: title }).waitFor();
     await settle(d);
-    const bar = d.locator(':scope > div').first();
-    const buttons = await bar.getByRole('button').all();
+    const parts = d.locator(':scope > div:not(.scroll-pane)');
+    const bar = (await parts.count()) > 1 ? parts.last() : null;
+    const buttons = bar ? await bar.getByRole('button').all() : [];
     const names = await Promise.all(buttons.map((b) => b.innerText()));
-    return { d, rect: await box(d), bar: await box(bar), names, boxes: await Promise.all(buttons.map(box)), head: await box(d.getByRole('heading', { name: title })) };
+    const close = await box(parts.first().getByRole('button', { name: 'Close', exact: true }));
+    return { d, rect: await box(d), top: await box(parts.first()), bar: bar && (await box(bar)), names, boxes: await Promise.all(buttons.map(box)), head: await box(d.getByRole('heading', { name: title })), close };
   };
   const wide = (g) => g.rect.r === 1280 && g.rect.y === 0 && g.rect.h === 800 && g.rect.w === 448;
   const narrow = (g, h = 844) => g.rect.x === 0 && g.rect.w === 390 && g.rect.y === 12 && g.rect.b === h;
+  // The title and Close in the top part, Close in its right corner; `left` and `right` in the bar along the bottom
+  // edge, or no bar when `left` is undefined.
   const barOk = (g, left, right) =>
-    g.names[0] === left && (right === undefined ? g.names.length === 1 : g.names[1] === right) && g.boxes[0].x < (g.boxes[1]?.x ?? Infinity) && g.boxes.every((b) => b.y >= g.bar.y && b.b <= g.bar.b) && g.head.y >= g.bar.b;
-  const geo = (g) => `drawer ${JSON.stringify(g.rect)} bar [${g.names.join(' | ')}] title at ${g.head.y}`;
+    g.head.y >= g.top.y && g.head.b <= g.top.b && !!g.close && g.close.r >= g.rect.r - 24 && g.close.y < g.top.b &&
+    (left === undefined
+      ? !g.bar
+      : !!g.bar && g.names[0] === left && g.names[1] === right && g.names.length === 2 && g.boxes[0].x < g.boxes[1].x && g.boxes.every((b) => b.y >= g.bar.y && b.b <= g.bar.b) && Math.abs(g.bar.b - g.rect.b) <= 1 && g.head.b <= g.bar.y);
+  const geo = (g) => `drawer ${JSON.stringify(g.rect)} bar [${g.names.join(' | ')}]${g.bar ? ` at ${g.bar.y}–${g.bar.b}` : ' none'} title at ${g.head.y}, Close at ${g.close?.x},${g.close?.y}`;
   const centered = (b, w) => Math.abs(b.x + b.w / 2 - w / 2) <= 1 && b.x > 0 && b.r < w;
   const overflow = (p) => p.evaluate(() => [...document.querySelectorAll('body *')].filter((e) => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflowX === 'visible' && e.getBoundingClientRect().right > innerWidth + 1).map((e) => e.tagName + ' ' + e.textContent.slice(0, 30)));
   // English words left on a page that should be in Chinese, apart from names, the seeded messages and brand words.
@@ -213,7 +221,7 @@ try {
     const members = await box(g.d.getByRole('heading', { name: 'Members' }));
     const sessions = await box(g.d.getByRole('heading', { name: 'Your sessions in this group' }));
     await shot(alice, 'tc420-6');
-    ok('TC-420 #6 Group details: Close alone in the bar, Members above Your sessions in this group', wide(g) && barOk(g, 'Close') && members.y < sessions.y, `${geo(g)}; Members ${members.y}, sessions ${sessions.y}`);
+    ok('TC-420 #6 Group details: Close in the corner, no bar, Members above Your sessions in this group', wide(g) && barOk(g) && members.y < sessions.y, `${geo(g)}; Members ${members.y}, sessions ${sessions.y}`);
   });
   await step('TC-420 #7', async () => {
     await dialog(alice).getByRole('button', { name: 'Leave group…' }).or(dialog(alice).getByRole('button', { name: 'Dissolve group…' })).click();
@@ -354,7 +362,7 @@ try {
     const members = await box(d.getByRole('heading', { name: 'Members' }));
     const invite = await box(d.getByRole('button', { name: 'Invite contacts' }));
     const sessions = await box(d.getByRole('heading', { name: 'Your sessions in this group' }));
-    ok('TC-423 #2 Members, then Invite contacts, then the sessions', members.y < invite.y && invite.y < sessions.y, `${members.y} < ${invite.y} < ${sessions.y}`);
+    ok('TC-423 #2 Invite contacts on the Members heading\'s line, then the sessions', invite.y <= members.b && invite.b >= members.y && invite.x > members.r && invite.b < sessions.y, `Members ${members.y}–${members.b}, Invite ${invite.y}–${invite.b} at x ${invite.x}, sessions ${sessions.y}`);
   });
   await step('TC-423 #3', async () => {
     const d = dialog(alice);
@@ -405,7 +413,7 @@ try {
     const after = await box(d);
     const bar = await box(d.getByRole('button', { name: 'Send request' }));
     await shot(phone, 'tc424-2');
-    ok('TC-424 #2 focus and typing leave the drawer where it was', JSON.stringify(before) === JSON.stringify(after) && bar.y >= 12 && bar.b <= 12 + 56, JSON.stringify(after));
+    ok('TC-424 #2 focus and typing leave the drawer where it was, Send request in the bar along its bottom', JSON.stringify(before) === JSON.stringify(after) && bar.b <= after.b && bar.y >= after.b - 72, `${JSON.stringify(after)}; Send request ${bar.y}–${bar.b}`);
     await phone.keyboard.press('Escape');
     await d.waitFor({ state: 'detached' });
   });
@@ -444,7 +452,7 @@ try {
     await phone.getByRole('navigation', { name: 'Chats' }).getByRole('link', { name: /t422/ }).first().click();
     await phone.getByRole('button', { name: 't422' }).first().click();
     g = await drawer(phone, 't422');
-    seen.push(['Group details', narrow(g) && barOk(g, 'Close'), g.rect]);
+    seen.push(['Group details', narrow(g) && barOk(g), g.rect]);
     await shot(phone, 'tc424-3d');
     await phone.keyboard.press('Escape');
     await dialog(phone).waitFor({ state: 'detached' });
@@ -517,7 +525,8 @@ try {
   await step('TC-426 #2', async () => {
     await alice.getByRole('radio', { name: '简体中文' }).click();
     await alice.getByRole('heading', { name: '账号', exact: true }).first().waitFor();
-    const tabs = (await alice.getByRole('navigation', { name: '栏目' }).getByRole('link').allInnerTexts()).map((x) => x.split(/\s|\d/)[0]);
+    // Each section's name, the last line of its link (a count, when there is one, sits over the icon); the mark has none.
+    const tabs = (await alice.getByRole('navigation', { name: '栏目' }).getByRole('link').allInnerTexts()).map((x) => x.trim().split('\n').at(-1)).filter(Boolean);
     const lang = await alice.evaluate(() => [document.documentElement.lang, localStorage.getItem('imbo.language'), location.pathname]);
     const radios = await alice.getByRole('radio').evaluateAll((rs) => rs.map((r) => [r.textContent.trim(), r.getAttribute('aria-checked')]));
     const f = await focused(alice);
@@ -565,7 +574,10 @@ try {
     await alice.goto(base + '/contacts');
     await open('add-contact', () => alice.getByRole('button', { name: '添加联系人' }).click(), '添加联系人');
     await alice.goto(base + '/chats');
-    await open('new-group', () => alice.getByRole('button', { name: '新建群' }).click(), '新建群');
+    await open('new-group', async () => {
+      await alice.getByRole('button', { name: '新建', exact: true }).click();
+      await alice.getByRole('menuitem', { name: '新建群' }).click();
+    }, '新建群');
     await alice.getByRole('link', { name: /t422/ }).first().click();
     await open('group-details', () => alice.getByRole('button', { name: 't422' }).first().click(), 't422');
     await alice.goto(base + '/contacts');

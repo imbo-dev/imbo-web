@@ -82,6 +82,8 @@ try {
   const B = await browser.newContext(desktop);
   const C = await browser.newContext(desktop);
   const ADM = await browser.newContext({ ...desktop, permissions: ['clipboard-read', 'clipboard-write'] });
+  // The Details column closed, as the page remembers it: these cases use the recipient picker in the chat's header.
+  for (const x of [A, B, C]) await x.addInitScript(() => localStorage.setItem('imbo.details', '1'));
   // Keeps the start of the last picture the page sends, for its JPEG size (Playwright doesn't hand over Blob bodies).
   await A.addInitScript(() => {
     const send = window.fetch;

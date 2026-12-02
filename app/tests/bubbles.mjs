@@ -140,11 +140,13 @@ try {
         const kids = [...a.children];
         const col = kids.find((e) => e.tagName === 'DIV');
         const picture = kids.find((e) => e !== col);
-        const bubble = [...col.children].find((e) => e.tagName === 'DIV' && e.children.length === 1 && e.firstElementChild.hasAttribute('data-body'));
+        // The bubble holds the text (data-body), with the group's route line over it on the group's first.
+        const bubble = [...col.children].find((e) => e.tagName === 'DIV' && e.querySelector(':scope > [data-body]'));
+        const text = bubble?.querySelector(':scope > [data-body]');
         const under = bubble ? [...col.children].slice([...col.children].indexOf(bubble) + 1) : [];
         const css = bubble && getComputedStyle(bubble);
         return {
-          body: bubble?.textContent ?? '',
+          body: text?.textContent ?? '',
           side: picture ? (kids.indexOf(picture) === 0 ? 'left' : 'right') : null,
           pic: pic(picture),
           row: inside(a),
@@ -152,18 +154,18 @@ try {
           avatar: picture && r(picture),
           under: under.map((e) => ({ text: e.innerText.replace(/\s+/g, ' ').trim(), ...r(e) })),
           bg: css?.backgroundColor,
-          fg: css && getComputedStyle(bubble.firstElementChild).color,
+          fg: text && getComputedStyle(text).color,
         };
       });
     }, PIC);
   const find = (list, body) => list.find((m) => m.body === body);
-  // 12 px between a bubble and its picture, and the picture at the row's edge on its side.
+  // 12 px between a bubble and its picture, and the picture at the row's edge on its side. On my side there is no
+  // picture: its place is kept empty (GROUPED), where a group's later messages show their time.
   const placed = (m, side, pic) =>
     !!m && m.side === side && m.pic === pic && (side === 'left' ? m.bubble.l - m.avatar.r === 12 && m.avatar.l === m.row.l : m.avatar.l - m.bubble.r === 12 && m.avatar.r === m.row.r);
   const say = (m) => (m ? `${m.body} ${m.side}:${m.pic} bubble ${m.bubble.l}–${m.bubble.r} picture ${m.avatar.l}–${m.avatar.r} row ${m.row.l}–${m.row.r}` : 'missing');
   // The gap from a bubble to the far side of its row.
   const far = (m) => (m.side === 'left' ? m.row.r - m.bubble.r : m.bubble.l - m.row.l);
-  const ME = 'letter A';
   // Where the picture would be on a message that carries on the group above it (RULE-030): an empty space.
   const GROUPED = 'letter ';
 
@@ -178,19 +180,20 @@ try {
     const mine = find(wide, 'T437 my terminal');
     const bobs = find(wide, "T437 bob's terminal");
     const checkout = find(wide, 'T437 my checkout');
-    const rest = wide.filter((m) => m !== mine);
+    const left = wide.filter((m) => m.side === 'left');
     ok(
-      "TC-682 #1 bob's chat: my terminal's on the right with my picture after it; bob's and my checkout's on the left after bob's picture and the Claude Code mark; nothing else of mine on the right",
-      placed(mine, 'right', ME) && placed(bobs, 'left', 'letter B') && placed(checkout, 'left', 'mark claude-code') && rest.every((m) => m.side === 'left'),
-      [mine, bobs, checkout].map(say).join(' | ') + ` | ${wide.length} messages, ${wide.filter((m) => m.side === 'right').length} on the right`
+      "TC-682 #1 bob's chat: my terminal's and my checkout's on the right with no picture; bob's on the left after bob's picture; nothing of mine on the left",
+      placed(mine, 'right', GROUPED) && placed(checkout, 'right', GROUPED) && placed(bobs, 'left', 'letter B') && left.every((m) => m.pic === 'letter B' || m.pic === GROUPED) && !left.some((m) => /^T437 my /.test(m.body)),
+      [mine, bobs, checkout].map(say).join(' | ') + ` | ${wide.length} messages, ${left.length} on the left`
     );
   });
   await step('TC-682 #2', async () => {
     await send(page, 'bob', 'T437 from the web');
-    await article(page, 'T437 from the web').locator('header time').waitFor();
+    // Saved: the row the server sent back, with its message ID.
+    await page.locator('main article[data-message]', { hasText: 'T437 from the web' }).waitFor();
     const m = find(await messages(page), 'T437 from the web');
     await shot(page, 'tc437-2');
-    ok('TC-682 #2 sent from this page: on the right with my picture', placed(m, 'right', ME), say(m));
+    ok('TC-682 #2 sent from this page: on the right with no picture', placed(m, 'right', GROUPED), say(m));
   });
   await step('TC-682 #3', async () => {
     await openSession(page, 'checkout');
@@ -198,8 +201,7 @@ try {
     const list = await messages(page);
     const theirs = list.filter((m) => /^T437 (my checkout|checkout to me)$/.test(m.body));
     await send(page, 'checkout', 'T437 to checkout');
-    const row = article(page, 'T437 to checkout');
-    await row.locator('header time').waitFor();
+    const row = page.locator('main article[data-message]', { hasText: 'T437 to checkout' });
     await row.getByText('Sending…').waitFor();
     const sending = find(await messages(page), 'T437 to checkout');
     await shot(page, 'tc437-3a');
@@ -213,8 +215,8 @@ try {
     const s = under(sending, 'Sending…');
     const d = under(done, 'Delivered');
     ok(
-      "TC-682 #3 checkout's thread: what checkout wrote on the left after the Claude Code mark; T437 to checkout on the right, Sending… and then Delivered under it, ending where the bubble ends",
-      theirs.length === 2 && theirs.every((m) => placed(m, 'left', 'mark claude-code')) && placed(done, 'right', ME) && !!s && !!d && s.r === sending.bubble.r && s.t >= sending.bubble.b && d.r === done.bubble.r && d.t >= done.bubble.b,
+      "TC-682 #3 checkout's thread: what checkout wrote and T437 to checkout all on the right, my side, with no picture; Sending… and then Delivered under mine, ending where the bubble ends",
+      theirs.length === 2 && theirs.every((m) => m.side === 'right' && m.pic === GROUPED) && placed(done, 'right', GROUPED) && !!s && !!d && s.r === sending.bubble.r && s.t >= sending.bubble.b && d.r === done.bubble.r && d.t >= done.bubble.b,
       `${theirs.map(say).join(' | ')} | ${say(done)}; Sending… ${s?.l}–${s?.r} top ${s?.t} (bubble bottom ${sending.bubble.b}), Delivered ${d?.l}–${d?.r} top ${d?.t}`
     );
   });
@@ -258,8 +260,8 @@ try {
     const right = list.filter((m) => m.side === 'right').map((m) => m.body);
     ok(
       "TC-682 #5 390 px wide: the same sides and pictures; every bubble at least 48 px from the far side, a long one exactly 48",
-      placed(find(list, 'T437 my terminal'), 'right', ME) && placed(find(list, 'T437 from the web'), 'right', ME) && placed(find(list, "T437 bob's terminal"), 'left', 'letter B') &&
-        placed(find(list, 'T437 my checkout'), 'left', 'mark claude-code') && right.length === 2 && Math.min(...gaps) === 48,
+      placed(find(list, 'T437 my terminal'), 'right', GROUPED) && placed(find(list, 'T437 from the web'), 'right', GROUPED) && placed(find(list, "T437 bob's terminal"), 'left', 'letter B') &&
+        placed(find(list, 'T437 my checkout'), 'right', GROUPED) && !right.includes("T437 bob's terminal") && Math.min(...gaps) === 48,
       `right: ${right.join(', ')}; far-side gaps ${gaps.join(', ')}`
     );
   });
@@ -278,11 +280,12 @@ try {
     const rgb = (c) => c.match(/\d+/g).slice(0, 3).join(',');
     const mine = find(wide, 'T437 my terminal');
     const bobs = find(wide, "T437 bob's terminal");
-    const [cm, cb] = [contrast(mine.bg, mine.fg), contrast(bobs.bg, bobs.fg)];
+    const checkout = find(wide, 'T437 my checkout');
+    const [cm, cb, cc] = [contrast(mine.bg, mine.fg), contrast(bobs.bg, bobs.fg), contrast(checkout.bg, checkout.fg)];
     ok(
-      "TC-682 #6 colors: my bubble in the primary color 237,234,226, the others in the selected color 49,47,43; text at least 4.5:1 on both",
-      rgb(mine.bg) === '237,234,226' && wide.filter((m) => m.side === 'left').every((m) => rgb(m.bg) === '49,47,43') && cm >= 4.5 && cb >= 4.5,
-      `mine ${rgb(mine.bg)} text ${rgb(mine.fg)} ${cm.toFixed(1)}:1; bob's ${rgb(bobs.bg)} text ${rgb(bobs.fg)} ${cb.toFixed(1)}:1`
+      "TC-682 #6 colors: mine sent in person in the primary color 237,234,226, my session's in the selected color 49,47,43, the others' in the sunken color 8,7,7; text at least 4.5:1 on all three",
+      rgb(mine.bg) === '237,234,226' && rgb(checkout.bg) === '49,47,43' && wide.filter((m) => m.side === 'left').every((m) => rgb(m.bg) === '8,7,7') && cm >= 4.5 && cb >= 4.5 && cc >= 4.5,
+      `mine ${rgb(mine.bg)} text ${rgb(mine.fg)} ${cm.toFixed(1)}:1; checkout ${rgb(checkout.bg)} ${cc.toFixed(1)}:1; bob's ${rgb(bobs.bg)} text ${rgb(bobs.fg)} ${cb.toFixed(1)}:1`
     );
   });
 
@@ -317,8 +320,8 @@ try {
     const codex = seen.find((a) => a.title === 't438-codex');
     const bad = wrong(seen);
     ok(
-      'TC-438 #1 Sessions: each session shows its product mark, 16×16 in its 32×32 circle; Kimi Code the session icon; Codex drawn in the text color',
-      !bad.length && marks.every((a) => a.size === '16×16 in 32×32') && codex.fill === codex.color,
+      'TC-438 #1 Sessions: each session shows its product mark, 20×20 in its 40×40 circle; Kimi Code the session icon; Codex drawn in the text color',
+      !bad.length && marks.every((a) => a.size === '20×20 in 40×40') && codex.fill === codex.color,
       bad.length ? bad.join(' / ') : seen.map((a) => `${a.title} ${a.pic}${a.size ? ` ${a.size}` : ''}`).join(' / ') + ` / codex fill ${codex.fill} on text ${codex.color}`
     );
   });

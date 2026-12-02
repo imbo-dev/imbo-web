@@ -245,7 +245,7 @@ try {
     const text = await dialog().innerText();
     await shot(page, 'tc331-1');
     ok('TC-331 #1 id, 1 member, alice Owner You, both sessions picked',
-      text.includes(`Group ${G}`) && text.includes('1 member') && /alice\s*\n?\s*Owner\s*\n?\s*You/.test(text) && (await checked(page, /checkout/)) && (await checked(page, /docs-site/)),
+      text.includes(`#${G}`) && text.includes('1 member') && /alice\s*\n?\s*Owner\s*\n?\s*You/.test(text) && (await checked(page, /checkout/)) && (await checked(page, /docs-site/)),
       text.slice(0, 200));
   });
   await step('TC-331 #2', async () => {
@@ -268,11 +268,12 @@ try {
   await step('TC-331 #4', async () => {
     await openDetails();
     await dialog().getByRole('button', { name: 'Invite contacts' }).click();
-    await dialog().getByRole('heading', { name: 'Invite to T330 ops' }).waitFor();
-    const hint = (await dialog().innerText()).includes(`They can accept it in Contacts, or run imbo group join #${G}.`);
+    const invite = page.getByRole('dialog', { name: 'Invite to T330 ops' });
+    await invite.waitFor();
+    const hint = (await invite.innerText()).includes(`They can accept it in Contacts, or run imbo group join #${G}.`);
     await shot(page, 'tc331-4');
     await box(page, /\bcarol\b/).click();
-    await dialog().getByRole('button', { name: 'Invite' }).click();
+    await invite.getByRole('button', { name: 'Invite', exact: true }).click();
     const t = await toast(page, 'Invitation sent.');
     const [, rq] = await api(token('carol'), 'GET', '/v1/requests');
     const inv = rq.requests.find((r) => r.kind === 'group' && r.group?.id === G);
@@ -281,7 +282,7 @@ try {
   await step('TC-331 #5', async () => {
     await dialog().getByRole('button', { name: 'Invite contacts' }).click();
     await box(page, /\bbob\b/).click();
-    await dialog().getByRole('button', { name: 'Invite' }).click();
+    await page.getByRole('dialog', { name: 'Invite to T330 ops' }).getByRole('button', { name: 'Invite', exact: true }).click();
     const t = await toast(page, 'already has an invitation');
     ok('TC-331 #5 bob already invited', t.includes('bob already has an invitation to this group.'), t);
   });
@@ -375,7 +376,7 @@ try {
     const id = listed.match(/imbo contact accept (\d+)/)?.[1];
     as('alice', `contact accept ${id}`);
     await page.getByRole('button', { name: 'Accept, erin', exact: true }).click();
-    const t = await toast(page, 'already');
+    const t = await toast(page, 'already accepted');
     await row(page, 'erin').waitFor({ state: 'detached', timeout: 5000 });
     await contacts().getByText('erin').waitFor({ timeout: 15000 });
     await shot(page, 'tc332-6');

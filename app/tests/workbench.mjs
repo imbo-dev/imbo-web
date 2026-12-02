@@ -111,7 +111,7 @@ try {
       const row = list(page).getByRole('link', { name: /^bob/ }).first();
       const av = await row.locator('[aria-hidden=true]').first().boundingBox();
       const second = await row.locator('span.text-caption').first().textContent();
-      ok('TC-708 #4 rows: two lines, 40 px avatar, sender before the last message', Math.round(av.width) === 40 && /^(You|bob|orders-api|checkout): /.test(second), `${av.width} "${second}"`);
+      ok('TC-708 #4 rows: two lines, 40 px avatar, sender before the last message', Math.round(av.width) === 40 && /^(You|App|Web|Terminal|orders-api|checkout): /.test(second), `${av.width} "${second}"`);
     });
     await step('TC-708 #5 keyboard reaches the rail sections and the list in order', async () => {
       await page.reload();
