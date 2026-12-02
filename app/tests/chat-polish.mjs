@@ -1,4 +1,4 @@
-// TC-675 TC-676 TC-677 TC-678 TC-679 TC-680 TC-681 (docs/TEST.md): how the web chat page draws a thread, against the local test
+// TC-675 TC-676 TC-677 TC-678 TC-679 TC-704 TC-681 (docs/TEST.md): how the web chat page draws a thread, against the local test
 // server — a line above what was unread when the chat opened and the chat opening there (RULE-031), the count on
 // Jump to latest (RULE-032), messages one after another from one sender and source to one place under one heading
 // (RULE-030), emoji on their own drawn large (RULE-033), long text folded (RULE-034), a file's kind on its card
@@ -44,7 +44,7 @@ async function codeFor(email, after) {
   throw new Error(`no code for ${email}`);
 }
 
-const TCS = ['TC-675', 'TC-676', 'TC-677', 'TC-678', 'TC-679', 'TC-680', 'TC-681'];
+const TCS = ['TC-675', 'TC-676', 'TC-677', 'TC-678', 'TC-679', 'TC-704', 'TC-681'];
 const runs = (tc) => !only.length || only.includes(tc);
 
 let current = 'login';
@@ -374,29 +374,73 @@ try {
     });
   }
 
-  if (runs('TC-680')) {
-    await step('TC-680 1 a zip, a csv, a ts and a bin: each card names its kind after the size, with its own icon; the bin only its size', async () => {
+  if (runs('TC-704')) {
+    // The kinds of RULE-035: the art drawn on the card, its hue, and the page colour the hue sets (one per mode).
+    const KINDS = [
+      ['t-k.pdf', 'PDF', 'file-pdf', 'red', '#FF8A84'],
+      ['t-k.xlsx', 'Spreadsheet', 'file-sheet', 'green', '#60E385'],
+      ['t-k.pptx', 'Presentation', 'file-slides', 'orange', '#FFAB6D'],
+      ['t-k.docx', 'Document', 'file-text', 'blue', '#6EB0FF'],
+      ['t-k.zip', 'Archive', 'file-archive', 'yellow', '#FFD335'],
+      ['t-k.png', 'Image', 'file-image', 'cyan', '#3ADFD7'],
+      ['t-k.mp3', 'Audio', 'file-audio', 'pink', '#FA8AC2'],
+      ['t-k.ts', 'Source code', 'file-code', 'cyan', '#3ADFD7'],
+      ['t-k.txt', 'Text', 'file-text', 'blue', '#6EB0FF'],
+      ['t-k.bin', null, 'file', undefined, '#C1BDB4'],
+    ];
+    const readCards = () =>
+      article('T-K kinds').locator('li').evaluateAll((lis) =>
+        lis.map((li) => {
+          const svg = li.querySelector('svg.file-icon');
+          const css = svg && getComputedStyle(svg);
+          return {
+            name: li.querySelector('.text-body')?.textContent,
+            meta: li.querySelector('.text-caption')?.textContent,
+            art: svg?.dataset.art,
+            hue: svg?.dataset.hue,
+            page: css?.getPropertyValue('--file-icon-page').trim().toUpperCase(),
+            size: svg && `${svg.getBoundingClientRect().width}x${svg.getBoundingClientRect().height}`,
+            play: !!li.querySelector('[data-testid^="file-video-"]'),
+          };
+        })
+      );
+    const kindsMet = (cards) =>
+      Object.fromEntries(
+        KINDS.map(([n, word, art, hue, page]) => {
+          const c = cards.find((x) => x.name === n) ?? {};
+          const meta = word ? c.meta?.endsWith(word) : /^\d+(\.\d)? (B|KB)$/.test(c.meta ?? '');
+          return [`${n}: ${word ?? 'size only'}, ${art} ${hue ?? 'neutral'} ${page}, 32x32`, meta && c.art === art && c.hue === hue && c.page === page && c.size === '32x32'];
+        })
+      );
+    /** The whole message on one screen: a taller window for the shot, then the one the steps run in. */
+    const shotKinds = async (name) => {
+      await page.setViewportSize({ width: 1280, height: 1100 });
+      await article('T-K kinds').evaluate((e) => e.scrollIntoView({ block: 'end' }));
+      await page.screenshot({ path: `${out}/tc-704-${name}.png` });
+      await page.setViewportSize({ width: 1280, height: 800 });
+    };
+    await step('TC-704 1 a file of each kind: each card names its kind after the size, with the art of its kind in its hue at 32 px; the bin a neutral page and only its size; the mp4 keeps its play button', async () => {
       await carolReady();
-      const files = ['t-k.zip', 't-k.csv', 't-k.ts', 't-k.bin'].map((n) => {
+      const files = [...KINDS.map(([n]) => n), 't-k.mp4'].map((n) => {
         fs.writeFileSync(`${L}/${n}`, `T-K ${n}\n`);
         return `${L}/${n}`;
       });
-      await carolSays('T-K four files', ...files);
-      const cards = await article('T-K four files').locator('li').evaluateAll((lis) =>
-        lis.map((li) => ({ name: li.querySelector('.text-body')?.textContent, meta: li.querySelector('.text-caption')?.textContent, icon: li.querySelector('svg')?.getAttribute('class')?.match(/lucide-([\w-]+)/)?.[1] }))
-      );
-      await shot('TC-680', '01');
-      const by = (n) => cards.find((c) => c.name === n) ?? {};
-      check(
-        {
-          'zip: Archive': /B$|KB$/.test(by('t-k.zip').meta?.split('Archive')[0].trim()) && by('t-k.zip').meta?.endsWith('Archive'),
-          'csv: Spreadsheet': by('t-k.csv').meta?.endsWith('Spreadsheet'),
-          'ts: Source code': by('t-k.ts').meta?.endsWith('Source code'),
-          'bin: size only': /^\d+(\.\d)? (B|KB)$/.test(by('t-k.bin').meta ?? ''),
-          'four different icons': new Set(cards.map((c) => c.icon)).size === 4,
-        },
-        JSON.stringify(cards)
-      );
+      await carolSays('T-K kinds', ...files);
+      await article('T-K kinds').locator('li svg.file-icon[data-art="file-image"]').waitFor();
+      const cards = await readCards();
+      await shotKinds('01-dark');
+      const mp4 = cards.find((c) => c.name === 't-k.mp4') ?? {};
+      check({ ...kindsMet(cards), 'mp4: play button, no file icon, Video': mp4.play && !mp4.art && mp4.meta?.endsWith('Video') }, JSON.stringify(cards));
+    });
+    await step('TC-704 2 the same cards on the light theme (data-theme="light"): same art, hues and pages', async () => {
+      await page.evaluate(() => (document.documentElement.dataset.theme = 'light'));
+      try {
+        const cards = await readCards();
+        await shotKinds('02-light');
+        check(kindsMet(cards), JSON.stringify(cards));
+      } finally {
+        await page.evaluate(() => (document.documentElement.dataset.theme = 'dark'));
+      }
     });
   }
 
