@@ -45,6 +45,9 @@ export const fileSize = (b: number) =>
 
 /** "Oct 26" */
 export const shortDate = (at: string) => new Date(at).toLocaleDateString(locale(), { month: "short", day: "numeric" })
+/** "Dec 3" within this year, "2036" in another: the 72 px rail can't fit "2036年12月". */
+export const briefDate = (at: string) =>
+  new Date(at).getFullYear() === new Date().getFullYear() ? shortDate(at) : new Date(at).toLocaleDateString(locale(), { year: "numeric" })
 /** "Oct 27, 09:52" */
 export const dateTime = (at: string) => `${shortDate(at)}, ${clock(at)}`
 

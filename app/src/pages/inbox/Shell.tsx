@@ -9,7 +9,7 @@ import { Avatar } from "@/components/bits"
 import { t } from "@/i18n"
 import { messageOf } from "@/data/layer"
 import { dataOf, pendingTotal, refreshList, signOut, unreadTotal, useStore, type State } from "@/data/store"
-import { daysUntil, longDate } from "@/lib/format"
+import { briefDate, daysUntil, longDate } from "@/lib/format"
 import { navigate, onLinkClick } from "@/lib/router"
 import { ContactDialogs, openAddContact } from "./contacts"
 import { GroupDialogs, openFindGroup, openNewGroup } from "./groups"
@@ -47,23 +47,24 @@ export function AccountMenu({ s }: { s: State }) {
 }
 
 /**
- * Plan status at the foot of the rail (API-032): only what needs acting on or knowing, as a short label with the full
- * sentence for screen readers and on hover. Nothing when billing is off or hasn't started, or while a subscription
- * renews normally; an inactive account gets the strip over the pane. Each one goes to the account page.
+ * Plan status at the foot of the rail (API-032): only what needs acting on or knowing, as a short label (the end date
+ * under it when there is one) with the full sentence for screen readers and on hover. Nothing when billing is off or
+ * hasn't started, or while a subscription renews normally; an inactive account gets the strip over the pane. Each one
+ * goes to the account page.
  */
 function PlanStatus({ s }: { s: State }) {
   const b = dataOf(s.billing)
   if (!b?.enabled) return null
   const sub = b.subscription
-  const [short, full, warn] =
+  const [short, full, warn, until] =
     b.access.state === "trial"
       ? [t("{n}d trial", { n: daysUntil(b.trial_ends_at!) }), t("Trial: {n} days left", { n: daysUntil(b.trial_ends_at!) })]
       : b.access.state === "paid" && sub?.status === "past_due"
         ? [t("Payment"), t("Payment failed"), true]
         : b.access.state === "paid" && sub?.status !== "active"
           ? sub?.status === "scheduled_cancel" || sub?.status === "canceled"
-            ? [t("Ends"), t("Ends {date}", { date: longDate(sub.paid_until) })]
-            : [t("Paid"), t("Paid until {date}", { date: longDate(b.access.until!) })]
+            ? [t("Ends"), t("Ends {date}", { date: longDate(sub.paid_until) }), false, sub.paid_until]
+            : [t("Paid"), t("Paid until {date}", { date: longDate(b.access.until!) }), false, b.access.until!]
           : []
   if (!full) return null
   return (
@@ -79,6 +80,7 @@ function PlanStatus({ s }: { s: State }) {
     >
       {warn && <TriangleAlert size={16} aria-hidden="true" />}
       <span className="tabular-nums">{short}</span>
+      {until && <span className="whitespace-nowrap tabular-nums">{briefDate(until)}</span>}
     </a>
   )
 }
