@@ -113,8 +113,10 @@ export const conversationRef = z.object({ kind: z.enum(["direct", "group"]), id:
  * API-031 / API-036 message. `reply_to` is the address to answer it: `#group`, `account/short_id`, or `account` for a terminal.
  * `from_me`: I sent it in person, from a terminal or this page. `state`: only on what went to one of my own sessions —
  * what I sent it (API-036, API-043) or, in a chat, what reached it and isn't in it yet (API-031): `pending`, `pushed`,
- * `delivered` or `canceled`. `quote`: the message it replies to (FLOW-REPLY); only `id` when I can't see that one, `text` when it
- * replies to a passage of it.
+ * `delivered` or `canceled`. `receipts`: how many of the sessions and inboxes it went to have read it (RULE-041) — all of
+ * them for what I or my sessions sent, only my own sessions for what others sent; left out when it went to none of those.
+ * `quote`: the message it replies to (FLOW-REPLY); only `id` when I can't see that one, `text` when it replies to a
+ * passage of it.
  */
 export const message = z.object({
   id: z.number(),
@@ -127,11 +129,16 @@ export const message = z.object({
   to: agentRef.optional(),
   from_me: z.boolean().default(false),
   state: z.string().optional(),
+  receipts: z.object({ read: z.number(), total: z.number() }).optional(),
   quote: z.object({ id: z.number(), from_name: z.string().optional(), preview: z.string().optional(), text: z.string().optional() }).optional(),
 })
 
 /** API-031 / API-036 response, paged with `?before=&after=&limit=50`. */
 export const messagesPage = z.object({ messages: z.array(message), has_more: z.boolean() })
+
+/** API-098: a session or inbox (`agent.tool` is `terminal`) a message went to, whose it is, and whether it has read it. */
+export const receipt = z.object({ agent: agentRef, account: accountRef, read: z.boolean() })
+export const receipts = z.object({ receipts: z.array(receipt) })
 
 /** API-030 listConversations. `pending`: what others wrote in the chat that I haven't read (REQ-104). */
 export const conversation = z.object({
@@ -374,6 +381,7 @@ export type Conversation = z.infer<typeof conversation>
 export type Billing = z.infer<typeof billing>
 export type AlipayCheck = z.infer<typeof alipayCheck>
 export type MessagesPage = z.infer<typeof messagesPage>
+export type Receipt = z.infer<typeof receipt>
 export type ConversationPrefs = z.infer<typeof conversationPrefs>
 export type Me = z.infer<typeof me>
 export type WebLogin = z.infer<typeof webLogin>

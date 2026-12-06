@@ -158,10 +158,11 @@ try {
           avatar: picture && r(picture),
           // What's drawn under the bubble; words only for a screen reader take no room.
           under: under.filter((e) => !e.classList.contains('sr-only')).map((e) => ({ text: e.innerText.replace(/\s+/g, ' ').trim(), ...r(e) })),
-          // The mark after the time in the bubble's corner: clock while on its way, two ticks once delivered.
-          mark: bubble?.querySelector('[data-stamp] svg')?.getAttribute('class')?.match(/lucide-(clock|check-check)\b/)?.[1] ?? null,
+          // The read mark after the time in the bubble's corner (RULE-041): how many have read it, of how many.
+          mark: ((m) => (m ? `${m.dataset.read}/${m.dataset.total}` : null))(bubble?.querySelector('[data-stamp] [data-testid^="read-mark-"]')),
           stamp: bubble?.querySelector('[data-stamp]') ? r(bubble.querySelector('[data-stamp]')) : null,
-          said: [...a.querySelectorAll('.sr-only')].map((e) => e.textContent.trim()),
+          // What a screen reader says: the words written for it, then the read mark's name.
+          said: [...[...a.querySelectorAll('.sr-only')].map((e) => e.textContent.trim()), ...[...a.querySelectorAll('[data-testid^="read-mark-"]')].map((e) => e.getAttribute('aria-label'))],
           bg: css?.backgroundColor,
           fg: text && getComputedStyle(text).color,
         };
@@ -213,22 +214,22 @@ try {
     const theirs = list.filter((m) => /^T437 (my checkout|checkout to me)$/.test(m.body));
     await send(page, 'checkout', 'T437 to checkout');
     const row = page.locator('main article[data-message]', { hasText: 'T437 to checkout' });
-    await row.getByText('Sending…').waitFor();
-    const sending = find(await messages(page), 'T437 to checkout');
+    await row.getByRole('button', { name: 'Unread' }).waitFor();
+    const unread = find(await messages(page), 'T437 to checkout');
     await shot(page, 'tc437-3a');
     asCheckout('inbox', {});
     checkoutBack();
-    await row.getByText('Delivered').waitFor({ timeout: 15_000 });
+    await row.getByRole('button', { name: 'Read', exact: true }).waitFor({ timeout: 15_000 });
     const done = find(await messages(page), 'T437 to checkout');
     await shot(page, 'tc437-3b');
     // The mark sits after the time, in the bubble's bottom right corner; nothing is written under the bubble.
     const corner = (m) => !!m.stamp && m.bubble.r - m.stamp.r <= 16 && m.bubble.b - m.stamp.b <= 16;
     ok(
-      "TC-682 #3 checkout's thread: what checkout wrote and T437 to checkout all on the right, my side, with no picture; a clock and then two ticks after mine's time in its corner, read as Sending… and Delivered, nothing under the bubble",
+      "TC-682 #3 checkout's thread: what checkout wrote and T437 to checkout all on the right, my side, with no picture; the read mark after mine's time in its corner, read as Unread and then Read, nothing under the bubble",
       theirs.length === 2 && theirs.every((m) => m.side === 'right' && m.pic === NONE) && placed(done, 'right', NONE) &&
-        sending.mark === 'clock' && corner(sending) && sending.said.includes('Sending…') && !sending.under.length &&
-        done.mark === 'check-check' && corner(done) && done.said.includes('Delivered') && !done.under.length,
-      `${theirs.map(say).join(' | ')} | ${say(done)}; sending: ${sending.mark} ${JSON.stringify(sending.stamp)} read ${sending.said.join('/')} under ${JSON.stringify(sending.under)}; done: ${done.mark} ${JSON.stringify(done.stamp)} read ${done.said.join('/')} under ${JSON.stringify(done.under)}`
+        unread.mark === '0/1' && corner(unread) && unread.said.includes('Unread') && !unread.under.length &&
+        done.mark === '1/1' && corner(done) && done.said.includes('Read') && !done.under.length,
+      `${theirs.map(say).join(' | ')} | ${say(done)}; unread: ${unread.mark} ${JSON.stringify(unread.stamp)} read ${unread.said.join('/')} under ${JSON.stringify(unread.under)}; done: ${done.mark} ${JSON.stringify(done.stamp)} read ${done.said.join('/')} under ${JSON.stringify(done.under)}`
     );
   });
   await step('TC-682 #4', async () => {

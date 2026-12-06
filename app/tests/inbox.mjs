@@ -1,11 +1,11 @@
-// TC-451, TC-453~TC-455 and TC-645 (docs/TEST.md): pasting files into the text box, the chat list's red dot for what I
-// haven't read, gone on opening a chat, the waiting line under what reached my offline sessions, where an in-person
+// TC-451, TC-454, TC-455, TC-645 and TC-729 (docs/TEST.md): pasting files into the text box, the chat list's red dot
+// for what I haven't read, gone on opening a chat, the read mark on what my sessions haven't read, where an in-person
 // message was sent from, and the inbox wording, against the local test server. Setup is §3「网页红点、消息来源与粘贴附件」;
-// the page must be http://localhost:5190 (`npm run dev`). TC-645 and TC-453~TC-455 run in order on the same data, then
-// TC-451; give TC numbers to run only those (in this order). Prints PASS/FAIL per step, then any console errors the
-// steps don't expect. Codes are read from $L/server.log and never printed. IMBO_TEST_HOME and IMBO_TEST_PORT name
-// another environment, as for crates/scripts/local-env.sh.
-// usage: node web/app/tests/inbox.mjs <screenshot dir> [645 453 454 455 451]
+// the page must be http://localhost:5190 (`npm run dev`). TC-645, TC-729, TC-454 and TC-455 run in order on the same
+// data, then TC-451; give TC numbers to run only those (in this order). Prints PASS/FAIL per step, then any console
+// errors the steps don't expect. Codes are read from $L/server.log and never printed. IMBO_TEST_HOME and IMBO_TEST_PORT
+// name another environment, as for crates/scripts/local-env.sh.
+// usage: node web/app/tests/inbox.mjs <screenshot dir> [645 729 454 455 451]
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import zlib from 'node:zlib';
@@ -198,8 +198,12 @@ try {
       };
     });
   const say = (h) => `"${h.text}" shown "${h.shown}" [${h.ends}${h.sep ? ', hairline' : ''}; picture ${h.pic}] under: ${h.under}`;
-  const WAITING_DOCS = 'Waiting for docs-site to come online';
-  const WAITING_GROUP = 'Waiting for your session docs-site to come online';
+  // A message's read mark (RULE-041): what a screen reader says for it and its count; null when it has none.
+  const readMark = (p, text) =>
+    article(p, text).first().evaluate((a) => {
+      const m = a.querySelector('[data-testid^="read-mark-"]');
+      return m && { label: m.getAttribute('aria-label'), read: Number(m.dataset.read), total: Number(m.dataset.total) };
+    });
   const G = as('alice', 'group list').match(/#(\d+)/)[1];
 
   // ── TC-645 ──
@@ -276,43 +280,65 @@ try {
     });
   }
 
-  // ── TC-453 ──
-  if (runs(453)) {
+  // ── TC-729 ──
+  if (runs(729)) {
     as('alice', `group sessions release-team --sessions 0a0002`);
-    as('carol', `send "#${G}" "T453 to the group"`);
-    await step('TC-453 #1', async () => {
+    as('carol', `send "#${G}" "T729 to the group"`);
+    await step('TC-729 #1', async () => {
       await openChat(page, 'bob');
       const docs = await heading(page, 'T645 to docs-site');
-      const checkout = await heading(page, 'customer_id. user_id was dropped');
-      await shot(page, 'tc453-1');
-      ok('TC-453 #1 T645 to docs-site waits for docs-site; the one to checkout, online, has no such line', docs.under === WAITING_DOCS && !checkout.under.startsWith('Waiting'), `${say(docs)} | ${say(checkout)}`);
+      const mark = await readMark(page, 'T645 to docs-site');
+      await shot(page, 'tc729-1');
+      ok('TC-729 #1 T645 to docs-site, offline: an empty ring read as Unread, no line under it', mark?.label === 'Unread' && mark.read === 0 && mark.total === 1 && !/Waiting|online/.test(docs.under), `${JSON.stringify(mark)} | ${say(docs)}`);
     });
-    await step('TC-453 #2', async () => {
+    await step('TC-729 #2', async () => {
+      asSession('alice', CHECKOUT, 'inbox', {});
+      const gone = await until(() => readMark(page, 'customer_id. user_id was dropped'), (m) => m === null);
+      ok('TC-729 #2 checkout took customer_id…: no mark on it, with no reload', gone === null, JSON.stringify(gone));
+    });
+    await step('TC-729 #3', async () => {
       await openChat(page, 'release-team', false);
-      await article(page, 'T453 to the group').waitFor();
-      const mine = await heading(page, 'T453 to the group');
-      const old = await heading(page, 'Deploy window starts');
+      await article(page, 'T729 to the group').waitFor();
+      const mine = await readMark(page, 'T729 to the group');
+      const under = (await heading(page, 'T729 to the group')).under;
+      const old = await readMark(page, 'Deploy window starts');
       const team = await chatRow(page, 'release-team').textContent();
-      await shot(page, 'tc453-2');
-      ok('TC-453 #2 T453 to the group waits for my session docs-site; Deploy window… doesn\'t; no red dot', mine.under === WAITING_GROUP && !old.under.startsWith('Waiting') && !/unread/.test(team), `${say(mine)} | ${say(old)} | ${team}`);
+      await shot(page, 'tc729-3');
+      ok('TC-729 #3 T729 to the group: Unread, counting only my docs-site; Deploy window… has no mark; no red dot', mine?.label === 'Unread' && mine.total === 1 && !/Waiting|online/.test(under) && old === null && !/unread/.test(team), `${JSON.stringify(mine)} | under: ${under} | ${JSON.stringify(old)} | ${team}`);
     });
-    await step('TC-453 #3', async () => {
+    await step('TC-729 #4', async () => {
+      await article(page, 'T729 to the group').getByRole('button', { name: 'Unread' }).click();
+      const names = page.getByRole('dialog', { name: 'Unread' });
+      await names.getByRole('listitem').first().waitFor();
+      const rows = await names.getByRole('listitem').allInnerTexts();
+      const head = await names.getByRole('paragraph').allInnerTexts();
+      await shot(page, 'tc729-4');
+      await page.keyboard.press('Escape');
+      await names.waitFor({ state: 'hidden' });
+      // Focus goes back a moment after the list is gone.
+      const back = await until(() => page.evaluate(() => document.activeElement?.getAttribute('aria-label')), (v) => v === 'Unread', 3000);
+      ok('TC-729 #4 its list: Unread 1, only docs-site #alice, Offline; Esc closes it and the mark has focus again', rows.length === 1 && /^docs-site\s*#alice\s*Offline$/.test(rows[0].replace(/\s+/g, ' ')) && head.join('|').replace(/\s+/g, ' ') === 'Unread 1' && back === 'Unread', `${JSON.stringify(rows)} | ${JSON.stringify(head)} | focus on ${back}`);
+    });
+    await step('TC-729 #5', async () => {
       const z = await zhPage();
       await z.goto(base + '/chats');
       await openChat(z, 'release-team', false);
-      const group = (await heading(z, 'T453 to the group')).under;
-      await openChat(z, 'bob', false);
-      const docs = (await heading(z, 'T645 to docs-site')).under;
-      await shot(z, 'tc453-3');
-      ok('TC-453 #3 in Chinese: 等你的会话 docs-site 上线, 等 docs-site 上线', group === '等你的会话 docs-site 上线' && docs === '等 docs-site 上线', `${group} | ${docs}`);
+      const mark = await readMark(z, 'T729 to the group');
+      await article(z, 'T729 to the group').getByRole('button', { name: '未读' }).click();
+      const names = z.getByRole('dialog', { name: '未读' });
+      await names.getByRole('listitem').first().waitFor();
+      const text = (await names.innerText()).replace(/\s+/g, ' ').trim();
+      await shot(z, 'tc729-5');
+      await z.keyboard.press('Escape');
+      ok('TC-729 #5 in Chinese: 未读; its list 未读 1, docs-site #alice 离线', mark?.label === '未读' && text === '未读 1 docs-site #alice 离线', `${JSON.stringify(mark)} | ${text}`);
     });
-    await step('TC-453 #4', async () => {
+    await step('TC-729 #6', async () => {
       as('alice', `dev fake-session ${DOCS} --title docs-site`);
-      await openChat(page, 'release-team');
-      const group = (await heading(page, 'T453 to the group')).under;
+      asSession('alice', DOCS, 'inbox', {});
+      const group = await until(() => readMark(page, 'T729 to the group'), (m) => m === null);
       await openChat(page, 'bob', false);
-      const docs = (await heading(page, 'T645 to docs-site')).under;
-      ok('TC-453 #4 docs-site online: neither waits any more', !group.startsWith('Waiting') && !docs.startsWith('Waiting'), `${group} | ${docs}`);
+      const docs = await until(() => readMark(page, 'T645 to docs-site'), (m) => m === null);
+      ok('TC-729 #6 docs-site online and took both: neither has a mark any more, with no reload', group === null && docs === null, `${JSON.stringify(group)} | ${JSON.stringify(docs)}`);
     });
   }
 

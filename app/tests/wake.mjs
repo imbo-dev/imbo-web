@@ -97,10 +97,11 @@ try {
     await page.locator("textarea.composer").fill(text);
     await page.locator("textarea.composer").press("Enter");
   };
-  const waiting = (text, title) =>
+  // The message's read mark while the session hasn't read it (RULE-041).
+  const unread = (text) =>
     page
       .locator("article", { hasText: text })
-      .getByText(`Waiting for ${title} to come online`);
+      .getByRole("button", { name: "Unread" });
 
   if (tc === "362") {
     await step("TC-362 #1", async () => {
@@ -143,7 +144,7 @@ try {
 
     await step("TC-362 #4", async () => {
       await send("T362 one");
-      await waiting("T362 one", "t362").waitFor({ timeout: 5000 });
+      await unread("T362 one").waitFor({ timeout: 5000 });
       const want = `Opening t362 on ${on}…`;
       const { read, s } = await noteBecomes(want, 5000);
       await shot(4);
@@ -157,12 +158,12 @@ try {
     await step("TC-362 #5", async () => {
       const want = `Couldn't open t362 on ${on}: It didn't come online within 30 seconds. ${later}`;
       const { read, s } = await noteBecomes(want, 70_000);
-      const still = await waiting("T362 one", "t362").count();
+      const still = await unread("T362 one").count();
       await shot(5);
       ok(
-        "TC-362 #5 couldn't open within 70 s, the message still waits",
+        "TC-362 #5 couldn't open within 70 s, the message is still unread",
         read === want && still === 1,
-        `after ${s} s reads "${read}"; waiting labels ${still}`,
+        `after ${s} s reads "${read}"; unread marks ${still}`,
       );
     });
 
@@ -194,15 +195,15 @@ try {
       await send("T364 reply to me with the word PONG");
       await page.locator("article", { hasText: "T364 reply" }).waitFor();
       const { read, s } = await noteBecomes("", 40_000);
-      await waiting("T364 reply", "t364")
+      await unread("T364 reply")
         .waitFor({ state: "detached", timeout: 5000 })
         .catch(() => {});
-      const still = await waiting("T364 reply", "t364").count();
+      const still = await unread("T364 reply").count();
       await shot(2);
       ok(
-        "TC-364 #2 the line goes once it is back",
+        "TC-364 #2 the line goes once it is back, and the message is read",
         read === "" && still === 0,
-        `after ${s} s reads "${read}"; waiting labels ${still}`,
+        `after ${s} s reads "${read}"; unread marks ${still}`,
       );
     });
 

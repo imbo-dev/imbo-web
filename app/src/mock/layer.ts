@@ -1,4 +1,4 @@
-import type { Account, AdminAccount, AgentRef, Block, ContactShare, Device, FileRef, Group, Message, MessagesPage, MyAgent, Profile, Report, Request, Sent, SentRequest } from "@/data/contract"
+import type { Account, AdminAccount, AgentRef, Block, ContactShare, Device, FileRef, Group, Message, MessagesPage, MyAgent, Profile, Receipt, Report, Request, Sent, SentRequest } from "@/data/contract"
 import { account as accountSchema } from "@/data/contract"
 import { ApiError, noAnswer, type DataLayer, type Page, type Plan } from "@/data/layer"
 import * as f from "./data"
@@ -159,6 +159,33 @@ const states: Record<number, string> = {}
 const repliesOf = (id: string) => allMessages().filter((m) => m.from.agent?.id === id && m.to?.tool === "terminal").map((m) => m.id)
 const unread: Record<string, number[]> = Object.fromEntries(f.myAgents.map((a) => [a.id, a.unread ? repliesOf(a.id).slice(-a.unread) : []]))
 const withState = (m: Message) => (states[m.id] ? { ...m, state: states[m.id] } : m)
+const online = (owner: number, agent: AgentRef) =>
+  owner === f.account.id
+    ? f.myAgents.some((a) => a.id === agent.id && (a.online || woken[a.id]?.online))
+    : !!f.contacts.find((c) => c.id === owner)?.sessions.some((x) => x.short_id === agent.short_id && x.online)
+/**
+ * RULE-041: the sessions and inboxes a message went to that Dana is shown the reading of — all of them for what she or
+ * her sessions sent, only her own sessions for what others sent — and whether each has read it. In the demo an online
+ * session has read all but what was sent in the last second, and so has an inbox; what Dana sent her own session follows
+ * its state.
+ */
+function receiptsOf(m: Message): Receipt[] {
+  const me = { id: f.account.id, name: f.account.name }
+  const peer = m.conversation.peer
+  const members = f.groups.find((g) => g.id === m.conversation.group?.id)?.members ?? []
+  const went = m.to
+    ? [{ agent: m.to, account: m.to.id === `t-${me.id}` || f.myAgents.some((a) => a.id === m.to!.id) ? me : { id: peer!.id, name: peer!.name } }]
+    : members.flatMap((p) => p.sessions.filter((x) => x.id !== m.from.agent?.id).map((agent) => ({ agent, account: { id: p.id, name: p.name } })))
+  const state = states[m.id] ?? m.state
+  const arrived = !controls.live.includes(m) || Date.now() - Date.parse(m.created_at) > 1000
+  return went
+    .filter((r) => (m.from.account_id === me.id ? !(r.account.id === me.id && r.agent.tool === "terminal") : r.account.id === me.id && r.agent.tool !== "terminal"))
+    .map((r) => ({ ...r, read: state ? state === "delivered" : arrived && (r.agent.tool === "terminal" || online(r.account.id, r.agent)) }))
+}
+const withReceipts = (m: Message): Message => {
+  const all = receiptsOf(m)
+  return all.length ? { ...m, receipts: { read: all.filter((r) => r.read).length, total: all.length } } : m
+}
 const nextId = () => Math.max(...allMessages().map((m) => m.id)) + 1
 const later = (ms: number, fn: () => void) => setTimeout(fn, ms)
 const append = (m: Message, pendingFor?: number) =>
@@ -346,14 +373,19 @@ export const mock = {
     const found = allMessages().filter((m) => m.conversation.id === id && visible(m) && m.body.toLowerCase().includes(q.toLowerCase()))
     return data(() => ({ messages: found.slice(-50).reverse(), has_more: found.length > 50 }), { messages: [], has_more: false })
   },
+  receipts: async (id) => {
+    const m = allMessages().find((x) => x.id === id && visible(x))
+    if (!m) throw new ApiError(404, "/errors/not-found", `No message ${id}.`)
+    return data(() => receiptsOf(m).sort((a, b) => a.account.id - b.account.id || a.agent.title.localeCompare(b.agent.title)), [])
+  },
   messages: async (id, p) => {
     if (!f.conversations.some((c) => c.id === id)) throw new ApiError(404, "/errors/not-found", `No conversation ${id}.`)
-    return data(() => page(allMessages().filter((m) => m.conversation.id === id && visible(m)), p), { messages: [], has_more: false })
+    return data(() => page(allMessages().filter((m) => m.conversation.id === id && visible(m)).map(withReceipts), p), { messages: [], has_more: false })
   },
   agents: () => data(() => f.myAgents.map((a) => ({ ...a, ...woken[a.id], ...(titles[a.id] && { title: titles[a.id] }), unread: unread[a.id].length })), []),
   agentMessages: async (id, p) => {
     if (!f.myAgents.some((a) => a.id === id)) throw new ApiError(404, "/errors/not-found", "No such session.")
-    return data(() => page(allMessages().filter((m) => m.from.agent?.id === id || m.to?.id === id).map(withState), p), { messages: [], has_more: false })
+    return data(() => page(allMessages().filter((m) => m.from.agent?.id === id || m.to?.id === id).map(withState).map(withReceipts), p), { messages: [], has_more: false })
   },
   contacts: () => data(() => f.contacts.map((c) => ({ ...c, blocked: blockedByMe(c.id) })), []),
   /** Direct: `<account>` is their terminal inbox, `<account>/<short ID>` one of their sessions, which answers 2.5 s later. */
@@ -390,7 +422,7 @@ export const mock = {
    */
   async sendToAgent(id, body, cid, files) {
     const done = agentSentByCid.get(cid)
-    if (done !== undefined) return withState(allMessages().find((m) => m.id === done)!)
+    if (done !== undefined) return withReceipts(withState(allMessages().find((m) => m.id === done)!))
     const a = await sending(body, files)
     const agent = f.myAgents.find((x) => x.id === id)
     if (!agent) throw new ApiError(404, "/errors/not-found", "No such session.")
@@ -421,7 +453,7 @@ export const mock = {
         answer()
       })
     }
-    return withState(m)
+    return withReceipts(withState(m))
   },
   /** About 1 s a megabyte; the Demo panel can make today's 2 GB used up. */
   async upload(file, sha256) {

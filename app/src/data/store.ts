@@ -228,12 +228,12 @@ export async function loadThread(key: ThreadKey) {
   }
 }
 
-/** My message to a session that hasn't settled: the session may still take it, so its state is asked for again. */
-const unsettled = (m: Message) => m.state === "pending" || m.state === "pushed"
+/** A message not everyone it's counted for has read (RULE-041): it may still be read, so it is asked for again. */
+const unsettled = (m: Message) => !!m.receipts && m.receipts.read < m.receipts.total
 
 /**
- * Appends what arrived after the newest message shown, and refreshes the state of my recent messages to a session that
- * are still on their way (FLOW-WEB-SEND S8). A failed poll keeps the thread as it is. One fetch per thread at a time:
+ * Appends what arrived after the newest message shown, and refreshes the recent messages not read yet by everyone
+ * they're counted for (FLOW-WEB-SEND S8). A failed poll keeps the thread as it is. One fetch per thread at a time:
  * a call while one is out asks for another round after it, so a slow answer is never thrown away for a newer poll.
  */
 const fetching = new Map<ThreadKey, boolean>()
@@ -272,7 +272,10 @@ async function fetchNewer(key: ThreadKey) {
   const byId = new Map(got.map((m) => [m.id, m]))
   const seen = new Set(cur.data.messages.map((m) => m.id))
   const added = got.filter((m) => !seen.has(m.id))
-  const moved = cur.data.messages.some((m) => byId.has(m.id) && byId.get(m.id)!.state !== m.state)
+  const moved = cur.data.messages.some((m) => {
+    const now = byId.get(m.id)
+    return !!now && (now.state !== m.state || now.receipts?.read !== m.receipts?.read || now.receipts?.total !== m.receipts?.total)
+  })
   if (added.length || moved)
     setThread(key, ready({ ...cur.data, messages: [...cur.data.messages.map((m) => byId.get(m.id) ?? m), ...added] }))
   if (added.some((m) => !m.from_me)) markShown(key, true)
@@ -870,6 +873,21 @@ export async function markChatRead(id: number) {
 }
 /** API-086: up to 50 of the chat's messages whose text has `q`, oldest first. Throws ApiError. */
 export const searchChat = (id: number, q: string) => act(() => api.searchConversation(id, q))
+/**
+ * API-098: who a message went to and which of them have read it. The message's own count follows the list: one further
+ * back than the polls look hasn't had it brought up to date. Throws ApiError.
+ */
+export async function receiptsOf(id: number) {
+  const rows = await act(() => api.receipts(id))
+  const receipts = { read: rows.filter((r) => r.read).length, total: rows.length }
+  const stale = (m: Message) => m.id === id && !!m.receipts && (m.receipts.read !== receipts.read || m.receipts.total !== receipts.total)
+  for (const key of Object.keys(state.threads) as ThreadKey[]) {
+    const t = state.threads[key]
+    if (rows.length && t?.status === "ready" && t.data.messages.some(stale))
+      setThread(key, ready({ ...t.data, messages: t.data.messages.map((m) => (stale(m) ? { ...m, receipts } : m)) }))
+  }
+  return rows
+}
 /** API-013: the chat stays, and says they're no longer a contact. Throws ApiError. */
 export async function removeContact(accountId: number) {
   await act(() => api.removeContact(accountId))
@@ -990,7 +1008,7 @@ function tick() {
   loadRequests()
 }
 /**
- * An open session pane shows replies and delivery states within 3 s (FLOW-WEB-SEND S8), and whether sending is opening it
+ * An open session pane shows replies and what was read within 3 s (FLOW-WEB-SEND S8), and whether sending is opening it
  * on its computer (FLOW-WAKE).
  */
 function fast() {

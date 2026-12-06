@@ -1,15 +1,16 @@
-import { Fragment, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type MouseEvent, type ReactNode } from "react"
-import { ArrowDown, ArrowRight, CheckCheck, CircleAlert, CircleCheck, Clock, Copy, Download, FileText, Play, Reply } from "lucide-react"
+import { Fragment, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type MouseEvent, type ReactNode } from "react"
+import { ArrowDown, ArrowRight, CircleAlert, CircleCheck, Clock, Copy, Download, FileText, Play, Reply } from "lucide-react"
 import { toast } from "sonner"
 import { cn } from "@/lib/cn"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from "@/components/ui/context-menu"
 import { Dialog } from "@/components/ui/dialog"
-import { agentAvatar, Avatar, Mark, Sep, Tag } from "@/components/bits"
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
+import { agentAvatar, Avatar, Mark, Sep, SessionName, Tag } from "@/components/bits"
 import { FileIcon, type FileArt, type FileHue } from "@/components/FileIcon"
 import { SenderName, unblockNow } from "./safety"
-import type { FileRef, Message, Via } from "@/data/contract"
+import type { FileRef, Message, Receipt, Via } from "@/data/contract"
 import { type ApiError } from "@/data/layer"
 import {
   bringIn,
@@ -21,12 +22,12 @@ import {
   fetchFile,
   fileExpired,
   fileUrl,
-  groupOf,
   isMe,
   loadOlder,
   mediaOf,
   photoOf,
   PICTURE_SHOWN_BYTES,
+  receiptsOf,
   recipientOf,
   replyTo,
   resend,
@@ -47,7 +48,7 @@ import { ChatMedia, Lightbox } from "./viewer"
 // Messages as bubbles (DESIGN.md §13「网页工作台」). Mine and my sessions' are on the right with no picture; everyone
 // else's on the left after the sender's picture: a session's product mark, or the picture of whoever sent it in person.
 // A group's first bubble starts with its route line (RULE-040): "orders-api → checkout", "→ inbox", "Mia | billing";
-// under a message, how its delivery is going.
+// after a message's time, how many of those it went to have read it (RULE-041).
 
 export const DownloadLink = ({ f }: { f: FileRef }) => (
   <Button asChild variant="ghost" size="icon">
@@ -747,32 +748,145 @@ function StatusLine({ icon, tone, children }: { icon: ReactNode; tone?: "error";
   )
 }
 
-/**
- * API-036 `state` of what I sent one of my sessions (FLOW-WEB-SEND S8); a state this page doesn't know shows nothing. In
- * a chat, API-031 `state` is on what reached my sessions and isn't in them yet: it says so while they're offline
- * (FLOW-WEB-CHAT S1). In a group the line names mine, else counts them: a bare "your sessions" reads as the others'
- * sessions, online and replying.
- */
-function deliveryOf(s: State, m: Message): { mark?: Mark; line?: ReactNode } {
-  if (!m.state) return {}
-  if (m.state === "delivered" && m.to) return { mark: "delivered" }
-  if (m.state === "canceled" && m.to) return { line: <StatusLine icon={<CircleAlert size={14} aria-hidden="true" />}>{t("Not delivered")}</StatusLine> }
-  if (m.state !== "pending" && m.state !== "pushed") return {}
-  const online = (id: string) => !!dataOf(s.agents)?.some((a) => a.id === id && a.online)
-  const line = (text: string) => ({ line: <StatusLine icon={<Clock size={14} aria-hidden="true" />}>{text}</StatusLine> })
-  if (!m.to) {
-    const mine = (m.conversation.group && groupOf(s, m.conversation.group.id)?.my_sessions) || []
-    if (mine.some((x) => online(x.id))) return {}
-    return line(
-      mine.length === 1
-        ? t("Waiting for your session {name} to come online", { name: mine[0].title })
-        : mine.length > 1
-          ? t("Waiting for your {n} sessions in this group to come online", { n: mine.length })
-          : t("Waiting for your sessions to come online")
+/** RULE-041: none have read it, an empty ring; some, the ring fills up clockwise by their share; all, a disc with a check. */
+function ReadIcon({ read, total }: { read: number; total: number }) {
+  const id = useId()
+  if (read >= total)
+    return (
+      <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true">
+        <mask id={id}>
+          <rect width="12" height="12" fill="#fff" />
+          <path d="M3.3 6.2 5.2 8l3.5-3.9" fill="none" stroke="#000" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+        </mask>
+        <circle cx="6" cy="6" r="6" fill="currentColor" mask={`url(#${id})`} />
+      </svg>
     )
-  }
-  if (!online(m.to.id)) return line(t("Waiting for {name} to come online", { name: m.to.title }))
-  return mine(s, m) ? { mark: "sending" } : {}
+  const turn = (read / total) * 2 * Math.PI
+  return (
+    <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true">
+      <circle cx="6" cy="6" r="5.25" fill="none" stroke="currentColor" strokeWidth="1.5" />
+      {read > 0 && <path d={`M6 6V2.75A3.25 3.25 0 ${turn > Math.PI ? 1 : 0} 1 ${6 + 3.25 * Math.sin(turn)} ${6 - 3.25 * Math.cos(turn)}Z`} fill="currentColor" />}
+    </svg>
+  )
+}
+
+/** One of the two halves of the list a read mark opens: the sessions and inboxes that have read the message, or haven't. */
+function ReadGroup({ s, title, rows, group }: { s: State; title: string; rows: Receipt[]; group: boolean }) {
+  const id = useId()
+  const agents = dataOf(s.agents)
+  if (!rows.length) return null
+  return (
+    <>
+      <p id={id} className="flex items-center gap-1.5 px-2 pt-1.5 pb-1 text-caption text-muted-foreground">
+        {title}
+        <span className="tabular-nums">{rows.length}</span>
+      </p>
+      <ul aria-labelledby={id}>
+        {rows.map((r) => {
+          const inbox = r.agent.tool === "terminal"
+          // Only my own sessions say so: whether someone else's session is online isn't mine to see here.
+          const offline = !r.read && !inbox && isMe(s, r.account.id) && !!agents && !agents.some((a) => a.id === r.agent.id && a.online)
+          return (
+            <li key={r.agent.id} data-read={r.read} className="flex h-8 items-center gap-2 px-2 text-body">
+              <Mark tool={r.agent.tool} />
+              {inbox ? <span className="truncate">{t("{name}'s inbox", { name: r.account.name })}</span> : <SessionName owner={r.account.name} title={r.agent.title} group={group} />}
+              {offline && <span className="ml-auto flex-none text-caption text-(--semantic-color-text-tertiary)">{t("Offline")}</span>}
+            </li>
+          )
+        })}
+      </ul>
+    </>
+  )
+}
+
+/** API-098, asked for when the list opens and again when the message's count moves: who hasn't read it, then who has. */
+function ReadList({ s, m, read, total }: { s: State; m: Message; read: number; total: number }) {
+  const [rows, setRows] = useState<Receipt[]>()
+  const [failed, setFailed] = useState(false)
+  const [tries, setTries] = useState(0)
+  useEffect(() => {
+    let live = true
+    receiptsOf(m.id).then(
+      (r) => live && setRows(r),
+      () => live && setFailed(true)
+    )
+    return () => void (live = false)
+  }, [m.id, read, total, tries])
+  if (rows)
+    return (
+      <div data-testid={`read-list-${m.id}`}>
+        <ReadGroup s={s} title={t("Unread")} rows={rows.filter((r) => !r.read)} group={!!m.conversation.group} />
+        <ReadGroup s={s} title={t("Read")} rows={rows.filter((r) => r.read)} group={!!m.conversation.group} />
+      </div>
+    )
+  if (failed)
+    return (
+      <div role="alert" className="flex flex-col items-start gap-2 p-2 text-body text-muted-foreground">
+        {t("Couldn't load them. Try again.")}
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => {
+            setFailed(false)
+            setTries(tries + 1)
+          }}
+        >
+          {t("Try again")}
+        </Button>
+      </div>
+    )
+  return (
+    <div role="status" aria-label={t("Loading")} className="flex flex-col p-2">
+      {Array.from({ length: Math.min(total, 4) }, (_, i) => (
+        <span key={i} className="flex h-8 items-center gap-2">
+          <span className="skeleton size-4" />
+          <span className="skeleton h-3.5" style={{ width: `${70 - (i % 3) * 15}%` }} />
+        </span>
+      ))}
+    </div>
+  )
+}
+
+/**
+ * RULE-041: after a message's time, how many of the sessions and inboxes it went to have read it. It opens the list of
+ * them. What I or my sessions sent always has one; what others sent, only while a session of mine hasn't read it. `dim`:
+ * in a bubble, as faint as the time before it.
+ */
+function ReadMark({ s, m, dim }: { s: State; m: Message; dim?: boolean }) {
+  const [open, setOpen] = useState(false)
+  // The list, and the keyboard's place in it, stay when the last of my sessions reads the message meanwhile.
+  if (!m.receipts || (!open && !isMe(s, m.from.account_id) && m.receipts.read >= m.receipts.total)) return null
+  const { read, total } = m.receipts
+  const words = total === 1 ? (read ? t("Read") : t("Unread")) : read >= total ? t("Read by all") : t("{n} of {total} read", { n: read, total })
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger
+        data-testid={`read-mark-${m.id}`}
+        data-read={read}
+        data-total={total}
+        aria-label={words}
+        // It can sit in a message's text, which may be in another language than the page.
+        lang={document.documentElement.lang}
+        className={cn(
+          "state-layer focus-ring -m-0.5 inline-grid size-4 flex-none cursor-pointer place-items-center rounded-full before:absolute before:-inset-1 pointer-coarse:before:-inset-3.5",
+          dim && "[&>svg]:opacity-60"
+        )}
+      >
+        <ReadIcon read={read} total={total} />
+      </PopoverTrigger>
+      <PopoverContent
+        side="top"
+        align="end"
+        aria-label={words}
+        // React passes what happens in the list on to the message, where a right click or a long press opens its menu.
+        onContextMenu={(e) => e.stopPropagation()}
+        onPointerDown={(e) => e.stopPropagation()}
+        className="scroll-pane max-h-72 w-64 max-w-[calc(100vw-1rem)] text-foreground"
+      >
+        {open && <ReadList s={s} m={m} read={read} total={total} />}
+      </PopoverContent>
+    </Popover>
+  )
 }
 
 /**
@@ -790,39 +904,29 @@ function passage(from: Element, body: string) {
   return text && text !== body.trim() && body.includes(text) ? [...text].slice(0, 500).join("") : undefined
 }
 
-/** Under a message with only files, its time and mark (RULE-030). */
-const FilesStamp = ({ at, mark }: { at?: string; mark?: Mark }) => {
-  const Icon = mark && MARK_ICON[mark]
-  return (
-    <span aria-hidden="true" className="mt-1 flex items-center gap-1 px-1 text-caption tabular-nums text-(--semantic-color-text-tertiary)">
-      {at && <time dateTime={at}>{clock(at)}</time>}
-      {Icon && <Icon size={12} />}
-    </span>
-  )
-}
-
-/** How far a message of mine has got, drawn after its time (RULE-040): on its way, or delivered. */
-type Mark = "sending" | "delivered"
-const MARK_ICON = { sending: Clock, delivered: CheckCheck }
-const MARK_WORDS = { sending: () => t("Sending…"), delivered: () => t("Delivered") }
+/** Under a message with only files, its time (RULE-030), then `read`, its read mark; `sending` when it isn't saved yet, a clock. */
+const FilesStamp = ({ at, sending, read }: { at?: string; sending?: boolean; read?: ReactNode }) => (
+  <span className="mt-1 flex items-center gap-1 px-1 text-caption tabular-nums text-(--semantic-color-text-tertiary)">
+    {at && <time aria-hidden="true" dateTime={at}>{clock(at)}</time>}
+    {sending && <Clock size={12} aria-hidden="true" />}
+    {read}
+  </span>
+)
 
 /**
- * A message's time in its bubble's bottom corner (RULE-030), after its last word when that line has room, then `mark`.
- * The time is drawn from an attribute, so it is no part of the text when that is selected or read. A message not
- * saved yet has no time, only its mark.
+ * A message's time in its bubble's bottom corner (RULE-030), after its last word when that line has room, then `read`,
+ * its read mark. The time is drawn from an attribute, so it is no part of the text when that is selected or read. A
+ * message not saved yet (`sending`) has no time, only a clock.
  */
-function Stamp({ at, mark }: { at?: string; mark?: Mark }) {
-  const Icon = mark && MARK_ICON[mark]
+function Stamp({ at, sending, read }: { at?: string; sending?: boolean; read?: ReactNode }) {
   return (
-    <span data-stamp aria-hidden="true" className="relative top-1.5 float-right ml-3 inline-flex items-center gap-1 text-caption leading-none tabular-nums opacity-60">
-      {at && <time dateTime={at} data-clock={clock(at)} className="before:content-[attr(data-clock)]" />}
-      {Icon && <Icon size={12} />}
+    <span data-stamp className="relative top-1.5 float-right ml-3 inline-flex items-center gap-1 text-caption leading-none tabular-nums">
+      {at && <time aria-hidden="true" dateTime={at} data-clock={clock(at)} className="opacity-60 before:content-[attr(data-clock)]" />}
+      {sending && <Clock size={12} aria-hidden="true" className="opacity-60" />}
+      {read}
     </span>
   )
 }
-
-/** What a screen reader says for a mark, which is only drawn. */
-const MarkWords = ({ mark }: { mark?: Mark }) => mark && <span className="sr-only">{MARK_WORDS[mark]()}</span>
 
 /**
  * The bar over a message's far top corner while the pointer is on it or it has focus (a touch screen opens the same
@@ -908,8 +1012,7 @@ export function MessageRow({
     <Route s={s} from={m.from} to={to} group={group} you={right} said={said} />
   )
   const fill: Fill = !right ? "other" : m.from.agent ? "session" : "me"
-  const delivery = deliveryOf(s, m)
-  const stamp = <Stamp at={m.created_at} mark={delivery.mark} />
+  const stamp = <Stamp at={m.created_at} read={<ReadMark s={s} m={m} dim />} />
   const tools = <Tools m={m} right={right} onReply={onReply} onSelect={onSelect} />
   // Carrying on a group, the space where the picture would be stays empty.
   const picture = right ? null : cont ? <span className="w-8 flex-none" /> : <SenderAvatar s={s} from={m.from} />
@@ -931,10 +1034,10 @@ export function MessageRow({
             {tools}
           </div>
         ))}
-      {!m.body && <FilesStamp at={m.created_at} mark={delivery.mark} />}
-      <MarkWords mark={delivery.mark} />
+      {!m.body && <FilesStamp at={m.created_at} read={<ReadMark s={s} m={m} />} />}
       {m.quote && <Quoted q={m.quote} onOpen={onQuote} />}
-      {delivery.line}
+      {/* API-036 `state` of what I sent one of my sessions: it will never get this one. */}
+      {m.state === "canceled" && m.to && <StatusLine icon={<CircleAlert size={14} aria-hidden="true" />}>{t("Not delivered")}</StatusLine>}
     </Row>
   )
   if (!onReply) return row
@@ -1050,15 +1153,15 @@ function OutgoingRow({ s, id, o, cont }: { s: State; id: ThreadKey; o: Outgoing;
     <Row right picture={null} cont={cont}>
       {cont && <p className="sr-only">{said}</p>}
       {o.body ? (
-        <Bubble body={o.body} fill="me" first={!cont} route={route} stamp={!e && <Stamp mark="sending" />} />
+        <Bubble body={o.body} fill="me" first={!cont} route={route} stamp={!e && <Stamp sending />} />
       ) : (
         route && <div className="mt-1 px-1 text-muted-foreground">{route}</div>
       )}
       {o.files.length > 0 && <Attachments files={o.files} right />}
-      {!o.body && !e && <FilesStamp mark="sending" />}
+      {!o.body && !e && <FilesStamp sending />}
       {o.reply && <Quoted q={o.reply} />}
       {!e ? (
-        <MarkWords mark="sending" />
+        <span className="sr-only">{t("Sending…")}</span>
       ) : (
         <div role="alert" className="flex flex-col items-end">
           <StatusLine icon={<CircleAlert size={14} aria-hidden="true" />} tone="error">

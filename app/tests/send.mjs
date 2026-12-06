@@ -108,7 +108,7 @@ try {
   });
   await step('TC-428 #3 sending to an online session', async () => {
     await send('T428 status?');
-    await rows('T428 status?').getByText('Sending…').waitFor({ timeout: 6000 });
+    await rows('T428 status?').getByRole('button', { name: 'Unread' }).waitFor({ timeout: 6000 });
     ok('TC-428 #3 sending to an online session', (await rows('T428 status?').count()) === 1);
     await shot('428-03');
   });
@@ -128,7 +128,7 @@ try {
   });
   await step('TC-428 #6 waiting for it, and why it did not open', async () => {
     await send('T428 switch done?');
-    await rows('T428 switch done?').getByText('Waiting for 0a0001 to come online').waitFor({ timeout: 6000 });
+    await rows('T428 switch done?').getByRole('button', { name: 'Unread' }).waitFor({ timeout: 6000 });
     await page.getByText(`Couldn't open 0a0001 on ${device}: No record of this session on this computer. It gets your message when it comes back online.`, { exact: true }).waitFor({ timeout: 15000 });
     ok('TC-428 #6 waiting for it, and why it did not open', true);
     await shot('428-06');
@@ -141,7 +141,7 @@ try {
     const note = 'nightly is offline. It gets your message when it comes back online.';
     await page.getByText(note, { exact: true }).waitFor({ timeout: 6000 });
     await send('T428 later?');
-    await rows('T428 later?').getByText('Waiting for nightly to come online').waitFor({ timeout: 6000 });
+    await rows('T428 later?').getByRole('button', { name: 'Unread' }).waitFor({ timeout: 6000 });
     await wait(5000);
     const still = await page.getByText(note, { exact: true }).count();
     ok('TC-428 #7 an offline Codex session waits to come online', still === 1, `note shown ${still}`);

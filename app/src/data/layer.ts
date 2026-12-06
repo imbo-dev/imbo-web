@@ -23,6 +23,7 @@ import type {
   Message,
   MessagesPage,
   MyAgent,
+  Receipt,
   Report,
   ReportsPage,
   Request,
@@ -83,6 +84,8 @@ export type DataLayer = {
   setConversationPrefs(conversationId: number, prefs: Partial<ConversationPrefs>): Promise<ConversationPrefs>
   /** API-086: messages in this chat with `q` in their body, newest first, up to 50. */
   searchConversation(conversationId: number, q: string): Promise<MessagesPage>
+  /** API-098: where the message went that I'm shown the reading of (RULE-041), and which of them have read it. */
+  receipts(messageId: number): Promise<Receipt[]>
   /**
    * API-079: calls `changed` with each area the server says changed, and with `all` once a dropped connection is back.
    * Returns what closes it for good.
