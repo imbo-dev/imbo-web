@@ -272,12 +272,13 @@ async function fetchNewer(key: ThreadKey) {
   const byId = new Map(got.map((m) => [m.id, m]))
   const seen = new Set(cur.data.messages.map((m) => m.id))
   const added = got.filter((m) => !seen.has(m.id))
-  const moved = cur.data.messages.some((m) => {
+  const moved = (m: Message) => {
     const now = byId.get(m.id)
     return !!now && (now.state !== m.state || now.receipts?.read !== m.receipts?.read || now.receipts?.total !== m.receipts?.total)
-  })
-  if (added.length || moved)
-    setThread(key, ready({ ...cur.data, messages: [...cur.data.messages.map((m) => byId.get(m.id) ?? m), ...added] }))
+  }
+  // Only what moved is replaced: a message asked for again and found as it was stays the one shown, and its row isn't drawn again.
+  if (added.length || cur.data.messages.some(moved))
+    setThread(key, ready({ ...cur.data, messages: [...cur.data.messages.map((m) => (moved(m) ? byId.get(m.id)! : m)), ...added] }))
   if (added.some((m) => !m.from_me)) markShown(key, true)
 }
 
