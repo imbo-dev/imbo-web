@@ -1,7 +1,8 @@
 // TC-362, TC-364 (docs/TEST.md): the line above the text box of an offline session. 362: can't open it, sending opens it, opening,
 // couldn't open (§3「叫起提示」failure path: `sh web/app/tests/wake-env.sh 362` after the seed). 364: the line goes once the session
 // is back and its reply comes (success path: a real Claude Code session t364). The page is http://localhost:5190 (`npm run dev`).
-// Prints PASS/FAIL per step. Codes are read from $L/server.log and never printed.
+// Prints PASS/FAIL per step. Codes are read from $L/server.log and never printed. IMBO_TEST_HOME names another
+// environment, as for crates/scripts/local-env.sh.
 // usage: node web/app/tests/wake.mjs <screenshot dir> 362|364
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
@@ -10,7 +11,7 @@ const { chromium } = await import(
   `${execFileSync("npm", ["root", "-g"], { encoding: "utf8" }).trim()}/playwright/index.mjs`
 );
 const base = "http://localhost:5190";
-const L = "/tmp/imbo-t";
+const L = process.env.IMBO_TEST_HOME ?? "/tmp/imbo-t";
 const [out, tc] = process.argv.slice(2);
 fs.mkdirSync(out, { recursive: true });
 const checks = [];

@@ -2,7 +2,7 @@
 // product marks, against the local test server. Setup is the TCs' 前置 (§3「网页对话页的气泡与会话图标」); the page must be
 // http://localhost:5190 (`npm run dev`). TC-682 runs first, then TC-438 adds its sessions and removes them when done.
 // Prints PASS/FAIL per step, then any console errors the steps don't expect. Codes are read from $L/server.log and never
-// printed.
+// printed. IMBO_TEST_HOME names another environment, as for crates/scripts/local-env.sh.
 // usage: node web/app/tests/bubbles.mjs <screenshot dir>
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -10,7 +10,7 @@ import fs from 'node:fs';
 const { chromium } = await import(`${execFileSync('npm', ['root', '-g'], { encoding: 'utf8' }).trim()}/playwright/index.mjs`);
 const crates = new URL('../../../crates/', import.meta.url).pathname;
 const base = 'http://localhost:5190';
-const L = '/tmp/imbo-t';
+const L = process.env.IMBO_TEST_HOME ?? '/tmp/imbo-t';
 const out = process.argv[2];
 fs.mkdirSync(out, { recursive: true });
 const checks = [];

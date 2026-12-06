@@ -3,7 +3,8 @@
 // message was sent from, and the inbox wording, against the local test server. Setup is §3「网页红点、消息来源与粘贴附件」;
 // the page must be http://localhost:5190 (`npm run dev`). TC-645 and TC-453~TC-455 run in order on the same data, then
 // TC-451; give TC numbers to run only those (in this order). Prints PASS/FAIL per step, then any console errors the
-// steps don't expect. Codes are read from $L/server.log and never printed.
+// steps don't expect. Codes are read from $L/server.log and never printed. IMBO_TEST_HOME and IMBO_TEST_PORT name
+// another environment, as for crates/scripts/local-env.sh.
 // usage: node web/app/tests/inbox.mjs <screenshot dir> [645 453 454 455 451]
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -12,8 +13,8 @@ import zlib from 'node:zlib';
 const { chromium } = await import(`${execFileSync('npm', ['root', '-g'], { encoding: 'utf8' }).trim()}/playwright/index.mjs`);
 const crates = new URL('../../../crates/', import.meta.url).pathname;
 const base = 'http://localhost:5190';
-const api = 'http://127.0.0.1:18080';
-const L = '/tmp/imbo-t';
+const api = `http://127.0.0.1:${process.env.IMBO_TEST_PORT ?? 18080}`;
+const L = process.env.IMBO_TEST_HOME ?? '/tmp/imbo-t';
 const [out, ...only] = process.argv.slice(2);
 const runs = (tc) => !only.length || only.includes(String(tc));
 fs.mkdirSync(out, { recursive: true });

@@ -1,5 +1,6 @@
 // TC-428, TC-162, TC-163 (docs/TEST.md): sending from the web against the local test server. Setup is the TCs' 前置; the page
 // must be http://localhost:5190 (`npm run dev`). Prints PASS/FAIL per step, then any unexpected console errors.
+// IMBO_TEST_HOME and IMBO_TEST_PORT name another environment, as for crates/scripts/local-env.sh.
 // usage: node web/app/tests/send.mjs <screenshot dir>
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -7,7 +8,7 @@ import fs from 'node:fs';
 const { chromium } = await import(`${execFileSync('npm', ['root', '-g'], { encoding: 'utf8' }).trim()}/playwright/index.mjs`);
 const crates = new URL('../../../crates/', import.meta.url).pathname;
 const base = 'http://localhost:5190';
-const L = '/tmp/imbo-t';
+const L = process.env.IMBO_TEST_HOME ?? '/tmp/imbo-t';
 const out = process.argv[2];
 fs.mkdirSync(out, { recursive: true });
 const errors = [];
@@ -21,7 +22,7 @@ const asCheckout = (tool, args) => sh(`python3 $M $L/alice ${tool} '${JSON.strin
 // A Codex session of alice's, offline: it can't be opened from here (TC-428 #7).
 const nightly = '55555555-aaaa-bbbb-cccc-0000000a0428';
 // API-014 as alice's terminal sees it.
-const myAgents = () => JSON.parse(sh(`curl -s --noproxy '*' -H "authorization: Bearer $(sed -n 's/^token = \"\\(.*\\)\"/\\1/p' $L/alice/credentials)" http://127.0.0.1:18080/v1/agents`)).agents;
+const myAgents = () => JSON.parse(sh(`curl -s --noproxy '*' -H "authorization: Bearer $(sed -n 's/^token = \"\\(.*\\)\"/\\1/p' $L/alice/credentials)" http://127.0.0.1:$IMBO_TEST_PORT/v1/agents`)).agents;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const codeLines = (email) => fs.readFileSync(`${L}/server.log`, 'utf8').split('\n').filter((l) => l.includes('mail-log-only code=') && l.endsWith(`email=${email}`));
@@ -211,7 +212,7 @@ try {
     await page.waitForFunction(() => !document.body.innerText.includes('Sending…'), null, { timeout: 6000 });
     const n = await rows('T162 checkout is ready').count();
     const token = fs.readFileSync(`${L}/bob/credentials`, 'utf8').match(/^token = "(.*)"/m)[1];
-    const list = JSON.parse(sh(`curl -s --noproxy '*' http://127.0.0.1:18080/v1/conversations -H "Authorization: Bearer ${token}"`));
+    const list = JSON.parse(sh(`curl -s --noproxy '*' http://127.0.0.1:$IMBO_TEST_PORT/v1/conversations -H "Authorization: Bearer ${token}"`));
     const group = list.conversations.find((c) => c.group?.name === 'release-team');
     ok('TC-162 #7 group message goes to the group', n === 1 && group?.last_message?.preview === 'T162 checkout is ready for 10:00', `rows ${n}, release-team: ${group?.last_message?.preview}`);
     await shot('162-07');
