@@ -151,7 +151,7 @@ async function load(key: ListKey, quiet = false) {
     const data = await fetchers[key]()
     if (seq[key] !== n) return
     set({ [key]: ready(data) })
-    if (key === "agents" && openKey) markShown(openKey)
+    if ((key === "agents" || key === "conversations") && openKey) markShown(openKey)
   } catch (e) {
     if (seq[key] !== n || expired(e)) return
     if (!quiet || state[key].status !== "ready") set({ [key]: { status: "error", error: asApiError(e) } })
@@ -221,6 +221,7 @@ export async function loadThread(key: ThreadKey) {
   try {
     const p = await fetchPage(key)
     if (seq[key] !== n) return
+    if (stale === key) stale = undefined
     setThread(key, ready({ messages: p.messages, hasMore: p.has_more, older: "idle" }))
     markShown(key)
   } catch (e) {
@@ -279,7 +280,10 @@ async function fetchNewer(key: ThreadKey) {
   // Only what moved is replaced: a message asked for again and found as it was stays the one shown, and its row isn't drawn again.
   if (added.length || cur.data.messages.some(moved))
     setThread(key, ready({ ...cur.data, messages: [...cur.data.messages.map((m) => (moved(m) ? byId.get(m.id)! : m)), ...added] }))
-  if (added.some((m) => !m.from_me)) markShown(key, true)
+  const arrived = added.some((m) => !m.from_me)
+  const caughtUp = stale === key
+  if (caughtUp) stale = undefined
+  if (arrived || caughtUp) markShown(key, arrived)
 }
 
 const readUpTo = new Map<ThreadKey, number>()
@@ -287,15 +291,26 @@ const readUpTo = new Map<ThreadKey, number>()
 let opened: { key: ThreadKey; at: number } | undefined
 /** Within this long of opening, the count in the list is what was unread when the pane opened. */
 const OPENING_MS = 5_000
-
 /**
- * RULE-031: where the `n` messages unread when the pane opened start — the `n`th from the end that others sent in a
- * chat, or the session sent in its pane. Fewer of them loaded than that, the first of those loaded.
+ * The pane that opened showing what was loaded the time before, or less than the chat list has heard of, until what
+ * came in since is fetched: counted on what it shows now, the unread would start among messages already read.
  */
-function markUnreadStart(key: ThreadKey, messages: Message[], n: number) {
-  const theirs = messages.filter((m) => (key.startsWith("c:") ? !isMe(state, m.from.account_id) : !m.from_me))
-  const first = theirs.at(-Math.min(n, theirs.length))
-  if (first) set({ unreadFrom: { ...state.unreadFrom, [key]: { id: first.id, n } } })
+let stale: ThreadKey | undefined
+
+/** What others sent in a chat, or the session sent in its pane. */
+const theirsIn = (key: ThreadKey, messages: Message[]) =>
+  messages.filter((m) => (key.startsWith("c:") ? !isMe(state, m.from.account_id) : !m.from_me))
+/**
+ * RULE-031: where the messages unread when the pane opened start. Of those others sent in a chat, or the session sent
+ * in its pane, `n` were unread when the list last heard of the thread, which in a chat was at its message `upTo`: the
+ * last `n` up to there are unread, and so are all that came after, which the list has not counted yet. Fewer loaded
+ * than that, the first of those loaded.
+ */
+function markUnreadStart(key: ThreadKey, messages: Message[], n: number, upTo = Infinity) {
+  const theirs = theirsIn(key, messages)
+  const counted = theirs.filter((m) => m.id <= upTo).length
+  const first = theirs[Math.max(counted - n, 0)]
+  if (first) set({ unreadFrom: { ...state.unreadFrom, [key]: { id: first.id, n: n + theirs.length - counted } } })
 }
 /**
  * An open chat or session pane counts what it shows as read; not while the tab is in the background. In a session pane
@@ -305,7 +320,7 @@ function markUnreadStart(key: ThreadKey, messages: Message[], n: number) {
  */
 async function markShown(key: ThreadKey, arrived = false) {
   const t = state.threads[key]
-  if (key.startsWith("n:") || key !== openKey || document.hidden || t?.status !== "ready") return
+  if (key.startsWith("n:") || key !== openKey || document.hidden || t?.status !== "ready" || stale === key) return
   const chat = key.startsWith("c:")
   const id = key.slice(2)
   const last = t.data.messages.at(-1)?.id
@@ -317,13 +332,20 @@ async function markShown(key: ThreadKey, arrived = false) {
   // what arrives later, with the pane open, never draws one.
   const known = chat ? !!c : !!dataOf(state.agents)?.some((a) => a.id === id)
   const justOpened = known && opened?.key === key ? opened : undefined
-  if (justOpened) opened = undefined
-  // A chat marked unread after it was read here still has its mark to take off.
-  if (last === undefined || (last <= before && !c?.marked_unread) || (!unread && !arrived)) return
-  if (justOpened) {
-    const n = (chat ? c?.pending : unread) ?? 0
-    if (n && Date.now() - justOpened.at < OPENING_MS) markUnreadStart(key, t.data.messages, n)
+  const opening = !!justOpened && Date.now() - justOpened.at < OPENING_MS
+  const heard = c?.last_message?.id
+  // The chat list has heard of a message the pane doesn't show yet: its count is of more than is here, so the line
+  // waits for the pane to have it.
+  if (opening && heard !== undefined && heard > (last ?? 0)) {
+    stale = key
+    return void newer(key)
   }
+  if (justOpened) opened = undefined
+  // The pane shows what others sent after the last message the list has heard of: the list hasn't counted those yet.
+  const ahead = heard !== undefined && theirsIn(key, t.data.messages).some((m) => m.id > heard)
+  // A chat marked unread after it was read here still has its mark to take off.
+  if (last === undefined || (last <= before && !c?.marked_unread) || (!unread && !arrived && !ahead)) return
+  if (opening) markUnreadStart(key, t.data.messages, (chat ? c?.pending : unread) ?? 0, heard)
   readUpTo.set(key, last)
   try {
     if (chat) {
@@ -347,6 +369,7 @@ export function openThread(key: ThreadKey) {
   openKey = key
   opened = { key, at: Date.now() }
   const t = state.threads[key]
+  stale = t?.status === "ready" ? key : undefined
   if (!t || t.status === "error") loadThread(key)
   else if (t.status === "ready") newer(key), markShown(key)
   return () => {
