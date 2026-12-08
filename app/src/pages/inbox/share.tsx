@@ -12,11 +12,12 @@ import { t } from "@/i18n"
 import { cn } from "@/lib/cn"
 import { clock, fullDate, sameDay } from "@/lib/format"
 import { Markdown } from "./markdown"
-import { mine, SenderAvatar, sourceOf } from "./messages"
+import { mine, mySide, SenderAvatar, sourceOf } from "./messages"
 
 // Picked messages drawn as one picture to share, the same picture as the App's: the chat's picture and name, the
-// messages as bubbles — what the sharer sent in person on the right with their picture after it, everything else, their
-// sessions' messages included, on the left after its sender's picture, as in the chat — then Imbo and imbo.dev. Names
+// messages as bubbles — the sharer's side on the right, what they sent in person in the primary color and what their
+// sessions sent in the accent one, each after its picture; everyone else on the left, as in the chat — then Imbo and
+// imbo.dev. Names
 // are account names, never "You": whoever sees the picture isn't the sharer. Files by name only. The
 // picture is made in this browser (modern-screenshot draws the card through an SVG, so the browser lays it out the way
 // it lays out the page) and never uploaded.
@@ -29,7 +30,9 @@ const CARD_WIDTH = 390
 const MAX_CHARS = 2000
 
 function Item({ s, m }: { s: State; m: Message }) {
-  const right = mine(s, m)
+  const right = mySide(s, m)
+  // The primary color is for what the sharer sent in person; their sessions' bubbles are on their side in the accent one.
+  const act = mine(s, m)
   const chars = [...m.body]
   const cut = chars.length > MAX_CHARS
   return (
@@ -54,8 +57,14 @@ function Item({ s, m }: { s: State; m: Message }) {
           </time>
         </p>
         {m.body && (
-          <div className={cn("max-w-full rounded-lg px-3.5 py-2.5", right ? "rounded-br-sm bg-primary text-primary-foreground" : "rounded-bl-sm bg-accent text-foreground")}>
-            <Markdown body={cut ? chars.slice(0, MAX_CHARS).join("") + "…" : m.body} right={right} />
+          <div
+            className={cn(
+              "max-w-full rounded-lg px-3.5 py-2.5",
+              act ? "bg-primary text-primary-foreground" : "bg-accent text-foreground",
+              right ? "rounded-br-sm" : "rounded-bl-sm",
+            )}
+          >
+            <Markdown body={cut ? chars.slice(0, MAX_CHARS).join("") + "…" : m.body} right={act} />
             {cut && <p className="mt-1 text-caption">{t("{n} more characters not shown", { n: chars.length - MAX_CHARS })}</p>}
           </div>
         )}
@@ -66,7 +75,7 @@ function Item({ s, m }: { s: State; m: Message }) {
           </p>
         ))}
       </div>
-      {right && <Avatar kind="person" label={s.account?.name} src={s.account?.avatar_url} size="sm" />}
+      {right && <SenderAvatar s={s} from={m.from} size="sm" />}
     </div>
   )
 }

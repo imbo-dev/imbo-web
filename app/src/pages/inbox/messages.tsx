@@ -377,7 +377,7 @@ function Attachments({ files, right, className }: { files: FileRef[]; right: boo
 /** Sent by me in person: from this page, the App or a terminal. My sessions' messages aren't. */
 export const mine = (s: State, m: Message) => isMe(s, m.from.account_id) && !m.from.agent
 /** On my side of a thread, the right: what I sent in person and what my sessions sent (DESIGN.md §13「网页工作台」). */
-const mySide = (s: State, m: Message) => isMe(s, m.from.account_id)
+export const mySide = (s: State, m: Message) => isMe(s, m.from.account_id)
 
 /**
  * Where a message sent in person came from (ADR-056), as it leads a chat list row's preview ("App: …") and after a

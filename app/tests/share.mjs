@@ -325,10 +325,10 @@ try {
     const [a1, b1, a2, b2, me] = bobCard.items;
     const t = clock(BOB_DAY);
     const mine = me.body === T430 && me.right === 52 && me.left > 52 && me.avatar === 'right' && me.pic === 'letter A' && me.gap === 8 && /^alice terminal \d\d:\d\d$/.test(me.label);
-    const sessions = [a1, a2].every((i) => i.left === 52 && i.avatar === 'left' && i.pic === 'mark claude-code' && /^alice checkout \d\d:\d\d$/.test(i.label));
+    const sessions = [a1, a2].every((i) => i.right === 52 && i.avatar === 'right' && i.gap === 8 && i.pic === 'mark claude-code' && /^alice checkout \d\d:\d\d$/.test(i.label));
     const theirs = [b1, b2].every((i) => i.left === 52 && i.avatar === 'left' && i.pic === 'letter B' && /^bob terminal \d\d:\d\d$/.test(i.label));
     ok(
-      'TC-430 #3 alice\'s own on the right with her picture after it; her checkout\'s on the left after the Claude Code mark, bob\'s after his picture; no icon before a name; account names, never You',
+      'TC-430 #3 alice\'s own and her checkout\'s on the right, her picture and the Claude Code mark after them; bob\'s on the left after his picture; no icon before a name; account names, never You',
       mine && sessions && theirs && bobCard.items.every((i) => !i.tool) && a1.label.endsWith(t) && !/\bYou\b/.test(bobCard.text) && b2.body === '午饭后我把 v2.3 部署到生产，你那边还有要改的吗？',
       bobCard.items.map((i) => `${i.label} L${i.left} R${i.right} ${i.avatar}:${i.pic}`).join(' | ')
     );
