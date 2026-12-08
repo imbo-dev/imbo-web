@@ -56,7 +56,8 @@ function useSideScroll<T extends HTMLElement>(name: string) {
     sized.observe(el)
     return () => sized.disconnect()
   }, [])
-  return { ref, ...(scrolls && { tabIndex: 0, role: "region" as const, "aria-label": name }) }
+  // `data-hscroll`: what the page probe reads, so it doesn't report a block made to scroll sideways as overflowing.
+  return { ref, ...(scrolls && { tabIndex: 0, role: "region" as const, "aria-label": name, "data-hscroll": "intended" }) }
 }
 
 /**

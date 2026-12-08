@@ -499,11 +499,12 @@ function emojiOnly(body: string) {
  * primary color; one of my sessions', the accent surface.
  */
 type Fill = "other" | "me" | "session"
-const FILLS: Record<Fill, string> = {
+export const FILLS: Record<Fill, string> = {
   other: "border-(length:--semantic-layout-hairline) border-border bg-muted text-foreground",
   me: "bg-primary text-primary-foreground",
   session: "bg-accent text-foreground",
 }
+export const fillOf = (s: State, m: Message): Fill => (!mySide(s, m) ? "other" : m.from.agent ? "session" : "me")
 
 /** A message's time and whether it is still on its way (RULE-030); none on one that was refused. */
 type Time = { at?: string; sending?: boolean }
@@ -1135,7 +1136,7 @@ export function MessageRow({
   const replied = useRef(false)
   const said = routeWords(m.from, to, !!group, right, m.created_at)
   const route = !cont && routeShown(m.from, !!group, right) && <Route s={s} from={m.from} to={to} group={group} you={right} said={said} />
-  const fill: Fill = !right ? "other" : m.from.agent ? "session" : "me"
+  const fill = fillOf(s, m)
   // Carrying on a group, the space where the picture would be stays empty.
   const picture = right ? null : cont ? <span className="w-8 flex-none" /> : <SenderAvatar s={s} from={m.from} />
   const row = (

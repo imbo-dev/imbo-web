@@ -352,8 +352,8 @@ try {
     const want = [rgbOf(bobCard.background), rgbOf(me.color), rgbOf(a1.color), rgbOf(b1.color)];
     const near = got.every((g, i) => g.split(',').every((v, k) => Math.abs(v - want[i].split(',')[k]) <= 3));
     ok(
-      'TC-430 #7 the picture\'s colors: the page background; alice\'s own bubble in the main button color, her checkout\'s and bob\'s in the selected color',
-      near && want[1] !== want[2] && want[2] === want[3],
+      'TC-430 #7 the picture\'s colors: the page background; alice\'s own bubble in the main button color, her checkout\'s in the selected color, bob\'s in the sunken one',
+      near && new Set(want.slice(1)).size === 3,
       `got ${got.join(' | ')} want ${want.join(' | ')}`
     );
     await page.keyboard.press('Escape');

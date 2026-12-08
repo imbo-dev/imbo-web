@@ -12,12 +12,11 @@ import { t } from "@/i18n"
 import { cn } from "@/lib/cn"
 import { clock, fullDate, sameDay } from "@/lib/format"
 import { Markdown } from "./markdown"
-import { mine, mySide, SenderAvatar, sourceOf } from "./messages"
+import { fillOf, FILLS, mySide, SenderAvatar, sourceOf } from "./messages"
 
 // Picked messages drawn as one picture to share, the same picture as the App's: the chat's picture and name, the
-// messages as bubbles — the sharer's side on the right, what they sent in person in the primary color and what their
-// sessions sent in the accent one, each after its picture; everyone else on the left, as in the chat — then Imbo and
-// imbo.dev. Names
+// messages as bubbles, sided and filled as in the chat — the sharer's side on the right, each bubble after its picture;
+// everyone else on the left — then Imbo and imbo.dev. Names
 // are account names, never "You": whoever sees the picture isn't the sharer. Files by name only. The
 // picture is made in this browser (modern-screenshot draws the card through an SVG, so the browser lays it out the way
 // it lays out the page) and never uploaded.
@@ -31,8 +30,7 @@ const MAX_CHARS = 2000
 
 function Item({ s, m }: { s: State; m: Message }) {
   const right = mySide(s, m)
-  // The primary color is for what the sharer sent in person; their sessions' bubbles are on their side in the accent one.
-  const act = mine(s, m)
+  const fill = fillOf(s, m)
   const chars = [...m.body]
   const cut = chars.length > MAX_CHARS
   return (
@@ -60,11 +58,11 @@ function Item({ s, m }: { s: State; m: Message }) {
           <div
             className={cn(
               "max-w-full rounded-lg px-3.5 py-2.5",
-              act ? "bg-primary text-primary-foreground" : "bg-accent text-foreground",
+              FILLS[fill],
               right ? "rounded-br-sm" : "rounded-bl-sm",
             )}
           >
-            <Markdown body={cut ? chars.slice(0, MAX_CHARS).join("") + "…" : m.body} right={act} />
+            <Markdown body={cut ? chars.slice(0, MAX_CHARS).join("") + "…" : m.body} right={fill === "me"} />
             {cut && <p className="mt-1 text-caption">{t("{n} more characters not shown", { n: chars.length - MAX_CHARS })}</p>}
           </div>
         )}
