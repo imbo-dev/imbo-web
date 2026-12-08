@@ -80,7 +80,7 @@ export function RenameButtons({ r, size, form }: { r: Rename; size?: "sm"; form?
   return (
     <>
       <Button type="submit" form={form} size={size} aria-disabled={r.busy} className="flex-none">
-        <Check size={size ? 14 : 16} aria-hidden="true" />
+        <Check size={16} aria-hidden="true" />
         {r.busy ? t("Saving…") : t("Save")}
       </Button>
       <Button type="button" variant="ghost" size={size} className="flex-none text-foreground" onClick={r.cancel}>
@@ -93,8 +93,12 @@ export function RenameButtons({ r, size, form }: { r: Rename; size?: "sm"; form?
 /** Who sees the new name, or why it wasn't saved. */
 export function RenameHint({ r, className, children }: { r: Rename; className?: string; children: ReactNode }) {
   return (
-    <p id={r.hintId} role={r.error ? "alert" : undefined} className={cn("flex items-start gap-1.5 text-caption", r.error ? "text-destructive" : "text-muted-foreground", className)}>
-      {r.error && <CircleAlert size={14} aria-hidden="true" className="mt-0.5 flex-none" />}
+    <p id={r.hintId} role={r.error ? "alert" : undefined} className={cn("flex items-start gap-2 text-caption", r.error ? "text-destructive" : "text-muted-foreground", className)}>
+      {r.error && (
+        <span className="flex h-lh flex-none items-center">
+          <CircleAlert size={16} aria-hidden="true" />
+        </span>
+      )}
       {r.error ?? children}
     </p>
   )
@@ -103,7 +107,7 @@ export function RenameHint({ r, className, children }: { r: Rename; className?: 
 /** The box, Save and Cancel on one line (Save and Cancel go under the box where it's narrow), with the hint under them. */
 export function RenameRow({ r, label, hint }: { r: Rename; label: string; hint: ReactNode }) {
   return (
-    <form onSubmit={r.submit} noValidate className="flex min-w-0 flex-1 flex-col gap-1.5">
+    <form onSubmit={r.submit} noValidate className="flex min-w-0 flex-1 flex-col gap-2">
       <div className="flex flex-wrap items-center gap-2">
         <RenameInput r={r} label={label} className="h-8 min-w-40 flex-1 px-2.5" />
         <div className="flex gap-2">

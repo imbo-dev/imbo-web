@@ -122,8 +122,8 @@ export function Users({ recount }: { recount: () => void }) {
 
   return (
     <>
-      <div className="flex flex-none flex-wrap items-center gap-x-4 gap-y-2 border-b-(length:--semantic-layout-hairline) border-border px-5 py-3">
-        <div className="state-layer focus-ring is-field flex h-10 w-full max-w-80 items-center gap-2 rounded-md border border-input bg-muted px-3">
+      <div className="flex flex-none flex-wrap items-center gap-x-4 gap-y-2 border-b-(length:--semantic-layout-hairline) border-border px-4 py-3">
+        <div className="state-layer focus-ring is-field flex h-10 w-full items-center sm:max-w-80 gap-2 rounded-md border border-input bg-muted px-3">
           <Search size={16} aria-hidden="true" className="flex-none text-muted-foreground" />
           <input
             type="search"
@@ -143,9 +143,11 @@ export function Users({ recount }: { recount: () => void }) {
           </p>
         )}
       </div>
-      <div className="scroll-pane min-h-0 flex-1 px-5">
+      <div className="scroll-pane min-h-0 flex-1 px-4 pe-(--edge)">
         {list.status === "loading" ? (
-          <ListSkeleton rows={7} />
+          <div className="-mx-2">
+            <ListSkeleton rows={7} avatar="md" flush row="py-3" />
+          </div>
         ) : list.status === "error" ? (
           <ErrorState title="Couldn't load accounts" error={list.error} onRetry={load} />
         ) : !list.data.accounts.length ? (
@@ -224,7 +226,7 @@ function UserRow({ a, busy, onBan, onUnban, onDelete, onRetry }: { a: AdminAccou
       <td className={`${cell} text-body text-foreground`}>
         {stuck ? (
           <Tag tone="warn">
-            <TriangleAlert size={12} aria-hidden="true" />
+            <TriangleAlert size={16} aria-hidden="true" />
             Subscription not canceled
           </Tag>
         ) : renewing ? (
@@ -238,16 +240,17 @@ function UserRow({ a, busy, onBan, onUnban, onDelete, onRetry }: { a: AdminAccou
         {lastActive(a.last_active_at)}
       </td>
       <td className={cell}>{a.admin ? <Tag>Admin</Tag> : a.banned_at ? <BannedTag on={shortDate(a.banned_at)} /> : <span className="text-caption text-muted-foreground">Active</span>}</td>
-      <td className={`${cell} text-right max-sm:text-left`}>
+      <td className={`${cell} text-right sm:pr-0 max-sm:text-left`}>
         {a.admin ? (
           <span className="text-caption whitespace-nowrap text-muted-foreground">Admins can't be banned</span>
         ) : (
-          <span className="inline-flex flex-wrap items-center justify-end gap-1 max-sm:justify-start">
+          // Pulled out by a text button's padding, so its words end at the table's edge, or start at it on a phone.
+          <span className={`inline-flex flex-wrap items-center justify-end gap-1 sm:-mr-2 max-sm:justify-start ${renewing ? "" : "max-sm:-ml-2"}`}>
             {a.banned_at ? (
               <>
                 {renewing && (
                   <Button variant="outline" size="sm" aria-disabled={busy} onClick={onRetry}>
-                    <RotateCw size={12} aria-hidden="true" />
+                    <RotateCw size={16} aria-hidden="true" />
                     Retry cancel
                   </Button>
                 )}

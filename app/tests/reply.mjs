@@ -67,7 +67,7 @@ try {
   const row = (text) => page.locator('article', { has: page.locator('p', { hasText: new RegExp(`^${text}$`) }) });
   const replyButton = (text) => row(text).getByRole('button', { name: 'Reply', exact: true });
   const bar = () => page.getByText(/^Replying to /);
-  // Reply sits in a bar over the bubble's corner, which shows and hides as a whole.
+  // Reply sits in a bar beside the bubble, which shows and hides as a whole.
   const opacity = (loc) => loc.evaluate((el) => Number(getComputedStyle(el.parentElement).opacity));
 
   await page.goto(base + '/login');

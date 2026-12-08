@@ -19,7 +19,7 @@ function nextPage() {
   return next?.startsWith("/") && !next.startsWith("//") ? next : "/chats"
 }
 
-// Below the sm breakpoint a dialog rises from the bottom of the screen, so notices go to the top to stay off its buttons.
+// Below the sm breakpoint a drawer rises from the bottom of the screen as a sheet with its own top bar.
 const wide = matchMedia("(min-width: 40rem)")
 const onResize = (f: () => void) => {
   wide.addEventListener("change", f)
@@ -69,10 +69,11 @@ export function App() {
   const isWide = useSyncExternalStore(onResize, () => wide.matches)
   // Picking a language on the Account page draws every page again in it, on the same address.
   const { lang } = useLanguage()
-  // On a phone the notices sit at the top; with a drawer open they go under its top bar (12 px gap, 56 px bar) so
-  // they don't cover Cancel, Close or the main button.
+  // Notices sit at the top centre, 8 px under the 56 px top bar as in the App (RULE-029): at the bottom they would
+  // cover the message box, and a sheet's buttons on a phone. On a phone with a drawer open they go under its top bar
+  // (12 px gap, 56 px bar) so they don't cover Cancel, Close or the main button.
   const drawerOpen = useDrawerOpen()
-  const under = !isWide && drawerOpen ? { top: 76 } : undefined
+  const offset = { top: !isWide && drawerOpen ? 76 : 64 }
   return (
     <>
       <Route key={lang} />
@@ -82,9 +83,9 @@ export function App() {
         </Suspense>
       )}
       <Toaster
-        position={isWide ? "bottom-center" : "top-center"}
-        offset={under}
-        mobileOffset={under}
+        position="top-center"
+        offset={offset}
+        mobileOffset={offset}
         toastOptions={{
           unstyled: true,
           classNames: {

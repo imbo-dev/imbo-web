@@ -3,7 +3,7 @@ import { toast } from "sonner"
 import { CircleAlert, History, MessageSquareOff, UserMinus, UserPlus } from "lucide-react"
 import { cn } from "@/lib/cn"
 import { Button } from "@/components/ui/button"
-import { Dialog, DrawerContent } from "@/components/ui/dialog"
+import { Dialog, DrawerContent, focusOrigin } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import type { Profile } from "@/data/contract"
 import { ApiError, messageOf } from "@/data/layer"
@@ -21,7 +21,7 @@ let opened: Open | undefined
 let returnTo: Element | null = null
 const listeners = new Set<() => void>()
 function setOpened(o: Open | undefined) {
-  if (o && !opened) returnTo = document.activeElement
+  if (o && !opened) returnTo = focusOrigin()
   opened = o
   listeners.forEach((l) => l())
 }
@@ -142,8 +142,8 @@ function AddContactDialog({ s }: { s: State }) {
         </Button>
       }
     >
-      <form id={formId} onSubmit={send} noValidate className="flex flex-col gap-4">
-        <div className="flex flex-col gap-1.5">
+      <form id={formId} onSubmit={send} noValidate className="flex flex-col gap-6">
+        <div className="flex flex-col gap-2">
           <label htmlFor={whoId} className="text-label text-foreground">
             {t("Account ID or email")}
           </label>
@@ -162,8 +162,10 @@ function AddContactDialog({ s }: { s: State }) {
             data-autofocus
           />
           {problem ? (
-            <p id={`${whoId}-note`} role="alert" className="flex items-start gap-1.5 text-caption text-destructive">
-              <CircleAlert size={14} aria-hidden="true" className="mt-0.5 flex-none" />
+            <p id={`${whoId}-note`} role="alert" className="flex items-start gap-2 text-caption text-destructive">
+              <span aria-hidden="true" className="flex h-lh flex-none items-center">
+                <CircleAlert size={16} />
+              </span>
               {problem}
             </p>
           ) : (
@@ -172,7 +174,7 @@ function AddContactDialog({ s }: { s: State }) {
             </p>
           )}
         </div>
-        <div className="flex flex-col gap-1.5">
+        <div className="flex flex-col gap-2">
           <label htmlFor={noteId} className="text-label text-foreground">
             {t("Note")} <span className="text-muted-foreground">{t("(optional)")}</span>
           </label>
@@ -187,7 +189,12 @@ function AddContactDialog({ s }: { s: State }) {
               className="block w-full resize-none bg-transparent px-3 py-2 text-body text-foreground outline-none"
             />
           </div>
-          <p id={`${noteId}-hint`} role={long ? "alert" : undefined} className={cn("text-caption", long ? "text-destructive" : "text-muted-foreground")}>
+          <p id={`${noteId}-hint`} role={long ? "alert" : undefined} className={cn("flex items-start gap-2 text-caption", long ? "text-destructive" : "text-muted-foreground")}>
+            {long && (
+              <span aria-hidden="true" className="flex h-lh flex-none items-center">
+                <CircleAlert size={16} />
+              </span>
+            )}
             {long
               ? t("A note can be up to {max} characters. This one has {n}.", { max: NOTE_MAX, n: [...note.trim()].length })
               : t("They see it with your request. Up to {max} characters.", { max: NOTE_MAX })}

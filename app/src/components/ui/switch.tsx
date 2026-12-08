@@ -7,7 +7,7 @@ function Switch({ className, ...props }: React.ComponentProps<typeof SwitchPrimi
   return (
     <SwitchPrimitive.Root
       className={cn(
-        "focus-ring inline-flex h-5 w-9 flex-none items-center rounded-full border-(length:--primitive-dimension-ring-width) border-muted-foreground transition-colors duration-(--semantic-motion-duration-fast) ease-(--semantic-motion-easing-standard) motion-reduce:transition-none data-[state=checked]:border-foreground data-[state=checked]:bg-foreground disabled:opacity-50",
+        "focus-ring inline-flex h-5 w-9 flex-none items-center rounded-full border-(length:--primitive-dimension-ring-width) border-muted-foreground transition-colors duration-(--semantic-motion-duration-fast) ease-(--semantic-motion-easing-standard) motion-reduce:transition-none data-[state=checked]:border-foreground data-[state=checked]:bg-foreground disabled:opacity-(--state-disabled)",
         className
       )}
       {...props}

@@ -8,7 +8,8 @@ import type { AgentRef, Contact, ContactShare, Device, MyAgent, ShareLevel } fro
 import { messageOf } from "@/data/layer"
 import { dataOf, openShare, refreshList, retry, retryShare, setShare, type State } from "@/data/store"
 import { t } from "@/i18n"
-import { DialogError, Note, Pick, Retry, SessionPicks, flip } from "./groups"
+import { Lines, Note, Part, Pick, Retry, SessionPicks, flip } from "./groups"
+import { DialogError } from "./safety"
 import { ListSkeleton } from "./states"
 
 // A contact's page, under their sessions: which of mine they can see (FLOW-CONTACT-SHARE, API-081, API-082). All and
@@ -50,11 +51,17 @@ export function ShareSection({ s, p }: { s: State; p: Contact }) {
 
   return (
     <section aria-labelledby={heading} className="mt-6">
-      <h2 id={heading} className="mb-2 text-label text-muted-foreground">
-        {t("Your sessions {name} can see", { name: p.name })}
-      </h2>
+      {/* "Saving…" shows at the heading's end, so nothing under it moves. */}
+      <div className="mb-2 flex items-center justify-between gap-3">
+        <h2 id={heading} className="min-w-0 text-label text-muted-foreground">
+          {t("Your sessions {name} can see", { name: p.name })}
+        </h2>
+        <p aria-live="polite" className="flex-none text-caption text-muted-foreground">
+          {saving && t("Saving…")}
+        </p>
+      </div>
       {!l || l.status === "loading" ? (
-        <ListSkeleton rows={3} />
+        <LevelsSkeleton />
       ) : l.status === "error" ? (
         <Retry failed={t("Couldn't load what {name} can see.", { name: p.name })} message={l.error.message} onRetry={() => retryShare(p.id)} />
       ) : (
@@ -83,11 +90,6 @@ export function ShareSection({ s, p }: { s: State; p: Contact }) {
             </Option>
             <Option value="none" title={t("None")} hint={t("{name} can only message your inbox.", { name: p.name })} />
           </RadioGroup.Root>
-          {saving && (
-            <p aria-live="polite" className="mt-1 text-caption text-muted-foreground">
-              {t("Saving…")}
-            </p>
-          )}
           {failed && (
             <div role="alert" className="mt-2 flex items-center justify-between gap-3">
               <p className="min-w-0 text-caption text-destructive">
@@ -108,6 +110,29 @@ export function ShareSection({ s, p }: { s: State; p: Contact }) {
   )
 }
 
+/** The three levels while they load: a circle, a title and a line under it, each row as tall as a level's. */
+function LevelsSkeleton() {
+  return (
+    <div role="status" aria-label={t("Loading")} className="skeleton-group -mx-2 flex flex-col">
+      {[40, 55, 20].map((w) => (
+        <div key={w} className="grid grid-cols-[auto_minmax(0,1fr)] gap-3 px-2 py-2">
+          <span className="flex h-5 items-center">
+            <span className="skeleton size-4 rounded-full!" />
+          </span>
+          <span className="flex flex-col">
+            <span className="flex h-5 items-center">
+              <span className="skeleton h-3.5" style={{ width: `${w}%` }} />
+            </span>
+            <span className="flex h-5 items-center">
+              <span className="skeleton h-3" style={{ width: `${w + 25}%` }} />
+            </span>
+          </span>
+        </div>
+      ))}
+    </div>
+  )
+}
+
 /**
  * One level: the whole row picks it. `onClick`: the row is already picked and opens something. `children` go under the
  * row, outside it, so a button there doesn't pick.
@@ -123,15 +148,17 @@ function Option({ value, title, hint, onClick, children }: { value: ShareLevel; 
         onClick={onClick}
         className="state-layer focus-ring grid grid-cols-[auto_minmax(0,1fr)] items-start gap-3 rounded-md px-2 py-2 text-left disabled:cursor-default"
       >
-        <span aria-hidden="true" className="mt-0.5 grid size-4 flex-none place-items-center rounded-full border-(length:--primitive-dimension-ring-width) border-muted-foreground">
-          <RadioGroup.Indicator className="size-2 rounded-full bg-foreground" />
+        <span aria-hidden="true" className="flex h-5 items-center">
+          <span className="grid size-4 place-items-center rounded-full border-(length:--primitive-dimension-ring-width) border-muted-foreground">
+            <RadioGroup.Indicator className="size-2 rounded-full bg-foreground" />
+          </span>
         </span>
         <span className="min-w-0">
-          <span id={`${id}-title`} className="block text-body text-foreground">
+          <span id={`${id}-title`} className="block text-body leading-5 text-foreground">
             {title}
           </span>
           {hint && (
-            <span id={`${id}-hint`} className="block text-caption text-muted-foreground">
+            <span id={`${id}-hint`} className="flex min-h-5 items-center text-caption text-muted-foreground">
               {hint}
             </span>
           )}
@@ -145,25 +172,35 @@ function Option({ value, title, hint, onClick, children }: { value: ShareLevel; 
 /** What's picked, computers first, and the button that opens the drawer to change it. */
 function Picked({ share, onChange, disabled }: { share: ContactShare; onChange: () => void; disabled: boolean }) {
   const all = [
-    ...share.devices.map((d) => ({ key: d.id, icon: <Laptop size={14} aria-hidden="true" className="flex-none text-muted-foreground" />, label: t("{computer}, every session on it", { computer: d.name }) })),
+    ...share.devices.map((d) => ({
+      key: d.id,
+      // The same round 24 px tile a session's mark sits on.
+      icon: (
+        <span aria-hidden="true" className="inline-grid size-6 flex-none place-items-center rounded-full bg-accent text-foreground">
+          <Laptop size={16} />
+        </span>
+      ),
+      label: t("{computer}, every session on it", { computer: d.name }),
+    })),
     ...share.sessions.map((x) => ({ key: x.id, icon: <Avatar kind="agent" tool={x.tool} size="sm" />, label: x.title })),
   ]
   const rest = all.length - SHOWN
   return (
-    <div className="flex flex-col items-start gap-2 pr-2 pb-2 pl-9">
+    // One wrapping row: the button comes after the last pick, not on a line of its own.
+    <div className="flex flex-wrap items-center gap-2 pr-2 pb-2 pl-9">
       {all.length > 0 && (
-        <ul className="flex flex-wrap gap-1.5" aria-label={t("Picked")}>
+        <ul className="contents" aria-label={t("Picked")}>
           {all.slice(0, SHOWN).map((x) => (
-            <li key={x.key} className="flex max-w-full min-w-0 items-center gap-1.5 rounded-md border-(length:--semantic-layout-hairline) border-border py-0.5 pr-2 pl-1.5 text-caption text-foreground">
+            <li key={x.key} className="flex max-w-full min-w-0 items-center gap-2 rounded-full border-(length:--semantic-layout-hairline) border-border p-0.5 pr-3 text-caption text-foreground">
               {x.icon}
               <span className="truncate">{x.label}</span>
             </li>
           ))}
-          {rest > 0 && <li className="py-0.5 text-caption text-muted-foreground">{t("{n} more", { n: rest })}</li>}
+          {rest > 0 && <li className="self-center text-caption text-muted-foreground">{t("{n} more", { n: rest })}</li>}
         </ul>
       )}
       <Button variant="outline" size="sm" onClick={onChange} disabled={disabled}>
-        <Pencil size={14} aria-hidden="true" />
+        <Pencil size={16} aria-hidden="true" />
         {all.length ? t("Change…") : t("Pick…")}
       </Button>
     </div>
@@ -205,7 +242,12 @@ function ShareDrawer({ s, p, share, onSaved }: { s: State; p: Contact; share: Co
   }
 
   let body: ReactNode
-  if (s.devices.status === "loading" || s.agents.status === "loading") body = <ListSkeleton rows={4} />
+  if (s.devices.status === "loading" || s.agents.status === "loading")
+    body = (
+      <div className="-mx-2">
+        <ListSkeleton rows={4} flush check row="py-2" />
+      </div>
+    )
   else if (s.devices.status === "error") body = <Retry failed={t("Couldn't load your computers.")} message={s.devices.error.message} onRetry={() => retry("devices")} />
   else if (s.agents.status === "error") body = <Retry failed={t("Couldn't load your sessions.")} message={s.agents.error.message} onRetry={() => retry("agents")} />
   else {
@@ -235,12 +277,9 @@ function ShareDrawer({ s, p, share, onSaved }: { s: State; p: Contact; share: Co
             )
           })}
           {rest.length > 0 && (
-            <section className="flex flex-col gap-1">
-              <h3 className="text-label text-foreground">{t("Other sessions")}</h3>
-              <div className="-mx-2">
-                <SessionPicks list={firstUp(rest)} chosen={sessions} onChange={setSessions} keep={rest.filter((x) => first.has(x.id)).length} />
-              </div>
-            </section>
+            <Part title={t("Other sessions")}>
+              <SessionPicks list={firstUp(rest)} chosen={sessions} onChange={setSessions} keep={rest.filter((x) => first.has(x.id)).length} />
+            </Part>
           )}
         </>
       ) : (
@@ -258,7 +297,7 @@ function ShareDrawer({ s, p, share, onSaved }: { s: State; p: Contact; share: Co
         </Button>
       }
     >
-      <form id={formId} onSubmit={submit} noValidate className="flex flex-col gap-5">
+      <form id={formId} onSubmit={submit} noValidate className="flex flex-col gap-6">
         {body}
       </form>
       <DialogError>{error}</DialogError>
@@ -269,16 +308,16 @@ function ShareDrawer({ s, p, share, onSaved }: { s: State; p: Contact; share: Co
 /** A computer's row: ticking it covers all its sessions, listed under it. */
 function Computer({ d, checked, onChange, children }: { d: Device; checked: boolean; onChange: () => void; children: ReactNode }) {
   return (
-    <section className="flex flex-col gap-1">
+    <section className="flex flex-col">
       <ul className="-mx-2">
         <Pick checked={checked} onChange={onChange}>
-          <span aria-hidden="true" className="inline-grid size-8 flex-none place-items-center rounded-full bg-accent text-foreground">
-            <Laptop size={16} />
+          <span aria-hidden="true" className="inline-grid size-10 flex-none place-items-center rounded-full bg-accent text-foreground">
+            <Laptop size={20} />
           </span>
-          <span className="min-w-0">
-            <span className="block truncate text-body-strong text-foreground">{d.name}</span>
-            <span className="block text-caption text-muted-foreground">{t("Every session on it, ones you start later too")}</span>
-          </span>
+          <Lines
+            main={<span className="truncate text-body-strong leading-5">{d.name}</span>}
+            sub={<span className="min-w-0 whitespace-normal text-pretty">{t("Every session on it, ones you start later too")}</span>}
+          />
         </Pick>
       </ul>
       <div className="-mx-2 pl-7">{children}</div>

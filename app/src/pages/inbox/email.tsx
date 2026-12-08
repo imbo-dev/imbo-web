@@ -1,6 +1,6 @@
 import { useId, useRef, useState, type FormEvent } from "react"
 import { toast } from "sonner"
-import { ArrowLeft } from "lucide-react"
+import { ArrowLeft, CircleAlert } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogTrigger, DrawerContent } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
@@ -135,7 +135,7 @@ function EmailStep({
   }
   return (
     <form id={formId} onSubmit={send} noValidate className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1.5">
+      <div className="flex flex-col gap-2">
         <label htmlFor={id} className="text-label text-foreground">
           {t("New email")}
         </label>
@@ -156,8 +156,13 @@ function EmailStep({
           invalid={!!error}
           aria-describedby={`${id}-note`}
         />
-        {/* One line under the field: why it was refused, or what happens next. */}
-        <p id={`${id}-note`} role={error ? "alert" : undefined} className={error ? "text-caption text-destructive" : "text-caption text-muted-foreground"}>
+        {/* One line under the field: why it was refused, marked as the sign-in page marks it, or what happens next. */}
+        <p id={`${id}-note`} role={error ? "alert" : undefined} className={error ? "flex items-start gap-2 text-caption text-destructive" : "text-caption text-muted-foreground"}>
+          {error && (
+            <span className="flex h-lh flex-none items-center">
+              <CircleAlert size={16} aria-hidden="true" />
+            </span>
+          )}
           {error ?? t("We'll send a code to the new email.")}
         </p>
       </div>
@@ -257,18 +262,28 @@ function CodeStep({
             ))}
           </InputOTPGroup>
         </InputOTP>
-        <p id={`${id}-error`} role="alert" className="min-h-5 text-caption text-destructive">
-          {error}
-        </p>
-        <p aria-live="polite" className="-mt-2 min-h-5 text-caption text-muted-foreground">
-          {checking ? t("Checking…") : resent ? t("We sent a new code.") : ""}
-        </p>
+        {/* One line under the boxes, as on the sign-in page: the error, or while a code is checked, that. */}
+        <div className="grid *:col-start-1 *:row-start-1">
+          <p id={`${id}-error`} role="alert" className="flex min-h-5 items-start gap-2 text-caption text-destructive">
+            {error && !checking && (
+              <>
+                <span className="flex h-lh flex-none items-center">
+                  <CircleAlert size={16} aria-hidden="true" />
+                </span>
+                <span>{error}</span>
+              </>
+            )}
+          </p>
+          <p aria-live="polite" className="min-h-5 text-caption text-muted-foreground">
+            {checking ? t("Checking…") : resent && !error ? t("We sent a new code.") : ""}
+          </p>
+        </div>
         <div className="flex flex-wrap gap-2">
           <Button type="button" variant="outline" size="sm" aria-disabled={cooldown > 0 || sending} onClick={resend} className="tabular-nums">
             {sending ? t("Sending code…") : cooldown > 0 ? t("Send a new code in {n} s", { n: cooldown }) : t("Send a new code")}
           </Button>
           <Button type="button" variant="ghost" size="sm" className="text-foreground" onClick={() => onBack()}>
-            <ArrowLeft size={14} aria-hidden="true" />
+            <ArrowLeft size={16} aria-hidden="true" />
             {t("Use a different email")}
           </Button>
         </div>

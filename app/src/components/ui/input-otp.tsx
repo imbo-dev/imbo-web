@@ -20,10 +20,11 @@ function InputOTP({
 }
 
 function InputOTPGroup({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="input-otp-group" className={cn("flex items-center gap-2", className)} {...props} />
+  return <div data-slot="input-otp-group" className={cn("flex flex-1 items-center gap-2", className)} {...props} />
 }
 
-// Separate slots; the active one shows the brand focus ring (outline), an invalid code turns every border to the error color.
+// Separate slots sharing the row's width, so the boxes end where the fields and buttons around them do; the active one
+// shows the brand focus ring (outline), an invalid code turns every border to the error color.
 function InputOTPSlot({
   index,
   invalid,
@@ -41,7 +42,7 @@ function InputOTPSlot({
       data-slot="input-otp-slot"
       data-active={isActive}
       className={cn(
-        "relative flex h-12 w-10 items-center justify-center rounded-md border bg-muted text-heading2 tabular-nums text-foreground",
+        "relative flex h-12 min-w-0 flex-1 items-center justify-center rounded-md border bg-muted text-heading2 tabular-nums text-foreground",
         invalid ? "border-destructive" : "border-input",
         "data-[active=true]:outline-(length:--focus-ring-width) data-[active=true]:outline-offset-(--focus-ring-offset) data-[active=true]:outline-(--focus-ring-color) data-[active=true]:outline-solid",
         className

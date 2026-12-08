@@ -61,7 +61,7 @@ export function SearchBar({ search, onClose }: { search: ChatSearching; onClose:
         className="min-w-0 flex-1 bg-transparent text-body text-foreground outline-none placeholder:text-(--semantic-color-text-tertiary) [&::-webkit-search-cancel-button]:hidden"
       />
       <Button variant="ghost" size="icon" aria-label={t("Close search")} onClick={onClose}>
-        <X size={16} aria-hidden="true" />
+        <X size={20} aria-hidden="true" />
       </Button>
     </div>
   )

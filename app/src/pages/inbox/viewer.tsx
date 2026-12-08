@@ -142,7 +142,7 @@ function Slide({ f, opened, url, got, setGot, scale, onClose }: { f: FileRef; op
         {video ? (
           <Button size="icon" aria-label={`${t("Play {name}", { name: f.name })}, ${fileSize(f.size)}`} onClick={() => setGot({ kind: "fetch", percent: 0 })} className="size-14 rounded-full">
             {/* Optical centering: a play triangle's weight sits left of its box, so it moves 2px right. */}
-            <Play size={22} aria-hidden="true" className="ml-0.5" />
+            <Play size={24} aria-hidden="true" className="ml-0.5" />
           </Button>
         ) : (
           <Button variant="outline" size="lg" onClick={() => setGot({ kind: "fetch", percent: 0 })}>

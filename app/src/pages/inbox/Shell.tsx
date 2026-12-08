@@ -14,7 +14,23 @@ import { navigate, onLinkClick } from "@/lib/router"
 import { ContactDialogs, openAddContact } from "./contacts"
 import { GroupDialogs, openFindGroup, openNewGroup } from "./groups"
 import { BlocksPane, SafetyDialogs } from "./safety"
-import { AccountPane, BackLink, ChatList, ChatPane, ContactList, ContactPane, GetStarted, NewChatPane, NothingOpen, NotFound, PendingBadge, SessionList, SessionPane } from "./views"
+import {
+  AccountPane,
+  AddContactButton,
+  BackLink,
+  ChatList,
+  ChatPane,
+  ContactList,
+  ContactPane,
+  GetStarted,
+  NewChatPane,
+  NothingOpen,
+  NotFound,
+  PendingBadge,
+  SectionHeader,
+  SessionList,
+  SessionPane,
+} from "./views"
 
 export type Tab = "chats" | "sessions" | "contacts" | "account"
 
@@ -74,13 +90,13 @@ function PlanStatus({ s }: { s: State }) {
       title={full}
       aria-label={full}
       className={cn(
-        "state-layer focus-ring flex w-full flex-col items-center gap-0.5 rounded-md py-1.5 text-center text-caption",
+        "state-layer focus-ring -mx-1 flex flex-col items-center gap-0.5 self-stretch rounded-md py-1.5 text-center text-caption leading-4 whitespace-nowrap",
         warn ? "text-(--semantic-color-feedback-warning)" : "text-muted-foreground"
       )}
     >
       {warn && <TriangleAlert size={16} aria-hidden="true" />}
       <span className="tabular-nums">{short}</span>
-      {until && <span className="whitespace-nowrap tabular-nums">{briefDate(until)}</span>}
+      {until && <span className="tabular-nums">{briefDate(until)}</span>}
     </a>
   )
 }
@@ -118,7 +134,11 @@ function badgeOf(s: State, id: Tab) {
   return { n: 0, sr: "" }
 }
 
-/** One section link: the icon in a pill (filled when it's the current one) with its badge, the name under it. */
+/**
+ * One section link: the icon in a pill with its badge, the name under it. The whole item is the link, but only the pill
+ * shows anything: filled when it's the current one, and the link's hover, press and focus ring drawn on it, so there is
+ * one shape. The badge starts past the icon's middle and grows to the right, over the icon's corner only.
+ */
 function SectionLink({ s, tab, id, label, Icon, size }: { s: State; tab: Tab; id: Tab; label: string; Icon: LucideIcon; size: "rail" | "tab" }) {
   const { n, sr } = badgeOf(s, id)
   return (
@@ -128,14 +148,23 @@ function SectionLink({ s, tab, id, label, Icon, size }: { s: State; tab: Tab; id
       aria-current={tab === id ? "page" : undefined}
       aria-label={n > 0 ? `${label}, ${n} ${sr}` : undefined}
       className={cn(
-        "state-layer focus-ring group/section flex flex-col items-center text-caption text-muted-foreground aria-[current=page]:text-foreground",
-        size === "rail" ? "w-full gap-1 rounded-md py-1.5" : "h-14 flex-1 justify-center gap-0.5"
+        "group/section flex flex-col items-center text-caption leading-4 text-muted-foreground outline-none aria-[current=page]:text-foreground",
+        size === "rail" ? "w-full gap-1 py-1.5" : "h-14 flex-1 justify-center gap-0.5"
       )}
     >
-      <span className={cn("relative grid w-12 place-items-center rounded-full group-aria-[current=page]/section:bg-accent", size === "rail" ? "h-8" : "h-7")}>
-        <Icon size={size === "rail" ? 20 : 18} aria-hidden="true" />
+      <span
+        className={cn(
+          "state-layer relative grid w-12 place-items-center rounded-full group-aria-[current=page]/section:bg-accent",
+          // state-layer.css keys its layers to the element itself and sets the resting one outside Tailwind's layers,
+          // hence the ! on the link's states here.
+          "group-hover/section:after:opacity-(--state-hover)! group-focus-visible/section:after:opacity-(--state-focus)! group-active/section:after:opacity-(--state-pressed)!",
+          "group-focus-visible/section:outline-(length:--focus-ring-width) group-focus-visible/section:outline-offset-(--focus-ring-offset) group-focus-visible/section:outline-(--focus-ring-color)",
+          size === "rail" ? "h-8" : "h-7"
+        )}
+      >
+        <Icon size={20} aria-hidden="true" />
         {n > 0 && (
-          <span className="absolute -top-1 right-0">
+          <span className="absolute -top-1 left-7">
             <PendingBadge n={n} small sr={sr} />
           </span>
         )}
@@ -226,12 +255,10 @@ export function Inbox({ tab, item, missing, chat }: { tab: Tab; item?: string; m
       <div className={cn("grid min-h-0 min-w-0 flex-1", listed && "sm:grid-cols-[var(--spacing-list)_minmax(0,1fr)]")}>
         {listed && (
           <section aria-labelledby="list-title" className={cn("flex min-h-0 flex-col sm:border-r-(length:--semantic-layout-hairline) sm:border-border", detail && "max-sm:hidden")}>
-            <header className="flex h-14 flex-none items-center gap-2 pr-3 pl-4">
-              <h2 id="list-title" className="min-w-0 flex-1 truncate text-heading3 text-foreground">
-                {listTitle[listTab]()}
-              </h2>
+            <SectionHeader id="list-title" title={listTitle[listTab]()}>
               {listTab === "chats" && <NewMenu />}
-            </header>
+              {listTab === "contacts" && <AddContactButton />}
+            </SectionHeader>
             <div className="nav-scroll min-h-0 flex-1">
               {listTab === "chats" && <ChatList s={s} open={item} />}
               {listTab === "sessions" && <SessionList s={s} open={item} />}

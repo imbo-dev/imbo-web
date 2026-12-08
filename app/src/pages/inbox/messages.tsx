@@ -7,7 +7,7 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from "@/components/ui/context-menu"
 import { Dialog } from "@/components/ui/dialog"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
-import { agentAvatar, Avatar, Mark, Sep, SessionName, Tag } from "@/components/bits"
+import { agentAvatar, Avatar, Mark, Sep, Tag } from "@/components/bits"
 import { FileIcon, type FileArt, type FileHue } from "@/components/FileIcon"
 import { SenderName, unblockNow } from "./safety"
 import type { FileRef, Message, Receipt, Via } from "@/data/contract"
@@ -39,7 +39,7 @@ import {
   type ThreadKey,
 } from "@/data/store"
 import { t } from "@/i18n"
-import { clock, dayLabel, fileSize, sameDay } from "@/lib/format"
+import { clock, dayLabel, fileSize, langOf, sameDay } from "@/lib/format"
 import { useFollow } from "@/lib/useFollow"
 import { useObjectUrl } from "@/lib/useObjectUrl"
 import { endsInline, Markdown } from "./markdown"
@@ -47,8 +47,8 @@ import { ChatMedia, Lightbox } from "./viewer"
 
 // Messages as bubbles (DESIGN.md §13「网页工作台」). Mine and my sessions' are on the right with no picture; everyone
 // else's on the left after the sender's picture: a session's product mark, or the picture of whoever sent it in person.
-// A group's first bubble starts with its route line (RULE-040): "orders-api → checkout", "→ inbox", "Mia | billing";
-// after a message's time, how many of those it went to have read it (RULE-041).
+// A group of messages starts with its route line over the first bubble (RULE-040): "orders-api → checkout", "→ inbox",
+// "Mia · billing"; beside a message's foot, how many of those it went to have read it (RULE-041).
 
 export const DownloadLink = ({ f }: { f: FileRef }) => (
   <Button asChild variant="ghost" size="icon">
@@ -88,7 +88,7 @@ function FileCard({ f, lead, action }: { f: FileRef; lead?: ReactNode; action?: 
   const expired = fileExpired(f)
   const kind = kindOf(f.name)
   return (
-    <li className={cn("flex items-center gap-3 rounded-md border-(length:--semantic-layout-hairline) border-border bg-card py-2 pr-2", lead ? "pl-2" : "pl-3")}>
+    <li className={cn("flex items-center gap-3 rounded-lg border-(length:--semantic-layout-hairline) border-border bg-card py-2 pr-2", lead ? "pl-2" : "pl-3")}>
       {lead ?? <FileIcon art={kind?.art ?? "file"} hue={kind?.hue} className="size-8 flex-none" />}
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="text-body wrap-anywhere text-foreground">{f.name}</span>
@@ -194,7 +194,7 @@ function Picture({ f, right }: { f: FileRef; right: boolean }) {
             onClick={() => setOpen(true)}
             style={shape}
             className={cn(
-              "state-layer focus-ring w-full cursor-zoom-in overflow-hidden rounded-md border-(length:--semantic-layout-hairline) border-border bg-muted",
+              "state-layer focus-ring w-full cursor-zoom-in overflow-hidden rounded-lg border-(length:--semantic-layout-hairline) border-border bg-muted",
               !frame && "aspect-4/3"
             )}
           >
@@ -206,13 +206,13 @@ function Picture({ f, right }: { f: FileRef; right: boolean }) {
         </>
       ) : got === "wait" ? (
         // Over 10 MB with a size: the box is there before anything is fetched.
-        <span data-testid={`file-frame-${f.id}`} style={shape} className="grid w-full place-items-center rounded-md border-(length:--semantic-layout-hairline) border-border bg-muted">
+        <span data-testid={`file-frame-${f.id}`} style={shape} className="grid w-full place-items-center rounded-lg border-(length:--semantic-layout-hairline) border-border bg-muted">
           <Button variant="secondary" size="sm" data-testid={`file-load-${f.id}`} onClick={() => setGot("fetch")}>
             {t("Load image")}
           </Button>
         </span>
       ) : (
-        <span aria-hidden="true" data-testid={`file-frame-${f.id}`} style={shape} className={cn("block w-full overflow-hidden rounded-md", !frame && "aspect-4/3")}>
+        <span aria-hidden="true" data-testid={`file-frame-${f.id}`} style={shape} className={cn("block w-full overflow-hidden rounded-lg", !frame && "aspect-4/3")}>
           <span className="skeleton block size-full" />
         </span>
       )}
@@ -233,11 +233,11 @@ const GRID_GAP = 4
 function Tile({ f, side }: { f: FileRef; side: number }) {
   const { got, setGot, url } = usePicture(f)
   const [open, setOpen] = useState(false)
-  const box = "state-layer focus-ring grid place-items-center overflow-hidden rounded-md border-(length:--semantic-layout-hairline) border-border bg-muted"
+  const box = "state-layer focus-ring grid place-items-center overflow-hidden rounded-lg border-(length:--semantic-layout-hairline) border-border bg-muted"
   const style = { width: side, height: side }
   if (got === "fetch" || (got instanceof Blob && !url))
     return (
-      <li style={style} className="overflow-hidden rounded-md">
+      <li style={style} className="overflow-hidden rounded-lg">
         <span aria-hidden="true" className="skeleton block size-full" />
       </li>
     )
@@ -336,7 +336,7 @@ function Video({ f, right }: { f: FileRef; right: boolean }) {
         aria-label={t("Play {name}", { name: f.name })}
         onClick={() => setOpen(true)}
         style={{ aspectRatio: frame.ratio }}
-        className="state-layer focus-ring relative grid w-full place-items-center overflow-hidden rounded-md border-(length:--semantic-layout-hairline) border-border bg-muted"
+        className="state-layer focus-ring relative grid w-full place-items-center overflow-hidden rounded-lg border-(length:--semantic-layout-hairline) border-border bg-muted"
       >
         {url ? (
           <img src={url} alt="" draggable={false} onError={() => setCover("failed")} className="absolute inset-0 size-full object-cover" />
@@ -358,11 +358,11 @@ function Video({ f, right }: { f: FileRef; right: boolean }) {
  * `right`: the message is on my side, where a picture lines up on the right too. Two or more pictures go first, in a
  * grid; the rest follow as they came.
  */
-function Attachments({ files, right }: { files: FileRef[]; right: boolean }) {
+function Attachments({ files, right, className }: { files: FileRef[]; right: boolean; className?: string }) {
   const pictures = files.filter((f) => mediaOf(f) === "image")
   const grid = pictures.length > 1
   return (
-    <ul className="mt-2 flex max-w-sm flex-col gap-2">
+    <ul className={cn("flex max-w-sm flex-col gap-2", className)}>
       {grid && <Pictures files={pictures} right={right} />}
       {files.map((f) => {
         const media = mediaOf(f)
@@ -389,23 +389,36 @@ export const sourceOf = (via?: Via) => (via === "app" ? t("App") : via === "web"
 /** What follows the sender's name: its session ("orders-api"), or where it was sent in person from ("App"). */
 export const afterName = (from: { agent?: { title: string }; via?: Via }) => from.agent?.title ?? sourceOf(from.via)
 
-/** One end of a route: a session's mark and its name, or the terminal icon and "inbox". */
-const End = ({ tool, title }: { tool?: string; title: string }) => (
-  <span className="inline-flex min-w-0 items-center gap-1">
+/** One end of a route, as drawn for the eye (Route): a session's mark and its name, or the terminal icon and "inbox". */
+const End = ({ tool, title, className }: { tool?: string; title: string; className?: string }) => (
+  <span aria-hidden="true" className={cn("flex min-w-0 items-center gap-1", className)}>
     <Mark tool={tool} />
     <span className="truncate">{title}</span>
   </span>
 )
 
+/**
+ * RULE-040: whether a message's route line shows. Not over what I sent in person to a group: my side writes no name, so
+ * there is nothing to say there that the side doesn't. Screen readers still read who sent it (`said`).
+ */
+const routeShown = (from: Message["from"], group: boolean, you: boolean) => !(group && you && !from.agent)
+
 /** Where a message went, as a screen reader says it: "Mia checkout", "your inbox" or "Mia's inbox" (RULE-040). */
 const toWords = (to: { owner: string; title: string; inbox: boolean; yours?: boolean }) =>
   !to.inbox ? `${to.owner} ${to.title}` : to.yours ? t("your inbox") : t("{owner}'s inbox", { owner: to.owner })
 
+/** In a route line, who sent it: a person's name, or the session it came from where no name is written. */
+const LEAD = "font-semibold text-foreground"
+
 /**
- * RULE-040: a group's route line. One to one: the sending session, an arrow, then the session or inbox it went to;
- * sent in person, only where it went. No names, nor App, web or terminal. In a group: the person ("You" on my side),
- * a hairline, then the session; sent in person, only the person, who opens their profile card. What it shows is
- * hidden from screen readers, which read `said` instead: who sent it and from where, where to and when.
+ * RULE-040: the line over a group's first message, outside its bubble, as the App draws it. One to one: the sending
+ * session, an arrow, then the session or inbox it went to; sent in person, only where it went. No names, nor App, web
+ * or terminal. In a group: the person, a middle dot, then their session; sent in person, only the person, who opens
+ * their profile card. My side writes no name: my session's messages have the session alone, and what I sent in person
+ * has no line (routeShown). The sender is in the text's color, the rest in the secondary one. One line, no wider than
+ * a bubble may be: the sender keeps up to two thirds of it and the rest is cut short, a separator staying with the part
+ * before it. What it shows is hidden from screen readers, which read `said` instead: who sent it and from where, where
+ * to and when.
  */
 function Route({ s, from, to, group, you, said }: {
   s: State
@@ -415,39 +428,43 @@ function Route({ s, from, to, group, you, said }: {
   you: boolean
   said: string
 }) {
+  const arrow = <ArrowRight size={16} aria-hidden="true" className="flex-none" />
+  // Two thirds of the widest a bubble may be (Body), whatever the line's own width: with something after it.
+  const sender = (more: boolean) => cn("flex min-w-0 items-center gap-2", more && "max-w-[calc(min(100cqw_-_3rem,42rem)*2/3)] flex-none")
   return (
-    <span data-route className="inline-flex max-w-full min-w-0 flex-wrap items-center gap-x-1.5 align-top text-caption">
+    <div data-route className={cn("mb-1 flex max-w-full min-w-0 items-center gap-2 text-label whitespace-nowrap text-muted-foreground", you && "justify-end")}>
       <span className="sr-only">{said}</span>
       {group ? (
         <>
-          <SenderName s={s} from={from} group={group}>
-            <span aria-hidden="true" className="text-label">
-              {you ? t("You") : from.name}
-            </span>
-          </SenderName>
-          {from.agent && (
-            <span aria-hidden="true" className="flex min-w-0 items-center gap-1.5">
-              <span className="opacity-60">·</span>
-              <End tool={from.agent.tool} title={from.agent.title} />
+          {!you && (
+            <span className={sender(!!from.agent)}>
+              <SenderName s={s} from={from} group={group}>
+                <span aria-hidden="true" className={cn("block min-w-0 truncate", LEAD)}>
+                  {from.name}
+                </span>
+              </SenderName>
+              {from.agent && <span aria-hidden="true">·</span>}
             </span>
           )}
+          {from.agent && <End tool={from.agent.tool} title={from.agent.title} className={cn(you && LEAD)} />}
         </>
       ) : (
-        <span aria-hidden="true" className="flex min-w-0 flex-wrap items-center gap-x-1.5">
+        <>
           {from.agent && (
-            <span className="text-label">
-              <End tool={from.agent.tool} title={from.agent.title} />
+            <span className={sender(!!to)}>
+              <End tool={from.agent.tool} title={from.agent.title} className={LEAD} />
+              {to && arrow}
             </span>
           )}
           {to && (
-            <>
-              <ArrowRight size={12} className="flex-none opacity-60" />
+            <span className="flex min-w-0 items-center gap-2">
+              {!from.agent && arrow}
               <End tool={to.inbox ? "terminal" : to.tool} title={to.inbox ? t("inbox") : to.title} />
-            </>
+            </span>
           )}
-        </span>
+        </>
       )}
-    </span>
+    </div>
   )
 }
 
@@ -488,27 +505,106 @@ const FILLS: Record<Fill, string> = {
   session: "bg-accent text-foreground",
 }
 
+/** A message's time and whether it is still on its way (RULE-030); none on one that was refused. */
+type Time = { at?: string; sending?: boolean }
+
+/** How wide a message gets: 42rem at most, and 3rem short of the far side, so a long one still reads as one side's. */
+const WIDE = "max-w-[min(calc(100%_-_3rem),42rem)]"
 /**
- * The message's text; 3rem short of the far side, so a long one still reads as one side's. The group's first bubble
- * carries the route line at its top (RULE-040) and has its corner by the sender tucked in. It is drawn as Markdown, and
- * its http:// and https:// addresses are underlined links that open in a new tab (RULE-022). One to three emoji show
- * large with no bubble (RULE-033), the route line over them.
+ * Where the bar of tools shows beside a message (Beside), the message keeps 6.5rem of the far side clear, the room the
+ * read mark and the bar take there. Every message does, so one is as wide on its way as once sent, and with its mark
+ * as without.
  */
-function Bubble({ body, fill, first, route, stamp, open, tools }: { body: string; fill: Fill; first?: boolean; route?: ReactNode; stamp?: ReactNode; open?: boolean; tools?: ReactNode }) {
-  if (emojiOnly(body))
-    return (
-      <>
-        {route && <div className="mt-1 px-1 text-muted-foreground">{route}</div>}
-        <div className="relative mt-1 flow-root">
-          <div data-body data-emoji className="text-heading1" onContextMenu={ownMenu}>
-            {body.trim()}
+const ROOM = "@min-[34rem]/msg:[@media(hover:hover)]:max-w-[min(calc(100%_-_6.5rem),42rem)]"
+
+/**
+ * A message's text, then its files, no wider than WIDE and ROOM leave it. The text is a
+ * bubble drawn as Markdown, its http:// and https:// addresses underlined links that open in a new tab (RULE-022). One
+ * to three emoji show large with no bubble (RULE-033), and they and files alone have their time under them. A group's
+ * first message has its route line over it (RULE-040), every bubble the same shape. The read mark and the bar of tools
+ * sit beside the bubble, or beside emoji and files (Beside).
+ */
+function Body({ body, files, fill, right, route, time, open, mark, tools }: {
+  body: string
+  files: FileRef[]
+  fill: Fill
+  right: boolean
+  route?: ReactNode
+  time?: Time
+  open?: boolean
+  mark?: ReactNode
+  tools?: ReactNode
+}) {
+  const side = right ? "items-end" : "items-start"
+  const text = !!body && !emojiOnly(body)
+  // The time's line in a bubble is as tall as a line of its text, whose height goes by the text's language.
+  const lang = body ? langOf(body) : undefined
+  return (
+    // What the bar of tools goes over where the column has no room for it beside the message.
+    <div className={cn("relative flex flex-col", WIDE, ROOM, side)}>
+      {route}
+      <Beside right={right} mark={mark} tools={tools}>
+        {text ? (
+          <TextBubble body={body} fill={fill} stamp={time && <Stamp {...time} lang={lang} />} open={open} />
+        ) : (
+          <div className={cn("flex min-w-0 flex-col", side)}>
+            {body && (
+              <div data-body data-emoji className="text-heading1" onContextMenu={ownMenu}>
+                {body.trim()}
+              </div>
+            )}
+            {files.length > 0 && <Attachments files={files} right={right} className={cn(body && "mt-2")} />}
+            {time && <StampUnder {...time} />}
           </div>
-          {stamp}
-          {tools}
+        )}
+      </Beside>
+      {text && files.length > 0 && <Attachments files={files} right={right} className="mt-2" />}
+    </div>
+  )
+}
+
+/**
+ * `children` with the read mark (RULE-041) and the bar of tools beside it, toward the middle of the screen, along its
+ * foot: the bubble's, or that of the time under emoji and files. They take none of the row's room, so the message keeps
+ * its width and place as they come and go. Mark then bar, going away from the message, which is the order they are read
+ * in, after the text: 16px shapes 8px apart, on one line 8px over the foot, in the room ROOM keeps empty there. Beside a
+ * message taller than the pane the bar stays in view while the message is scrolled. A thread under 34rem wide has no
+ * such room to spare: there the bar goes over the message's far top corner instead, clear of it and of its route line.
+ */
+function Beside({ right, mark, tools, children }: { right: boolean; mark?: ReactNode; tools?: ReactNode; children: ReactNode }) {
+  if (!mark && !tools) return children
+  return (
+    <div className={cn("flex max-w-full", right && "flex-row-reverse")}>
+      {children}
+      {mark && (
+        <div className={cn("flex w-0 flex-none self-end", right ? "justify-end" : "justify-start")}>
+          <span className={cn("flex size-4 flex-none items-center justify-center", right ? "me-2" : "ms-2")}>{mark}</span>
         </div>
-      </>
-    )
-  return <TextBubble body={body} fill={fill} first={first} route={route} stamp={stamp} open={open} tools={tools} />
+      )}
+      {tools && (
+        <div
+          className={cn(
+            // Over the message: from its far corner, and kept within its near edge when wider than it.
+            "pointer-events-none absolute inset-x-0 bottom-full flex items-end pb-1",
+            right ? "justify-end" : "justify-start",
+            "@min-[34rem]/msg:static @min-[34rem]/msg:w-0 @min-[34rem]/msg:flex-none @min-[34rem]/msg:flex-col @min-[34rem]/msg:justify-end @min-[34rem]/msg:self-stretch @min-[34rem]/msg:pb-0",
+            right ? "@min-[34rem]/msg:items-end" : "@min-[34rem]/msg:items-start"
+          )}
+        >
+          <div
+            className={cn(
+              "flex items-center",
+              // Beside: past the mark, the buttons centred on its line, so they hang a little below the foot.
+              right ? "me-auto @min-[34rem]/msg:me-7" : "ms-auto @min-[34rem]/msg:ms-7",
+              "@min-[34rem]/msg:sticky @min-[34rem]/msg:bottom-2 @min-[34rem]/msg:-mb-1"
+            )}
+          >
+            {tools}
+          </div>
+        </div>
+      )}
+    </div>
+  )
 }
 
 /**
@@ -560,15 +656,13 @@ function fitAll() {
   const widths = boxes.map((b) => {
     const text = b.querySelector<HTMLElement>("[data-body]")!
     if (text.querySelector("pre, table")) return undefined
-    // The route line keeps its own width: the bubble is never narrower than it.
-    const route = b.querySelector<HTMLElement>("[data-route]")?.getBoundingClientRect().width ?? 0
     const left = text.getBoundingClientRect().left
     // The time after the last word: kept on that line when it fits there, else on a line of its own.
     const stamp = text.querySelector<HTMLElement>("[data-stamp]")
     const room = stamp ? stamp.getBoundingClientRect().width + parseFloat(getComputedStyle(stamp).marginLeft) : 0
     const after = stamp ? lastWordEnd(stamp.parentElement!) - left + room : 0
     const tail = !stamp ? 0 : after <= text.getBoundingClientRect().width ? after : room
-    const widest = Math.max(rightmostWord(text) - left, route, tail)
+    const widest = Math.max(rightmostWord(text) - left, tail)
     return widest > 0 && widest < text.clientWidth - 1 ? Math.ceil(widest) + b.offsetWidth - text.clientWidth : undefined
   })
   boxes.forEach((b, i) => (b.style.width = widths[i] === undefined ? "" : `${widths[i]}px`))
@@ -580,10 +674,14 @@ const fitSoon = (box: HTMLElement) => {
     queueMicrotask(fitAll)
   }
 }
+/** The width each column was fitted at: a column that only grows or shrinks in height, as a picture or a fold does, changes no line. */
+const fittedAt = new WeakMap<Element, number>()
 const columns = new ResizeObserver((entries) => {
   for (const e of entries) {
     const box = bubbleIn.get(e.target)
-    if (box) fitSoon(box)
+    if (!box || fittedAt.get(e.target) === e.contentRect.width) continue
+    fittedAt.set(e.target, e.contentRect.width)
+    fitSoon(box)
   }
 })
 
@@ -592,11 +690,12 @@ const columns = new ResizeObserver((entries) => {
  * bubble may be. Measured from the lines as drawn, again when the pane changes width or the fonts arrive; text with a
  * code block or a table, which scroll sideways, keeps the CSS width.
  */
-function TextBubble({ body, fill, first, route, stamp, open, tools }: { body: string; fill: Fill; first?: boolean; route?: ReactNode; stamp?: ReactNode; open?: boolean; tools?: ReactNode }) {
+function TextBubble({ body, fill, stamp, open }: { body: string; fill: Fill; stamp?: ReactNode; open?: boolean }) {
   const ref = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     const box = ref.current!
-    const column = box.parentElement!
+    // The row's column, whose width doesn't follow the bubble's.
+    const column = box.closest("[data-column]")!
     bubbleIn.set(column, box)
     columns.observe(column)
     fitSoon(box)
@@ -604,13 +703,8 @@ function TextBubble({ body, fill, first, route, stamp, open, tools }: { body: st
     return () => columns.unobserve(column)
   }, [body])
   return (
-    <div
-      ref={ref}
-      className={cn("relative mt-1 flow-root max-w-[min(calc(100%_-_3rem),42rem)] rounded-lg px-3.5 py-2.5", FILLS[fill], first && (fill === "other" ? "rounded-tl-sm" : "rounded-tr-sm"))}
-    >
-      {route && <div className="mb-0.5 opacity-80">{route}</div>}
+    <div ref={ref} className={cn("flow-root min-w-0 rounded-lg px-3.5 py-2.5", FILLS[fill])}>
       <Folded body={body} right={fill === "me"} open={open} stamp={stamp} />
-      {tools}
     </div>
   )
 }
@@ -631,7 +725,14 @@ function Folded({ body, right, open, stamp }: { body: string; right: boolean; op
   const [shown, setShown] = useState(false)
   useLayoutEffect(() => {
     const el = ref.current!
-    const measure = () => setLong(el.scrollHeight > parseFloat(getComputedStyle(el).lineHeight) * FOLD_OVER)
+    // The text's own height, to the foot of its last block, so the same text at the same width always folds the same.
+    // Not its scrollHeight: that counts the time hanging under a full last line, which folding moves out of the text,
+    // so the text would fold and unfold every frame.
+    const measure = () => {
+      const last = el.lastElementChild
+      const tall = last ? last.getBoundingClientRect().bottom - el.getBoundingClientRect().top : 0
+      setLong(tall > parseFloat(getComputedStyle(el).lineHeight) * FOLD_OVER)
+    }
     measure()
     const sized = new ResizeObserver(measure)
     sized.observe(el)
@@ -650,7 +751,8 @@ function Folded({ body, right, open, stamp }: { body: string; right: boolean; op
         data-body
         data-folded={folded || undefined}
         onContextMenu={ownMenu}
-        style={folded ? { maxHeight: `${FOLD_TO}lh`, overflow: "hidden" } : undefined}
+        // Its last line shown fades out, so it reads as cut short rather than ended.
+        style={folded ? { maxHeight: `${FOLD_TO}lh`, overflow: "hidden", maskImage: "linear-gradient(to bottom, #000 calc(100% - 1lh), transparent)" } : undefined}
       />
       {long && (
         <Button variant="link" size="sm" aria-expanded={shown} onClick={() => setShown(!shown)} className="mt-1 text-current">
@@ -702,10 +804,13 @@ function Row({
       data-message={id}
       data-cont={cont || undefined}
       onAnimationEnd={flash ? onFlashed : undefined}
-      className={cn("group/row relative -mx-2 flex gap-3 rounded-lg px-2", cont && "-mt-3", flash && "reply-flash", className)}
+      className={cn("group/row relative -ms-2 -me-(--bleed) flex gap-3 rounded-lg ps-2 pe-(--bleed)", cont && "-mt-3", flash && "reply-flash", className)}
     >
       {!right && picture}
-      <div className={cn("flex min-w-0 flex-1 flex-col", right ? "items-end" : "items-start")}>{children}</div>
+      {/* A container for what is sized by the widest a message may be (Route). */}
+      <div data-column className={cn("@container flex min-w-0 flex-1 flex-col", right ? "items-end" : "items-start")}>
+        {children}
+      </div>
       {right && picture}
     </article>
   )
@@ -723,7 +828,7 @@ function Quoted({ q, onOpen }: { q: Quote; onOpen?: (id: number) => void }) {
       type="button"
       data-testid={`quote-${q.id}`}
       onClick={() => onOpen?.(q.id)}
-      className="state-layer focus-ring mt-1 max-w-[min(100%,42rem)] truncate rounded-sm px-1 text-left text-caption text-(--semantic-color-text-tertiary)"
+      className={cn("state-layer focus-ring mt-1 -mx-1 truncate rounded-sm px-1 text-left text-caption text-(--semantic-color-text-tertiary)", WIDE)}
     >
       {t("{name}: {text}", { name: q.from_name, text: q.text ?? q.preview ?? "" })}
     </button>
@@ -748,24 +853,27 @@ function StatusLine({ icon, tone, children }: { icon: ReactNode; tone?: "error";
   )
 }
 
-/** RULE-041: none have read it, an empty ring; some, the ring fills up clockwise by their share; all, a disc with a check. */
+/**
+ * RULE-041: none have read it, an empty ring; some, the ring fills up clockwise by their share; all, a disc with a check.
+ * A 16px icon, its circle as wide as Lucide's at that size, like the tools beside it.
+ */
 function ReadIcon({ read, total }: { read: number; total: number }) {
   const id = useId()
   if (read >= total)
     return (
-      <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true">
+      <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
         <mask id={id}>
-          <rect width="12" height="12" fill="#fff" />
-          <path d="M3.3 6.2 5.2 8l3.5-3.9" fill="none" stroke="#000" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+          <rect width="16" height="16" fill="#fff" />
+          <path d="M4.7 8.25 7 10.45l4.3-4.8" fill="none" stroke="#000" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
         </mask>
-        <circle cx="6" cy="6" r="6" fill="currentColor" mask={`url(#${id})`} />
+        <circle cx="8" cy="8" r="7.33" fill="currentColor" mask={`url(#${id})`} />
       </svg>
     )
   const turn = (read / total) * 2 * Math.PI
   return (
-    <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true">
-      <circle cx="6" cy="6" r="5.25" fill="none" stroke="currentColor" strokeWidth="1.5" />
-      {read > 0 && <path d={`M6 6V2.75A3.25 3.25 0 ${turn > Math.PI ? 1 : 0} 1 ${6 + 3.25 * Math.sin(turn)} ${6 - 3.25 * Math.cos(turn)}Z`} fill="currentColor" />}
+    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+      <circle cx="8" cy="8" r="6.67" fill="none" stroke="currentColor" strokeWidth="1.33" />
+      {read > 0 && <path d={`M8 8V4A4 4 0 ${turn > Math.PI ? 1 : 0} 1 ${8 + 4 * Math.sin(turn)} ${8 - 4 * Math.cos(turn)}Z`} fill="currentColor" />}
     </svg>
   )
 }
@@ -787,10 +895,18 @@ function ReadGroup({ s, title, rows, group }: { s: State; title: string; rows: R
           // Only my own sessions say so: whether someone else's session is online isn't mine to see here.
           const offline = !r.read && !inbox && isMe(s, r.account.id) && !!agents && !agents.some((a) => a.id === r.agent.id && a.online)
           return (
-            <li key={r.agent.id} data-read={r.read} className="flex h-8 items-center gap-2 px-2 text-body">
-              <Mark tool={r.agent.tool} />
-              {inbox ? <span className="truncate">{t("{name}'s inbox", { name: r.account.name })}</span> : <SessionName owner={r.account.name} title={r.agent.title} group={group} />}
-              {offline && <span className="ml-auto flex-none text-caption text-(--semantic-color-text-tertiary)">{t("Offline")}</span>}
+            // A row of a list in a popover: a 32px picture, a name line and a line under it, each 20px high; whole
+            // names wrap rather than cut, the session's name is what tells one from another.
+            <li key={r.agent.id} data-read={r.read} className="flex items-center gap-2 px-2 py-1">
+              {inbox ? <Avatar kind="terminal" /> : <Avatar kind={agentAvatar(r.agent.tool)} tool={r.agent.tool} />}
+              <span className="flex min-w-0 flex-1 flex-col">
+                {/* Offline after the name, while it fits on its line. */}
+                <span className="flex min-w-0 flex-wrap items-baseline gap-x-2 text-body leading-5 text-foreground">
+                  <span className="wrap-anywhere">{inbox ? t("{name}'s inbox", { name: r.account.name }) : group ? r.agent.title : r.account.name}</span>
+                  {offline && <span className="ms-auto text-caption text-(--semantic-color-text-tertiary)">{t("Offline")}</span>}
+                </span>
+                {!inbox && <span className="text-caption leading-5 wrap-anywhere text-muted-foreground">{group ? `#${r.account.name}` : r.agent.title}</span>}
+              </span>
             </li>
           )
         })}
@@ -838,9 +954,12 @@ function ReadList({ s, m, read, total }: { s: State; m: Message; read: number; t
   return (
     <div role="status" aria-label={t("Loading")} className="flex flex-col p-2">
       {Array.from({ length: Math.min(total, 4) }, (_, i) => (
-        <span key={i} className="flex h-8 items-center gap-2">
-          <span className="skeleton size-4" />
-          <span className="skeleton h-3.5" style={{ width: `${70 - (i % 3) * 15}%` }} />
+        <span key={i} className="flex h-12 items-center gap-2">
+          <span className="skeleton size-8 flex-none rounded-full!" />
+          <span className="flex flex-1 flex-col gap-2">
+            <span className="skeleton h-3.5" style={{ width: `${70 - (i % 3) * 15}%` }} />
+            <span className="skeleton h-3 w-1/3" />
+          </span>
         </span>
       ))}
     </div>
@@ -848,14 +967,18 @@ function ReadList({ s, m, read, total }: { s: State; m: Message; read: number; t
 }
 
 /**
- * RULE-041: after a message's time, how many of the sessions and inboxes it went to have read it. It opens the list of
- * them. What I or my sessions sent always has one; what others sent, only while a session of mine hasn't read it. `dim`:
- * in a bubble, as faint as the time before it.
+ * RULE-041: beside a message at its foot (Beside), how many of the sessions and inboxes it went to have read it. It opens the list of
+ * them toward the middle of the screen, away from the message (`right`: the message is on my side). What I or my
+ * sessions sent always has one; what others sent, only while a session of mine hasn't read it: when the last one reads
+ * it, the mark fades out, then goes.
  */
-function ReadMark({ s, m, dim }: { s: State; m: Message; dim?: boolean }) {
+function ReadMark({ s, m, right }: { s: State; m: Message; right: boolean }) {
   const [open, setOpen] = useState(false)
   // The list, and the keyboard's place in it, stay when the last of my sessions reads the message meanwhile.
-  if (!m.receipts || (!open && !isMe(s, m.from.account_id) && m.receipts.read >= m.receipts.total)) return null
+  const on = !!m.receipts && (open || isMe(s, m.from.account_id) || m.receipts.read < m.receipts.total)
+  const [shown, setShown] = useState(on)
+  if (on && !shown) setShown(true)
+  if (!m.receipts || !shown) return null
   const { read, total } = m.receipts
   const words = total === 1 ? (read ? t("Read") : t("Unread")) : read >= total ? t("Read by all") : t("{n} of {total} read", { n: read, total })
   return (
@@ -865,23 +988,24 @@ function ReadMark({ s, m, dim }: { s: State; m: Message; dim?: boolean }) {
         data-read={read}
         data-total={total}
         aria-label={words}
-        // It can sit in a message's text, which may be in another language than the page.
-        lang={document.documentElement.lang}
+        inert={!on}
+        onTransitionEnd={(e) => !on && !e.pseudoElement && e.propertyName === "opacity" && setShown(false)}
         className={cn(
-          "state-layer focus-ring -m-0.5 inline-grid size-4 flex-none cursor-pointer place-items-center rounded-full before:absolute before:-inset-1 pointer-coarse:before:-inset-3.5",
-          dim && "[&>svg]:opacity-60"
+          "state-layer focus-ring inline-grid size-4 flex-none cursor-pointer place-items-center rounded-full text-(--semantic-color-text-tertiary) transition-opacity duration-(--semantic-motion-duration-fast) ease-(--semantic-motion-easing-standard) before:absolute before:-inset-1 pointer-coarse:before:-inset-3.5",
+          !on && "opacity-0"
         )}
       >
         <ReadIcon read={read} total={total} />
       </PopoverTrigger>
       <PopoverContent
-        side="top"
+        side={right ? "left" : "right"}
         align="end"
+        sideOffset={8}
         aria-label={words}
         // React passes what happens in the list on to the message, where a right click or a long press opens its menu.
         onContextMenu={(e) => e.stopPropagation()}
         onPointerDown={(e) => e.stopPropagation()}
-        className="scroll-pane max-h-72 w-64 max-w-[calc(100vw-1rem)] text-foreground"
+        className="scroll-pane max-h-72 w-64 max-w-[calc(100vw-2rem)] text-foreground"
       >
         {open && <ReadList s={s} m={m} read={read} total={total} />}
       </PopoverContent>
@@ -904,46 +1028,45 @@ function passage(from: Element, body: string) {
   return text && text !== body.trim() && body.includes(text) ? [...text].slice(0, 500).join("") : undefined
 }
 
-/** Under a message with only files, its time (RULE-030), then `read`, its read mark; `sending` when it isn't saved yet, a clock. */
-const FilesStamp = ({ at, sending, read }: { at?: string; sending?: boolean; read?: ReactNode }) => (
-  <span className="mt-1 flex items-center gap-1 px-1 text-caption tabular-nums text-(--semantic-color-text-tertiary)">
+/** Under emoji or files with no text, their time (RULE-030); `sending` when it isn't saved yet, a clock. */
+const StampUnder = ({ at, sending }: Time) => (
+  <span className="mt-1 flex items-center gap-1 text-caption tabular-nums text-(--semantic-color-text-tertiary)">
     {at && <time aria-hidden="true" dateTime={at}>{clock(at)}</time>}
-    {sending && <Clock size={12} aria-hidden="true" />}
-    {read}
+    {sending && <Clock size={16} aria-hidden="true" />}
   </span>
 )
 
 /**
- * A message's time in its bubble's bottom corner (RULE-030), after its last word when that line has room, then `read`,
- * its read mark. The time is drawn from an attribute, so it is no part of the text when that is selected or read. A
- * message not saved yet (`sending`) has no time, only a clock.
+ * A message's time in its bubble's bottom corner (RULE-030), after its last word when that line has room. It is a line
+ * of the text tall, in the text's language (`lang`), so it sits on that line wherever it goes. The time is drawn from an
+ * attribute, so it is no part of the text when that is selected or read. A message not saved yet (`sending`) has no
+ * time, only a clock.
  */
-function Stamp({ at, sending, read }: { at?: string; sending?: boolean; read?: ReactNode }) {
+function Stamp({ at, sending, lang }: Time & { lang?: string }) {
   return (
-    <span data-stamp className="relative top-1.5 float-right ml-3 inline-flex items-center gap-1 text-caption leading-none tabular-nums">
-      {at && <time aria-hidden="true" dateTime={at} data-clock={clock(at)} className="opacity-60 before:content-[attr(data-clock)]" />}
-      {sending && <Clock size={12} aria-hidden="true" className="opacity-60" />}
-      {read}
+    <span data-stamp lang={lang} className="float-right ml-3 flex h-lh items-center gap-1 text-body tabular-nums">
+      {at && <time aria-hidden="true" dateTime={at} data-clock={clock(at)} className="text-caption opacity-60 before:content-[attr(data-clock)]" />}
+      {sending && <Clock size={16} aria-hidden="true" className="opacity-60" />}
     </span>
   )
 }
 
 /**
- * The bar over a message's far top corner while the pointer is on it or it has focus (a touch screen opens the same
- * from a long press, the context menu): Reply (to the passage
- * selected in it, if any), Copy, and Select, which starts picking messages with this one.
+ * The bar beside a message (Beside) while the pointer is on it or it has focus: Reply (to the passage selected in it, if
+ * any), Copy, and Select, which starts picking messages with this one. A touch screen has none: a long press opens the
+ * same, the context menu. Hidden, it takes no clicks, so it never stands in the way of what is under it; a strip under
+ * it keeps the pointer on the row on its way up to it from the message.
  */
-function Tools({ m, right, onReply, onSelect }: { m: Message; right: boolean; onReply?: (passage?: string) => void; onSelect?: () => void }) {
+function Tools({ m, onReply, onSelect }: { m: Message; onReply?: (passage?: string) => void; onSelect?: () => void }) {
   // Read as the button is pressed: some browsers drop the selection before the click.
   const picked = useRef<string>(undefined)
-  if (!onReply && !onSelect) return null
   return (
-    // Placed from a wrapper: the brand's state layer sets the buttons' own position.
     <div
       className={cn(
-        "absolute -top-4 z-10 flex items-center gap-0.5 rounded-md border-(length:--semantic-layout-hairline) border-border bg-popover p-0.5 text-muted-foreground shadow-raised",
-        right ? "left-2" : "right-2",
-        onHover
+        // Over the message, a raised bar; beside it, in the room the row keeps empty there, its icons alone.
+        "relative z-10 flex items-center gap-0.5 rounded-lg border-(length:--semantic-layout-hairline) border-border bg-popover p-0.5 text-muted-foreground shadow-raised after:absolute after:inset-x-0 after:top-full after:h-1",
+        "@min-[34rem]/msg:gap-0 @min-[34rem]/msg:border-0 @min-[34rem]/msg:bg-transparent @min-[34rem]/msg:p-0 @min-[34rem]/msg:shadow-none @min-[34rem]/msg:after:hidden",
+        "pointer-events-none opacity-0 transition-opacity duration-(--semantic-motion-duration-fast) ease-(--semantic-motion-easing-standard) group-focus-within/row:pointer-events-auto group-focus-within/row:opacity-100 group-hover/row:pointer-events-auto group-hover/row:opacity-100 [@media(hover:none)]:hidden"
       )}
     >
       {onReply && (
@@ -958,17 +1081,17 @@ function Tools({ m, right, onReply, onSelect }: { m: Message; right: boolean; on
             picked.current = undefined
           }}
         >
-          <Reply size={14} aria-hidden="true" />
+          <Reply size={16} aria-hidden="true" />
         </Button>
       )}
       {m.body && (
         <Button variant="ghost" size="icon-sm" aria-label={t("Copy")} onClick={() => navigator.clipboard.writeText(m.body).then(() => toast(t("Copied")))}>
-          <Copy size={14} aria-hidden="true" />
+          <Copy size={16} aria-hidden="true" />
         </Button>
       )}
       {onSelect && (
         <Button variant="ghost" size="icon-sm" aria-label={t("Select")} onClick={onSelect}>
-          <CircleCheck size={14} aria-hidden="true" />
+          <CircleCheck size={16} aria-hidden="true" />
         </Button>
       )}
     </div>
@@ -989,6 +1112,7 @@ export function MessageRow({
   flash,
   onFlashed,
   cont,
+  picking,
 }: {
   s: State
   m: Message
@@ -999,6 +1123,8 @@ export function MessageRow({
   onFlashed?: () => void
   /** It carries on the group above it (RULE-030): no route line or picture. */
   cont?: boolean
+  /** Among messages being picked: no read mark, the one ring on its row is the one that picks it. */
+  picking?: boolean
 }) {
   const r = recipientOf(s, m)
   const right = mySide(s, m)
@@ -1008,36 +1134,28 @@ export function MessageRow({
   // inside itself, and a closing one hands it back to the row.
   const replied = useRef(false)
   const said = routeWords(m.from, to, !!group, right, m.created_at)
-  const route = !cont && (
-    <Route s={s} from={m.from} to={to} group={group} you={right} said={said} />
-  )
+  const route = !cont && routeShown(m.from, !!group, right) && <Route s={s} from={m.from} to={to} group={group} you={right} said={said} />
   const fill: Fill = !right ? "other" : m.from.agent ? "session" : "me"
-  const stamp = <Stamp at={m.created_at} read={<ReadMark s={s} m={m} dim />} />
-  const tools = <Tools m={m} right={right} onReply={onReply} onSelect={onSelect} />
   // Carrying on a group, the space where the picture would be stays empty.
   const picture = right ? null : cont ? <span className="w-8 flex-none" /> : <SenderAvatar s={s} from={m.from} />
   const row = (
     <Row right={right} picture={picture} id={m.id} flash={flash} onFlashed={onFlashed} cont={cont}>
-      {/* Carrying on a group, who sent it is still read out, as on the group's first message. */}
-      {cont && <p className="sr-only">{said}</p>}
-      {m.body ? (
-        <Bubble body={m.body} fill={fill} first={!cont} route={route} stamp={stamp} open={flash} tools={tools} />
-      ) : (
-        route && <div className="mt-1 px-1 text-muted-foreground">{route}</div>
-      )}
-      {m.files.length > 0 &&
-        (m.body ? (
-          <Attachments files={m.files} right={right} />
-        ) : (
-          <div className="relative max-w-full">
-            <Attachments files={m.files} right={right} />
-            {tools}
-          </div>
-        ))}
-      {!m.body && <FilesStamp at={m.created_at} read={<ReadMark s={s} m={m} />} />}
+      {/* With no route line, as carrying on a group, who sent it is still read out. */}
+      {!route && <p className="sr-only">{said}</p>}
+      <Body
+        body={m.body}
+        files={m.files}
+        fill={fill}
+        right={right}
+        route={route}
+        time={{ at: m.created_at }}
+        open={flash}
+        mark={!picking && m.receipts && <ReadMark s={s} m={m} right={right} />}
+        tools={(onReply || onSelect) && <Tools m={m} onReply={onReply} onSelect={onSelect} />}
+      />
       {m.quote && <Quoted q={m.quote} onOpen={onQuote} />}
       {/* API-036 `state` of what I sent one of my sessions: it will never get this one. */}
-      {m.state === "canceled" && m.to && <StatusLine icon={<CircleAlert size={14} aria-hidden="true" />}>{t("Not delivered")}</StatusLine>}
+      {m.state === "canceled" && m.to && <StatusLine icon={<CircleAlert size={16} aria-hidden="true" />}>{t("Not delivered")}</StatusLine>}
     </Row>
   )
   if (!onReply) return row
@@ -1070,9 +1188,6 @@ export function MessageRow({
     </ContextMenu>
   )
 }
-
-/** The bar over a message: shown on hover or focus; on touch screens the context menu stands in for it. */
-const onHover = "opacity-0 group-focus-within/row:opacity-100 group-hover/row:opacity-100"
 
 /** Refusals worth another try: no answer, over the rate limit, a server fault. The same `client_msg_id` makes it safe. */
 const retryable = (e: ApiError) => e.status === 0 || e.status === 429 || e.status >= 500 || e.type === "contract"
@@ -1148,23 +1263,18 @@ function OutgoingRow({ s, id, o, cont }: { s: State; id: ThreadKey; o: Outgoing;
   const me = { account_id: s.account?.id ?? 0, name: s.account?.name ?? "", via: "web" as const }
   const group = o.to.startsWith("#")
   const said = routeWords(me, to, group, true)
-  const route = !cont && <Route s={s} from={me} to={to} you said={said} group={group ? { id: Number(o.to.slice(1)), name: "" } : undefined} />
+  const route = !cont && routeShown(me, group, true) && <Route s={s} from={me} to={to} you said={said} />
   return (
-    <Row right picture={null} cont={cont}>
-      {cont && <p className="sr-only">{said}</p>}
-      {o.body ? (
-        <Bubble body={o.body} fill="me" first={!cont} route={route} stamp={!e && <Stamp sending />} />
-      ) : (
-        route && <div className="mt-1 px-1 text-muted-foreground">{route}</div>
-      )}
-      {o.files.length > 0 && <Attachments files={o.files} right />}
-      {!o.body && !e && <FilesStamp sending />}
+    // It fades in as it goes, where the server's copy that takes its place later doesn't.
+    <Row right picture={null} cont={cont} className="animate-[fade-in_var(--semantic-motion-duration-base)_var(--semantic-motion-easing-standard)]">
+      {!route && <p className="sr-only">{said}</p>}
+      <Body body={o.body} files={o.files} fill="me" right route={route} time={e ? undefined : { sending: true }} />
       {o.reply && <Quoted q={o.reply} />}
       {!e ? (
         <span className="sr-only">{t("Sending…")}</span>
       ) : (
         <div role="alert" className="flex flex-col items-end">
-          <StatusLine icon={<CircleAlert size={14} aria-hidden="true" />} tone="error">
+          <StatusLine icon={<CircleAlert size={16} aria-hidden="true" />} tone="error">
             <span>{t("Not sent. {reason}", { reason: refusal(e, o.to.startsWith("#"), to?.owner ?? "") })}</span>
           </StatusLine>
           <div className="mt-1 -mr-2 flex flex-wrap justify-end gap-1">
@@ -1195,7 +1305,7 @@ function OutgoingRow({ s, id, o, cont }: { s: State; id: ThreadKey; o: Outgoing;
 
 function DayDivider({ at }: { at: string }) {
   return (
-    <p role="separator" className="self-center rounded-full border-(length:--semantic-layout-hairline) border-border bg-popover px-3 py-0.5 text-caption text-muted-foreground shadow-raised">
+    <p role="separator" className="flex h-6 items-center self-center rounded-full border-(length:--semantic-layout-hairline) border-border bg-popover px-3 text-caption text-muted-foreground shadow-raised">
       {dayLabel(at)}
     </p>
   )
@@ -1238,7 +1348,7 @@ function PickRow({ s, m, pick, cont }: { s: State; m: Message; pick: Picking; co
   return (
     <div
       onClick={() => pick.toggle(m)}
-      className={cn("state-layer -mx-2 -my-1.5 grid cursor-pointer grid-cols-[auto_minmax(0,1fr)] gap-3 rounded-md px-2 py-1.5", cont && "-mt-4.5", on && "bg-card")}
+      className={cn("state-layer -my-1.5 -ms-2 -me-(--bleed) grid cursor-pointer grid-cols-[auto_minmax(0,1fr)] gap-3 rounded-lg py-1.5 ps-2 pe-(--bleed)", cont && "-mt-4.5", on && "bg-card")}
     >
       <Checkbox
         checked={on}
@@ -1249,7 +1359,7 @@ function PickRow({ s, m, pick, cont }: { s: State; m: Message; pick: Picking; co
       />
       {/* The row closes up to the group here, around its checkbox, not inside. */}
       <div inert className="[&>article]:mt-0">
-        <MessageRow s={s} m={m} cont={cont} />
+        <MessageRow s={s} m={m} cont={cont} picking />
       </div>
     </div>
   )
@@ -1261,6 +1371,13 @@ function PickRow({ s, m, pick, cont }: { s: State; m: Message; pick: Picking; co
  */
 const repliable = (s: State, id: ThreadKey, m: Message) =>
   !!s.composing[id] && (id.startsWith("c:") || (m.conversation.kind === "direct" && m.conversation.peer?.id === s.account?.id))
+
+/**
+ * A thread in its pane: its far edge ends where the header's and the text box's do, whatever the gutter takes (the
+ * pane's `--edge`), and the rows reach past it only as far as the room left (`--bleed`), so the pane never scrolls
+ * sideways. Groups 20px apart (RULE-030).
+ */
+const THREAD = "@container/msg flex flex-col gap-5 p-4 pe-(--edge) [--bleed:min(var(--spacing)*2,var(--edge))]"
 
 /** Scrolling message list that stays on the newest message while you're at the bottom, with a day divider per day. */
 /** `goTo`: a message to scroll to and flash, from outside the list (FLOW-CHAT-SEARCH S4); a new object jumps again. */
@@ -1316,7 +1433,7 @@ export function MessageList({ s, id, thread, label, pick, goTo, onSelect }: { s:
     <ChatMedia.Provider value={media}>
     <div className="relative flex min-h-0 flex-1 flex-col">
       <div ref={ref} tabIndex={0} aria-label={label} className="scroll-pane focus-ring min-h-0 flex-1">
-        <div className="flex flex-col gap-4 p-4">
+        <div className={THREAD}>
           <Earlier id={id} thread={thread} />
           {messages.map((m, i) => {
             const day = i === 0 || !sameDay(messages[i - 1].created_at, m.created_at)
@@ -1348,25 +1465,28 @@ export function MessageList({ s, id, thread, label, pick, goTo, onSelect }: { s:
           ))}
         </div>
       </div>
-      {showJump && (
-        // Placed from a wrapper: the brand's state layer sets the button's own position.
-        <div className="absolute right-4 bottom-4">
-          <button
-            type="button"
-            onClick={jump}
-            className="state-layer focus-ring grid size-10 place-items-center rounded-full border-(length:--semantic-layout-hairline) border-border bg-popover text-foreground shadow-raised"
-          >
-            <ArrowDown size={18} aria-hidden="true" />
-            <span className="sr-only">{t("Jump to latest")}</span>
-            {below > 0 && (
-              <span className="absolute -top-1.5 -right-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-(--semantic-color-signal-unread) px-1 text-caption leading-none font-bold tabular-nums text-(--semantic-color-signal-on-unread)">
-                {below}
-                <span className="sr-only"> {below === 1 ? t("new message") : t("new messages")}</span>
-              </span>
-            )}
-          </button>
-        </div>
-      )}
+      {/* Placed from a wrapper: the brand's state layer sets the button's own position. It fades in, and out quicker. */}
+      <div
+        className={cn(
+          "absolute right-4 bottom-4 transition-[opacity,visibility] ease-(--semantic-motion-easing-standard)",
+          showJump ? "duration-(--semantic-motion-duration-base)" : "invisible opacity-0 duration-(--semantic-motion-duration-fast)"
+        )}
+      >
+        <button
+          type="button"
+          onClick={jump}
+          className="state-layer focus-ring grid size-10 place-items-center rounded-full border-(length:--semantic-layout-hairline) border-border bg-popover text-foreground shadow-raised"
+        >
+          <ArrowDown size={20} aria-hidden="true" />
+          <span className="sr-only">{t("Jump to latest")}</span>
+          {below > 0 && (
+            <span className="absolute -top-1.5 -right-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-(--semantic-color-signal-unread) px-1 text-caption leading-none font-bold tabular-nums text-(--semantic-color-signal-on-unread)">
+              {below}
+              <span className="sr-only"> {below === 1 ? t("new message") : t("new messages")}</span>
+            </span>
+          )}
+        </button>
+      </div>
     </div>
     </ChatMedia.Provider>
   )
@@ -1374,9 +1494,10 @@ export function MessageList({ s, id, thread, label, pick, goTo, onSelect }: { s:
 
 /** What's on its way in a chat that doesn't exist yet: the first message, until the chat it makes opens. */
 export function Outbox({ s, id }: { s: State; id: ThreadKey }) {
+  const ref = useRef<HTMLDivElement>(null)
   return (
-    <div className="scroll-pane min-h-0 flex-1">
-      <div className="flex flex-col gap-4 p-4">
+    <div ref={ref} className="scroll-pane min-h-0 flex-1">
+      <div className={THREAD}>
         {(s.outbox[id] ?? []).map((o, i, all) => (
           <OutgoingRow key={o.cid} s={s} id={id} o={o} cont={outgoingContinues(id, all[i - 1], o, s)} />
         ))}
@@ -1389,7 +1510,7 @@ export function Outbox({ s, id }: { s: State; id: ThreadKey }) {
 export function PaneHeader({ back, children, end }: { back: ReactNode; children: ReactNode; end?: ReactNode }) {
   return (
     <header className="flex h-14 flex-none items-center gap-3 border-b-(length:--semantic-layout-hairline) border-border px-4 max-sm:pl-2">
-      <span className="sm:hidden">{back}</span>
+      {back && <span className="sm:hidden">{back}</span>}
       <div className="flex min-w-0 flex-1 items-center gap-3">{children}</div>
       {end}
     </header>

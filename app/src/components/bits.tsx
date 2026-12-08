@@ -44,10 +44,12 @@ export function Avatar({ kind, label, size = "md", src, tool }: { kind: "agent" 
   const svg = kind === "agent" && tool ? MARKS[tool] : undefined
   if (url && broken !== url && (kind === "person" || kind === "group"))
     return <img src={url} alt="" aria-hidden="true" draggable={false} onError={() => setBroken(url)} className={cn(box, "object-cover")} />
-  if (svg) return <span aria-hidden="true" data-tool={tool} className={cn(box, size === "sm" ? "[&>svg]:size-3.5" : size === "md" ? "[&>svg]:size-4" : "[&>svg]:size-5")} dangerouslySetInnerHTML={{ __html: svg }} />
+  // Marks and icons at the brand's icon sizes: 16 up to a 32 px circle, 20 in larger ones.
+  const big = size === "lg" || size === "xl"
+  if (svg) return <span aria-hidden="true" data-tool={tool} className={cn(box, big ? "[&>svg]:size-5" : "[&>svg]:size-4")} dangerouslySetInnerHTML={{ __html: svg }} />
   return (
     <span aria-hidden="true" className={box}>
-      {Icon ? <Icon size={size === "sm" ? 14 : size === "md" ? 16 : 20} /> : label?.slice(0, 1).toUpperCase()}
+      {Icon ? <Icon size={big ? 20 : 16} /> : label?.slice(0, 1).toUpperCase()}
     </span>
   )
 }
@@ -67,9 +69,10 @@ export function Mark({ tool }: { tool?: string }) {
 export const agentAvatar = (tool?: string) => (!tool || tool === "terminal" ? "terminal" : "agent")
 
 // Outlined caption tag (product.css .tag); `tone="ok"` is the success color with its icon, never color alone.
-export function Tag({ children, tone }: { children: React.ReactNode; tone?: "ok" | "warn" }) {
+export function Tag({ children, tone, title }: { children: React.ReactNode; tone?: "ok" | "warn"; title?: string }) {
   return (
     <span
+      title={title}
       className={cn(
         "inline-flex h-5 flex-none items-center gap-1 rounded-sm border-(length:--semantic-layout-hairline) px-2 text-caption whitespace-nowrap",
         tone === "ok" ? "border-current text-(--semantic-color-feedback-success)" : tone === "warn" ? "border-current text-(--semantic-color-feedback-warning)" : "border-input text-muted-foreground"
@@ -80,13 +83,15 @@ export function Tag({ children, tone }: { children: React.ReactNode; tone?: "ok"
   )
 }
 
-/** `plain` drops the tag outline, for the second line of a list row. */
-export function Presence({ s, plain }: { s: { online: boolean; last_online_at?: string }; plain?: boolean }) {
-  if (s.online && !plain) return <Tag tone="ok"><Check size={12} aria-hidden="true" />{t("Online")}</Tag>
+/**
+ * A session's presence as a word in a caption line: Online in the success color with its check, never color alone, or
+ * when it was last seen. Plain text everywhere, so it isn't taken for a tag or a button.
+ */
+export function Presence({ s }: { s: { online: boolean; last_online_at?: string } }) {
   if (s.online)
     return (
       <span className="inline-flex flex-none items-center gap-1 text-caption whitespace-nowrap text-(--semantic-color-feedback-success)">
-        <Check size={12} aria-hidden="true" />
+        <Check size={16} aria-hidden="true" />
         {t("Online")}
       </span>
     )
@@ -96,13 +101,20 @@ export function Presence({ s, plain }: { s: { online: boolean; last_online_at?: 
 /** Thin 10 px divider between items on one line (instead of a middle dot). */
 export const Sep = () => <span aria-hidden="true" className="h-2.5 w-(--semantic-layout-hairline) flex-none bg-border" />
 
-/** "Mia" + "orders-api": the server's sender label, as two pieces. In a group the session leads: "orders-api" + "#Mia". */
-export function SessionName({ owner, title, strong, group }: { owner: string; title: string; strong?: boolean; group?: boolean }) {
-  const lead = cn("truncate", strong ? "text-body-strong" : "text-body")
+/**
+ * "Mia" + "orders-api": the server's sender label, as two pieces. In a group the session leads: "orders-api" + "#Mia".
+ * On one line the account name gives way first, down to a few letters, so the session's name, which tells sessions
+ * apart, is kept longest. `wrap`: nothing is cut; a name too long for the line breaks, and the account name goes under
+ * the session's when they don't fit side by side.
+ */
+export function SessionName({ owner, title, strong, group, wrap }: { owner: string; title: string; strong?: boolean; group?: boolean; wrap?: boolean }) {
+  const cut = wrap ? "wrap-anywhere" : "truncate"
+  const session = <span className={cn("min-w-0", cut, strong ? "text-body-strong" : "text-body", !group && "text-muted-foreground")}>{title}</span>
+  const person = <span className={cn("min-w-[3ch] shrink-[999]", cut, strong && !group ? "text-body-strong" : "text-body", group && "text-muted-foreground")}>{group ? `#${owner}` : owner}</span>
   return (
-    <span className="flex min-w-0 items-baseline gap-2">
-      <span className={lead}>{group ? title : owner}</span>
-      <span className="truncate text-muted-foreground">{group ? `#${owner}` : title}</span>
+    <span className={cn("flex min-w-0 items-baseline", wrap ? "flex-wrap gap-x-2" : "gap-2")}>
+      {group ? session : person}
+      {group ? person : session}
     </span>
   )
 }
@@ -117,7 +129,7 @@ export function CopyId({ id, label = t("Copy account ID") }: { id: string; label
       aria-label={`${label} ${id}`}
     >
       {id}
-      {copied ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" className="text-muted-foreground" />}
+      {copied ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" className="text-muted-foreground" />}
       <span aria-live="polite" className="sr-only">{copied ? t("Copied") : ""}</span>
     </button>
   )
@@ -135,7 +147,7 @@ export function Command({ text }: { text: string }) {
         aria-label={t("Copy command")}
         className="state-layer focus-ring inline-grid size-6 flex-none place-items-center rounded-sm text-muted-foreground"
       >
-        {copied ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
+        {copied ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
         <span aria-live="polite" className="sr-only">{copied ? t("Copied") : ""}</span>
       </button>
     </div>

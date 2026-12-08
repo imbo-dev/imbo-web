@@ -12,6 +12,7 @@ import { ago, clock, dateTime, fileSize, langOf, sameDay, shortDate } from "@/li
 import { onLinkClick, onFilterClick, useQuery } from "@/lib/router"
 import { useCopy } from "@/lib/useCopy"
 import { useLatest } from "@/lib/useLatest"
+import { Lines } from "@/pages/inbox/groups"
 import { EmptyState, ErrorState, ListSkeleton, ThreadSkeleton } from "@/pages/inbox/states"
 import { BanDialog, BannedTag, Refusal, appStoreNote, nameOf, retryCancel } from "./Admin"
 
@@ -90,7 +91,7 @@ export function Reports({ recount }: { recount: () => void }) {
   return (
     <div className="grid min-h-0 flex-1 sm:grid-cols-[20rem_minmax(0,1fr)]">
       <aside className={cn("flex min-h-0 flex-col sm:border-r-(length:--semantic-layout-hairline) sm:border-border", open && "max-sm:hidden")}>
-        <div className="flex-none p-3">
+        <div className="flex-none p-2">
           <nav aria-label="Which reports" className="grid grid-cols-2 rounded-md border-(length:--semantic-layout-hairline) border-input p-0.5">
             {(["open", "all"] as const).map((v) => (
               <a
@@ -108,7 +109,10 @@ export function Reports({ recount }: { recount: () => void }) {
         </div>
         <div className="nav-scroll min-h-0 flex-1">
           {list.status === "loading" ? (
-            <ListSkeleton rows={4} />
+            // The list has no padding above its first row.
+            <div className="-mt-2">
+              <ListSkeleton rows={4} />
+            </div>
           ) : list.status === "error" ? (
             <ErrorState title="Couldn't load reports" error={list.error} onRetry={() => load()} />
           ) : !list.data.reports.length ? (
@@ -149,19 +153,23 @@ function ReportRow({ r, current }: { r: Report; current: boolean }) {
       href={withParams({ report: r.id })}
       onClick={onLinkClick}
       aria-current={current ? "page" : undefined}
-      className="state-layer focus-ring grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-md px-2 py-2 text-foreground aria-[current=page]:bg-accent"
+      className="state-layer focus-ring grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-md px-2 py-2.5 text-foreground aria-[current=page]:bg-accent"
     >
-      <Avatar kind="person" label={nameOf(r.target)} src={r.target.avatar_url} />
-      <span className="min-w-0">
-        <span className="flex min-w-0 items-center gap-2 text-body">
-          <span className="max-w-[70%] flex-none truncate">{nameOf(r.target)}</span>
-          <Sep />
-          <span className="min-w-0 truncate text-muted-foreground">{reasonOf(r)}</span>
-        </span>
-        <span className="block truncate text-caption text-muted-foreground">
-          by {nameOf(r.reporter)}, {placeOf(r)}
-        </span>
-      </span>
+      <Avatar kind="person" label={nameOf(r.target)} src={r.target.avatar_url} size="lg" />
+      <Lines
+        main={
+          <>
+            <span className="max-w-[70%] flex-none truncate">{nameOf(r.target)}</span>
+            <Sep />
+            <span className="min-w-0 truncate text-muted-foreground">{reasonOf(r)}</span>
+          </>
+        }
+        sub={
+          <span className="truncate">
+            by {nameOf(r.reporter)}, {placeOf(r)}
+          </span>
+        }
+      />
       {r.status !== "open" ? (
         <StatusTag r={r} />
       ) : (
@@ -215,8 +223,8 @@ function PartyRow({ label, p }: { label: string; p: ReportParty }) {
         </span>
         {p.email && <span className="block text-caption wrap-anywhere text-muted-foreground">{p.email}</span>}
         {p.avatar_changed && (
-          <span className="flex items-center gap-1 text-caption text-(--semantic-color-feedback-warning)">
-            <TriangleAlert size={12} aria-hidden="true" />
+          <span className="flex items-center gap-2 text-caption text-(--semantic-color-feedback-warning)">
+            <TriangleAlert size={16} aria-hidden="true" />
             Picture changed since the report
           </span>
         )}
@@ -228,8 +236,8 @@ function PartyRow({ label, p }: { label: string; p: ReportParty }) {
 function CopyLink({ id }: { id: number }) {
   const { copied, copy } = useCopy()
   return (
-    <Button variant="ghost" size="sm" className="text-foreground" onClick={() => copy(`${location.origin}/admin?report=${id}`)}>
-      {copied ? <Check size={14} aria-hidden="true" /> : <Link2 size={14} aria-hidden="true" />}
+    <Button variant="ghost" size="sm" className="-me-2 text-foreground" onClick={() => copy(`${location.origin}/admin?report=${id}`)}>
+      {copied ? <Check size={16} aria-hidden="true" /> : <Link2 size={16} aria-hidden="true" />}
       {copied ? "Copied" : "Copy link"}
       <span aria-live="polite" className="sr-only">
         {copied ? "Link copied" : ""}
@@ -257,7 +265,7 @@ function Copied({ r }: { r: Report }) {
           {hidden > 0 && (
             <li className="border-b-(length:--semantic-layout-hairline) border-border py-2">
               <Button variant="ghost" size="sm" className="-ml-2" onClick={() => setAll(true)}>
-                <ChevronDown size={14} aria-hidden="true" />
+                <ChevronDown size={16} aria-hidden="true" />
                 {hidden} earlier {hidden === 1 ? "message" : "messages"}
               </Button>
             </li>
@@ -277,7 +285,7 @@ function Copied({ r }: { r: Report }) {
                 </p>
                 {m.files.map((f, j) => (
                   <p key={j} className="mt-1 flex items-center gap-2 text-caption text-muted-foreground">
-                    <FileText size={14} aria-hidden="true" className="flex-none" />
+                    <FileText size={16} aria-hidden="true" className="flex-none" />
                     <span className="truncate text-foreground">{f.name}</span>
                     <Sep />
                     <span className="flex-none">{fileSize(f.size)}</span>
@@ -338,7 +346,7 @@ function ReportDetail({ id, onChanged }: { id: number; onChanged: () => void }) 
   if (r.status === "loading")
     return (
       <>
-        <div className="flex h-16 flex-none items-center gap-3 border-b-(length:--semantic-layout-hairline) border-border px-5 max-sm:pl-2">
+        <div className="flex h-16 flex-none items-center gap-3 border-b-(length:--semantic-layout-hairline) border-border px-4 max-sm:pl-2">
           {back}
           <span className="skeleton h-4 w-40" />
         </div>
@@ -398,7 +406,7 @@ function ReportDetail({ id, onChanged }: { id: number; onChanged: () => void }) 
 
   return (
     <>
-      <header className="flex flex-none items-start gap-3 border-b-(length:--semantic-layout-hairline) border-border px-5 py-3 max-sm:pl-2">
+      <header className="flex flex-none items-start gap-3 border-b-(length:--semantic-layout-hairline) border-border px-4 py-3 max-sm:pl-2">
         {back}
         <div className="min-w-0 flex-1">
           <h1 className="flex items-center gap-2 text-body-strong text-foreground">
@@ -411,23 +419,27 @@ function ReportDetail({ id, onChanged }: { id: number; onChanged: () => void }) 
         </div>
         <CopyLink id={rep.id} />
       </header>
-      <div className="scroll-pane flex min-h-0 flex-1 flex-col gap-6 p-5">
+      <div className="scroll-pane flex min-h-0 flex-1 flex-col gap-6 p-4 pe-(--edge)">
         {canceled === false && (
           <div role="status" className="flex items-start gap-3 rounded-md border-(length:--semantic-layout-hairline) border-(--semantic-color-feedback-warning) p-3">
-            <TriangleAlert size={16} aria-hidden="true" className="mt-0.5 flex-none text-(--semantic-color-feedback-warning)" />
+            <span aria-hidden="true" className="flex h-lh flex-none items-center text-body text-(--semantic-color-feedback-warning)">
+              <TriangleAlert size={16} />
+            </span>
             <div className="min-w-0 flex-1">
               <p className="text-body text-foreground">{target} is banned, but the subscription isn't canceled yet.</p>
               <p className="text-caption text-muted-foreground">Waffo didn't confirm it. {target} is signed out everywhere and can't sign in again either way.</p>
             </div>
             <Button variant="outline" size="sm" aria-disabled={retrying} onClick={retry}>
-              <RotateCw size={14} aria-hidden="true" />
+              <RotateCw size={16} aria-hidden="true" />
               {retrying ? "Retrying…" : "Retry"}
             </Button>
           </div>
         )}
         {appStore && (
           <div role="status" className="flex items-start gap-3 rounded-md border-(length:--semantic-layout-hairline) border-border p-3">
-            <Info size={16} aria-hidden="true" className="mt-0.5 flex-none text-muted-foreground" />
+            <span aria-hidden="true" className="flex h-lh flex-none items-center text-body text-muted-foreground">
+              <Info size={16} />
+            </span>
             <p className="min-w-0 flex-1 text-body text-foreground">{appStoreNote(target)}</p>
           </div>
         )}
@@ -465,7 +477,7 @@ function Actions({ r, busy, error, onBan, onResolve }: { r: Report; busy?: Resol
   const noPicture = !r.target.avatar_url
   const note: ReactNode = error ? <Refusal>{error}</Refusal> : noPicture ? <p className="text-caption text-muted-foreground">{name} has no picture, so there's nothing to remove.</p> : null
   return (
-    <div className="flex flex-none flex-wrap items-center gap-x-3 gap-y-2 border-t-(length:--semantic-layout-hairline) border-border px-5 py-3">
+    <div className="flex flex-none flex-wrap items-center gap-x-3 gap-y-2 border-t-(length:--semantic-layout-hairline) border-border px-4 py-3">
       <div className="flex flex-wrap gap-2 max-sm:w-full">
         <Button variant="destructive" aria-disabled={!!busy} onClick={() => !busy && onBan()}>
           <Ban size={16} aria-hidden="true" />

@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useRef, useState, type RefObject } from "react"
 import { createPortal } from "react-dom"
-import { Copy, Download, FileText, Share2, X } from "lucide-react"
+import { Copy, Download, FileText, Share2 } from "lucide-react"
 import { toast } from "sonner"
 import { Avatar, Sep } from "@/components/bits"
 import { Button } from "@/components/ui/button"
-import { DialogClose, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog"
+import { DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog"
 import { Wordmark } from "@/components/Wordmark"
 import type { Conversation, Message } from "@/data/contract"
 import { conversationTitle, type State } from "@/data/store"
@@ -109,7 +109,7 @@ function ShareCard({ s, c, messages }: { s: State; c: Conversation; messages: Me
         </div>
       ))}
       <div className="mt-4 flex items-center justify-between border-t-(length:--semantic-layout-hairline) border-border pt-4">
-        <Wordmark className="block h-5 w-auto" />
+        <Wordmark />
         <span className="text-caption text-muted-foreground">imbo.dev</span>
       </div>
     </div>
@@ -133,12 +133,11 @@ const fileName = (title: string) => `imbo-${title.replace(/[\\/:*?"<>|\s]+/g, "-
 
 type Made = { status: "making" } | { status: "ready"; file: File; url: string } | { status: "failed" }
 
-/** The dialog's inside: mounts each time the dialog opens, draws the card off screen, then shows the picture it made. */
-function ShareBody({ s, c, messages }: { s: State; c: Conversation; messages: Message[] }) {
-  const card = useRef<HTMLDivElement>(null)
-  const [made, setMade] = useState<Made>({ status: "making" })
-  const [attempt, setAttempt] = useState(0)
-  const title = conversationTitle(c)
+/**
+ * Draws the card into a picture once it mounts, inside the dialog: each time the dialog opens, and again under a new key
+ * for Try again. The picture's address goes when it unmounts, with the dialog's inside.
+ */
+function Make({ card, title, onMade }: { card: RefObject<HTMLDivElement | null>; title: string; onMade: (made: Made) => void }) {
   useEffect(() => {
     let live = true
     let url: string | undefined
@@ -146,14 +145,31 @@ function ShareBody({ s, c, messages }: { s: State; c: Conversation; messages: Me
       .then((blob) => {
         if (!live) return
         url = URL.createObjectURL(blob)
-        setMade({ status: "ready", file: new File([blob], fileName(title), { type: "image/png" }), url })
+        onMade({ status: "ready", file: new File([blob], fileName(title), { type: "image/png" }), url })
       })
-      .catch(() => live && setMade({ status: "failed" }))
+      .catch(() => live && onMade({ status: "failed" }))
     return () => {
       live = false
       if (url) URL.revokeObjectURL(url)
     }
-  }, [attempt, title])
+  }, [card, title, onMade])
+  return null
+}
+
+/**
+ * The Share as image dialog; `messages` oldest first, kept while the dialog closes, and new each time it opens. The card
+ * is drawn off screen, then the picture made from it shows.
+ */
+export function ShareDialogContent({ s, c, messages }: { s: State; c: Conversation; messages: Message[] }) {
+  const card = useRef<HTMLDivElement>(null)
+  const [made, setMade] = useState<Made>({ status: "making" })
+  const [attempt, setAttempt] = useState(0)
+  const [drawn, setDrawn] = useState(messages)
+  if (drawn !== messages) {
+    setDrawn(messages)
+    setMade({ status: "making" })
+  }
+  const title = conversationTitle(c)
 
   const file = made.status === "ready" ? made.file : undefined
   // Share… only where the browser can hand a picture to other apps; Copy image only where it can put one on the clipboard.
@@ -169,19 +185,12 @@ function ShareBody({ s, c, messages }: { s: State; c: Conversation; messages: Me
   const download = (url: string, f: File) => Object.assign(document.createElement("a"), { href: url, download: f.name }).click()
 
   return (
-    <>
-      <div className="flex items-start gap-3">
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <DialogTitle>{t("Share as image")}</DialogTitle>
-          <DialogDescription>{t("Made in this browser, never uploaded.")}</DialogDescription>
-        </div>
-        <DialogClose asChild>
-          <Button variant="ghost" size="icon" aria-label={t("Close")} className="-mt-1 -mr-2">
-            <X size={16} aria-hidden="true" />
-          </Button>
-        </DialogClose>
+    <DialogContent close className="sm:w-[min(30rem,calc(100vw-2rem))]">
+      <div className="flex flex-col gap-1">
+        <DialogTitle>{t("Share as image")}</DialogTitle>
+        <DialogDescription>{t("Made in this browser, never uploaded.")}</DialogDescription>
       </div>
-      <div className="scroll-pane min-h-0 flex-1 rounded-md bg-muted p-4">
+      <div className="rounded-md bg-muted p-4">
         {made.status === "ready" ? (
           <img src={made.url} width={CARD_WIDTH} alt={t("The image to share")} className="mx-auto block h-auto max-w-full rounded-md border-(length:--semantic-layout-hairline) border-border" />
         ) : made.status === "making" ? (
@@ -202,6 +211,15 @@ function ShareBody({ s, c, messages }: { s: State; c: Conversation; messages: Me
             </Button>
           </div>
         )}
+        {createPortal(
+          <div aria-hidden="true" inert className="pointer-events-none fixed top-0 left-[-10000px]">
+            <div ref={card}>
+              <ShareCard s={s} c={c} messages={messages} />
+            </div>
+          </div>,
+          document.body
+        )}
+        <Make key={attempt} card={card} title={title} onMade={setMade} />
       </div>
       <DialogFooter>
         {canShare && (
@@ -221,23 +239,6 @@ function ShareBody({ s, c, messages }: { s: State; c: Conversation; messages: Me
           {t("Download PNG")}
         </Button>
       </DialogFooter>
-      {createPortal(
-        <div aria-hidden="true" inert className="pointer-events-none fixed top-0 left-[-10000px]">
-          <div ref={card}>
-            <ShareCard s={s} c={c} messages={messages} />
-          </div>
-        </div>,
-        document.body
-      )}
-    </>
-  )
-}
-
-/** The Share as image dialog; `messages` oldest first, kept while the dialog closes. */
-export function ShareDialogContent({ s, c, messages }: { s: State; c: Conversation; messages: Message[] }) {
-  return (
-    <DialogContent className="sm:w-[min(30rem,calc(100vw-2rem))]">
-      <ShareBody s={s} c={c} messages={messages} />
     </DialogContent>
   )
 }

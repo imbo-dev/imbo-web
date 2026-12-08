@@ -391,7 +391,7 @@ try {
       const items = (await page.getByRole('menuitemradio').allInnerTexts()).map((x) => x.split('\n')[0].trim());
       await page.screenshot({ path: `${out}/tc498-5.png` });
       await page.keyboard.press('Escape');
-      ok("TC-498 #5 bob shows alice none: within 5 s the button goes back to To bob's inbox; the list has bob's inbox only", label === "To bob's inbox" && same(items, ["bob's inbox"]), `${took} ms; button ${label}; list ${items.join(' | ')}`);
+      ok('TC-498 #5 bob shows alice none: within 5 s the button goes back to To Inbox; the list has Inbox only', label === 'To Inbox' && same(items, ['Inbox']), `${took} ms; button ${label}; list ${items.join(' | ')}`);
     });
     await step('TC-498 #6', async () => {
       const box = page.getByRole('textbox', { name: /^Message bob/ });

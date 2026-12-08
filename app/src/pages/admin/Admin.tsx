@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
-import { ArrowLeft, Ban, CreditCard, Flag, LogOut, Undo2 } from "lucide-react"
+import { ArrowLeft, Ban, CircleAlert, CreditCard, Flag, LogOut, Undo2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { DialogContent, DialogFooter, DialogTitle } from "@/components/ui/dialog"
 import { AppStage } from "@/components/Stage"
@@ -71,7 +71,7 @@ export function Admin({ tab }: { tab: AdminTab }) {
         <span className="flex-1" />
         <Button asChild variant="ghost" size="sm" className="text-foreground">
           <a href="/chats" onClick={onLinkClick} aria-label="Back to chats">
-            <ArrowLeft size={14} aria-hidden="true" />
+            <ArrowLeft size={16} aria-hidden="true" />
             <span className="max-sm:hidden">Back to chats</span>
           </a>
         </Button>
@@ -89,16 +89,19 @@ export const nameOf = (p: { name: string }) => p.name || "Deleted account"
 
 export const BannedTag = ({ on }: { on?: string }) => (
   <Tag tone="warn">
-    <Ban size={12} aria-hidden="true" />
+    <Ban size={16} aria-hidden="true" />
     {on ? `Banned ${on}` : "Banned"}
   </Tag>
 )
 
-/** Red text above a dialog's or a bar's buttons when the server refused. */
+/** Red text with its icon above a dialog's or a bar's buttons when the server refused, as the inbox's dialogs have it. */
 export function Refusal({ children }: { children?: ReactNode }) {
   if (!children) return null
   return (
-    <p role="alert" className="text-caption text-destructive">
+    <p role="alert" className="flex items-start gap-2 text-caption text-destructive">
+      <span aria-hidden="true" className="flex h-lh flex-none items-center">
+        <CircleAlert size={16} />
+      </span>
       {children}
     </p>
   )
@@ -107,7 +110,7 @@ export function Refusal({ children }: { children?: ReactNode }) {
 function Consequence({ icon, children }: { icon: ReactNode; children: ReactNode }) {
   return (
     <li className="flex gap-3 text-body text-foreground">
-      <span aria-hidden="true" className="mt-1 flex-none text-muted-foreground">
+      <span aria-hidden="true" className="flex h-lh flex-none items-center text-muted-foreground">
         {icon}
       </span>
       <span>{children}</span>

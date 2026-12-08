@@ -95,8 +95,25 @@ export function BackLink({ to, label }: { to: string; label: string }) {
 }
 
 /**
- * A row in the left column; the open item is marked with the selected surface (brand: selection is not a state layer).
- * `appear`: fades in, as rows Load more adds.
+ * The header of a section's own page: Chats, Sessions and Contacts over their list, Account over its settings. The
+ * name in heading 3 at the start, the section's one action at the end; the same in the left column and on a phone.
+ */
+export function SectionHeader({ id, title, level = 2, children }: { id?: string; title: string; level?: 1 | 2; children?: ReactNode }) {
+  const H = level === 1 ? "h1" : "h2"
+  return (
+    <header className="flex h-14 flex-none items-center gap-2 px-4">
+      <H id={id} className="min-w-0 flex-1 truncate text-heading3 text-foreground">
+        {title}
+      </H>
+      {children}
+    </header>
+  )
+}
+
+/**
+ * A row in the left column, the same in Chats, Sessions and Contacts: 60 px, a 40 px avatar and two 20 px lines. The
+ * open item is marked with the selected surface (brand: selection is not a state layer). `appear`: fades in, as rows
+ * Load more adds.
  */
 function ListRow({
   href,
@@ -113,7 +130,7 @@ function ListRow({
       onClick={onLinkClick}
       aria-current={current ? "page" : undefined}
       className={cn(
-        "state-layer focus-ring grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-md px-2 py-2 text-foreground aria-[current=page]:bg-accent",
+        "state-layer focus-ring grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-md px-2 py-2.5 text-foreground aria-[current=page]:bg-accent aria-[current=page]:[--row-surface:var(--color-accent)]",
         appear && "pick-in",
         className
       )}
@@ -128,7 +145,7 @@ function ListSearch({ label, value, onChange }: { label: string; value: string; 
   return (
     <search className="px-4 pt-2">
       <div className="state-layer focus-ring is-field flex h-8 items-center gap-2 rounded-md border border-input bg-muted px-3">
-        <Search size={14} aria-hidden="true" className="flex-none text-muted-foreground" />
+        <Search size={16} aria-hidden="true" className="flex-none text-muted-foreground" />
         <input
           type="search"
           value={value}
@@ -146,7 +163,8 @@ function ListSearch({ label, value, onChange }: { label: string; value: string; 
 
 /**
  * API-030 `pending`: what others wrote in a chat that I haven't read; opening the chat reads it (API-078). Also API-014
- * `unread`, with `sr` saying what the number counts.
+ * `unread`, with `sr` saying what the number counts. Past 99 it shows 99+, as the App's tab badges do, and still reads
+ * the whole count.
  */
 export function PendingBadge({ n, small, quiet, sr = t("unread") }: { n: number; small?: boolean; quiet?: boolean; sr?: string }) {
   return (
@@ -160,8 +178,17 @@ export function PendingBadge({ n, small, quiet, sr = t("unread") }: { n: number;
         small ? "h-4 min-w-4" : "h-5 min-w-5"
       )}
     >
-      {n}
-      <span className="sr-only"> {sr}</span>
+      {n > 99 ? (
+        <>
+          <span aria-hidden="true">99+</span>
+          <span className="sr-only">{n} {sr}</span>
+        </>
+      ) : (
+        <>
+          {n}
+          <span className="sr-only"> {sr}</span>
+        </>
+      )}
     </span>
   )
 }
@@ -200,20 +227,16 @@ export function GetStarted() {
 type ChatFilter = "all" | "unread" | "groups"
 const isUnread = (c: Conversation) => c.pending > 0 || !!c.marked_unread
 
+/** Small buttons in a pill: the picked one on the selected surface, as the open row is. */
 function ChatFilters({ value, onChange, unread }: { value: ChatFilter; onChange: (f: ChatFilter) => void; unread: number }) {
   const chip = (id: ChatFilter, label: string, n?: number) => (
-    <button
-      type="button"
-      aria-pressed={value === id}
-      onClick={() => onChange(id)}
-      className="state-layer focus-ring inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-caption text-muted-foreground aria-pressed:bg-primary aria-pressed:text-primary-foreground"
-    >
+    <Button variant="ghost" size="sm" aria-pressed={value === id} onClick={() => onChange(id)} className="rounded-full px-2.5 aria-pressed:bg-accent aria-pressed:text-accent-foreground">
       {label}
-      {!!n && <span className="tabular-nums opacity-70">{n}</span>}
-    </button>
+      {!!n && <span className="text-(--semantic-color-text-tertiary) tabular-nums">{n}</span>}
+    </Button>
   )
   return (
-    <div role="group" aria-label={t("Show")} className="flex gap-1.5 px-4 pt-2">
+    <div role="group" aria-label={t("Show")} className="flex gap-1 px-4 pt-2">
       {chip("all", t("All"))}
       {chip("unread", t("Unread"), unread)}
       {chip("groups", t("Groups"))}
@@ -221,13 +244,16 @@ function ChatFilters({ value, onChange, unread }: { value: ChatFilter; onChange:
   )
 }
 
-/** A 40 px avatar with the online dot at its corner when any of the person's sessions is online. */
+/**
+ * A 40 px avatar with the online dot at its corner when any of the person's sessions is online: the dot's middle on the
+ * avatar's edge, its ring the surface under it (`--row-surface` in a list row, the page elsewhere).
+ */
 function WithDot({ online, children }: { online: boolean; children: ReactNode }) {
   if (!online) return children
   return (
     <span className="relative flex-none">
       {children}
-      <span aria-hidden="true" className="absolute -right-0.5 -bottom-0.5 size-3 rounded-full bg-(--semantic-color-feedback-success) ring-2 ring-background" />
+      <span aria-hidden="true" className="absolute right-0 bottom-0 size-3 rounded-full bg-(--semantic-color-feedback-success) ring-2 ring-[var(--row-surface,var(--color-background))]" />
     </span>
   )
 }
@@ -237,7 +263,15 @@ export function ChatList({ s, open }: { s: State; open?: string }) {
   const [q, setQ] = useState("")
   const [filter, setFilter] = useState<ChatFilter>("all")
   const l = s.conversations
-  if (l.status === "loading") return <ListSkeleton />
+  // The box and the filters don't wait for the list, so the rows land under them without moving them.
+  if (l.status === "loading")
+    return (
+      <>
+        <ListSearch label={t("Search chats")} value={q} onChange={setQ} />
+        <ChatFilters value={filter} onChange={setFilter} unread={0} />
+        <ListSkeleton />
+      </>
+    )
   if (l.status === "error") return <ErrorState title={t("Couldn't load chats")} error={l.error} onRetry={() => retry("conversations")} />
   if (!l.data.length)
     return (
@@ -272,13 +306,19 @@ export function ChatList({ s, open }: { s: State; open?: string }) {
           const online = !!c.peer && !!contactOf(s, c.peer.id)?.sessions.some((x) => x.online)
           return (
             <ChatMenu key={c.id} c={c}>
-              <ListRow href={`/chats/${c.id}`} current={String(c.id) === open} className={cn("py-2.5", c.pinned && "bg-(--semantic-color-surface-sunken)")}>
+              <ListRow
+                href={`/chats/${c.id}`}
+                current={String(c.id) === open}
+                className={cn("grid-cols-[auto_minmax(0,1fr)]", c.pinned && "bg-(--semantic-color-surface-sunken) [--row-surface:var(--semantic-color-surface-sunken)]")}
+              >
                 <WithDot online={online}>
                   <Avatar kind={c.kind === "group" ? "group" : "person"} label={title} src={(c.group ?? c.peer)?.avatar_url} size="lg" />
                 </WithDot>
-                <span className="flex min-w-0 flex-col gap-0.5">
-                  <span className="flex min-w-0 items-baseline gap-2">
-                    <span data-title className={cn("min-w-0 flex-1 truncate", unread ? "text-body-strong" : "text-body")}>
+                {/* Two 20 px lines, as tall as the avatar, whatever the preview's language or the badge. */}
+                <span className="flex min-w-0 flex-col">
+                  <span className="flex h-5 min-w-0 items-baseline gap-2">
+                    {/* Relative, so the screen-reader words after a cut-off name are cut off with it, not left past the row. */}
+                    <span data-title className={cn("relative min-w-0 flex-1 truncate", unread ? "text-body-strong" : "text-body", "leading-5")}>
                       {title}
                       {c.pinned && <span className="sr-only">, {t("pinned")}</span>}
                       {online && <span className="sr-only">, {t("Online")}</span>}
@@ -289,22 +329,18 @@ export function ChatList({ s, open }: { s: State; open?: string }) {
                       </time>
                     )}
                   </span>
-                  <span className="flex min-w-0 items-center gap-2">
+                  <span className="flex h-5 min-w-0 items-center gap-2">
                     {draft ? (
                       <span data-preview lang={langOf(draft)} className="min-w-0 flex-1 truncate text-caption text-muted-foreground">
                         <span className="text-(--semantic-color-feedback-warning)">{t("Draft")}:</span> {draft}
                       </span>
                     ) : last ? (
+                      // The text is what tells chats apart: a long session name gives way first, down to half the line.
                       <span data-preview lang={langOf(last.preview)} className="min-w-0 flex-1 truncate text-caption text-muted-foreground">
-                        {who}: {last.preview}
+                        <span className="inline-block max-w-1/2 truncate align-top">{who}</span>: {last.preview}
                       </span>
                     ) : (
                       <span className="flex-1" />
-                    )}
-                    {c.muted && (
-                      <BellOff size={12} className="flex-none text-(--semantic-color-text-tertiary)">
-                        <title>{t("Muted")}</title>
-                      </BellOff>
                     )}
                     {unread ? (
                       <PendingBadge n={c.pending} quiet={c.muted} />
@@ -315,9 +351,16 @@ export function ChatList({ s, open }: { s: State; open?: string }) {
                         </span>
                       )
                     )}
+                    {/* Under the time, in the 20 px the badge and the dot take, so the three share one right edge and middle. */}
+                    {c.muted && (
+                      <span className="grid size-5 flex-none place-items-center text-(--semantic-color-text-tertiary)">
+                        <BellOff size={16}>
+                          <title>{t("Muted")}</title>
+                        </BellOff>
+                      </span>
+                    )}
                   </span>
                 </span>
-                <span />
               </ListRow>
             </ChatMenu>
           )
@@ -409,6 +452,7 @@ export function ChatPane({ s, id }: { s: State; id: string }) {
 
   const title = conversationTitle(c)
   const peer = c.peer && contactOf(s, c.peer.id)
+  const online = peer ? peer.sessions.filter((x) => x.online).length : 0
   const thread = s.threads[key]
   const messages = thread?.status === "ready" ? thread.data.messages : []
   const picked = pick?.chat === id ? pick.ids : undefined
@@ -428,14 +472,14 @@ export function ChatPane({ s, id }: { s: State; id: string }) {
   }
   const find = thread?.status === "ready" && (
     <Button ref={searchButton} variant="ghost" size="icon" aria-label={t("Search in this chat")} onClick={() => setSearching(true)}>
-      <Search size={16} aria-hidden="true" />
+      <Search size={20} aria-hidden="true" />
     </Button>
   )
   const startPicking = () => setPick({ chat: id, ids: new Set() })
   // Narrower than 640 px the button gives way, and Select messages is in the More menu.
   const select = messages.length > 0 && (
     <Button variant="ghost" size="icon" aria-label={t("Select messages")} className="max-sm:hidden" onClick={startPicking}>
-      <ListChecks size={16} aria-hidden="true" />
+      <ListChecks size={20} aria-hidden="true" />
     </Button>
   )
   const selectItem = messages.length > 0 && (
@@ -473,7 +517,7 @@ export function ChatPane({ s, id }: { s: State; id: string }) {
             {c.group ? (
               count
             ) : peer ? (
-              <span className="truncate">{t("{n} of {total} sessions online", { n: peer.sessions.filter((x) => x.online).length, total: peer.sessions.length })}</span>
+              <span className="truncate">{online ? t("{n} online", { n: online }) : t("Offline")}</span>
             ) : null}
           </p>
         </div>
@@ -499,7 +543,7 @@ export function ChatPane({ s, id }: { s: State; id: string }) {
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <Button variant="ghost" size="icon" aria-label={t("More")} className="sm:hidden">
-                        <MoreHorizontal size={16} aria-hidden="true" />
+                        <MoreHorizontal size={20} aria-hidden="true" />
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">{selectItem}</DropdownMenuContent>
@@ -595,6 +639,7 @@ function ChatComposer({ s, c, title }: { s: State; c: Conversation; title: strin
       label={x ? `${title} ${x.title}` : t("{name}'s inbox", { name: title })}
       note={x && !x.online ? t("{name} is offline. It gets your message when it comes back online.", { name: x.title }) : undefined}
       recipient={<RecipientPicker s={s} c={c} />}
+      placeholder={t("Message {name}", { name: title })}
     />
   )
 }
@@ -605,20 +650,27 @@ export function NotFound({ back, title }: { back: ReactNode; title: string }) {
       <PaneHeader back={back}>
         <span />
       </PaneHeader>
-      <EmptyState icon={<MessageSquare size={24} />} title={title}>
-        <p>{t("It may belong to another account, or the link is incomplete.")}</p>
-      </EmptyState>
+      <div className="grid flex-1 place-items-center">
+        <EmptyState icon={<MessageSquare size={24} />} title={title}>
+          <p>{t("It may belong to another account, or the link is incomplete.")}</p>
+        </EmptyState>
+      </div>
     </>
   )
 }
 
 /** Loading and failed states every detail pane shares while its list loads; null when the list is there. */
 function paneState(l: Load<unknown>, back: ReactNode, failed: string, onRetry: () => void, body: ReactNode = <ThreadSkeleton />) {
+  // The header's skeleton has the header's shape: the avatar, then the name and the line under it.
   if (l.status === "loading")
     return (
       <>
         <PaneHeader back={back}>
-          <span className="skeleton h-4 w-40" />
+          <span className="skeleton size-8 flex-none rounded-full!" />
+          <span className="flex flex-col gap-1.5">
+            <span className="skeleton h-3.5 w-40" />
+            <span className="skeleton h-3 w-24" />
+          </span>
         </PaneHeader>
         {body}
       </>
@@ -684,7 +736,13 @@ export function SessionList({ s, open }: { s: State; open?: string }) {
   const [limit, setLimit] = useState(PAGE)
   const [q, setQ] = useState("")
   const nav = useRef<HTMLElement>(null)
-  if (l.status === "loading") return <ListSkeleton rows={4} />
+  if (l.status === "loading")
+    return (
+      <>
+        <ListSearch label={t("Search sessions")} value={q} onChange={setQ} />
+        <ListSkeleton rows={4} />
+      </>
+    )
   if (l.status === "error") return <ErrorState title={t("Couldn't load sessions")} error={l.error} onRetry={() => retry("agents")} />
   if (!l.data.length)
     return (
@@ -715,23 +773,22 @@ export function SessionList({ s, open }: { s: State; open?: string }) {
       )}
       <nav ref={nav} aria-label={t("My sessions")} hidden={!found.length} className="flex flex-col gap-0.5 p-2">
         {found.slice(0, limit).map((x, i) => (
-          <ListRow key={x.id} href={`/sessions/${x.id}`} current={x.id === open} appear={i >= PAGE}>
+          <ListRow key={x.id} href={`/sessions/${x.id}`} current={x.id === open} appear={i >= PAGE} className="grid-cols-[auto_minmax(0,1fr)]">
             <Avatar kind="agent" tool={x.tool} size="lg" />
-            <span className="min-w-0">
-              <span className="block truncate text-body">{x.title}</span>
-              <span className="flex min-w-0 items-center gap-2 text-caption whitespace-nowrap text-muted-foreground">
-                <Presence s={x} plain />
-                <Sep />
-                <span className="truncate">{toolName(x.tool)}</span>
+            {/* As a chat's row: the time beside the name, the badge beside the second line, each taking only its own line's room. */}
+            <span className="flex min-w-0 flex-col">
+              <span className="flex h-5 min-w-0 items-baseline gap-2">
+                <span className={cn("min-w-0 flex-1 truncate", x.unread > 0 ? "text-body-strong" : "text-body", "leading-5")}>{x.title}</span>
+                {x.last_message_at && (
+                  <time dateTime={x.last_message_at} className={cn("flex-none text-caption tabular-nums", x.unread > 0 ? "text-foreground" : "text-(--semantic-color-text-tertiary)")}>
+                    {shortWhen(x.last_message_at)}
+                  </time>
+                )}
               </span>
-            </span>
-            <span className="flex flex-col items-end gap-1">
-              {x.last_message_at && (
-                <time dateTime={x.last_message_at} className="text-caption tabular-nums text-(--semantic-color-text-tertiary)">
-                  {shortWhen(x.last_message_at)}
-                </time>
-              )}
-              <span className="flex h-5 items-center">
+              <span className="flex h-5 min-w-0 items-center gap-2 text-caption whitespace-nowrap text-muted-foreground">
+                <Presence s={x} />
+                <Sep />
+                <span className="min-w-0 flex-1 truncate">{toolName(x.tool)}</span>
                 {x.unread > 0 && <PendingBadge n={x.unread} sr={x.unread === 1 ? t("new reply") : t("new replies")} />}
               </span>
             </span>
@@ -739,9 +796,9 @@ export function SessionList({ s, open }: { s: State; open?: string }) {
         ))}
       </nav>
       {rest > 0 ? (
-        <div className="px-2 pb-2">
+        <div className="px-4 pb-2">
           <Button variant="outline" size="sm" onClick={more} aria-label={t("Load more sessions, {n} left", { n: rest })}>
-            <ChevronDown size={14} aria-hidden="true" />
+            <ChevronDown size={16} aria-hidden="true" />
             <span className="flex gap-2">
               {t("Load more")}
               <span className="text-muted-foreground">{t("{n} left", { n: rest })}</span>
@@ -778,16 +835,19 @@ function SessionHeader({ x, back }: { x: MyAgent; back: ReactNode }) {
   const pencil = useReturnFocus(renaming)
   if (renaming) return <RenamingSession x={x} back={back} onDone={() => setRenaming(false)} />
   return (
-    <PaneHeader back={back} end={<Presence s={x} />}>
+    <PaneHeader back={back}>
       <Avatar kind="agent" tool={x.tool} />
       <div className="min-w-0">
         <h1 className="flex min-w-0 items-center gap-1 text-body-strong text-foreground">
           <span className="truncate">{x.title}</span>
           <Button ref={pencil} variant="ghost" size="icon-sm" aria-label={t("Rename {name}", { name: x.title })} className="flex-none text-muted-foreground" onClick={() => setRenaming(true)}>
-            <Pencil size={14} aria-hidden="true" />
+            <Pencil size={16} aria-hidden="true" />
           </Button>
         </h1>
+        {/* Its row's second line carried over, Online first; then the computer and the short ID. */}
         <p className="flex min-w-0 items-center gap-2 text-caption whitespace-nowrap text-muted-foreground">
+          <Presence s={x} />
+          <Sep />
           <ToolLine x={x} />
           <Sep />
           <span className="font-(family-name:--semantic-typography-code-font-family)">{x.short_id}</span>
@@ -845,7 +905,7 @@ export function SessionPane({ s, id }: { s: State; id: string }) {
         id={key}
         label={t("Messages sent and received by {name}", { name: x.title })}
         empty={
-          <div className="flex-1">
+          <div className="grid flex-1 place-items-center">
             <EmptyState icon={<MessageSquare size={24} />} title={t("Nothing sent or received yet")} />
           </div>
         }
@@ -900,14 +960,14 @@ function RequestRow({ r }: { r: Request }) {
     }
   }
   return (
-    <li className="grid grid-cols-[auto_minmax(0,1fr)] gap-3 px-2 py-2">
-      <Avatar kind={r.group && !join ? "group" : "person"} label={r.from.name} />
+    <li className="grid grid-cols-[auto_minmax(0,1fr)] gap-3 px-2 py-2.5">
+      <Avatar kind={r.group && !join ? "group" : "person"} label={r.from.name} size="lg" />
       <div className="flex min-w-0 flex-col gap-2">
         <div>
-          <p className="text-body wrap-anywhere text-foreground">{title}</p>
-          <p className="text-caption tabular-nums text-muted-foreground">{r.group && !join ? t("Group {id}", { id: r.group.id }) : t("ID {id}", { id: r.from.id })}</p>
+          <p className="text-body leading-5 wrap-anywhere text-foreground">{title}</p>
+          <p className="text-caption leading-5 tabular-nums text-muted-foreground">{r.group && !join ? t("Group {id}", { id: r.group.id }) : t("ID {id}", { id: r.from.id })}</p>
           {r.note && (
-            <p lang={langOf(r.note)} className="mt-1 text-body wrap-anywhere text-foreground">
+            <p lang={langOf(r.note)} className="mt-1 text-body wrap-anywhere text-muted-foreground">
               {r.note}
             </p>
           )}
@@ -936,15 +996,15 @@ function ListHeading({ id, children }: { id: string; children: string }) {
 /** API-009 `direction=out`: a contact request I sent, until they answer. */
 function SentRow({ r }: { r: SentRequest }) {
   return (
-    <li className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 px-2 py-2">
-      <Avatar kind="person" label={r.to.name} />
+    <li className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 px-2 py-2.5">
+      <Avatar kind="person" label={r.to.name} size="lg" />
       <div className="min-w-0">
         <p className="flex min-w-0 items-baseline gap-2">
-          <span className="truncate text-body text-foreground">{r.to.name}</span>
+          <span className="truncate text-body leading-5 text-foreground">{r.to.name}</span>
           <span className="flex-none text-caption tabular-nums text-muted-foreground">{t("ID {id}", { id: r.to.id })}</span>
         </p>
-        <p className="flex items-center gap-1.5 text-caption text-muted-foreground">
-          <Clock size={12} aria-hidden="true" className="flex-none" />
+        <p className="flex h-5 items-center gap-1 text-caption text-muted-foreground">
+          <Clock size={16} aria-hidden="true" className="flex-none" />
           <span className="truncate">{t("Waiting for {name} to accept", { name: r.to.name })}</span>
         </p>
       </div>
@@ -952,18 +1012,19 @@ function SentRow({ r }: { r: SentRequest }) {
   )
 }
 
+/** The Contacts column's header action, as New is for Chats. */
+export function AddContactButton() {
+  return (
+    <Button variant="ghost" size="icon" aria-label={t("Add contact")} onClick={openAddContact}>
+      <UserPlus size={20} aria-hidden="true" />
+    </Button>
+  )
+}
+
 export function ContactList({ s, open }: { s: State; open?: string }) {
   const l = s.contacts
   if (l.status === "loading") return <ListSkeleton rows={3} />
   if (l.status === "error") return <ErrorState title={t("Couldn't load contacts")} error={l.error} onRetry={() => retry("contacts")} />
-  const add = (
-    <div className="flex justify-end px-4 pt-2">
-      <Button variant="outline" size="sm" onClick={openAddContact}>
-        <UserPlus size={14} aria-hidden="true" />
-        {t("Add contact")}
-      </Button>
-    </div>
-  )
   const requests = s.requests.length > 0 && (
     <section aria-labelledby="requests-heading">
       <ListHeading id="requests-heading">{t("Requests")}</ListHeading>
@@ -987,7 +1048,6 @@ export function ContactList({ s, open }: { s: State; open?: string }) {
   if (!l.data.length)
     return (
       <>
-        {add}
         {requests}
         {sent}
         <EmptyState icon={<Users size={24} />} title={t("No contacts yet")}>
@@ -997,29 +1057,31 @@ export function ContactList({ s, open }: { s: State; open?: string }) {
     )
   return (
     <>
-      {add}
       {requests}
       {sent}
       {(requests || sent) && <ListHeading id="contacts-heading">{t("Contacts")}</ListHeading>}
-      <nav aria-label={t("Contacts")} className="flex flex-col gap-0.5 p-2">
+      {/* Under a heading the rows start as close to it as the requests do under theirs. */}
+      <nav aria-label={t("Contacts")} className={cn("flex flex-col gap-0.5 p-2", (requests || sent) && "pt-0")}>
         {l.data.map((p) => {
           const online = p.sessions.filter((x) => x.online).length
           return (
-            <ListRow key={p.id} href={`/contacts/${p.id}`} current={String(p.id) === open}>
+            <ListRow key={p.id} href={`/contacts/${p.id}`} current={String(p.id) === open} className="grid-cols-[auto_minmax(0,1fr)]">
               <WithDot online={online > 0}>
                 <Avatar kind="person" label={p.name} src={p.avatar_url} size="lg" />
               </WithDot>
-              <span className="min-w-0">
-                <span className="block truncate text-body">{p.name}</span>
-                <span className="block text-caption tabular-nums text-muted-foreground">{t("ID {id}", { id: p.id })}</span>
+              <span className="flex min-w-0 flex-col">
+                <span className="flex h-5 min-w-0 items-baseline gap-2">
+                  <span className="min-w-0 flex-1 truncate text-body leading-5">{p.name}</span>
+                  {isBlocked(s, p.id) ? (
+                    <BlockedTag />
+                  ) : p.active ? (
+                    <span className="flex-none text-caption whitespace-nowrap text-(--semantic-color-text-tertiary)">{online ? t("{n} online", { n: online }) : t("Offline")}</span>
+                  ) : (
+                    <Tag>{t("Inactive")}</Tag>
+                  )}
+                </span>
+                <span className="flex h-5 min-w-0 items-center text-caption tabular-nums text-muted-foreground">{t("ID {id}", { id: p.id })}</span>
               </span>
-              {isBlocked(s, p.id) ? (
-                <BlockedTag />
-              ) : p.active ? (
-                <span className="text-caption whitespace-nowrap text-(--semantic-color-text-tertiary)">{online ? t("{n} online", { n: online }) : t("Offline")}</span>
-              ) : (
-                <Tag>{t("Inactive")}</Tag>
-              )}
             </ListRow>
           )
         })}
@@ -1028,9 +1090,19 @@ export function ContactList({ s, open }: { s: State; open?: string }) {
   )
 }
 
+/** A contact's page while contacts load: its Sessions heading over a panel's rows, 56 px each with a 40 px avatar. */
+const contactSkeleton = (
+  <div className="p-4">
+    <span className="mb-2 flex h-lh items-center text-label">
+      <span className="skeleton h-3 w-16" />
+    </span>
+    <ListSkeleton rows={3} flush row="px-0 py-2" />
+  </div>
+)
+
 export function ContactPane({ s, id }: { s: State; id: string }) {
   const back = <BackLink to="/contacts" label={t("Back to contacts")} />
-  const early = paneState(s.contacts, back, t("Couldn't load this contact"), () => retry("contacts"), <ListSkeleton rows={3} />)
+  const early = paneState(s.contacts, back, t("Couldn't load this contact"), () => retry("contacts"), contactSkeleton)
   if (early) return early
   const p = dataOf(s.contacts)?.find((c) => String(c.id) === id)
   if (!p) return <NotFound back={back} title={t("This contact isn't here")} />
@@ -1042,20 +1114,21 @@ export function ContactPane({ s, id }: { s: State; id: string }) {
         back={back}
         end={
           <span className="flex flex-none items-center gap-1">
+            {/* Narrower than 640 px the action is its icon, a square like More beside it, and the name gets the room. */}
             {chat ? (
-              <Button asChild variant="outline" size="sm">
+              <Button asChild variant="outline" className="max-sm:w-8 max-sm:px-0">
                 <a href={`/chats/${chat}`} onClick={onLinkClick}>
-                  <MessageSquare size={14} aria-hidden="true" />
-                  {t("Open chat")}
+                  <MessageSquare size={16} aria-hidden="true" />
+                  <span className="max-sm:sr-only">{t("Open chat")}</span>
                 </a>
               </Button>
             ) : (
               p.active &&
               !blocked && (
-                <Button asChild variant="outline" size="sm">
+                <Button asChild variant="outline" className="max-sm:w-8 max-sm:px-0">
                   <a href={`/contacts/${p.id}/chat`} onClick={onLinkClick}>
-                    <MessageSquare size={14} aria-hidden="true" />
-                    {t("Message")}
+                    <MessageSquare size={16} aria-hidden="true" />
+                    <span className="max-sm:sr-only">{t("Message")}</span>
                   </a>
                 </Button>
               )
@@ -1064,19 +1137,20 @@ export function ContactPane({ s, id }: { s: State; id: string }) {
           </span>
         }
       >
-        <Avatar kind="person" label={p.name} src={p.avatar_url} size="lg" />
+        <Avatar kind="person" label={p.name} src={p.avatar_url} />
         <div className="min-w-0">
           <h1 className="flex min-w-0 items-center gap-2 text-body-strong text-foreground">
             <span className="truncate">{p.name}</span>
             {blocked && <BlockedTag />}
             {!p.active && <Tag>{t("Inactive")}</Tag>}
           </h1>
-          <div className="-ml-1.5">
+          {/* Pulled out by the button's own inset, so the ID lines up under the name and takes a caption line's height. */}
+          <div className="-my-1 -ml-1.5">
             <CopyId id={String(p.id)} label={t("Copy {name}'s account ID", { name: p.name })} />
           </div>
         </div>
       </PaneHeader>
-      <div className="scroll-pane min-h-0 flex-1 p-4">
+      <div className="scroll-pane min-h-0 flex-1 p-4 pe-(--edge)">
         {blocked && <BlockedNote who={p} />}
         <section aria-labelledby="contact-sessions">
           <h2 id="contact-sessions" className="mb-2 text-label text-muted-foreground">
@@ -1086,17 +1160,20 @@ export function ContactPane({ s, id }: { s: State; id: string }) {
           {p.sessions.length ? (
             <ul className="flex flex-col">
               {p.sessions.map((x) => (
-                <li key={x.short_id} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 border-t-(length:--semantic-layout-hairline) border-border py-3">
-                  <Avatar kind="agent" tool={x.tool} />
+                // A panel's row: 56 px, with the 40 px picture the rows of the left column have.
+                <li key={x.short_id} className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 py-2">
+                  <Avatar kind="agent" tool={x.tool} size="lg" />
+                  {/* The lines a session has in Sessions: Online first, as everywhere a session's presence is a word. */}
                   <span className="min-w-0">
-                    <span className="block truncate text-body">{x.title}</span>
-                    <span className="flex min-w-0 items-center gap-2 text-caption whitespace-nowrap text-muted-foreground">
+                    <span className="block truncate text-body leading-5">{x.title}</span>
+                    <span className="flex h-5 min-w-0 items-center gap-2 text-caption whitespace-nowrap text-muted-foreground">
+                      <Presence s={x} />
+                      <Sep />
                       <span className="truncate">{toolName(x.tool)}</span>
                       <Sep />
                       <span className="font-(family-name:--semantic-typography-code-font-family)">{x.short_id}</span>
                     </span>
                   </span>
-                  <Presence s={x} />
                 </li>
               ))}
             </ul>
@@ -1118,7 +1195,7 @@ export function ContactPane({ s, id }: { s: State; id: string }) {
  */
 export function NewChatPane({ s, id }: { s: State; id: string }) {
   const back = <BackLink to={`/contacts/${id}`} label={t("Back to contact")} />
-  const early = paneState(s.contacts, back, t("Couldn't load this contact"), () => retry("contacts"), <ListSkeleton rows={3} />)
+  const early = paneState(s.contacts, back, t("Couldn't load this contact"), () => retry("contacts"), contactSkeleton)
   const p = dataOf(s.contacts)?.find((c) => String(c.id) === id)
   const chat = p && conversationWith(s, p.id)
   useEffect(() => {
@@ -1138,13 +1215,13 @@ export function NewChatPane({ s, id }: { s: State; id: string }) {
         <Avatar kind="person" label={p.name} src={p.avatar_url} />
         <div className="min-w-0">
           <h1 className="truncate text-body-strong text-foreground">{p.name}</h1>
-          <p className="truncate text-caption text-muted-foreground">{online ? t("{n} of {total} sessions online", { n: online, total: p.sessions.length }) : t("Offline")}</p>
+          <p className="truncate text-caption text-muted-foreground">{online ? t("{n} online", { n: online }) : t("Offline")}</p>
         </div>
       </PaneHeader>
       {s.outbox[key]?.length ? (
         <Outbox s={s} id={key} />
       ) : (
-        <div className="flex-1">
+        <div className="grid flex-1 place-items-center">
           <EmptyState icon={<MessageSquare size={24} />} title={t("No messages with {name} yet", { name: p.name })}>
             <p>
               {x
@@ -1177,6 +1254,7 @@ export function NewChatPane({ s, id }: { s: State; id: string }) {
           label={x ? `${p.name} ${x.title}` : t("{name}'s inbox", { name: p.name })}
           note={x && !x.online ? t("{name} is offline. It gets your message when it comes back online.", { name: x.title }) : undefined}
           recipient={<RecipientPicker s={s} c={c} />}
+          placeholder={t("Message {name}", { name: p.name })}
         />
       )}
     </>
@@ -1269,7 +1347,7 @@ function ManageSubscription({ note }: { note: string }) {
       <div>
         <Button variant="outline" aria-disabled={opening} onClick={open}>
           {opening ? t("Opening…") : t("Manage subscription")}
-          <ExternalLink size={14} aria-hidden="true" />
+          <ExternalLink size={16} aria-hidden="true" />
         </Button>
       </div>
       <p className="text-caption text-muted-foreground">{note}</p>
@@ -1376,10 +1454,14 @@ function PlanDetails({ b, confirming }: { b: Billing; confirming: boolean }) {
   }
 }
 
+/**
+ * One setting. Beside the value, the label's line is as tall as a value's first line with a small button, so their text
+ * lines up; and the row is a settings column wide, so on a wide window each button stays beside what it changes.
+ */
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="grid gap-x-6 gap-y-1 border-t-(length:--semantic-layout-hairline) border-border py-4 first:border-t-0 sm:grid-cols-[9rem_minmax(0,1fr)]">
-      <h2 className="text-label text-muted-foreground">{label}</h2>
+    <div className="grid max-w-3xl gap-x-6 gap-y-1 border-t-(length:--semantic-layout-hairline) border-border py-4 first:border-t-0 sm:grid-cols-[9rem_minmax(0,1fr)]">
+      <h2 className="text-label text-muted-foreground sm:leading-6">{label}</h2>
       <div className="flex min-w-0 flex-col gap-2 text-body text-foreground">{children}</div>
     </div>
   )
@@ -1409,9 +1491,10 @@ function LanguageField() {
   }
   return (
     <>
-      <RadioGroup.Root ref={root} value={choice} onValueChange={pick} aria-label={t("Language")} className="-mx-2 flex flex-col">
+      {/* Pulled out by the items' inset: the circles start on the value's edge and the first name sits on the label's line. */}
+      <RadioGroup.Root ref={root} value={choice} onValueChange={pick} aria-label={t("Language")} className="-mx-2 -my-1 flex flex-col items-start">
         {LANGUAGES.map((l) => (
-          <RadioGroup.Item key={l.value} value={l.value} className="state-layer focus-ring flex items-center gap-3 rounded-md px-2 py-1.5 text-left">
+          <RadioGroup.Item key={l.value} value={l.value} className="state-layer focus-ring flex h-8 items-center gap-3 rounded-md px-2 text-left">
             <span aria-hidden="true" className="grid size-4 flex-none place-items-center rounded-full border-(length:--primitive-dimension-ring-width) border-muted-foreground">
               <RadioGroup.Indicator className="size-2 rounded-full bg-foreground" />
             </span>
@@ -1450,7 +1533,7 @@ function PlanRow({ s }: { s: State }) {
     <Row label={t("Plan")}>
       {b.mode === "test" && !viaAppStore && (
         <p className="flex items-start gap-2 text-caption text-muted-foreground">
-          <FlaskConical size={14} aria-hidden="true" className="mt-0.5 flex-none text-(--semantic-color-feedback-warning)" />
+          <FlaskConical size={16} aria-hidden="true" className="mt-0.5 flex-none text-(--semantic-color-feedback-warning)" />
           {t("Test mode: checkout takes test card numbers and never charges.")}
         </p>
       )}
@@ -1479,10 +1562,8 @@ export function AccountPane({ s }: { s: State }) {
   if (!a) return null
   return (
     <>
-      <PaneHeader back={<BackLink to="/chats" label={t("Back to chats")} />}>
-        <h1 className="text-body-strong text-foreground">{t("Account")}</h1>
-      </PaneHeader>
-      <div className="scroll-pane min-h-0 flex-1 px-4 pb-6">
+      <SectionHeader title={t("Account")} level={1} />
+      <div className="scroll-pane min-h-0 flex-1 px-4 pe-(--edge) pb-6">
         <Row label={t("Picture")}>
           <PictureField s={s} />
         </Row>
@@ -1527,7 +1608,7 @@ export function AccountPane({ s }: { s: State }) {
             <p className="text-caption text-muted-foreground">{t("Reports, users and the dashboard.")}</p>
           </Row>
         )}
-        <div className="flex flex-wrap gap-2 border-t-(length:--semantic-layout-hairline) border-border pt-4">
+        <div className="flex max-w-3xl flex-wrap gap-2 border-t-(length:--semantic-layout-hairline) border-border pt-4">
           <Button variant="outline" onClick={() => signOut().catch((e) => toast.error(messageOf(e)))}>
             {t("Sign out")}
           </Button>

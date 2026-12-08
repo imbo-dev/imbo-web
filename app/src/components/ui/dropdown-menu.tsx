@@ -11,9 +11,12 @@ function DropdownMenuTrigger(props: React.ComponentProps<typeof DropdownMenuPrim
   return <DropdownMenuPrimitive.Trigger data-slot="dropdown-menu-trigger" {...props} />
 }
 
+// Opens out of its trigger (Radix sets the transform origin), keeps 16 px off the window's edges and scrolls when
+// the window is shorter than the menu; see .pop-panel and .menu-panel in index.css.
 function DropdownMenuContent({
   className,
   sideOffset = 4,
+  collisionPadding = 16,
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.Content>) {
   return (
@@ -21,8 +24,9 @@ function DropdownMenuContent({
       <DropdownMenuPrimitive.Content
         data-slot="dropdown-menu-content"
         sideOffset={sideOffset}
+        collisionPadding={collisionPadding}
         className={cn(
-          "z-(--semantic-layout-z-index-dropdown) min-w-48 overflow-hidden rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-overlay",
+          "pop-panel menu-panel z-(--semantic-layout-z-index-dropdown) max-h-(--radix-dropdown-menu-content-available-height) min-w-48 origin-(--radix-dropdown-menu-content-transform-origin) rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-overlay",
           className
         )}
         {...props}
@@ -32,12 +36,13 @@ function DropdownMenuContent({
 }
 
 // Highlight (pointer or arrow keys) shows the hover state layer; see .state-layer[data-highlighted] in index.css.
+// The arrow keys also draw the focus ring. Corners are the panel's radius less its 4 px padding.
 function DropdownMenuItem({ className, ...props }: React.ComponentProps<typeof DropdownMenuPrimitive.Item>) {
   return (
     <DropdownMenuPrimitive.Item
       data-slot="dropdown-menu-item"
       className={cn(
-        "state-layer flex h-8 cursor-default items-center gap-2 rounded-md px-2 text-body outline-none select-none data-disabled:pointer-events-none [&_svg]:shrink-0 [&_svg]:text-muted-foreground",
+        "state-layer focus-ring flex h-8 cursor-default items-center gap-2 rounded-sm px-2 text-body select-none data-disabled:pointer-events-none [&_svg]:shrink-0 [&_svg]:text-muted-foreground",
         className
       )}
       {...props}
@@ -55,7 +60,7 @@ function DropdownMenuRadioItem({ className, children, ...props }: React.Componen
     <DropdownMenuPrimitive.RadioItem
       data-slot="dropdown-menu-radio-item"
       className={cn(
-        "state-layer flex min-h-8 cursor-default items-center gap-2 rounded-md py-1.5 pr-8 pl-2 text-body outline-none select-none data-disabled:pointer-events-none [&_svg]:shrink-0 [&_svg]:text-muted-foreground",
+        "state-layer focus-ring flex min-h-8 cursor-default items-center gap-2 rounded-sm py-1.5 pr-8 pl-2 text-body select-none data-disabled:pointer-events-none [&_svg]:shrink-0 [&_svg]:text-muted-foreground",
         className
       )}
       {...props}

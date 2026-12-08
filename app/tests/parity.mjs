@@ -151,7 +151,7 @@ try {
       return {
         said: (r?.querySelector('.sr-only') ?? a.querySelector(':scope > div > p.sr-only'))?.textContent.trim() ?? '',
         shown: r ? [...r.children].filter((e) => !e.classList.contains('sr-only')).map((e) => e.innerText).join(' ').replace(/\s+/g, ' ').trim() : '',
-        sep: !!r && [...r.querySelectorAll('span[aria-hidden="true"] > span')].some((e) => e.textContent.trim() === '·'),
+        sep: !!r && [...r.querySelectorAll('span[aria-hidden="true"]')].some((e) => e.textContent.trim() === '·'),
       };
     });
   const says = (h) => `"${h.said}" shown "${h.shown}"${h.sep ? ' [dot]' : ''}`;
@@ -198,7 +198,7 @@ try {
     await wait(1500);
     const head = await route(alice, 'T380 from the web');
     await shot(alice, 'tc380-3');
-    ok('TC-380 #3 my own message reads You', /^You\b/.test(head.said) && /^You\b/.test(head.shown) && !head.said.includes('alice') && !head.shown.includes('alice'), says(head));
+    ok('TC-380 #3 my own message: no route line drawn; read out as You', /^You\b/.test(head.said) && head.shown === '' && !head.said.includes('alice'), says(head));
   });
   await step('TC-380 #4', async () => {
     // The route line's name and session, each against the bubble they sit in.
@@ -219,7 +219,7 @@ try {
     await row(alice, 'T380 from a session named Terminal').waitFor({ timeout: 15000 });
     const head = await route(alice, 'T380 from a session named Terminal');
     const [back] = await pageApi(alice, 'PUT', `/v1/agents/${id}/title`, { title: '' });
-    ok('TC-380 #5 my session named Terminal: You, a dot, the session Terminal; read out You Terminal', st === 200 && back === 200 && /^You Terminal/.test(head.said) && /^You · Terminal$/.test(head.shown) && head.sep, `${st}/${back} ${says(head)}`);
+    ok('TC-380 #5 my session named Terminal: only the session Terminal drawn; read out You Terminal', st === 200 && back === 200 && /^You Terminal/.test(head.said) && head.shown === 'Terminal' && !head.sep, `${st}/${back} ${says(head)}`);
   });
 
   // TC-381: add a contact by account ID; Sent until they accept

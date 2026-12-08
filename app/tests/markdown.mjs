@@ -131,7 +131,8 @@ try {
   const preview = async (text) => {
     const line = chat(/^bob/).locator('span.truncate.text-caption');
     for (let i = 0; i < 25 && !(await line.textContent()).includes(text); i++) await wait(200);
-    return line.evaluate((e) => ({ text: e.textContent, tags: e.children.length }));
+    // Its one element is the sender's name, which gives way to the text when the line is short.
+    return line.evaluate((e) => ({ text: e.textContent, tags: e.querySelectorAll(':scope > :not(span:first-child)').length }));
   };
   /** Where `needle` is drawn in a message's text. */
   const rectOf = (text, needle) =>
@@ -177,7 +178,7 @@ try {
     body(text).evaluate((el) => {
       const b = el.parentElement.getBoundingClientRect();
       const pane = el.closest('.scroll-pane').getBoundingClientRect();
-      return { align: getComputedStyle(el.parentElement.parentElement).alignItems, off: Math.round(b.x + b.width / 2 - (pane.x + pane.width / 2)) };
+      return { align: getComputedStyle(el.closest('[data-column]')).alignItems, off: Math.round(b.x + b.width / 2 - (pane.x + pane.width / 2)) };
     });
   /** Sideways room: [scrollWidth, clientWidth] of the page and of the pane the messages scroll in. */
   const widths = () =>

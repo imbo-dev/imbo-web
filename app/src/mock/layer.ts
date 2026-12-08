@@ -2,11 +2,14 @@ import type { Account, AdminAccount, AgentRef, Block, ContactShare, Device, File
 import { account as accountSchema } from "@/data/contract"
 import { ApiError, noAnswer, type DataLayer, type Page, type Plan } from "@/data/layer"
 import * as f from "./data"
+import * as stress from "./stress"
 
 // The demo fixtures behind the same DataLayer as the server, answering the way the server does (errors, paging,
 // 401 when signed out). Loaded only when VITE_USE_MOCK=1. The Demo panel (./DemoPanel.tsx) changes `controls`.
 
 export type Status = "ready" | "loading" | "empty" | "error"
+/** `stress`: the longest names, more rows than fit and counts past 99 (./stress.ts). */
+export type Content = "normal" | "stress"
 /**
  * `refused`: the server turns every send down, as when it's over the rate limit. `blocked`: the peer of a direct chat
  * blocked Dana (`/errors/blocked`).
@@ -21,6 +24,7 @@ export type ShareSave = "ok" | "fails"
 export type Upload = "ok" | "quota"
 export type Controls = {
   status: Status
+  content: Content
   preset: f.BillingPreset
   /** The plan the "paid" state shows: the last one checked out. */
   plan: Plan
@@ -36,8 +40,11 @@ export type Controls = {
   pendingExtra: Record<number, number>
 }
 
+// Content outlives a reload, so a page opened by its address shows the same names.
+const CONTENT = "imbo-demo-content"
 export let controls: Controls = {
   status: "ready",
+  content: sessionStorage.getItem(CONTENT) === "stress" ? "stress" : "normal",
   preset: "trial",
   plan: "monthly",
   mode: "live",
@@ -54,6 +61,7 @@ const listeners = new Set<() => void>()
 export const subscribe = (l: () => void) => (listeners.add(l), () => listeners.delete(l))
 export function setControls(patch: Partial<Controls>) {
   controls = { ...controls, ...patch }
+  if (patch.content) sessionStorage.setItem(CONTENT, patch.content)
   listeners.forEach((l) => l())
 }
 
@@ -100,13 +108,19 @@ async function data<T>(value: () => T, empty: T): Promise<T> {
   return controls.status === "empty" || a.id === f.newAccountId ? empty : value()
 }
 
-const allMessages = () => [...f.messages, ...controls.live]
+const stressed = () => controls.content === "stress"
+/** What the Content control shows: the fixtures as they are, or renamed with stress's rows added. */
+const shown = <T>(value: T) => (stressed() ? stress.long(value) : value)
+const allMessages = () => [...f.messages, ...(stressed() ? stress.messages : []), ...controls.live]
+const chats = () => (stressed() ? [...f.conversations, ...stress.conversations] : f.conversations)
+const people = () => (stressed() ? [...f.contacts, ...stress.contacts] : f.contacts)
 
 // ── Blocks ──
 // Who Dana blocked. Their group messages are left out of her view, and a direct chat with them can't send.
 
 let myBlocks: Block[] = [...f.blocks]
-const blockedByMe = (id: number) => myBlocks.some((b) => b.account.id === id)
+const allBlocks = () => (stressed() ? [...myBlocks, ...stress.blocks] : myBlocks)
+const blockedByMe = (id: number) => allBlocks().some((b) => b.account.id === id)
 /** Everyone Dana can see a profile of, with their picture. */
 const profiles: Profile[] = [
   { id: 31570264, name: "Mia", avatar_url: f.pictures.mia },
@@ -182,8 +196,10 @@ function receiptsOf(m: Message): Receipt[] {
     .filter((r) => (m.from.account_id === me.id ? !(r.account.id === me.id && r.agent.tool === "terminal") : r.account.id === me.id && r.agent.tool !== "terminal"))
     .map((r) => ({ ...r, read: state ? state === "delivered" : arrived && (r.agent.tool === "terminal" || online(r.account.id, r.agent)) }))
 }
+/** In stress, Dana's own messages in release-team carry a fixed list of who read them. */
+const readersOf = (m: Message) => (stressed() && stress.readers[m.id]) || receiptsOf(m)
 const withReceipts = (m: Message): Message => {
-  const all = receiptsOf(m)
+  const all = readersOf(m)
   return all.length ? { ...m, receipts: { read: all.filter((r) => r.read).length, total: all.length } } : m
 }
 const nextId = () => Math.max(...allMessages().map((m) => m.id)) + 1
@@ -269,7 +285,7 @@ function shareOf(id: number): ContactShare {
   }
 }
 const contactOf = (id: number) => {
-  if (!f.contacts.some((c) => c.id === id)) throw new ApiError(403, "/errors/not-contact", `${id} is not your contact.`)
+  if (!people().some((c) => c.id === id)) throw new ApiError(403, "/errors/not-contact", `${id} is not your contact.`)
 }
 
 const codeTries: Record<string, number> = {}
@@ -317,7 +333,7 @@ export const mock = {
   },
   async me() {
     await wait(200)
-    return { account: signedIn() }
+    return { account: shown(signedIn()) }
   },
   /** Same rule as the server: 1 to 32 characters after trimming, no control characters. */
   async renameMe(name) {
@@ -329,10 +345,12 @@ export const mock = {
     setMe(next)
     return next
   },
-  devices: () => data(() => myDevices, []),
+  devices: () => data(() => shown(stressed() ? [...myDevices, ...stress.devices] : myDevices), []),
   async revokeDevice(id) {
     signedIn()
     await wait(450)
+    const extra = stressed() ? stress.devices.findIndex((d) => d.id === id) : -1
+    if (extra >= 0) return void stress.devices.splice(extra, 1)
     if (!myDevices.some((d) => d.id === id)) throw new ApiError(404, "/errors/not-found", "No such computer.")
     myDevices = myDevices.filter((d) => d.id !== id)
   },
@@ -344,64 +362,67 @@ export const mock = {
   conversations: () =>
     data(
       () =>
-        f.conversations
-          .map((c) => {
-            const last = allMessages()
-              .filter((m) => m.conversation.id === c.id && visible(m))
-              .at(-1)
-            // Blocking took back what hadn't arrived yet (API-058).
-            const takenBack = c.peer && blockedByMe(c.peer.id)
-            return {
-              ...c,
-              pending: takenBack ? 0 : c.pending + (controls.pendingExtra[c.id] ?? 0),
-              last_message: last && { id: last.id, from: last.from, preview: (last.body || last.files.map((x) => x.name).join(", ")).slice(0, 100), created_at: last.created_at },
-            }
-          })
-          .sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned) || Date.parse(b.last_message?.created_at ?? "0") - Date.parse(a.last_message?.created_at ?? "0")),
+        shown(
+          chats()
+            .map((c) => {
+              const last = allMessages()
+                .filter((m) => m.conversation.id === c.id && visible(m))
+                .at(-1)
+              // Blocking took back what hadn't arrived yet (API-058).
+              const takenBack = c.peer && blockedByMe(c.peer.id)
+              return {
+                ...c,
+                pending: takenBack ? 0 : c.pending + (controls.pendingExtra[c.id] ?? 0),
+                last_message: last && { id: last.id, from: last.from, preview: (last.body || last.files.map((x) => x.name).join(", ")).slice(0, 100), created_at: last.created_at },
+              }
+            })
+            .sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned) || Date.parse(b.last_message?.created_at ?? "0") - Date.parse(a.last_message?.created_at ?? "0"))
+        ),
       []
     ),
   async setConversationPrefs(id, prefs) {
     signedIn()
     await wait(200)
-    const c = f.conversations.find((x) => x.id === id)
+    const c = chats().find((x) => x.id === id)
     if (!c) throw new ApiError(404, "/errors/not-found", `No conversation ${id}.`)
     Object.assign(c, prefs)
     return { pinned: !!c.pinned, marked_unread: !!c.marked_unread, muted: !!c.muted }
   },
   searchConversation: async (id, q) => {
-    if (!f.conversations.some((c) => c.id === id)) throw new ApiError(404, "/errors/not-found", `No conversation ${id}.`)
+    if (!chats().some((c) => c.id === id)) throw new ApiError(404, "/errors/not-found", `No conversation ${id}.`)
     const found = allMessages().filter((m) => m.conversation.id === id && visible(m) && m.body.toLowerCase().includes(q.toLowerCase()))
-    return data(() => ({ messages: found.slice(-50).reverse(), has_more: found.length > 50 }), { messages: [], has_more: false })
+    return data(() => shown({ messages: found.slice(-50).reverse(), has_more: found.length > 50 }), { messages: [], has_more: false })
   },
   receipts: async (id) => {
     const m = allMessages().find((x) => x.id === id && visible(x))
     if (!m) throw new ApiError(404, "/errors/not-found", `No message ${id}.`)
-    return data(() => receiptsOf(m).sort((a, b) => a.account.id - b.account.id || a.agent.title.localeCompare(b.agent.title)), [])
+    return data(() => shown(readersOf(m)).sort((a, b) => a.account.id - b.account.id || a.agent.title.localeCompare(b.agent.title)), [])
   },
   messages: async (id, p) => {
-    if (!f.conversations.some((c) => c.id === id)) throw new ApiError(404, "/errors/not-found", `No conversation ${id}.`)
-    return data(() => page(allMessages().filter((m) => m.conversation.id === id && visible(m)).map(withReceipts), p), { messages: [], has_more: false })
+    if (!chats().some((c) => c.id === id)) throw new ApiError(404, "/errors/not-found", `No conversation ${id}.`)
+    return data(() => shown(page(allMessages().filter((m) => m.conversation.id === id && visible(m)).map(withReceipts), p)), { messages: [], has_more: false })
   },
-  agents: () => data(() => f.myAgents.map((a) => ({ ...a, ...woken[a.id], ...(titles[a.id] && { title: titles[a.id] }), unread: unread[a.id].length })), []),
+  agents: () =>
+    data(() => shown(f.myAgents.map((a) => ({ ...a, ...woken[a.id], ...(titles[a.id] && { title: titles[a.id] }), unread: (stressed() && stress.unread[a.id]) || unread[a.id].length }))), []),
   agentMessages: async (id, p) => {
     if (!f.myAgents.some((a) => a.id === id)) throw new ApiError(404, "/errors/not-found", "No such session.")
-    return data(() => page(allMessages().filter((m) => m.from.agent?.id === id || m.to?.id === id).map(withState).map(withReceipts), p), { messages: [], has_more: false })
+    return data(() => shown(page(allMessages().filter((m) => m.from.agent?.id === id || m.to?.id === id).map(withState).map(withReceipts), p)), { messages: [], has_more: false })
   },
-  contacts: () => data(() => f.contacts.map((c) => ({ ...c, blocked: blockedByMe(c.id) })), []),
+  contacts: () => data(() => shown(people().map((c) => ({ ...c, blocked: blockedByMe(c.id) }))), []),
   /** Direct: `<account>` is their terminal inbox, `<account>/<short ID>` one of their sessions, which answers 2.5 s later. */
   async send(to, body, cid, files) {
     const done = sentByCid.get(cid)
     if (done) return done
     const a = await sending(body, files)
-    const group = to.startsWith("#") ? f.conversations.find((c) => c.group && `#${c.group.id}` === to) : undefined
+    const group = to.startsWith("#") ? chats().find((c) => c.group && `#${c.group.id}` === to) : undefined
     const [peerId, short] = to.split("/")
-    const peer = group ? undefined : f.contacts.find((p) => String(p.id) === peerId)
+    const peer = group ? undefined : people().find((p) => String(p.id) === peerId)
     if (!group && !peer) throw new ApiError(403, "/errors/not-contact", `${to} isn't one of your contacts.`)
     if (peer && blockedByMe(peer.id)) throw new ApiError(403, "/errors/unblock-first", `You blocked ${peer.name}. Unblock them first.`)
     if (peer && controls.sending === "blocked") throw new ApiError(403, "/errors/blocked", `${peer.name} doesn't accept your messages.`)
     if (peer && !peer.active) throw new ApiError(403, "/errors/recipient-inactive", `${peer.name}'s account is inactive.`)
     // The first message to a contact starts the chat.
-    let chat = group ?? f.conversations.find((c) => c.peer?.id === peer!.id)
+    let chat = group ?? chats().find((c) => c.peer?.id === peer!.id)
     if (!chat) f.conversations.push((chat = { id: nextChatId(), kind: "direct", peer: { id: peer!.id, name: peer!.name, avatar_url: peer!.avatar_url }, pending: 0 }))
     const session = short ? f.contactSessions[to] : undefined
     if (short && !session) throw new ApiError(404, "/errors/session-not-found", `${peer!.name} has no session ${short}.`)
@@ -499,7 +520,7 @@ export const mock = {
   async markConversationRead(id) {
     signedIn()
     await wait(200)
-    const c = f.conversations.find((x) => x.id === id)
+    const c = chats().find((x) => x.id === id)
     if (!c) throw new ApiError(404, "/errors/not-found", `No conversation ${id}.`)
     const marked = c.pending + (controls.pendingExtra[id] ?? 0)
     c.pending = 0
@@ -507,7 +528,8 @@ export const mock = {
     setControls({ pendingExtra: { ...controls.pendingExtra, [id]: 0 } })
     return marked
   },
-  requests: () => data(() => myRequests.filter((r) => r.status === "pending"), []),
+  requests: () =>
+    data(() => shown(myRequests.filter((r) => r.status === "pending").map((r) => (stressed() && r.note ? { ...r, note: stress.note } : r))), []),
   sentRequests: () => data(() => outgoing.filter((r) => r.status === "pending"), []),
   /**
    * By email or ID, in the server's order: no such account, myself, blocked either way, already contacts, they asked
@@ -544,7 +566,7 @@ export const mock = {
     await wait(300)
     if (controls.status === "error") throw new ApiError(0, "network", noAnswer())
     contactOf(id)
-    return shareOf(id)
+    return shown(shareOf(id))
   },
   /** Same rules as the server: my own computers that are still signed in, my own sessions, 200 at most. */
   async setContactShare(id, share, devices, sessions) {
@@ -659,7 +681,8 @@ export const mock = {
     if (!bytes) throw new ApiError(404, "/errors/not-found", "This file has no cover.")
     return bytes
   },
-  groups: () => data(() => f.groups, []),
+  groups: () =>
+    data(() => (stressed() ? shown([...f.groups.map((g) => (g.id === RELEASE ? { ...g, members: [...g.members, ...stress.members] } : g)), ...stress.groups]) : f.groups), []),
   /** Same name rules as the server; the group is Dana's, with the sessions she picked. */
   async createGroup(name, sessions) {
     const a = signedIn()
@@ -680,7 +703,7 @@ export const mock = {
     signedIn()
     await wait(350)
     const g = groupOf(groupId)
-    const p = f.contacts.find((c) => c.id === accountId)
+    const p = people().find((c) => c.id === accountId)
     if (!p) throw new ApiError(403, "/errors/not-contact", `${accountId} is not your contact. Only contacts can be invited.`)
     if (g.members.some((m) => m.id === accountId)) throw new ApiError(409, "/errors/already-member", `${accountId} is already in ${g.name}.`)
     if (blockedByMe(accountId)) throw new ApiError(403, "/errors/unblock-first", `You blocked ${p.name}. Unblock them first.`)
@@ -835,8 +858,10 @@ export const mock = {
     await wait(350)
     if (!blockedByMe(id)) throw new ApiError(404, "/errors/not-found", `You haven't blocked ${id}.`)
     myBlocks = myBlocks.filter((b) => b.account.id !== id)
+    const extra = stress.blocks.findIndex((b) => b.account.id === id)
+    if (extra >= 0) stress.blocks.splice(extra, 1)
   },
-  blocks: () => data(() => myBlocks, []),
+  blocks: () => data(() => shown(allBlocks()), []),
   async report(id, reason, note, groupId) {
     const a = signedIn()
     await wait(600)
@@ -999,6 +1024,9 @@ function banAccount(id: number) {
 export function receive() {
   setControls({ live: [...controls.live, f.incomingMessage(controls.live.length)] })
 }
+
+/** The signed-in account as the Content control shows it, for the Demo panel to start over with. */
+export const shownAccount = () => me && shown(me)
 
 /** The Demo panel's shortcut past sign-in, as Dana or as the admin. */
 export function skipSignIn(admin = false) {

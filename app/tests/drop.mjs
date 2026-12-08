@@ -97,7 +97,7 @@ try {
   const chipText = () => chips().evaluateAll((l) => l.map((li) => (li.innerText.trim() || li.querySelector('img')?.alt || '').replace(/\s+/g, ' ')));
   const uploaded = () => until(chipText, (l) => l.length > 0 && l.every((t) => !t.includes('Uploading')), 20_000);
   /** The text box's outline as drawn now: lit means the focus ring is on. Steps that read it take the caret out first. */
-  const lit = () => page.locator('main .composer-shell').evaluate((e) => getComputedStyle(e).outlineStyle !== 'none' && parseFloat(getComputedStyle(e).outlineWidth) > 0);
+  const lit = () => page.locator('main .is-field:has(textarea.composer)').evaluate((e) => getComputedStyle(e).outlineStyle !== 'none' && parseFloat(getComputedStyle(e).outlineWidth) > 0);
   const blur = () => box().evaluate((e) => e.blur());
   /**
    * Drag events the way the browser fires them for something dragged in from outside: `type` on the element at `at`

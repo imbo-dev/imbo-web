@@ -175,7 +175,7 @@ try {
     await composer().waitFor();
     const ph = await composer().getAttribute('placeholder');
     const btn = await page.getByRole('button', { name: /^Sending to/ }).innerText();
-    ok('TC-162 #1 direct chat defaults to the inbox', ph === "Message bob's inbox" && btn.trim() === "To bob's inbox", `${ph} / ${btn}`);
+    ok('TC-162 #1 direct chat defaults to the inbox', ph === 'Message bob' && btn.trim() === 'To Inbox', `${ph} / ${btn}`);
   });
   await step("TC-162 #2 sent to bob's inbox", async () => {
     await send('T162 lunch is fine');
@@ -190,7 +190,7 @@ try {
   await step("TC-162 #4 picker lists bob's sessions", async () => {
     await page.getByRole('button', { name: /^Sending to/ }).click();
     const items = await page.getByRole('menuitemradio').allInnerTexts();
-    ok("TC-162 #4 picker lists bob's sessions", items.some((i) => i.includes("bob's inbox") && i.includes('bob reads it in a terminal')) && items.some((i) => i.includes('orders-api') && i.includes('Online')), items.map((i) => i.replace(/\n/g, ' ')).join(' | '));
+    ok("TC-162 #4 picker lists bob's sessions", items.some((i) => i.includes('Inbox') && i.includes('bob reads it in a terminal')) && items.some((i) => i.includes('orders-api') && i.includes('Online')), items.map((i) => i.replace(/\n/g, ' ')).join(' | '));
     await shot('162-04');
   });
   await step('TC-162 #5 sent to orders-api', async () => {
@@ -198,7 +198,7 @@ try {
     await send('T162 keep user_id until Friday?');
     await rows('T162 keep user_id').getByText('to bob orders-api').waitFor({ timeout: 6000 });
     const btn = await page.getByRole('button', { name: /^Sending to/ }).innerText();
-    ok('TC-162 #5 sent to orders-api', btn.trim() === 'To bob orders-api', btn);
+    ok('TC-162 #5 sent to orders-api', btn.trim() === 'To orders-api', btn);
   });
   await step('TC-162 #6 group has no picker', async () => {
     await chat(/release-team/).click();
@@ -223,7 +223,9 @@ try {
     await chat(/bob/).click();
     await composer().waitFor();
     await page.getByRole('button', { name: /^Sending to/ }).click();
-    await page.getByRole('menuitemradio', { name: /bob's inbox/ }).click();
+    await page.getByRole('menuitemradio', { name: /^Inbox/ }).click();
+    // Until the menu has finished closing, the rest of the page is hidden from lookups by role.
+    await page.getByRole('menu').waitFor({ state: 'detached' });
     await page.route('**/v1/messages', async (route) => {
       await route.fetch();
       await route.abort('failed');

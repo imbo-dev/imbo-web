@@ -22,7 +22,7 @@ import {
 import { Popover, RadioGroup } from "radix-ui"
 import { cn } from "@/lib/cn"
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogFooter, DialogTitle, DrawerContent } from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogFooter, DialogTitle, DrawerContent, focusOrigin } from "@/components/ui/dialog"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Avatar, CopyId, Sep, Tag } from "@/components/bits"
 import type { Conversation, Member, Profile } from "@/data/contract"
@@ -48,6 +48,7 @@ import { t } from "@/i18n"
 import { shortDate } from "@/lib/format"
 import { navigate, onLinkClick } from "@/lib/router"
 import { askRemoveContact } from "./contacts"
+import { Lines } from "./groups"
 import { EmptyState, ErrorState, ListSkeleton } from "./states"
 
 // Pictures, blocking and reporting on the web (FLOW-AVATAR, FLOW-BLOCK, FLOW-REPORT): the account's picture, the
@@ -62,10 +63,18 @@ type GroupRef = { id: number; name: string }
 
 type Ask = { kind: "block"; who: Profile } | { kind: "report"; who: Profile; group?: GroupRef } | { kind: "reported"; who: Profile; already: boolean }
 let asking: Ask | undefined
+/** Where focus goes back to once the last of them closes: nothing triggers them in Radix's sense. */
+let returnTo: Element | null = null
 const askListeners = new Set<() => void>()
 function setAsk(a: Ask | undefined) {
+  if (a && !asking) returnTo = focusOrigin()
   asking = a
   askListeners.forEach((l) => l())
+}
+/** On close, unless another of them took its place ("Report sent" after the report). */
+function giveFocusBack(e: Event) {
+  e.preventDefault()
+  if (!asking && returnTo instanceof HTMLElement && returnTo.isConnected) returnTo.focus()
 }
 const subscribeAsk = (l: () => void) => (askListeners.add(l), () => askListeners.delete(l))
 /** Opened on the next frame, after the menu or popover that asked has closed and handed focus back. */
@@ -101,13 +110,22 @@ export function SafetyDialogs({ s }: { s: State }) {
   )
 }
 
-/** Red text above a dialog's buttons when the server refused. */
-export function DialogError({ children }: { children?: ReactNode }) {
-  if (!children) return null
+/**
+ * Red text with its icon: above a dialog's buttons when the server refused, or under a field. `slot`: its line is kept
+ * while there is nothing to say, so what is under it doesn't move when it shows.
+ */
+export function DialogError({ id, slot, children }: { id?: string; slot?: boolean; children?: ReactNode }) {
+  if (!children && !slot) return null
   return (
-    <p role="alert" className="flex items-start gap-2 text-caption text-destructive">
-      <CircleAlert size={14} aria-hidden="true" className="mt-0.5 flex-none" />
-      {children}
+    <p id={id} role="alert" className={cn("flex items-start gap-2 text-caption text-destructive", slot && "min-h-5")}>
+      {children && (
+        <>
+          <span aria-hidden="true" className="flex h-lh flex-none items-center">
+            <CircleAlert size={16} />
+          </span>
+          {children}
+        </>
+      )}
     </p>
   )
 }
@@ -115,7 +133,7 @@ export function DialogError({ children }: { children?: ReactNode }) {
 export function Consequence({ icon, children }: { icon: ReactNode; children: ReactNode }) {
   return (
     <li className="flex gap-3 text-body text-foreground">
-      <span aria-hidden="true" className="mt-1 flex-none text-muted-foreground">
+      <span aria-hidden="true" className="flex h-lh flex-none items-center text-muted-foreground">
         {icon}
       </span>
       <span>{children}</span>
@@ -149,6 +167,7 @@ function BlockDialog({ s, who }: { s: State; who: Profile }) {
         e.preventDefault()
         cancel.current?.focus()
       }}
+      onCloseAutoFocus={giveFocusBack}
     >
       <DialogTitle>{t("Block {name}?", { name: who.name })}</DialogTitle>
       <ul className="flex flex-col gap-3">
@@ -233,6 +252,7 @@ function ReportDrawer({ who, group }: { who: Profile; group?: GroupRef }) {
   return (
     <DrawerContent
       title={t("Report {name}", { name: who.name })}
+      onCloseAutoFocus={giveFocusBack}
       action={
         <Button aria-disabled={busy || long} onClick={send}>
           {busy ? t("Sending…") : t("Send report")}
@@ -256,8 +276,10 @@ function ReportDrawer({ who, group }: { who: Profile; group?: GroupRef }) {
             value={r.value}
             className="state-layer focus-ring grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 rounded-md border-(length:--semantic-layout-hairline) border-border px-3 py-2.5 text-left data-[state=checked]:border-foreground data-[state=checked]:bg-accent"
           >
-            <span aria-hidden="true" className="mt-0.5 grid size-4 place-items-center rounded-full border-(length:--primitive-dimension-ring-width) border-muted-foreground">
-              <RadioGroup.Indicator className="size-2 rounded-full bg-foreground" />
+            <span aria-hidden="true" className="flex h-lh items-center text-body">
+              <span className="grid size-4 place-items-center rounded-full border-(length:--primitive-dimension-ring-width) border-muted-foreground">
+                <RadioGroup.Indicator className="size-2 rounded-full bg-foreground" />
+              </span>
             </span>
             <span className="flex min-w-0 flex-col">
               <span className="text-body text-foreground">{r.label}</span>
@@ -265,13 +287,11 @@ function ReportDrawer({ who, group }: { who: Profile; group?: GroupRef }) {
             </span>
           </RadioGroup.Item>
         ))}
-        {missing && (
-          <p id={reasonError} role="alert" className="text-caption text-destructive">
-            {t("Pick a reason first.")}
-          </p>
-        )}
+        <DialogError id={reasonError} slot>
+          {missing && t("Pick a reason first.")}
+        </DialogError>
       </RadioGroup.Root>
-      <div className="flex flex-col gap-1.5">
+      <div className="flex flex-col gap-2">
         <label htmlFor={noteId} className="text-label text-foreground">
           {t("Details")} <span className="text-muted-foreground">{t("(optional)")}</span>
         </label>
@@ -288,16 +308,18 @@ function ReportDrawer({ who, group }: { who: Profile; group?: GroupRef }) {
           />
         </div>
         <div className="flex items-start justify-between gap-3">
-          <p id={noteError} role={long ? "alert" : undefined} className="text-caption text-destructive">
+          <DialogError id={noteError} slot>
             {long && t("Details can be up to {max} characters.", { max: NOTE_MAX })}
-          </p>
+          </DialogError>
           <p className={cn("flex-none text-caption tabular-nums", long ? "text-destructive" : "text-muted-foreground")}>
             {noteLength(note)} / {NOTE_MAX}
           </p>
         </div>
       </div>
       <p className="flex items-start gap-2 text-caption text-muted-foreground">
-        <Lock size={14} aria-hidden="true" className="mt-0.5 flex-none" />
+        <span aria-hidden="true" className="flex h-lh flex-none items-center">
+          <Lock size={16} />
+        </span>
         <span>
           {group
             ? t("Imbo attaches the last 20 messages {name} sent in {group}. Only Imbo's admins see them, and {name} isn't told.", { name: who.name, group: group.name })
@@ -328,10 +350,12 @@ function ReportSent({ s, who, already }: { s: State; who: Profile; already: bool
     }
   }
   return (
-    <DialogContent aria-describedby={undefined}>
+    <DialogContent aria-describedby={undefined} onCloseAutoFocus={giveFocusBack}>
       <DialogTitle>{t("Report sent")}</DialogTitle>
       <p role="status" className="flex items-start gap-2 text-body text-foreground">
-        <CircleCheck size={16} aria-hidden="true" className="mt-1 flex-none text-(--semantic-color-feedback-success)" />
+        <span aria-hidden="true" className="flex h-lh flex-none items-center text-(--semantic-color-feedback-success)">
+          <CircleCheck size={16} />
+        </span>
         {already ? t("You've already reported {name}. We'll review it within 24 hours.", { name: who.name }) : t("Thanks. We review reports within 24 hours.")}
       </p>
       {blocked ? (
@@ -340,7 +364,7 @@ function ReportSent({ s, who, already }: { s: State; who: Profile; already: bool
         </DialogFooter>
       ) : (
         <>
-          <div className="flex flex-col gap-1.5 border-t-(length:--semantic-layout-hairline) border-border pt-4">
+          <div className="flex flex-col gap-1 border-t-(length:--semantic-layout-hairline) border-border pt-4">
             <h3 className="text-body-strong text-foreground">{t("Block {name} too?", { name: who.name })}</h3>
             <p className="text-body text-muted-foreground">
               {t("{name} won't be able to send you direct messages, contact requests or group invites, and you won't see their messages in shared groups. You can unblock them in Account.", { name: who.name })}
@@ -371,7 +395,7 @@ export function PeerMenu({ s, who, lead }: { s: State; who: Profile; lead?: Reac
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" size="icon" aria-label={t("More for {name}", { name: who.name })}>
-          <MoreHorizontal size={16} aria-hidden="true" />
+          <MoreHorizontal size={20} aria-hidden="true" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
@@ -408,7 +432,7 @@ export function PeerMenu({ s, who, lead }: { s: State; who: Profile; lead?: Reac
 /** The "Blocked" tag next to a blocked account's name. */
 export const BlockedTag = () => (
   <Tag>
-    <Ban size={12} aria-hidden="true" />
+    <Ban size={16} aria-hidden="true" />
     {t("Blocked")}
   </Tag>
 )
@@ -417,7 +441,9 @@ export const BlockedTag = () => (
 export function BlockedNote({ who }: { who: Profile }) {
   return (
     <div className="mb-4 flex items-start gap-3 rounded-md border-(length:--semantic-layout-hairline) border-border p-3">
-      <Ban size={16} aria-hidden="true" className="mt-0.5 flex-none text-muted-foreground" />
+      <span aria-hidden="true" className="flex h-lh flex-none items-center text-caption text-muted-foreground">
+        <Ban size={16} />
+      </span>
       <p className="min-w-0 flex-1 text-caption text-muted-foreground">
         {t("You blocked {name}. They can't send you direct messages, contact requests or group invites, and their messages in shared groups are hidden from you. {name} stays in your contacts.", { name: who.name })}
       </p>
@@ -461,22 +487,22 @@ function ProfileCard({ s, who, group, onClose }: { s: State; who: Profile; group
       <div className="flex flex-wrap gap-2">
         {contact && (
           <Button variant="outline" size="sm" onClick={act(() => navigate(`/contacts/${who.id}`))}>
-            <UserRound size={14} aria-hidden="true" />
+            <UserRound size={16} aria-hidden="true" />
             {t("Open contact")}
           </Button>
         )}
         <Button variant="outline" size="sm" onClick={act(() => askReport(who, group))}>
-          <Flag size={14} aria-hidden="true" />
+          <Flag size={16} aria-hidden="true" />
           {t("Report")}
         </Button>
         {blocked ? (
           <Button variant="outline" size="sm" onClick={act(() => unblockNow(who))}>
-            <ShieldCheck size={14} aria-hidden="true" />
+            <ShieldCheck size={16} aria-hidden="true" />
             {t("Unblock")}
           </Button>
         ) : (
           <Button variant="destructive" size="sm" onClick={act(() => askBlock(who))}>
-            <Ban size={14} aria-hidden="true" />
+            <Ban size={16} aria-hidden="true" />
             {t("Block")}
           </Button>
         )}
@@ -536,10 +562,10 @@ export function GroupMembers({ s, c, children }: { s: State; c: Conversation; ch
   const count = (
     <button type="button" onClick={() => toggle(true)} className="state-layer focus-ring inline-flex items-center gap-1 rounded-sm px-1 text-caption text-muted-foreground">
       {label}
-      <ChevronDown size={12} aria-hidden="true" />
+      <ChevronDown size={16} aria-hidden="true" />
     </button>
   )
-  const row = "grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-md px-2 py-1.5 text-left"
+  const row = "grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-md px-2 py-2 text-left"
   return (
     <Popover.Root open={open} onOpenChange={toggle}>
       {children({ stack, count })}
@@ -554,14 +580,16 @@ export function GroupMembers({ s, c, children }: { s: State; c: Conversation; ch
                 {members.map((x) => {
                   const body = (
                     <>
-                      <Avatar kind="person" label={x.name} src={x.avatar_url} />
-                      <span className="min-w-0">
-                        <span className="flex min-w-0 items-center gap-2 text-body text-foreground">
-                          <span className="truncate">{x.name}</span>
-                          {isBlocked(s, x.id) && <BlockedTag />}
-                        </span>
-                        <span className="block text-caption tabular-nums text-muted-foreground">{t("ID {id}", { id: x.id })}</span>
-                      </span>
+                      <Avatar kind="person" label={x.name} src={x.avatar_url} size="lg" />
+                      <Lines
+                        main={
+                          <>
+                            <span className="truncate">{x.name}</span>
+                            {isBlocked(s, x.id) && <BlockedTag />}
+                          </>
+                        }
+                        sub={<span className="truncate tabular-nums">{t("ID {id}", { id: x.id })}</span>}
+                      />
                       <span className="text-caption whitespace-nowrap text-muted-foreground">{relation(s, x.id)}</span>
                     </>
                   )
@@ -633,7 +661,7 @@ export function PictureField({ s }: { s: State }) {
               <Avatar kind="person" label={a.name} src={a.avatar_url} size="xl" />
             </span>
             <span aria-hidden="true" className="absolute -right-0.5 -bottom-0.5 grid size-6 place-items-center rounded-full border-(length:--semantic-layout-hairline) border-border bg-popover text-muted-foreground">
-              <Camera size={12} />
+              <Camera size={16} />
             </span>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start">
@@ -654,12 +682,7 @@ export function PictureField({ s }: { s: State }) {
           {busy === "upload" ? t("Uploading…") : busy === "remove" ? t("Removing…") : t("JPEG or PNG, up to 5 MB. Imbo crops it to a square. Your contacts and group members see it.")}
         </p>
       </div>
-      {error && (
-        <p role="alert" className="flex items-start gap-2 text-caption text-destructive">
-          <CircleAlert size={14} aria-hidden="true" className="mt-0.5 flex-none" />
-          {error}
-        </p>
-      )}
+      <DialogError>{error}</DialogError>
     </>
   )
 }
@@ -674,7 +697,7 @@ export function BlockedField({ s }: { s: State }) {
         <Button asChild variant="outline" size="sm">
           <a href="/account/blocks" onClick={onLinkClick}>
             {t("Manage")}
-            <ChevronRight size={14} aria-hidden="true" />
+            <ChevronRight size={16} aria-hidden="true" />
           </a>
         </Button>
       </div>
@@ -693,41 +716,42 @@ export function BlocksPane({ back }: { back: ReactNode }) {
         {back}
         <h1 className="text-body-strong text-foreground">{t("Blocked accounts")}</h1>
       </header>
-      <div className="scroll-pane min-h-0 flex-1 px-4 pb-6">
+      <div className="scroll-pane min-h-0 flex-1 px-4 pe-(--edge) pb-6">
+        {/* What blocking does stays put while the list loads, so the rows come in where the skeleton was. */}
+        <p className="max-w-prose py-4 text-body text-muted-foreground">
+          {t("They can't send you direct messages, contact requests or group invites, and their messages in groups you share are hidden from you. After you unblock someone, their group messages show again. Messages and requests turned away while they were blocked don't come back.")}
+        </p>
         {l.status === "loading" ? (
-          <ListSkeleton rows={2} />
+          <div className="-mx-2">
+            <ListSkeleton rows={2} flush row="py-2" />
+          </div>
         ) : l.status === "error" ? (
           <ErrorState title={t("Couldn't load blocked accounts")} error={l.error} onRetry={() => retry("blocks")} />
+        ) : !l.data.length ? (
+          <EmptyState icon={<ShieldCheck size={24} />} title={t("No blocked accounts")}>
+            <p>{t("To block someone, open their profile from a chat or from Contacts.")}</p>
+          </EmptyState>
         ) : (
-          <>
-            <p className="max-w-prose py-4 text-body text-muted-foreground">
-              {t("They can't send you direct messages, contact requests or group invites, and their messages in groups you share are hidden from you. After you unblock someone, their group messages show again. Messages and requests turned away while they were blocked don't come back.")}
-            </p>
-            {!l.data.length ? (
-              <EmptyState icon={<ShieldCheck size={24} />} title={t("No blocked accounts")}>
-                <p>{t("To block someone, open their profile from a chat or from Contacts.")}</p>
-              </EmptyState>
-            ) : (
-              <ul className="flex flex-col">
-                {l.data.map((b) => (
-                  <li key={b.account.id} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 border-t-(length:--semantic-layout-hairline) border-border py-3 first:border-t-0">
-                    <Avatar kind="person" label={b.account.name} src={b.account.avatar_url} />
-                    <span className="min-w-0">
-                      <span className="block truncate text-body text-foreground">{b.account.name}</span>
-                      <span className="flex items-center gap-2 text-caption whitespace-nowrap text-muted-foreground">
-                        <span className="tabular-nums">{t("ID {id}", { id: b.account.id })}</span>
-                        <Sep />
-                        <span>{t("Blocked {date}", { date: shortDate(b.created_at) })}</span>
-                      </span>
-                    </span>
-                    <Button variant="outline" size="sm" onClick={() => unblockNow(b.account)} aria-label={t("Unblock {name}", { name: b.account.name })}>
-                      {t("Unblock")}
-                    </Button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </>
+          <ul className="-mx-2 flex max-w-3xl flex-col">
+            {l.data.map((b) => (
+              <li key={b.account.id} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 px-2 py-2">
+                <Avatar kind="person" label={b.account.name} src={b.account.avatar_url} size="lg" />
+                <Lines
+                  main={b.account.name}
+                  sub={
+                    <>
+                      <span className="flex-none tabular-nums">{t("ID {id}", { id: b.account.id })}</span>
+                      <Sep />
+                      <span className="truncate">{t("Blocked {date}", { date: shortDate(b.created_at) })}</span>
+                    </>
+                  }
+                />
+                <Button variant="outline" size="sm" onClick={() => unblockNow(b.account)} aria-label={t("Unblock {name}", { name: b.account.name })}>
+                  {t("Unblock")}
+                </Button>
+              </li>
+            ))}
+          </ul>
         )}
       </div>
     </>

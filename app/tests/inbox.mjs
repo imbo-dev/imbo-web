@@ -317,7 +317,7 @@ try {
       await names.waitFor({ state: 'hidden' });
       // Focus goes back a moment after the list is gone.
       const back = await until(() => page.evaluate(() => document.activeElement?.getAttribute('aria-label')), (v) => v === 'Unread', 3000);
-      ok('TC-729 #4 its list: Unread 1, only docs-site #alice, Offline; Esc closes it and the mark has focus again', rows.length === 1 && /^docs-site\s*#alice\s*Offline$/.test(rows[0].replace(/\s+/g, ' ')) && head.join('|').replace(/\s+/g, ' ') === 'Unread 1' && back === 'Unread', `${JSON.stringify(rows)} | ${JSON.stringify(head)} | focus on ${back}`);
+      ok('TC-729 #4 its list: Unread 1, only docs-site, Offline, with #alice under it; Esc closes it and the mark has focus again', rows.length === 1 && rows[0].replace(/\s+/g, ' ') === 'docs-site Offline #alice' && head.join('|').replace(/\s+/g, ' ') === 'Unread 1' && back === 'Unread', `${JSON.stringify(rows)} | ${JSON.stringify(head)} | focus on ${back}`);
     });
     await step('TC-729 #5', async () => {
       const z = await zhPage();
@@ -330,7 +330,7 @@ try {
       const text = (await names.innerText()).replace(/\s+/g, ' ').trim();
       await shot(z, 'tc729-5');
       await z.keyboard.press('Escape');
-      ok('TC-729 #5 in Chinese: 未读; its list 未读 1, docs-site #alice 离线', mark?.label === '未读' && text === '未读 1 docs-site #alice 离线', `${JSON.stringify(mark)} | ${text}`);
+      ok('TC-729 #5 in Chinese: 未读; its list 未读 1, docs-site 离线 #alice', mark?.label === '未读' && text === '未读 1 docs-site 离线 #alice', `${JSON.stringify(mark)} | ${text}`);
     });
     await step('TC-729 #6', async () => {
       as('alice', `dev fake-session ${DOCS} --title docs-site`);

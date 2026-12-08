@@ -184,7 +184,7 @@ try {
       as('bob', 'send', 'alice/checkout', 'T-G before');
       as('bob', 'send', 'alice', 'T-G first');
       // Two lines, the last the widest: the time still goes on it (RULE-036).
-      as('bob', 'send', 'alice', 'T-G second\nT-G second, whose last line is the widest');
+      as('bob', 'send', 'alice', 'T-G second\nT-G second, last line the widest');
       await article('T-G second').waitFor();
       await wait(500);
       const all = await rows();
@@ -197,7 +197,7 @@ try {
       await shot('TC-677', '01');
       check({ 'first has heading and picture': a.heading && a.picture && !a.cont, 'second has neither': b.cont && !b.heading && !b.picture, 'bubbles 8px apart': space === 8 }, `${JSON.stringify([a, b])}; ${space}px between the bubbles`);
     });
-    await step('TC-677 2 the second: its time in its bubble\'s bottom right corner, nothing where the picture would be; hovering shows Reply over the far top corner', async () => {
+    await step('TC-677 2 the second: its time in its bubble\'s bottom right corner, nothing where the picture would be; hovering shows Reply beside it, along its foot', async () => {
       const row = article('T-G second');
       await page.mouse.move(0, 0);
       await wait(300);
@@ -220,16 +220,16 @@ try {
             opacity: time ? getComputedStyle(time.parentElement).opacity : '',
             corner: !!t && !!last && b.right - t.right <= 16 && t.top >= last.top && t.bottom <= b.bottom,
             slot: a.firstElementChild.textContent.trim(),
-            bubble: { r: Math.round(b.right), t: Math.round(b.top) },
+            bubble: { r: Math.round(b.right), b: Math.round(b.bottom) },
           };
         });
       const before = await look();
       await row.locator('[data-body]').hover();
       await wait(300);
-      // The bar Reply sits in, over the bubble's far top corner.
+      // The bar Reply sits in, past the bubble's far side, its middle 8 px over the bubble's foot.
       const reply = await row.getByRole('button', { name: 'Reply' }).evaluate((b) => {
         const bar = b.parentElement.getBoundingClientRect();
-        return { opacity: getComputedStyle(b.parentElement).opacity, r: Math.round(bar.right), t: Math.round(bar.top) };
+        return { opacity: getComputedStyle(b.parentElement).opacity, l: Math.round(bar.left), m: Math.round((bar.top + bar.bottom) / 2) };
       });
       const said = await row.locator('p.sr-only').textContent();
       // Each bubble's lines of text, and whether its time shares the last of them with nothing drawn under it.
@@ -254,12 +254,12 @@ try {
         {
           'time in the bubble\'s bottom right corner, shown without hovering': /^\d\d:\d\d$/.test(before.clock) && before.opacity !== '0' && before.corner,
           'nothing where the picture would be': before.slot === '',
-          'Reply shows, over the bubble\'s far top corner': reply.opacity === '1' && reply.r <= before.bubble.r && reply.t < before.bubble.t,
+          'Reply shows, beside the bubble along its foot': reply.opacity === '1' && reply.l >= before.bubble.r && Math.abs(before.bubble.b - 8 - reply.m) <= 1,
           'who sent it is still read out': /bob/.test(said) && /your inbox/.test(said),
           'a one-line message: one line high, its time on that line': one.lines === 1 && one.sameLine && one.under < one.half,
           'last line the widest: the time on it, no line of its own': two.lines === 2 && two.sameLine && two.under < two.half,
         },
-        `${JSON.stringify(before)}; Reply's bar opacity ${reply.opacity}, right ${reply.r} top ${reply.t}; read out "${said}"; T-G first ${JSON.stringify(one)}, T-G second ${JSON.stringify(two)}`
+        `${JSON.stringify(before)}; Reply's bar opacity ${reply.opacity}, left ${reply.l} middle ${reply.m}; read out "${said}"; T-G first ${JSON.stringify(one)}, T-G second ${JSON.stringify(two)}`
       );
     });
     await step('TC-677 3 to alice\'s session checkout instead: a heading again', async () => {

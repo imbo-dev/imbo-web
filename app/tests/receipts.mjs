@@ -1,4 +1,4 @@
-// TC-730, TC-731 (docs/TEST.md): the read mark after the time of what I sent (RULE-041) — an empty ring, a ring filling
+// TC-730, TC-731 (docs/TEST.md): the read mark beside what I sent (RULE-041) — an empty ring, a ring filling
 // up, a disc with a check — and the list it opens, in a group and in a direct chat, against the local test server.
 // Setup is §3「网页已读标记」; the page must be http://localhost:5190 (`npm run dev`). TC-730 runs first, then TC-731 on
 // the same data; give TC numbers to run only those. Prints PASS/FAIL per step, then any console errors the steps don't
@@ -91,23 +91,22 @@ try {
     await box(page).press('Enter');
     await article(page, text).waitFor();
   };
-  // A message's read mark: what a screen reader says for it, its count, where it sits in the bubble, and what is drawn
+  // A message's read mark: what a screen reader says for it, its count, where it sits by the bubble, and what is drawn
   // under the bubble; null when it has none.
   const readMark = (p, text) =>
     article(p, text).first().evaluate((a) => {
       const m = a.querySelector('[data-testid^="read-mark-"]');
       if (!m) return null;
-      const stamp = m.closest('[data-stamp]');
-      const bubble = stamp?.closest('div.rounded-lg')?.getBoundingClientRect();
-      const s = stamp?.getBoundingClientRect();
-      const time = stamp?.querySelector('time')?.getBoundingClientRect();
+      const bubble = a.querySelector('[data-body]:not([data-emoji])')?.parentElement;
+      const b = bubble?.getBoundingClientRect();
+      const r = m.getBoundingClientRect();
       const col = a.querySelector(':scope > div');
       return {
         label: m.getAttribute('aria-label'),
         read: Number(m.dataset.read),
         total: Number(m.dataset.total),
-        // In the bubble's bottom right corner, after the time.
-        corner: !!bubble && bubble.right - s.right <= 20 && bubble.bottom - s.bottom <= 20 && m.getBoundingClientRect().left >= time.right,
+        // Outside the bubble, 8 px from it toward the middle, its foot on the bubble's.
+        beside: !!b && Math.round(Math.max(b.left - r.right, r.left - b.right)) === 8 && Math.abs(r.bottom - b.bottom) <= 1,
         under: [...col.children].filter((e) => !e.classList.contains('sr-only') && !e.contains(m)).map((e) => e.innerText.trim()).filter(Boolean),
       };
     });
@@ -143,10 +142,10 @@ try {
       await send('T730 deploy at 10');
       const m = await marked(page, 'T730 deploy at 10', '0 of 3 read');
       await shot(page, 'tc730-1');
-      ok('TC-730 #1 sent to the group: an empty ring after its time in the corner, read as 0 of 3 read, nothing under the bubble', m?.label === '0 of 3 read' && m.corner && !m.under.length, say(m));
+      ok('TC-730 #1 sent to the group: an empty ring beside it at its bottom corner, read as 0 of 3 read, nothing under the bubble', m?.label === '0 of 3 read' && m.beside && !m.under.length, say(m));
     });
     await step('TC-730 #2', async () => {
-      const want = [['alice', 'checkout #alice Offline'], ['bob', 'orders-api #bob'], ['carol', 'billing #carol']].sort((a, b) => ids[a[0]] - ids[b[0]]).map(([, row]) => row);
+      const want = [['alice', 'checkout Offline #alice'], ['bob', 'orders-api #bob'], ['carol', 'billing #carol']].sort((a, b) => ids[a[0]] - ids[b[0]]).map(([, row]) => row);
       // The page learns that checkout went offline within a moment.
       const l = await until(
         async () => {
@@ -195,7 +194,7 @@ try {
       const l = await openList(z, 'T730 deploy at 10');
       await shot(z, 'tc730-6');
       await z.context().close();
-      ok('TC-730 #6 in Chinese: 全部已读; its list 已读 3', m?.label === '全部已读' && m.corner && l.heads.join('|') === '已读 3', `${say(m)} | ${say(l)}`);
+      ok('TC-730 #6 in Chinese: 全部已读; its list 已读 3', m?.label === '全部已读' && m.beside && l.heads.join('|') === '已读 3', `${say(m)} | ${say(l)}`);
     });
     await step('TC-730 #7', async () => {
       asSession('alice', CHECKOUT, 'send', { to: `#${G}`, body: 'T730 from checkout' });
@@ -240,7 +239,7 @@ try {
       back('bob', ORDERS, 'orders-api');
       const m = await marked(page, 'T731 to orders-api', 'Read');
       await shot(page, 'tc731-4');
-      ok('TC-731 #4 orders-api took it: Read with no reload, a disc with a check in the corner', m?.label === 'Read' && m.corner && !m.under.length, say(m));
+      ok('TC-731 #4 orders-api took it: Read with no reload, a disc with a check beside it', m?.label === 'Read' && m.beside && !m.under.length, say(m));
     });
     await step('TC-731 #5', async () => {
       await page.route('**/v1/messages/*/receipts', (route) => route.abort('failed'));

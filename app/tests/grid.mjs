@@ -1,4 +1,4 @@
-// TC-565 (docs/TEST.md): several pictures in one message as a grid, and attached pictures as thumbnails above the box,
+// TC-565 (docs/TEST.md): several pictures in one message as a grid, and attached pictures as thumbnails in the box,
 // on the web page against the local test server (`crates/scripts/local-env.sh up alice:bob`); the page must be
 // http://localhost:5190 (`npm run dev`) and the files in ~/.cache/imbo-test/media. Sets up the 前置 itself.
 // Prints PASS/FAIL per step, then any console errors the steps don't expect. Codes are read from $L/server.log and never
@@ -162,7 +162,7 @@ try {
     const left = await chips().locator('img').evaluateAll((els) => els.map((el) => el.alt.split(',')[0]));
     ok('6 × takes the second one off', left.join(',') === 'T580-a.png,T580-c.png', left.join(','));
   });
-  await step('7 sent: two 118×118 side by side on my side, nothing above the box', async () => {
+  await step('7 sent: two 118×118 side by side on my side, nothing left in the box', async () => {
     // Both uploaded: the alt text gives the size instead of Uploading….
     await page.waitForFunction(() => [...document.querySelectorAll('ul[aria-label="Attached files"] img')].every((i) => !i.alt.includes('Uploading')), null, { timeout: 15_000 });
     await composer().fill('T565 mine');
@@ -172,9 +172,9 @@ try {
     const grid = await article(page, 'T565 mine').locator('ul ul').first().boundingBox();
     const leftGap = grid.x - pane.x;
     const rightGap = pane.x + pane.width - (grid.x + grid.width);
-    const above = await chips().count();
+    const kept = await chips().count();
     await shot(page, '07-sent');
-    ok('7 sent: two 118×118 side by side on my side, nothing above the box', ts.length === 2 && rows(ts) === 1 && sizes(ts) === '118x118' && ts[1].x - ts[0].x === 122 && rightGap < leftGap && above === 0, `${ts.length} squares, ${sizes(ts)}, step ${ts[1].x - ts[0].x}, gaps left ${Math.round(leftGap)} right ${Math.round(rightGap)}, list above ${above}`);
+    ok('7 sent: two 118×118 side by side on my side, nothing left in the box', ts.length === 2 && rows(ts) === 1 && sizes(ts) === '118x118' && ts[1].x - ts[0].x === 122 && rightGap < leftGap && kept === 0, `${ts.length} squares, ${sizes(ts)}, step ${ts[1].x - ts[0].x}, gaps left ${Math.round(leftGap)} right ${Math.round(rightGap)}, list in the box ${kept}`);
   });
   await step('8 dark, 390 wide: the grids fit, no sideways scroll', async () => {
     const dark = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'en-US', colorScheme: 'dark', storageState: { cookies, origins: [] } });

@@ -1,5 +1,5 @@
 import { useId, useRef, useState } from "react"
-import { ArrowLeft } from "lucide-react"
+import { ArrowLeft, CircleAlert } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp"
@@ -70,8 +70,8 @@ const Home = () => (
 function Heading({ title, children }: { title: string; children?: React.ReactNode }) {
   return (
     <div className="mb-6 flex flex-col gap-2">
-      <h1 className="text-heading2 text-foreground">{title}</h1>
-      {children && <p className="text-body text-muted-foreground">{children}</p>}
+      <h1 className="text-heading2 text-balance text-foreground">{title}</h1>
+      {children && <p className="text-body text-pretty text-muted-foreground">{children}</p>}
     </div>
   )
 }
@@ -93,10 +93,17 @@ function refusalOf(e: unknown): React.ReactNode {
   )
 }
 
+// The line is there before any error, so the form doesn't move when one shows; the icon marks it as an error without
+// leaning on the red alone (brand/DESIGN.md), on the middle of its first line.
 function FieldError({ id, children }: { id: string; children?: React.ReactNode }) {
   return (
-    <p id={id} role="alert" className="min-h-5 text-caption text-destructive">
-      {children}
+    <p id={id} role="alert" className="flex min-h-5 items-start gap-2 text-caption text-destructive">
+      {children && (
+        <span className="flex h-lh flex-none items-center">
+          <CircleAlert size={16} aria-hidden="true" />
+        </span>
+      )}
+      <span>{children}</span>
     </p>
   )
 }
@@ -237,7 +244,7 @@ function CodeStep({
   return (
     <>
       <Button variant="ghost" size="sm" onClick={onBack} className="-ml-2 mb-4">
-        <ArrowLeft size={14} aria-hidden="true" />
+        <ArrowLeft size={16} aria-hidden="true" />
         {t("Use a different email")}
       </Button>
       <Heading title={t("Check your email")}>
@@ -269,10 +276,13 @@ function CodeStep({
             ))}
           </InputOTPGroup>
         </InputOTP>
-        <FieldError id={`${id}-error`}>{error}</FieldError>
-        <p aria-live="polite" className="min-h-5 text-caption text-muted-foreground">
-          {checking ? t("Checking…") : resent ? t("We sent a new code.") : ""}
-        </p>
+        {/* One line under the boxes, as under the other steps' fields: the error, or while a code is checked, that. */}
+        <div className="grid *:col-start-1 *:row-start-1">
+          <FieldError id={`${id}-error`}>{checking ? undefined : error}</FieldError>
+          <p aria-live="polite" className="min-h-5 text-caption text-muted-foreground">
+            {checking ? t("Checking…") : resent && !error ? t("We sent a new code.") : ""}
+          </p>
+        </div>
       </div>
       <Button variant="outline" aria-disabled={cooldown > 0 || sending} onClick={resend} className="mt-2 w-full tabular-nums">
         {sending ? t("Sending code…") : cooldown > 0 ? t("Send a new code in {n} s", { n: cooldown }) : t("Send a new code")}

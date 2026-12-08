@@ -33,7 +33,7 @@ export function AuthStage({ children, wide }: { children: ReactNode; wide?: bool
         <div className="grid min-h-full place-items-center px-4 py-10">
           <div
             className={cn(
-              "relative w-full overflow-hidden rounded-lg border border-border bg-background p-6 shadow-overlay transition-[max-width] duration-(--semantic-motion-duration-base) motion-reduce:transition-none sm:p-8",
+              "relative w-full overflow-hidden rounded-lg border border-border bg-background p-6 shadow-overlay transition-[max-width] duration-(--semantic-motion-duration-base) ease-(--semantic-motion-easing-standard) motion-reduce:transition-none sm:p-8",
               wide ? "max-w-[27rem]" : "max-w-[25rem]"
             )}
           >

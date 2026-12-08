@@ -107,22 +107,23 @@ try {
     const picker = await page.locator('main header').getByRole('button', { name: /^Sending to/ }).count();
     const line = (await page.getByRole('button', { name: "Sending to bob's inbox. Change" }).innerText()).trim();
     await shot('tcx1-1');
-    ok("TC-714 #1 1440 wide, bob: the Details column along the right edge, 288 px wide; Details pressed; no recipient button in the header, the line over the text box reads To bob's inbox", r.r === 1440 && r.w === 288 && pressed === 'true' && picker === 0 && line === "To bob's inbox", `${JSON.stringify(r)} pressed ${pressed}, header picker ${picker}, line ${line}`);
+    ok("TC-714 #1 1440 wide, bob: the Details column along the right edge, 288 px wide; Details pressed; no recipient button in the header, the button in the text box reads To Inbox", r.r === 1440 && r.w === 288 && pressed === 'true' && picker === 0 && line === 'To Inbox', `${JSON.stringify(r)} pressed ${pressed}, header picker ${picker}, line ${line}`);
   });
   await step('TC-714 #2', async () => {
     const send = details().getByRole('region', { name: 'Send to' }).or(details().locator('section', { has: page.getByRole('heading', { name: 'Send to' }) }));
     const rows = await send.getByRole('button').evaluateAll((bs) => bs.map((b) => `${b.innerText.split('\n')[0]}:${b.getAttribute('aria-pressed')}`));
-    const ph0 = await composer().getAttribute('placeholder');
+    const to = async () => (await page.getByRole('button', { name: /^Sending to/ }).innerText()).trim();
+    const to0 = await to();
     await send.getByRole('button', { name: /orders-api/ }).click();
     await wait(300);
-    const ph1 = await composer().getAttribute('placeholder');
+    const to1 = await to();
     const now = await send.getByRole('button', { name: /orders-api/ }).getAttribute('aria-pressed');
     await shot('tcx1-2');
-    await send.getByRole('button', { name: /inbox/ }).click();
+    await send.getByRole('button', { name: /Inbox/ }).click();
     ok(
-      "TC-714 #2 Send to: bob's inbox picked, then bob's sessions; picking orders-api moves the tick and the box's placeholder",
-      rows[0] === "bob's inbox:true" && rows.some((x) => x.startsWith('orders-api:false')) && ph0 === "Message bob's inbox" && now === 'true' && ph1 !== ph0 && ph1.includes('orders-api'),
-      `${rows.join(' | ')}; "${ph0}" → "${ph1}"`
+      "TC-714 #2 Send to: Inbox picked, then bob's sessions; picking orders-api moves the tick and the button in the text box",
+      rows[0] === 'Inbox:true' && rows.some((x) => x.startsWith('orders-api:false')) && to0 === 'To Inbox' && now === 'true' && to1 === 'To orders-api',
+      `${rows.join(' | ')}; "${to0}" → "${to1}"`
     );
   });
   await step('TC-714 #3', async () => {

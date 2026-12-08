@@ -139,22 +139,26 @@ try {
     await shot(alice, '05-reloaded');
     ok('5 after a reload: both messages, no 👍', !text.includes('👍') && !errors.length, `the message reads ${JSON.stringify(text)}; console errors ${errors.length}`);
   });
-  await step('6 390×844, touch, dark: Reply shows, no Thumbs up, no sideways scroll', async () => {
+  await step('6 390×844, touch, dark: a long press opens Reply, no Thumbs up, no sideways scroll', async () => {
     const { cookies } = await alice.context().storageState();
     const ctx = await browser.newContext({ locale: 'en-US', viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, colorScheme: 'dark', storageState: { cookies, origins: [] } });
     const phone = await ctx.newPage();
     watch('alice phone', phone);
     await openChat(phone);
     await wait(400);
-    const reply = row(phone).getByRole('button', { name: 'Reply' });
-    const shown = await reply.evaluate((el) => getComputedStyle(el).opacity);
+    // A touch screen has no bar of tools by the message: a long press opens its menu, as a right click does.
+    await row(phone).locator('[data-body]').click({ button: 'right' });
+    const menu = phone.getByRole('menu');
+    await menu.waitFor();
+    const reply = menu.getByRole('menuitem', { name: 'Reply' });
     const b = await reply.boundingBox();
     const inside = !!b && b.x >= 0 && b.x + b.width <= 390;
-    const n = await thumbs(phone);
+    const n = (await thumbs(phone)) + (await menu.getByRole('menuitem', { name: /thumbs up/i }).count());
     const sideways = await phone.evaluate(() => document.scrollingElement.scrollWidth > innerWidth);
     await shot(phone, '06-phone-dark');
+    await phone.keyboard.press('Escape');
     await ctx.close();
-    ok('6 390×844, touch, dark: Reply shows, no Thumbs up, no sideways scroll', shown === '1' && inside && n === 0 && !sideways, `Reply opacity ${shown}; inside ${inside}; Thumbs up buttons ${n}; sideways ${sideways}`);
+    ok('6 390×844, touch, dark: a long press opens Reply, no Thumbs up, no sideways scroll', inside && n === 0 && !sideways, `Reply in the menu ${b ? `${Math.round(b.x)}–${Math.round(b.x + b.width)}` : 'missing'}; inside ${inside}; Thumbs up ${n}; sideways ${sideways}`);
   });
 } finally {
   await browser.close();

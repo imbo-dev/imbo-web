@@ -16,16 +16,18 @@ const buttonVariants = cva(
         // Outlined, never filled: white on the dark theme's error pink is 2.67:1 (brand/DESIGN.md「危险操作按钮」).
         destructive: "border border-destructive bg-transparent text-destructive",
         ghost: "bg-transparent text-muted-foreground",
-        link: "h-auto px-0 text-foreground underline underline-offset-4",
+        link: "text-foreground underline underline-offset-4",
       },
       size: {
         default: "h-8 px-4",
-        sm: "h-6 gap-1 px-2 text-caption",
+        sm: "h-6 gap-1 px-2",
         lg: "h-10 px-5 text-body-strong",
         icon: "size-8",
         "icon-sm": "size-6",
       },
     },
+    // A link lines up with the text around it at every size: no inset. Its height stays the size's, as a tap target.
+    compoundVariants: [{ variant: "link", className: "px-0" }],
     defaultVariants: { variant: "default", size: "default" },
   }
 )

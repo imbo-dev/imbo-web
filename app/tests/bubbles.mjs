@@ -145,9 +145,14 @@ try {
         // Only the left side has a picture (or, carrying on a group, its empty place); mine has none.
         const picture = kids.find((e) => e !== col && !e.classList.contains('sr-only'));
         // The bubble holds the text (data-body), with the group's route line over it on the group's first.
-        const bubble = [...col.children].find((e) => e.tagName === 'DIV' && e.querySelector(':scope > [data-body]'));
-        const text = bubble?.querySelector(':scope > [data-body]');
-        const under = bubble ? [...col.children].slice([...col.children].indexOf(bubble) + 1) : [];
+        const text = col.querySelector('[data-body]:not([data-emoji])');
+        const bubble = text?.parentElement;
+        // What comes after the bubble down the column and starts below it: the read mark and the bar of tools come after
+        // it too, but sit beside it or over it.
+        const under = [];
+        for (let e = bubble; e && e !== col; e = e.parentElement)
+          for (let s = e.nextElementSibling; s; s = s.nextElementSibling) if (s.getBoundingClientRect().top >= bubble.getBoundingClientRect().bottom) under.push(s);
+        const mark = a.querySelector('[data-testid^="read-mark-"]');
         const css = bubble && getComputedStyle(bubble);
         return {
           body: text?.textContent ?? '',
@@ -158,9 +163,16 @@ try {
           avatar: picture && r(picture),
           // What's drawn under the bubble; words only for a screen reader take no room.
           under: under.filter((e) => !e.classList.contains('sr-only')).map((e) => ({ text: e.innerText.replace(/\s+/g, ' ').trim(), ...r(e) })),
-          // The read mark after the time in the bubble's corner (RULE-041): how many have read it, of how many.
-          mark: ((m) => (m ? `${m.dataset.read}/${m.dataset.total}` : null))(bubble?.querySelector('[data-stamp] [data-testid^="read-mark-"]')),
-          stamp: bubble?.querySelector('[data-stamp]') ? r(bubble.querySelector('[data-stamp]')) : null,
+          // The read mark beside the bubble (RULE-041): how many have read it, of how many.
+          mark: mark ? `${mark.dataset.read}/${mark.dataset.total}` : null,
+          // Where the mark sits: its gap to the bubble, and how far its foot is off the bubble's.
+          markAt:
+            mark && bubble
+              ? ((b, m) => ({ gap: Math.round(Math.max(b.left - m.right, m.left - b.right)), off: Math.round(m.bottom - b.bottom) }))(
+                  bubble.getBoundingClientRect(),
+                  mark.getBoundingClientRect()
+                )
+              : null,
           // What a screen reader says: the words written for it, then the read mark's name.
           said: [...[...a.querySelectorAll('.sr-only')].map((e) => e.textContent.trim()), ...[...a.querySelectorAll('[data-testid^="read-mark-"]')].map((e) => e.getAttribute('aria-label'))],
           bg: css?.backgroundColor,
@@ -222,14 +234,15 @@ try {
     await row.getByRole('button', { name: 'Read', exact: true }).waitFor({ timeout: 15_000 });
     const done = find(await messages(page), 'T437 to checkout');
     await shot(page, 'tc437-3b');
-    // The mark sits after the time, in the bubble's bottom right corner; nothing is written under the bubble.
-    const corner = (m) => !!m.stamp && m.bubble.r - m.stamp.r <= 16 && m.bubble.b - m.stamp.b <= 16;
+    // The mark sits outside the bubble, 8 px from it toward the middle, its foot on the bubble's; nothing is written under
+    // the bubble.
+    const beside = (m) => m.markAt?.gap === 8 && m.markAt.off === 0;
     ok(
-      "TC-682 #3 checkout's thread: what checkout wrote and T437 to checkout all on the right, my side, with no picture; the read mark after mine's time in its corner, read as Unread and then Read, nothing under the bubble",
+      "TC-682 #3 checkout's thread: what checkout wrote and T437 to checkout all on the right, my side, with no picture; the read mark beside mine at its bottom corner, read as Unread and then Read, nothing under the bubble",
       theirs.length === 2 && theirs.every((m) => m.side === 'right' && m.pic === NONE) && placed(done, 'right', NONE) &&
-        unread.mark === '0/1' && corner(unread) && unread.said.includes('Unread') && !unread.under.length &&
-        done.mark === '1/1' && corner(done) && done.said.includes('Read') && !done.under.length,
-      `${theirs.map(say).join(' | ')} | ${say(done)}; unread: ${unread.mark} ${JSON.stringify(unread.stamp)} read ${unread.said.join('/')} under ${JSON.stringify(unread.under)}; done: ${done.mark} ${JSON.stringify(done.stamp)} read ${done.said.join('/')} under ${JSON.stringify(done.under)}`
+        unread.mark === '0/1' && beside(unread) && unread.said.includes('Unread') && !unread.under.length &&
+        done.mark === '1/1' && beside(done) && done.said.includes('Read') && !done.under.length,
+      `${theirs.map(say).join(' | ')} | ${say(done)}; unread: ${unread.mark} ${JSON.stringify(unread.markAt)} read ${unread.said.join('/')} under ${JSON.stringify(unread.under)}; done: ${done.mark} ${JSON.stringify(done.markAt)} read ${done.said.join('/')} under ${JSON.stringify(done.under)}`
     );
   });
   await step('TC-682 #4', async () => {

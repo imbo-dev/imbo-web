@@ -1,5 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react"
-import { Bot, ChevronUp, CircleAlert, FileText, Inbox, Paperclip, Pause, Reply, SendHorizontal, X } from "lucide-react"
+import { ChevronUp, CircleAlert, FileText, Inbox, Paperclip, Pause, Reply, SendHorizontal, X } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import {
@@ -11,7 +11,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { agentAvatar, Avatar, Mark, Sep } from "@/components/bits"
+import { agentAvatar, Avatar, Mark, Presence, Sep } from "@/components/bits"
 import type { Conversation, Group } from "@/data/contract"
 import { cn } from "@/lib/cn"
 import {
@@ -32,7 +32,7 @@ import {
   type ThreadKey,
 } from "@/data/store"
 import { t } from "@/i18n"
-import { ago, fileSize, toolName } from "@/lib/format"
+import { fileSize, toolName } from "@/lib/format"
 import { useObjectUrl } from "@/lib/useObjectUrl"
 
 // The text box at the bottom of an open chat or session (FLOW-WEB-CHAT S3, FLOW-WEB-SEND S3): text and files, sent as me
@@ -97,7 +97,7 @@ function FileChip({ a, onRemove }: { a: Attachment; onRemove: () => void }) {
         </span>
       </span>
       <Button variant="ghost" size="icon-sm" aria-label={t("Remove {name}", { name: a.file.name })} className="flex-none text-muted-foreground" onClick={onRemove}>
-        <X size={14} aria-hidden="true" />
+        <X size={16} aria-hidden="true" />
       </Button>
     </li>
   )
@@ -119,7 +119,7 @@ function Thumb({ a, onRemove }: { a: Attachment; onRemove: () => void }) {
           className="size-6 rounded-full border-(length:--semantic-layout-hairline) border-border bg-popover shadow-overlay"
           onClick={onRemove}
         >
-          <X size={12} aria-hidden="true" />
+          <X size={16} aria-hidden="true" />
         </Button>
       </span>
     </li>
@@ -256,7 +256,9 @@ function useFileDrop(onFiles: (files: File[]) => void) {
 
 /**
  * `to`: the API-015 address in a chat; a session pane sends to its own session. `label` names who it goes to.
- * `recipient`: in a direct chat, the line that picks who it goes to, over the box beside the message being replied to.
+ * `recipient`: in a direct chat, the button that picks who it goes to. It leads the box's first line; in a box under
+ * 30rem wide it takes a line of its own inside the box, so the text keeps the box's width. `placeholder`: what the
+ * empty box says beside it, the peer's name alone, where the button already says which of their places it goes to.
  */
 export function Composer({
   s,
@@ -266,6 +268,7 @@ export function Composer({
   note,
   group,
   recipient,
+  placeholder,
 }: {
   s: State
   threadKey: ThreadKey
@@ -274,6 +277,7 @@ export function Composer({
   note?: string
   group?: Group
   recipient?: ReactNode
+  placeholder?: string
 }) {
   const [text, setText] = useState(() => draftOf(threadKey))
   const { shell, area } = useGrow(text)
@@ -393,56 +397,41 @@ export function Composer({
   }
 
   return (
-    <div className="flex flex-none flex-col gap-1.5 border-t-(length:--semantic-layout-hairline) border-border px-4 pt-2 pb-3 max-sm:px-2">
+    // The text box lines up with the messages' bubbles, the paperclip with their pictures; what goes over and under the
+    // box spans it alone. On a phone it is the page's foot, clear of the home indicator.
+    <div className="flex flex-none flex-col gap-1.5 border-t-(length:--semantic-layout-hairline) border-border px-4 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
       {note && (
-        <p key={note} className="composer-note px-1 text-caption text-muted-foreground">
+        <p key={note} className="composer-note px-11 text-caption text-muted-foreground">
           {note}
         </p>
       )}
       {dragging && (
-        <p role="status" className="px-1 text-caption text-muted-foreground">
+        <p role="status" className="px-11 text-caption text-muted-foreground">
           {t("Drop to attach")}
         </p>
       )}
-      {(recipient || quote) && (
-        <div className="flex min-w-0 items-center gap-2">
-          {recipient}
-          {quote && (
-            <div className="flex min-w-0 flex-1 items-center gap-2 rounded-sm border-l-2 border-primary bg-muted py-1 pr-1 pl-2">
-              <Reply size={14} aria-hidden="true" className="flex-none text-muted-foreground" />
-              <p className="min-w-0 flex-1 truncate text-caption text-muted-foreground">
-                {t("Replying to {name}: {text}", { name: quote.from_name ?? "", text: quote.text ?? quote.preview ?? "" })}
-              </p>
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                aria-label={t("Stop replying")}
-                className="flex-none text-muted-foreground"
-                onClick={() => {
-                  stopReplying(threadKey)
-                  area.current?.focus()
-                }}
-              >
-                <X size={14} aria-hidden="true" />
-              </Button>
-            </div>
-          )}
+      {quote && (
+        <div className="mx-11 flex min-w-0 items-center gap-2 rounded-sm border-l-2 border-primary bg-muted py-1 pr-1 pl-2">
+          <Reply size={16} aria-hidden="true" className="flex-none text-muted-foreground" />
+          <p className="min-w-0 flex-1 truncate text-caption text-muted-foreground">
+            {t("Replying to {name}: {text}", { name: quote.from_name ?? "", text: quote.text ?? quote.preview ?? "" })}
+          </p>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label={t("Stop replying")}
+            className="flex-none text-muted-foreground"
+            onClick={() => {
+              stopReplying(threadKey)
+              area.current?.focus()
+            }}
+          >
+            <X size={16} aria-hidden="true" />
+          </Button>
         </div>
       )}
-      {files.length > 0 && (
-        <ul aria-label={t("Attached files")} className="flex flex-wrap gap-2">
-          {files.map((a) => {
-            const remove = () => {
-              detach(threadKey, a.key)
-              area.current?.focus()
-            }
-            // One that can't go shows as a file with the reason.
-            return pictureName(a.file.name) && !a.error ? <Thumb key={a.key} a={a} onRemove={remove} /> : <FileChip key={a.key} a={a} onRemove={remove} />
-          })}
-        </ul>
-      )}
       <form
-        className="flex items-end gap-2"
+        className="flex items-end gap-3"
         onSubmit={(e) => {
           e.preventDefault()
           submit()
@@ -459,64 +448,96 @@ export function Composer({
             if (picked.length) attach(threadKey, picked)
           }}
         />
-        <Button type="button" variant="ghost" size="icon" aria-label={t("Attach files")} className="flex-none text-muted-foreground" onClick={() => picker.current?.click()}>
-          <Paperclip size={16} aria-hidden="true" />
+        <Button type="button" variant="ghost" size="icon" aria-label={t("Attach files")} className="mb-1 flex-none text-muted-foreground" onClick={() => picker.current?.click()}>
+          <Paperclip size={20} aria-hidden="true" />
         </Button>
-        <div className="relative min-w-0 flex-1">
+        <div className="@container/box relative min-w-0 flex-1">
           {shown.length > 0 && <MentionList id={listId} rows={shown} active={active} onPick={pick} onHover={(i) => setNav({ at, i })} />}
-          <div ref={shell} className={cn("composer-shell state-layer focus-ring is-field rounded-lg border border-input bg-muted", dragging && "is-focus")}>
-            {spans.length > 0 && <Named text={text} spans={spans} ref={named} />}
-            <textarea
-              ref={area}
-              rows={1}
-              value={text}
-              onChange={(e) => {
-                const whole = mentions.length ? deleteWhole(text, e.target.value, mentions) : undefined
-                if (whole) {
-                  placeAt.current = whole.cursor
-                  update(whole.text)
-                  if (!mentionAt(whole.text, whole.cursor)) setClosedAt(undefined)
-                  return
-                }
-                update(e.target.value)
-                track(e.target)
-                if (!mentionAt(e.target.value, e.target.selectionStart)) setClosedAt(undefined)
-              }}
-              onSelect={(e) => track(e.currentTarget)}
-              onScroll={(e) => named.current && (named.current.scrollTop = e.currentTarget.scrollTop)}
-              onFocus={(e) => track(e.currentTarget)}
-              onBlur={() => setCaret(undefined)}
-              onKeyDown={onKeyDown}
-              onPaste={(e) => {
-                // Pasted files go with the message like picked ones (REQ-105); text pasted along with them is left out.
-                const pasted = [...e.clipboardData.files]
-                if (!pasted.length) return
-                e.preventDefault()
-                attach(threadKey, pasted)
-              }}
-              onCompositionEnd={(e) => (composedAt.current = e.timeStamp)}
-              placeholder={t("Message {name}", { name: label })}
-              aria-label={t("Message {name}", { name: label })}
-              aria-invalid={tooLong || undefined}
-              aria-describedby={tooLong ? errorId : undefined}
-              aria-autocomplete={group ? "list" : undefined}
-              aria-controls={shown.length ? listId : undefined}
-              aria-activedescendant={shown.length ? `${listId}-${active}` : undefined}
-              className="composer relative block w-full resize-none bg-transparent px-3 py-2 text-body text-foreground outline-none placeholder:text-(--semantic-color-text-tertiary)"
-            />
+          {/* The box holds what goes with the message: its files, who it goes to, its text. A click on the box anywhere
+              but a button writes in it. */}
+          <div
+            className={cn("state-layer focus-ring is-field flex flex-wrap items-start rounded-md border border-input bg-muted", dragging && "is-focus")}
+            onMouseDown={(e) => {
+              if ((e.target as Element).closest("button, textarea")) return
+              e.preventDefault()
+              area.current?.focus()
+            }}
+          >
+            {files.length > 0 && (
+              <ul aria-label={t("Attached files")} className="flex basis-full flex-wrap gap-2 px-1.5 pt-1.5">
+                {files.map((a) => {
+                  const remove = () => {
+                    detach(threadKey, a.key)
+                    area.current?.focus()
+                  }
+                  // One that can't go shows as a file with the reason.
+                  return pictureName(a.file.name) && !a.error ? <Thumb key={a.key} a={a} onRemove={remove} /> : <FileChip key={a.key} a={a} onRemove={remove} />
+                })}
+              </ul>
+            )}
+            {recipient && (
+              // As tall as the box's first line, so the button sits on that line's middle; its icon starts where the text would.
+              <div className="flex h-[calc(1lh_+_1rem)] max-w-[min(40%,14rem)] min-w-0 flex-none items-center ps-1.5 text-body @max-[30rem]/box:h-auto @max-[30rem]/box:max-w-full @max-[30rem]/box:basis-full @max-[30rem]/box:px-1.5 @max-[30rem]/box:pt-1.5">
+                {recipient}
+              </div>
+            )}
+            <div ref={shell} className={cn("composer-shell relative min-w-0 flex-1", recipient && "@max-[30rem]/box:basis-full")}>
+              {spans.length > 0 && <Named text={text} spans={spans} ref={named} />}
+              <textarea
+                ref={area}
+                rows={1}
+                value={text}
+                onChange={(e) => {
+                  const whole = mentions.length ? deleteWhole(text, e.target.value, mentions) : undefined
+                  if (whole) {
+                    placeAt.current = whole.cursor
+                    update(whole.text)
+                    if (!mentionAt(whole.text, whole.cursor)) setClosedAt(undefined)
+                    return
+                  }
+                  update(e.target.value)
+                  track(e.target)
+                  if (!mentionAt(e.target.value, e.target.selectionStart)) setClosedAt(undefined)
+                }}
+                onSelect={(e) => track(e.currentTarget)}
+                onScroll={(e) => named.current && (named.current.scrollTop = e.currentTarget.scrollTop)}
+                onFocus={(e) => track(e.currentTarget)}
+                onBlur={() => setCaret(undefined)}
+                onKeyDown={onKeyDown}
+                onPaste={(e) => {
+                  // Pasted files go with the message like picked ones (REQ-105); text pasted along with them is left out.
+                  const pasted = [...e.clipboardData.files]
+                  if (!pasted.length) return
+                  e.preventDefault()
+                  attach(threadKey, pasted)
+                }}
+                onCompositionEnd={(e) => (composedAt.current = e.timeStamp)}
+                placeholder={placeholder ?? t("Message {name}", { name: label })}
+                aria-label={t("Message {name}", { name: label })}
+                aria-invalid={tooLong || undefined}
+                aria-describedby={tooLong ? errorId : undefined}
+                aria-autocomplete={group ? "list" : undefined}
+                aria-controls={shown.length ? listId : undefined}
+                aria-activedescendant={shown.length ? `${listId}-${active}` : undefined}
+                className={cn(
+                  "composer relative block w-full resize-none bg-transparent px-3 py-2 text-body text-foreground outline-none placeholder:truncate placeholder:text-(--semantic-color-text-tertiary)",
+                  recipient && "@min-[30rem]/box:ps-2"
+                )}
+              />
+            </div>
           </div>
         </div>
-        <Button type="submit" size="icon" aria-label={t("Send")} aria-disabled={blank || tooLong || refused || held} className="flex-none rounded-full">
-          <SendHorizontal size={16} aria-hidden="true" />
+        <Button type="submit" size="icon" aria-label={t("Send")} aria-disabled={blank || tooLong || refused || held} className="mb-1 flex-none rounded-full">
+          <SendHorizontal size={20} aria-hidden="true" />
         </Button>
       </form>
       {held && (
-        <p role="status" className="px-1 text-caption text-muted-foreground">
+        <p role="status" className="px-11 text-caption text-muted-foreground">
           {t("Sending when the files finish uploading…")}
         </p>
       )}
       {tooLong && (
-        <p id={errorId} role="alert" className="px-1 text-caption text-destructive">
+        <p id={errorId} role="alert" className="px-11 text-caption text-destructive">
           {t("Messages can be up to 32,000 characters. This one has {n}.", { n: length.toLocaleString("en-US") })}
         </p>
       )}
@@ -582,9 +603,9 @@ function MentionList({ id, rows, active, onPick, onHover }: { id: string; rows: 
 /** In place of the text box when nothing can be sent from here; `action` is a button that would fix it. */
 export function SendingClosed({ children, action }: { children: ReactNode; action?: ReactNode }) {
   return (
-    <div className="flex flex-none items-center gap-3 border-t-(length:--semantic-layout-hairline) border-border px-4 py-3">
+    <div className="flex flex-none items-center gap-3 border-t-(length:--semantic-layout-hairline) border-border px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
       <p className="flex min-w-0 flex-1 items-center gap-2 text-caption text-muted-foreground">
-        <Pause size={14} aria-hidden="true" className="flex-none" />
+        <Pause size={16} aria-hidden="true" className="flex-none" />
         <span className="text-pretty">{children}</span>
       </p>
       {action}
@@ -593,51 +614,73 @@ export function SendingClosed({ children, action }: { children: ReactNode; actio
 }
 
 /**
- * Who a direct chat sends to, on the line over its text box: the peer's terminal inbox by default, or one of their
- * sessions online or seen in the last 7 days (FLOW-WEB-CHAT S2). The list opens upward. The choice stays with the chat
- * while the page is open.
+ * Who a direct chat sends to, at the start of its text box: the peer's terminal inbox by default, or one of their
+ * sessions online or seen in the last 7 days (FLOW-WEB-CHAT S2). It names the place alone; whose it is, the chat's
+ * header says. The list opens upward. The choice stays with the chat while the page is open.
  */
 export function RecipientPicker({ s, c }: { s: State; c: Conversation }) {
   const name = c.peer?.name ?? ""
   const sessions = (c.peer && contactOf(s, c.peer.id)?.sessions) ?? []
   const chosen = chosenSession(s, c)
+  const button = useRef<HTMLButtonElement>(null)
+  const picked = useRef(false)
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <button
+          ref={button}
           type="button"
-          className="state-layer focus-ring inline-flex h-6 max-w-56 flex-none items-center gap-1.5 rounded-sm px-1.5 text-caption text-muted-foreground"
+          className="state-layer focus-ring flex h-6 max-w-full min-w-0 items-center gap-1.5 rounded-sm bg-secondary px-1.5 text-label text-muted-foreground"
           aria-label={chosen ? t("Sending to {name}'s session {session}. Change", { name, session: chosen.title }) : t("Sending to {name}'s inbox. Change", { name })}
         >
-          {chosen ? <Mark tool={chosen.tool} /> : <Inbox size={14} aria-hidden="true" className="flex-none" />}
+          {chosen ? <Mark tool={chosen.tool} /> : <Inbox size={16} aria-hidden="true" className="flex-none" />}
           <span className="truncate">
             {t("To")}{" "}
-            <span className="text-foreground">{chosen ? `${name} ${chosen.title}` : t("{name}'s inbox", { name })}</span>
+            <span className="text-foreground">{chosen ? chosen.title : t("Inbox")}</span>
           </span>
-          <ChevronUp size={12} aria-hidden="true" className="flex-none" />
+          <ChevronUp size={16} aria-hidden="true" className="flex-none" />
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent side="top" align="start" className="w-72">
+      <DropdownMenuContent
+        side="top"
+        align="start"
+        className="w-72"
+        // Once a place is picked, the message comes next: the caret goes to the box the button is in. Closed without
+        // picking, the button has focus again; on a touch screen it does either way, so the keyboard doesn't come up unasked.
+        onCloseAutoFocus={(e) => {
+          const text = picked.current && matchMedia("(hover: hover)").matches && button.current?.closest(".is-field")?.querySelector("textarea")
+          picked.current = false
+          if (!text) return
+          e.preventDefault()
+          text.focus()
+        }}
+      >
         <DropdownMenuLabel className="flex flex-col gap-0.5">
           <span className="text-body-strong">{t("Send to")}</span>
           <span className="text-caption text-muted-foreground">{t("You send as yourself, from your inbox. Replies show up here.")}</span>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
-        <DropdownMenuRadioGroup value={chosen?.short_id ?? INBOX} onValueChange={(v) => chooseRecipient(c.id, v === INBOX ? undefined : v)}>
+        <DropdownMenuRadioGroup
+          value={chosen?.short_id ?? INBOX}
+          onValueChange={(v) => {
+            picked.current = true
+            chooseRecipient(c.id, v === INBOX ? undefined : v)
+          }}
+        >
           <DropdownMenuRadioItem value={INBOX}>
             <Inbox size={16} aria-hidden="true" />
             <span className="min-w-0">
-              <span className="block truncate">{t("{name}'s inbox", { name })}</span>
+              <span className="block truncate">{t("Inbox")}</span>
               <span className="block text-caption text-muted-foreground">{t("{name} reads it in a terminal", { name })}</span>
             </span>
           </DropdownMenuRadioItem>
           {sessions.map((x) => (
             <DropdownMenuRadioItem key={x.short_id} value={x.short_id}>
-              <Bot size={16} aria-hidden="true" />
+              <Mark tool={x.tool} />
               <span className="min-w-0">
                 <span className="block truncate">{x.title}</span>
                 <span className="flex min-w-0 items-center gap-2 text-caption whitespace-nowrap text-muted-foreground">
-                  <span>{x.online ? t("Online") : x.last_online_at ? t("Seen {when}", { when: ago(x.last_online_at) }) : t("Offline")}</span>
+                  <Presence s={x} />
                   <Sep />
                   <span className="truncate">{toolName(x.tool)}</span>
                 </span>

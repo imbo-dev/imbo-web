@@ -5,7 +5,6 @@ import {
   Camera,
   Check,
   ChevronDown,
-  CircleAlert,
   Crown,
   LogOut,
   MessageSquareOff,
@@ -24,7 +23,7 @@ import {
 import { cn } from "@/lib/cn"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle, DrawerContent } from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle, DrawerContent, focusOrigin } from "@/components/ui/dialog"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
 import { Switch } from "@/components/ui/switch"
@@ -61,7 +60,7 @@ import { navigate } from "@/lib/router"
 import { ConfirmContent } from "./confirm"
 import { NOTE_MAX } from "./contacts"
 import { RenameRow, useRename, useReturnFocus } from "./rename"
-import { BlockedTag, pictureRefusal } from "./safety"
+import { BlockedTag, DialogError, pictureRefusal } from "./safety"
 import { ListSkeleton } from "./states"
 
 // Groups on the web (FLOW-GROUP-CREATE, FLOW-GROUP-SESSIONS, FLOW-GROUP-JOIN, FLOW-GROUP-DISCOVER, FLOW-GROUP-ADMIN):
@@ -77,7 +76,7 @@ let opened: Open | undefined
 let returnTo: Element | null = null
 const listeners = new Set<() => void>()
 function setOpened(o: Open | undefined) {
-  if (o && !opened) returnTo = document.activeElement
+  if (o && !opened) returnTo = focusOrigin()
   opened = o
   listeners.forEach((l) => l())
 }
@@ -130,38 +129,32 @@ export const flip = <K,>(set: Set<K>, k: K) => {
   return next
 }
 
-function Section({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
-  return (
-    <section className="flex flex-col gap-1">
-      <h3 className="text-label text-foreground">{title}</h3>
-      {hint && <p className="text-caption text-muted-foreground">{hint}</p>}
-      <div className="-mx-2 mt-1">{children}</div>
-    </section>
-  )
-}
-
 export function Note({ children }: { children: ReactNode }) {
   return <p className="px-2 text-caption text-muted-foreground">{children}</p>
 }
 
-export function DialogError({ children }: { children?: ReactNode }) {
-  if (!children) return null
+/**
+ * The words of a row in a panel, set as the left column's lists set theirs: a 20 px line and a smaller 20 px one under
+ * it. With a 40 px picture and 8 px above and below, every such row is 56 px. A line keeps to one line: a name given as
+ * text is cut short, and on the smaller line the piece in a `truncate` span is; a sentence there may go on to a second.
+ */
+export function Lines({ main, sub }: { main: ReactNode; sub?: ReactNode }) {
   return (
-    <p role="alert" className="flex items-start gap-2 text-caption text-destructive">
-      <CircleAlert size={14} aria-hidden="true" className="mt-0.5 flex-none" />
-      {children}
-    </p>
+    <span className="flex min-w-0 flex-col">
+      <span className="flex h-5 min-w-0 items-center gap-2 text-body leading-5 text-foreground">{typeof main === "string" ? <span className="truncate">{main}</span> : main}</span>
+      {sub && <span className="flex min-h-5 min-w-0 items-center gap-2 text-caption whitespace-nowrap text-muted-foreground">{sub}</span>}
+    </span>
   )
 }
 
 /**
  * A row that is all label for its checkbox, so a click anywhere on it ticks the box. `appear`: fades in, as rows Load more
- * adds. `disabled`: ticked by something else and can't be changed here.
+ * adds. `disabled`: ticked by something else and can't be changed here; only its box dims, so the row still reads.
  */
 export function Pick({ checked, onChange, appear, disabled, children }: { checked: boolean; onChange: () => void; appear?: boolean; disabled?: boolean; children: ReactNode }) {
   return (
     <li className={cn(appear && "pick-in")}>
-      <label className={cn("grid grid-cols-[auto_auto_minmax(0,1fr)] items-center gap-3 rounded-md px-2 py-1.5", disabled ? "opacity-60" : "state-layer cursor-pointer")}>
+      <label className={cn("grid grid-cols-[auto_auto_minmax(0,1fr)] items-center gap-3 rounded-md px-2 py-2", !disabled && "state-layer cursor-pointer")}>
         <Checkbox checked={checked} onCheckedChange={onChange} disabled={disabled} />
         {children}
       </label>
@@ -206,32 +199,36 @@ export function SessionPicks({
       <ul ref={ul} className="flex flex-col">
         {list.slice(0, limit).map((a, i) => (
           <Pick key={a.id} checked={covered || chosen.has(a.id)} onChange={() => onChange(flip(chosen, a.id))} appear={i >= first} disabled={covered}>
-            <Avatar kind="agent" tool={a.tool} />
-            <span className="min-w-0">
-              <span className="block truncate text-body text-foreground">{a.title}</span>
-              <span className="flex min-w-0 items-center gap-2 text-caption whitespace-nowrap text-muted-foreground">
-                {"online" in a && (
-                  <>
-                    <Presence s={a} plain />
-                    <Sep />
-                  </>
-                )}
-                <span className="truncate">{toolName(a.tool)}</span>
-                {"online" in a && a.device_name && !bare && (
-                  <>
-                    <Sep />
-                    <span className="truncate">{a.device_name}</span>
-                  </>
-                )}
-              </span>
-            </span>
+            <Avatar kind="agent" tool={a.tool} size="lg" />
+            <Lines
+              main={a.title}
+              sub={
+                <>
+                  {"online" in a && (
+                    <>
+                      <Presence s={a} />
+                      <Sep />
+                    </>
+                  )}
+                  {"online" in a && a.device_name && !bare ? (
+                    <>
+                      <span className="flex-none">{toolName(a.tool)}</span>
+                      <Sep />
+                      <span className="truncate">{a.device_name}</span>
+                    </>
+                  ) : (
+                    <span className="truncate">{toolName(a.tool)}</span>
+                  )}
+                </>
+              }
+            />
           </Pick>
         ))}
       </ul>
       {rest > 0 && (
         <div className="px-2 pt-2">
           <Button variant="outline" size="sm" onClick={more} aria-label={t("Load more sessions, {n} left", { n: rest })}>
-            <ChevronDown size={14} aria-hidden="true" />
+            <ChevronDown size={16} aria-hidden="true" />
             <span className="flex gap-2">
               {t("Load more")}
               <span className="text-muted-foreground">{t("{n} left", { n: rest })}</span>
@@ -248,11 +245,8 @@ function ContactPicks({ list, chosen, onChange }: { list: Contact[]; chosen: Set
     <ul className="flex flex-col">
       {list.map((p) => (
         <Pick key={p.id} checked={chosen.has(p.id)} onChange={() => onChange(flip(chosen, p.id))}>
-          <Avatar kind="person" label={p.name} src={p.avatar_url} />
-          <span className="min-w-0">
-            <span className="block truncate text-body text-foreground">{p.name}</span>
-            <span className="block text-caption tabular-nums text-muted-foreground">{t("ID {id}", { id: p.id })}</span>
-          </span>
+          <Avatar kind="person" label={p.name} src={p.avatar_url} size="lg" />
+          <Lines main={p.name} sub={<span className="truncate tabular-nums">{t("ID {id}", { id: p.id })}</span>} />
         </Pick>
       ))}
     </ul>
@@ -314,8 +308,8 @@ function NewGroupDialog({ s }: { s: State }) {
         </Button>
       }
     >
-      <form id={formId} onSubmit={create} noValidate className="flex flex-col gap-5">
-        <div className="flex flex-col gap-1.5">
+      <form id={formId} onSubmit={create} noValidate className="flex flex-col gap-6">
+        <div className="flex flex-col gap-2">
           <label htmlFor={nameId} className="text-label text-foreground">
             {t("Group name")}
           </label>
@@ -332,13 +326,13 @@ function NewGroupDialog({ s }: { s: State }) {
             autoComplete="off"
             data-autofocus
           />
-          <p id={`${nameId}-problem`} role="alert" className="min-h-5 text-caption text-destructive">
+          <DialogError id={`${nameId}-problem`} slot>
             {problem}
-          </p>
+          </DialogError>
         </div>
-        <Section title={t("Your sessions")} hint={t("They get the group's messages and can reply. You can change this later in the group's details.")}>
+        <Part title={t("Your sessions")} hint={t("They get the group's messages and can reply. You can change this later in the group's details.")}>
           {agents.status === "loading" ? (
-            <ListSkeleton rows={2} />
+            <ListSkeleton rows={2} flush check row="py-2" />
           ) : agents.status === "error" ? (
             <Retry failed={t("Couldn't load your sessions.")} message={agents.error.message} onRetry={() => retry("agents")} />
           ) : agents.data.length ? (
@@ -346,10 +340,10 @@ function NewGroupDialog({ s }: { s: State }) {
           ) : (
             <Note>{t("No sessions online or seen in the last 7 days. You can pick some later.")}</Note>
           )}
-        </Section>
-        <Section title={t("Invite contacts")} hint={t("They can accept it in Contacts, or run imbo group join.")}>
+        </Part>
+        <Part title={t("Invite contacts")} hint={t("They can accept it in Contacts, or run imbo group join.")}>
           {s.contacts.status === "loading" ? (
-            <ListSkeleton rows={2} />
+            <ListSkeleton rows={2} flush check row="py-2" />
           ) : s.contacts.status === "error" ? (
             <Retry failed={t("Couldn't load contacts.")} message={s.contacts.error.message} onRetry={() => retry("contacts")} />
           ) : contacts.length ? (
@@ -357,7 +351,7 @@ function NewGroupDialog({ s }: { s: State }) {
           ) : (
             <Note>{t("No contacts to invite yet.")}</Note>
           )}
-        </Section>
+        </Part>
       </form>
       <DialogError>{error}</DialogError>
     </DrawerContent>
@@ -413,7 +407,9 @@ function FindGroupDialog() {
         <Input ref={field} id={fieldId} type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("Group name or ID")} maxLength={64} autoComplete="off" data-autofocus />
       </div>
       {!found ? null : found.status === "loading" ? (
-        <ListSkeleton rows={2} />
+        <div className="-mx-2">
+          <ListSkeleton rows={2} flush row="py-2" />
+        </div>
       ) : found.status === "error" ? (
         <div className="-mx-2">
           <Retry failed={t("Couldn't search groups.")} message={found.message} onRetry={() => setAttempt(attempt + 1)} />
@@ -465,17 +461,19 @@ function FoundGroup({ g, asking, onAsk, onCancel, onSent }: { g: GroupHit; askin
   }
   const n = g.member_count
   return (
-    <li className="flex flex-col gap-3 px-2 py-1.5">
+    <li className="flex flex-col gap-3 px-2 py-2">
       <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3">
-        <Avatar kind="group" label={g.name} src={g.avatar_url} />
-        <span className="min-w-0">
-          <span className="block text-body wrap-anywhere text-foreground">{g.name}</span>
-          <span className="flex min-w-0 items-center gap-2 text-caption whitespace-nowrap text-muted-foreground">
-            <span className="tabular-nums">{n === 1 ? t("1 member") : t("{n} members", { n })}</span>
-            <Sep />
-            <span className="truncate">{t("Owner {name}", { name: g.owner.name })}</span>
-          </span>
-        </span>
+        <Avatar kind="group" label={g.name} src={g.avatar_url} size="lg" />
+        <Lines
+          main={g.name}
+          sub={
+            <>
+              <span className="flex-none tabular-nums">{n === 1 ? t("1 member") : t("{n} members", { n })}</span>
+              <Sep />
+              <span className="truncate">{t("Owner {name}", { name: g.owner.name })}</span>
+            </>
+          }
+        />
         {g.joined ? (
           <Tag>{t("Joined")}</Tag>
         ) : g.applied ? (
@@ -489,7 +487,7 @@ function FoundGroup({ g, asking, onAsk, onCancel, onSent }: { g: GroupHit; askin
         )}
       </div>
       {asking && !g.joined && !g.applied && (
-        <form onSubmit={send} noValidate className="flex flex-col gap-1.5">
+        <form onSubmit={send} noValidate className="flex flex-col gap-2">
           <label htmlFor={noteId} className="text-label text-foreground">
             {t("Note")} <span className="text-muted-foreground">{t("(optional)")}</span>
           </label>
@@ -505,11 +503,13 @@ function FoundGroup({ g, asking, onAsk, onCancel, onSent }: { g: GroupHit; askin
               className="block w-full resize-none bg-transparent px-3 py-2 text-body text-foreground outline-none"
             />
           </div>
-          <p id={`${noteId}-hint`} role={long ? "alert" : undefined} className={cn("text-caption", long ? "text-destructive" : "text-muted-foreground")}>
-            {long
-              ? t("A note can be up to {max} characters. This one has {n}.", { max: NOTE_MAX, n: [...note.trim()].length })
-              : t("Its owner and admins see it with your request. Up to {max} characters.", { max: NOTE_MAX })}
-          </p>
+          {long ? (
+            <DialogError id={`${noteId}-hint`}>{t("A note can be up to {max} characters. This one has {n}.", { max: NOTE_MAX, n: [...note.trim()].length })}</DialogError>
+          ) : (
+            <p id={`${noteId}-hint`} className="text-caption text-muted-foreground">
+              {t("Its owner and admins see it with your request. Up to {max} characters.", { max: NOTE_MAX })}
+            </p>
+          )}
           <DialogError>{error}</DialogError>
           <div className="flex justify-end gap-2 pt-1">
             <Button type="button" variant="ghost" size="sm" className="text-foreground" onClick={cancel}>
@@ -553,7 +553,7 @@ function sessionList(s: State, g: Group) {
 /** API-021: which of my sessions get the group's messages, ticked here; the drawer's bar saves them (MySessionsBar). */
 function MySessions({ s, g, chosen, onChange }: { s: State; g: Group; chosen: Set<string>; onChange: (next: Set<string>) => void }) {
   const agents = s.agents
-  if (agents.status === "loading") return <ListSkeleton rows={2} />
+  if (agents.status === "loading") return <ListSkeleton rows={2} flush check row="py-2" />
   if (agents.status === "error") return <Retry failed={t("Couldn't load your sessions.")} message={agents.error.message} onRetry={() => retry("agents")} />
   const list = sessionList(s, g)
   if (!list.length) return <Note>{t("No sessions online or seen in the last 7 days.")}</Note>
@@ -585,7 +585,7 @@ function MySessionsBar({ g, chosen, onSaved }: { g: Group; chosen: Set<string>; 
   }
   return (
     <>
-      <p className="mr-auto min-w-0 text-caption text-muted-foreground">{t("Your session changes aren't saved yet.")}</p>
+      <p className="min-w-0 flex-1 text-caption text-muted-foreground">{t("Your session changes aren't saved yet.")}</p>
       <Button aria-disabled={busy} onClick={save}>
         <Check size={16} aria-hidden="true" />
         {busy ? t("Saving…") : t("Save")}
@@ -605,7 +605,7 @@ function MemberActions({ m, owner, onAsk, onAdmin }: { m: Member; owner: boolean
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" aria-label={t("Actions for {name}", { name: m.name })} className="text-muted-foreground">
+        <Button variant="ghost" size="icon" aria-label={t("Actions for {name}", { name: m.name })} className="col-start-3 row-start-1 text-muted-foreground">
           <MoreHorizontal size={16} aria-hidden="true" />
         </Button>
       </DropdownMenuTrigger>
@@ -654,7 +654,7 @@ function Findable({ g }: { g: Group }) {
           {t("Anyone can search for it by name or ID and ask to join. Its owner and admins answer.")}
         </p>
       </div>
-      <Switch id={id} checked={pending ?? g.discoverable} onCheckedChange={change} aria-describedby={`${id}-hint`} className="mt-0.5" />
+      <Switch id={id} checked={pending ?? g.discoverable} onCheckedChange={change} aria-describedby={`${id}-hint`} />
     </div>
   )
 }
@@ -675,8 +675,10 @@ export const standing = (s: State, g: Group) => (g.owner && isMe(s, g.owner.id) 
 
 /**
  * The group's members, one row each (DESIGN.md §13「网页工作台」): the name with Owner, Admin, You or Inactive, then the
- * marks of the sessions they picked for the group and how many. A row opens to list those sessions (mark, name, short
- * ID) and the account ID. The owner and admins get the "…" of everyone else but the owner.
+ * marks of the tools their sessions in the group run (three at most; the count says how many sessions) and how many. A
+ * row opens to list those sessions (mark, name, short ID) and the account ID. The owner and admins get the "…" of
+ * everyone else but the owner, just before the arrow, so the arrow keeps the last column in every row; the row's button
+ * spans the whole row and the "…" sits over it, and the row stays lit while the pointer is on its "…" or its menu is open.
  */
 export function MemberRows({ s, g, onAsk }: { s: State; g: Group; onAsk: (kind: "transfer" | "remove", m: Member) => void }) {
   const [open, setOpen] = useState<ReadonlySet<number>>(new Set())
@@ -688,58 +690,66 @@ export function MemberRows({ s, g, onAsk }: { s: State; g: Group; onAsk: (kind: 
       {g.members.map((m) => {
         const on = open.has(m.id)
         const n = m.sessions.length
+        const tools = [...new Set(m.sessions.map((x) => x.tool))].slice(0, 3)
         return (
-          <li key={m.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-1">
+          <li key={m.id} className="group/member @container/member grid grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-1">
             <button
               type="button"
               aria-expanded={on}
               aria-controls={`${id}-${m.id}`}
               onClick={() => setOpen(flip(new Set(open), m.id))}
-              className="state-layer focus-ring grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-md px-2 py-2 text-left"
+              className="state-layer focus-ring col-span-full row-start-1 grid grid-cols-subgrid items-center rounded-md py-2 pl-2 text-left group-has-[[aria-haspopup=menu]:hover]/member:after:opacity-(--state-hover)! group-has-[[aria-haspopup=menu][data-state=open]]/member:after:opacity-(--state-hover)!"
             >
-              <Avatar kind="person" label={m.name} src={m.avatar_url} />
-              <span className="flex min-w-0 flex-col gap-0.5">
-                <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-                  <span className="truncate text-body text-foreground">{m.name}</span>
-                  {g.owner?.id === m.id && (
-                    <Tag>
-                      <Crown size={12} aria-hidden="true" />
-                      {t("Owner")}
-                    </Tag>
-                  )}
-                  {m.role === "admin" && (
-                    <Tag>
-                      <Shield size={12} aria-hidden="true" />
-                      {t("Admin")}
-                    </Tag>
-                  )}
-                  {isMe(s, m.id) && <Tag>{t("You")}</Tag>}
-                  {!m.active && <Tag>{t("Inactive")}</Tag>}
-                  {isBlocked(s, m.id) && <BlockedTag />}
-                </span>
-                <span className="flex min-w-0 items-center gap-2 text-caption text-muted-foreground">
-                  {n > 0 && (
-                    <span className="flex flex-none -space-x-1">
-                      {m.sessions.map((x) => (
-                        <span key={x.id} className="rounded-full bg-background ring-(length:--primitive-dimension-ring-width) ring-background">
-                          <Mark tool={x.tool} />
+              <Avatar kind="person" label={m.name} src={m.avatar_url} size="lg" />
+              <span className="flex min-w-0 pl-2">
+                <Lines
+                  main={
+                    <>
+                      <span className="truncate">{m.name}</span>
+                      {/* In a row under 18rem, as in the side panel, the role is its mark alone: the name keeps the room. */}
+                      {g.owner?.id === m.id && (
+                        <Tag title={t("Owner")}>
+                          <Crown size={16} aria-hidden="true" />
+                          <span className="@max-[18rem]/member:sr-only">{t("Owner")}</span>
+                        </Tag>
+                      )}
+                      {m.role === "admin" && (
+                        <Tag title={t("Admin")}>
+                          <Shield size={16} aria-hidden="true" />
+                          <span className="@max-[18rem]/member:sr-only">{t("Admin")}</span>
+                        </Tag>
+                      )}
+                      {isMe(s, m.id) && <Tag>{t("You")}</Tag>}
+                      {!m.active && <Tag>{t("Inactive")}</Tag>}
+                      {isBlocked(s, m.id) && <BlockedTag />}
+                    </>
+                  }
+                  sub={
+                    <>
+                      {n > 0 && (
+                        <span className="flex flex-none gap-1">
+                          {tools.map((tool) => (
+                            <Mark key={tool} tool={tool} />
+                          ))}
                         </span>
-                      ))}
-                    </span>
-                  )}
-                  <span className="truncate">{n === 0 ? t("No sessions in this group") : n === 1 ? t("1 session") : t("{n} sessions", { n })}</span>
-                </span>
+                      )}
+                      <span className="truncate">{n === 0 ? t("No sessions here") : n === 1 ? t("1 session") : t("{n} sessions", { n })}</span>
+                    </>
+                  }
+                />
               </span>
-              <ChevronDown
-                size={16}
-                aria-hidden="true"
-                className={cn("text-muted-foreground transition-transform duration-(--semantic-motion-duration-fast) ease-(--semantic-motion-easing-standard) motion-reduce:transition-none", on && "rotate-180")}
-              />
+              <span className="col-start-4 grid size-8 place-items-center">
+                <ChevronDown
+                  size={16}
+                  aria-hidden="true"
+                  className={cn("text-muted-foreground transition-transform duration-(--semantic-motion-duration-fast) ease-(--semantic-motion-easing-standard) motion-reduce:transition-none", on && "rotate-180")}
+                />
+              </span>
             </button>
-            {managed(m) ? <MemberActions m={m} owner={mine === "owner"} onAsk={(kind) => onAsk(kind, m)} onAdmin={() => toggleAdmin(g, m)} /> : <span />}
+            {managed(m) && <MemberActions m={m} owner={mine === "owner"} onAsk={(kind) => onAsk(kind, m)} onAdmin={() => toggleAdmin(g, m)} />}
             {on && (
-              <div id={`${id}-${m.id}`} className="col-span-2 flex flex-col pr-2 pb-2 pl-13">
-                {n ? (
+              <div id={`${id}-${m.id}`} className="col-span-3 col-start-2 flex flex-col px-2 pb-2">
+                {n > 0 && (
                   <ul className="flex flex-col">
                     {m.sessions.map((x) => (
                       <li key={x.id} className="flex min-h-6 min-w-0 items-center gap-2 py-0.5 text-caption">
@@ -749,8 +759,6 @@ export function MemberRows({ s, g, onAsk }: { s: State; g: Group; onAsk: (kind: 
                       </li>
                     ))}
                   </ul>
-                ) : (
-                  <p className="text-caption text-muted-foreground">{t("No sessions get this group's messages.")}</p>
                 )}
                 <p className="pt-1 text-caption tabular-nums text-(--semantic-color-text-tertiary)">{t("Account ID {id}", { id: m.id })}</p>
               </div>
@@ -791,7 +799,7 @@ function GroupPicture({ g }: { g: Group }) {
             <Avatar kind="group" label={g.name} src={g.avatar_url} size="xl" />
           </span>
           <span aria-hidden="true" className="absolute -right-0.5 -bottom-0.5 grid size-6 place-items-center rounded-full border-(length:--semantic-layout-hairline) border-border bg-popover text-muted-foreground">
-            <Camera size={12} />
+            <Camera size={16} />
           </span>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start" className={cn("max-w-64", IN_DIALOG)}>
@@ -973,9 +981,13 @@ function GroupDetailsDialog({ s, groupId }: { s: State; groupId: number }) {
     return (
       <DrawerContent title={t("Group details")} onCloseAutoFocus={giveFocusBack}>
         {l.status === "loading" ? (
-          <ListSkeleton rows={3} />
+          <div className="-mx-2">
+            <ListSkeleton rows={3} flush row="py-2" />
+          </div>
         ) : l.status === "error" ? (
-          <Retry failed={t("Couldn't load this group.")} message={l.error.message} onRetry={() => retry("groups")} />
+          <div className="-mx-2">
+            <Retry failed={t("Couldn't load this group.")} message={l.error.message} onRetry={() => retry("groups")} />
+          </div>
         ) : (
           <p className="text-body text-muted-foreground">{t("This group isn't here. It may have been dissolved, or you left it.")}</p>
         )}
@@ -1007,18 +1019,22 @@ function GroupDetailsDialog({ s, groupId }: { s: State; groupId: number }) {
         renamed()
       }}
       header={
-        <div className="flex items-center gap-4">
+        // The picture stays put while the name turns into a box with its buttons and hint under it.
+        <div className="flex items-start gap-4">
           {manager ? <GroupPicture g={g} /> : <Avatar kind="group" label={g.name} src={g.avatar_url} size="xl" />}
           {manager && renaming ? (
             <RenameGroup g={g} onDone={renamed} />
           ) : (
+            // The name's first line is centered on Close, as a drawer's title is; it takes two lines at most.
             <div className="flex min-w-0 flex-col gap-1">
-              <div className="flex min-w-0 items-center gap-1">
-                <DialogTitle className="min-w-0 wrap-anywhere">{g.name}</DialogTitle>
+              <div className="mt-[calc((2rem_-_1lh)/2)] flex min-w-0 items-start gap-1 text-heading3">
+                <DialogTitle className="line-clamp-2 min-w-0 wrap-anywhere">{g.name}</DialogTitle>
                 {manager && (
-                  <Button ref={pencil} variant="ghost" size="icon-sm" aria-label={t("Rename group")} className="flex-none text-muted-foreground" onClick={() => setRenaming(true)}>
-                    <Pencil size={14} aria-hidden="true" />
-                  </Button>
+                  <span className="flex h-lh flex-none items-center">
+                    <Button ref={pencil} variant="ghost" size="icon-sm" aria-label={t("Rename group")} className="text-muted-foreground" onClick={() => setRenaming(true)}>
+                      <Pencil size={16} aria-hidden="true" />
+                    </Button>
+                  </span>
                 )}
               </div>
               <p className="-ml-1.5 flex items-center gap-2 text-caption text-muted-foreground">
@@ -1035,8 +1051,8 @@ function GroupDetailsDialog({ s, groupId }: { s: State; groupId: number }) {
       <Part
         title={t("Members")}
         end={
-          <Button variant="ghost" size="sm" aria-label={t("Invite contacts")} className="text-foreground" onClick={() => ask({ kind: "invite" })}>
-            <UserPlus size={14} aria-hidden="true" />
+          <Button variant="ghost" size="sm" aria-label={t("Invite contacts")} className="-mr-2 text-foreground" onClick={() => ask({ kind: "invite" })}>
+            <UserPlus size={16} aria-hidden="true" />
             {t("Invite")}
           </Button>
         }
@@ -1058,18 +1074,16 @@ function GroupDetailsDialog({ s, groupId }: { s: State; groupId: number }) {
           </div>
         </Part>
       )}
-      <section className="border-t-(length:--semantic-layout-hairline) border-border pt-3">
-        <div className="-mx-2">
-          <button
-            type="button"
-            onClick={() => ask({ kind: owner ? "dissolve" : "leave" })}
-            className="state-layer focus-ring flex h-10 w-full items-center gap-3 rounded-md px-2 text-body text-destructive"
-          >
-            {owner ? <Trash2 size={16} aria-hidden="true" /> : <LogOut size={16} aria-hidden="true" />}
-            {owner ? t("Dissolve group…") : t("Leave group…")}
-          </button>
-        </div>
-      </section>
+      <div className="-mx-2">
+        <button
+          type="button"
+          onClick={() => ask({ kind: owner ? "dissolve" : "leave" })}
+          className="state-layer focus-ring flex h-10 w-full items-center gap-3 rounded-md px-2 text-body text-destructive"
+        >
+          {owner ? <Trash2 size={16} aria-hidden="true" /> : <LogOut size={16} aria-hidden="true" />}
+          {owner ? t("Dissolve group…") : t("Leave group…")}
+        </button>
+      </div>
       <Dialog open={view.kind !== "details"} onOpenChange={(open) => !open && back()}>
         {view.kind === "invite" ? (
           <InviteView s={s} g={g} onDone={back} onCloseAutoFocus={focusOpener} />
@@ -1081,15 +1095,21 @@ function GroupDetailsDialog({ s, groupId }: { s: State; groupId: number }) {
   )
 }
 
-/** A part of the group's details: a small heading, with what goes at its end, and a hairline over every part but the first. */
-function Part({ title, hint, end, children }: { title: string; hint?: string; end?: ReactNode; children: ReactNode }) {
+/**
+ * A part of a panel (the group's details, the details column, a drawer's list of picks): a small heading with what goes
+ * at its end and the line under it, then, 8 px down, its rows. Parts stand 24 px apart, with no rule between. Its rows
+ * reach 8 px past its edges, so their contents line up with the heading.
+ */
+export function Part({ title, hint, end, children }: { title: string; hint?: string; end?: ReactNode; children: ReactNode }) {
   return (
-    <section className="flex flex-col gap-2 border-t-(length:--semantic-layout-hairline) border-border pt-4 first:border-t-0 first:pt-0">
-      <div className="flex min-h-8 items-center gap-2">
-        <h3 className="min-w-0 flex-1 text-label text-muted-foreground">{title}</h3>
-        {end}
+    <section className="flex flex-col gap-2">
+      <div className="flex flex-col">
+        <div className="flex min-h-6 items-center gap-2">
+          <h3 className="min-w-0 flex-1 text-label text-muted-foreground">{title}</h3>
+          {end}
+        </div>
+        {hint && <p className="text-caption text-muted-foreground">{hint}</p>}
       </div>
-      {hint && <p className="-mt-2 text-caption text-muted-foreground">{hint}</p>}
       <div className="-mx-2">{children}</div>
     </section>
   )
@@ -1118,7 +1138,7 @@ function InviteView({ s, g, onDone, onCloseAutoFocus }: { s: State; g: Group; on
       </div>
       <div className="-mx-2">
         {s.contacts.status === "loading" ? (
-          <ListSkeleton rows={2} />
+          <ListSkeleton rows={2} flush check row="py-2" />
         ) : list.length ? (
           <ContactPicks list={list} chosen={people} onChange={setPeople} />
         ) : (

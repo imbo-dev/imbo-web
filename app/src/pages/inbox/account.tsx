@@ -1,6 +1,6 @@
 import { useId, useRef, useState } from "react"
 import { toast } from "sonner"
-import { CreditCard, Laptop, LogOut, MessageSquareX, Pencil, PlugZap, Server, SquareTerminal, Trash2, UserX } from "lucide-react"
+import { CreditCard, Laptop, LogOut, MessageSquareX, PlugZap, Server, SquareTerminal, Trash2, UserX } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogTrigger, DrawerContent } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
@@ -26,7 +26,6 @@ export function NameField({ name }: { name: string }) {
     <div className="flex items-center justify-between gap-3">
       <span className="min-w-0 wrap-anywhere">{name}</span>
       <Button ref={edit} variant="outline" size="sm" aria-label={t("Edit name")} onClick={() => setEditing(true)}>
-        <Pencil size={14} aria-hidden="true" />
         {t("Edit")}
       </Button>
     </div>
@@ -37,7 +36,8 @@ function NameForm({ name, onDone }: { name: string; onDone: () => void }) {
   const r = useRename(name, renameMe, onDone, (v) => problem(nameSchema, v))
   return (
     <form onSubmit={r.submit} noValidate className="flex flex-col gap-2">
-      <RenameInput r={r} label={t("Name")} className="h-9" />
+      {/* Beside its label (640 px and up), the 36 px box is raised 6 px so its text is on the label's 24 px line. */}
+      <RenameInput r={r} label={t("Name")} className="h-9 sm:-mt-1.5" />
       <RenameHint r={r}>{t("Contacts and group members see this name next to your ID. 1–32 characters.")}</RenameHint>
       <div className="flex gap-2">
         <RenameButtons r={r} size="sm" />
@@ -203,7 +203,7 @@ function DeleteAccountDialog({ id }: { id: number }) {
       <form
         id={formId}
         noValidate
-        className="flex flex-col gap-1.5"
+        className="flex flex-col gap-2"
         onSubmit={(e) => {
           e.preventDefault()
           go()

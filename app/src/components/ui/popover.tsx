@@ -10,13 +10,15 @@ function PopoverTrigger(props: React.ComponentProps<typeof PopoverPrimitive.Trig
   return <PopoverPrimitive.Trigger data-slot="popover-trigger" {...props} />
 }
 
-function PopoverContent({ className, sideOffset = 4, ...props }: React.ComponentProps<typeof PopoverPrimitive.Content>) {
+// Opens out of its trigger and keeps 16 px off the window's edges, like dropdown-menu.tsx.
+function PopoverContent({ className, sideOffset = 4, collisionPadding = 16, ...props }: React.ComponentProps<typeof PopoverPrimitive.Content>) {
   return (
     <PopoverPrimitive.Portal>
       <PopoverPrimitive.Content
         data-slot="popover-content"
         sideOffset={sideOffset}
-        className={cn("z-(--semantic-layout-z-index-dropdown) rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-overlay outline-none", className)}
+        collisionPadding={collisionPadding}
+        className={cn("pop-panel z-(--semantic-layout-z-index-dropdown) origin-(--radix-popover-content-transform-origin) rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-overlay outline-none", className)}
         {...props}
       />
     </PopoverPrimitive.Portal>

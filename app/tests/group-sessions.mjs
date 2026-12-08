@@ -96,12 +96,12 @@ try {
     await shot('01-details');
     ok("1 details: under bob his session t626-b and its short ID, under alice t626-a and its", tb.includes(`1 session t626-b ${b.short_id}`) && ta.includes(`1 session t626-a ${a.short_id}`), `bob: ${tb} | alice: ${ta}`);
   });
-  await step("2 bob picks none: under bob, No sessions get this group's messages.", async () => {
+  await step('2 bob picks none: bob\'s row says No sessions here, once', async () => {
     const [st] = await api('bob', 'PUT', `/v1/groups/${gid}/sessions`, { sessions: [] });
     await openDetails();
     const tb = await text('bob');
     await shot('02-none');
-    ok("2 bob picks none: under bob, No sessions get this group's messages.", st === 200 && tb.includes("No sessions get this group's messages."), `PUT ${st}; bob: ${tb}`);
+    ok('2 bob picks none: bob\'s row says No sessions here, once', st === 200 && tb.split('No sessions here').length === 2 && !tb.includes('get this group'), `PUT ${st}; bob: ${tb}`);
   });
   await step('3 dark, 390×844, bob picks t626-b and the long one: both under bob, wrapped inside the drawer', async () => {
     const [st] = await api('bob', 'PUT', `/v1/groups/${gid}/sessions`, { sessions: [b.id, long.id] });

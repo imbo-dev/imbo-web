@@ -15,7 +15,7 @@ export function AsciiRain() {
     const ctx = cv.getContext("2d")
     if (!ctx) return
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches
-    let w = 0, h = 0, cols: Drop[] = [], fg = "#EDEAE2", raf = 0, last = 0
+    let w = 0, h = 0, cols: Drop[] = [], fg = "", raf = 0, last = 0
     const rnd = () => GLYPHS[Math.floor(Math.random() * GLYPHS.length)]
     const mk = (c: number, init: boolean): Drop => {
       const len = 8 + Math.floor(Math.random() * 24)
@@ -65,7 +65,7 @@ export function AsciiRain() {
       cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr)
       ctx!.setTransform(dpr, 0, 0, dpr, 0, 0)
       cols = Array.from({ length: Math.ceil(w / CW) }, (_, i) => mk(i, true))
-      fg = getComputedStyle(cv).color || fg
+      fg = getComputedStyle(cv).color
       draw()
     }
     function tick(t: number) {

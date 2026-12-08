@@ -44,7 +44,7 @@ const step = async (name, fn) => {
 const measure = (page) =>
   page.locator('textarea.composer').evaluate((ta) => {
     const cs = getComputedStyle(ta);
-    const shell = ta.closest('.composer-shell');
+    const shell = ta.closest('.is-field');
     const pad = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
     return {
       h: ta.offsetHeight,
@@ -58,7 +58,8 @@ const measure = (page) =>
       scroll: ta.scrollHeight,
       bar: ta.offsetWidth - ta.clientWidth,
       bottom: shell.getBoundingClientRect().bottom,
-      buttons: [...ta.closest('form').querySelectorAll('button')].map((b) => b.getBoundingClientRect().bottom),
+      // Attach and Send, either side of the box; the recipient button is inside it.
+      buttons: [...ta.closest('form').querySelectorAll('button')].filter((b) => !shell.contains(b)).map((b) => b.getBoundingClientRect().bottom),
     };
   });
 const near = (a, b, d = 1) => Math.abs(a - b) <= d;
@@ -102,7 +103,7 @@ try {
     const hint = await page.locator('textarea.composer').getAttribute('placeholder');
     const aligned = m.buttons.every((b) => near(b, m.bottom, 8));
     await shot(page, 'tc572-1');
-    ok('TC-572 #1 empty box is one line tall, buttons along its bottom', near(m.h, m.one) && hint === "Message bob's inbox" && aligned, JSON.stringify({ ...m, hint }));
+    ok('TC-572 #1 empty box is one line tall, buttons along its bottom', near(m.h, m.one) && hint === 'Message bob' && aligned, JSON.stringify({ ...m, hint }));
   });
   await step('TC-572 #2', async () => {
     await page.locator('textarea.composer').click();
@@ -161,7 +162,7 @@ try {
     await shot(p, 'tc572-7-full');
     await p.locator('textarea.composer').fill('');
     await ctx2.close();
-    ok('TC-572 #7 390 wide, Chinese: one line empty, four lines when full, no sideways overflow', near(empty.h, empty.one) && hint === '给 bob 的收件箱 发消息' && near(full.h, full.four) && full.bar === 0 && wide === 0, JSON.stringify({ empty: empty.h, one: empty.one, hint, full: full.h, four: full.four, wide }));
+    ok('TC-572 #7 390 wide, Chinese: one line empty, four lines when full, no sideways overflow', near(empty.h, empty.one) && hint === '给 bob 发消息' && near(full.h, full.four) && full.bar === 0 && wide === 0, JSON.stringify({ empty: empty.h, one: empty.one, hint, full: full.h, four: full.four, wide }));
   });
 } finally {
   await browser.close();

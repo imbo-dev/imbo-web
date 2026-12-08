@@ -1,5 +1,5 @@
 // TC-346 (docs/TEST.md): on a phone-wide window a notice doesn't cover the buttons of the group's details (Close in its
-// top bar, Invite contacts); on a wide window notices stay at the bottom. Setup is §3「网页建群、处理申请与换邮箱」, the page
+// top bar, Invite contacts); on a wide window notices sit under the top bar. Setup is §3「网页建群、处理申请与换邮箱」, the page
 // http://localhost:5190 (`npm run dev`). Prints PASS/FAIL per step. Codes are read from $L/server.log and never printed.
 // usage: node web/app/tests/toast-place.mjs <screenshot dir>
 import { execFileSync } from 'node:child_process';
@@ -105,7 +105,7 @@ try {
     await save();
     const t = await notice().boundingBox();
     await page.screenshot({ path: `${out}/tc346-3.png` });
-    ok('TC-346 #3 wide: the notice at the bottom, in the middle', !!t && t.y >= 800 / 2 && Math.abs(t.x + t.width / 2 - 640) <= 2, `notice ${fmt(t)}`);
+    ok('TC-346 #3 wide: the notice under the top bar, in the middle', !!t && t.y >= 56 && t.y <= 80 && Math.abs(t.x + t.width / 2 - 640) <= 2, `notice ${fmt(t)}`);
   });
 } finally {
   await browser.close();

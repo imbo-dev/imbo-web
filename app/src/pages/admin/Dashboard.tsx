@@ -50,12 +50,13 @@ export function Dashboard() {
     )
   const d = stats.status === "ready" ? stats.data : undefined
   return (
-    <div className="scroll-pane flex min-h-0 flex-1 flex-col gap-5 p-5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    <div className="scroll-pane flex min-h-0 flex-1 flex-col gap-5 p-4 pe-(--edge)">
+      <div className="flex flex-wrap items-center gap-2">
         <p className="text-caption text-muted-foreground">{d ? `Counted when you open this page, ${dateTime(at)}.` : "Counting…"}</p>
-        <Button asChild variant="ghost" size="sm" className="text-foreground">
+        {/* Pulled out by its padding, so its words end at the page's edge, also on a line of its own. */}
+        <Button asChild variant="ghost" size="sm" className="-me-2 ms-auto text-foreground">
           <a href={table ? "/admin/dashboard" : "/admin/dashboard?view=table"} onClick={onFilterClick}>
-            {table ? <BarChart3 size={14} aria-hidden="true" /> : <Table2 size={14} aria-hidden="true" />}
+            {table ? <BarChart3 size={16} aria-hidden="true" /> : <Table2 size={16} aria-hidden="true" />}
             {table ? "Show as charts" : "Show as table"}
           </a>
         </Button>

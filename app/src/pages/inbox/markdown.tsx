@@ -64,7 +64,7 @@ function useSideScroll<T extends HTMLElement>(name: string) {
  * names a language highlight.js knows, by name or alias, its words take their colors once lowlight is here; before
  * that, and with no language or one it doesn't know, the code is plain. The colors change no size.
  */
-function Code({ text, lang }: { text: string; lang?: string }) {
+function Code({ text, lang, right }: { text: string; lang?: string; right: boolean }) {
   const region = useSideScroll<HTMLPreElement>(t("Code block"))
   // The first word after the fence is the language: "ts", "rust title=main.rs".
   const name = lang?.split(/\s/)[0]
@@ -79,7 +79,11 @@ function Code({ text, lang }: { text: string; lang?: string }) {
     // side, it would run into the bubble, which is the ring's color.
     <pre
       {...region}
-      className="scroll-x focus-ring rounded-md bg-muted px-3 py-2 font-(family-name:--semantic-typography-code-font-family) text-code whitespace-pre text-foreground [--focus-ring-offset:calc(var(--focus-ring-width)*-2)]"
+      className={cn(
+        "scroll-x focus-ring rounded-sm bg-muted px-3 py-2 font-(family-name:--semantic-typography-code-font-family) text-code whitespace-pre text-foreground [--focus-ring-offset:calc(var(--focus-ring-width)*-2)]",
+        // Others' bubbles are the sunken surface too: a hairline marks the block's edge there.
+        !right && "border-(length:--semantic-layout-hairline) border-input"
+      )}
     >
       <code className="font-[family-name:inherit]">{tree ? paint(tree.children) : text}</code>
     </pre>
@@ -158,13 +162,11 @@ function inline(tokens: Token[], right: boolean, inLink = false): ReactNode[] {
         return <del key={i}>{inline(tok.tokens, right, inLink)}</del>
       case "codespan":
         return (
-          // On my side the sunken surface is the bubble's opposite, so the layer is the text's own color, faint.
+          // A layer of the text's own color, faint, which shows on every bubble: others' bubbles are the sunken surface
+          // itself, and on my side that surface is the bubble's opposite.
           <code
             key={i}
-            className={cn(
-              "rounded-sm px-1 py-0.5 font-(family-name:--semantic-typography-code-font-family) text-code",
-              right ? "bg-[color-mix(in_oklab,currentColor_calc(var(--semantic-state-focus-opacity)*100%),transparent)]" : "bg-muted"
-            )}
+            className="rounded-sm bg-[color-mix(in_oklab,currentColor_calc(var(--semantic-state-focus-opacity)*100%),transparent)] px-1 py-0.5 font-(family-name:--semantic-typography-code-font-family) text-code"
           >
             {tok.text}
           </code>
@@ -255,7 +257,7 @@ function blocks(tokens: Token[], right: boolean, tail?: ReactNode): ReactNode[] 
         )
       }
       case "code":
-        return <Code key={i} text={tok.text} lang={tok.lang} />
+        return <Code key={i} text={tok.text} lang={tok.lang} right={right} />
       case "blockquote":
         return (
           // The secondary text color is made for the page's surfaces; on my side the quote keeps the bubble's.

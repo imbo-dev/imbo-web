@@ -4,9 +4,10 @@ import { Popover, ToggleGroup } from "radix-ui"
 import { Button } from "@/components/ui/button"
 import { begin, refresh, refreshList, reload, retry, useStore } from "@/data/store"
 import type { BillingPreset } from "./data"
-import { controls, receive, releaseOwner, setControls, setReleaseOwner, skipSignIn, subscribe, type Cancel, type Controls, type Picture, type Sending, type ShareSave, type Status, type Upload } from "./layer"
+import { controls, receive, releaseOwner, setControls, setReleaseOwner, shownAccount, skipSignIn, subscribe, type Cancel, type Content, type Controls, type Picture, type Sending, type ShareSave, type Status, type Upload } from "./layer"
 
-// Demo-only controls, outside the app window: switch the plan and billing mode (API-032), the data state, whether sends
+// Demo-only controls, outside the app window: switch the plan and billing mode (API-032), the data state, normal or stress
+// content (./stress.ts), whether sends
 // go through or the peer blocked Dana, what the next picture and file upload meet, who owns release-team, whether a ban
 // cancels the subscription, and drop in a new message the way the 10 s poll would. "off" is a server without Waffo, e.g. self-hosted. Only in the
 // mock build.
@@ -52,11 +53,11 @@ export function DemoPanel() {
   const titleId = useId()
   return (
     <Popover.Root>
-      {/* .state-layer sets position: relative, so the fixed placement lives on a wrapper. */}
-      <div className="fixed bottom-4 left-4 z-20 max-sm:bottom-16">
+      {/* .state-layer sets position: relative, so the fixed placement lives on a wrapper; past the rail, clear of the account menu. */}
+      <div className="fixed bottom-4 left-[calc(var(--spacing-rail)+1rem)] z-20 max-sm:bottom-16 max-sm:left-4">
         <Popover.Trigger asChild>
           <Button variant="secondary" size="sm" className="shadow-raised">
-            <SlidersHorizontal size={14} aria-hidden="true" />
+            <SlidersHorizontal size={16} aria-hidden="true" />
             Demo
           </Button>
         </Popover.Trigger>
@@ -95,6 +96,15 @@ export function DemoPanel() {
                 onChange={(v) => change(v === "off" ? { billingOn: false } : { billingOn: true, mode: v })}
               />
               <Choice<Status> label="Data" value={c.status} options={["ready", "loading", "empty", "error"]} onChange={(status) => change({ status })} />
+              <Choice<Content>
+                label="Content"
+                value={c.content}
+                options={["normal", "stress"]}
+                onChange={(content) => {
+                  setControls({ content })
+                  begin(shownAccount() ?? s.account!, s.isNew)
+                }}
+              />
               <Choice<Sending> label="Sending" value={c.sending} options={["ok", "refused", "blocked"]} onChange={(sending) => setControls({ sending })} />
               <Choice<Picture>
                 label="Next picture"

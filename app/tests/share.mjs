@@ -369,7 +369,7 @@ try {
     const n = (await states(page)).length;
     await share(page, n);
     await shot(page, 'tc431-1');
-    ok('TC-431 #1 release-team: 3 picked, the picture made; the thread itself calls alice You', n === 3 && you === 1, `${n} boxes, You ${you}`);
+    ok('TC-431 #1 release-team: 3 picked, the picture made; the thread itself draws no name over what alice sent', n === 3 && you === 0, `${n} boxes, You ${you}`);
   });
   await step('TC-431 #2', async () => {
     const c = await card(page);
@@ -542,9 +542,9 @@ try {
     const desc = await d.getByText('图片在这个浏览器里生成，不会上传。').isVisible();
     await shot(zh, 'tc435-2');
     ok(
-      'TC-435 #2 the dialog rises from the bottom, full width; the picture fits; 下载 PNG above 复制图片, both full width',
-      (await d.getByRole('heading', { name: '分享为图片' }).isVisible()) && desc && rect.x === 0 && rect.w === 390 && rect.b === 844 && img.x >= 0 && img.r <= 390 && dl.w === cp.w && dl.x === cp.x && dl.y < cp.y,
-      `dialog ${JSON.stringify(rect)} img ${JSON.stringify(img)} buttons ${dl.y}/${cp.y} w ${dl.w}`
+      'TC-435 #2 the dialog rises from the bottom, full width; the picture fits; 复制图片 then 下载 PNG on one row, the same width but for the outlined one\'s border',
+      (await d.getByRole('heading', { name: '分享为图片' }).isVisible()) && desc && rect.x === 0 && rect.w === 390 && rect.b === 844 && img.x >= 0 && img.r <= 390 && Math.abs(dl.w - cp.w) <= 2 && dl.y === cp.y && cp.r <= dl.x,
+      `dialog ${JSON.stringify(rect)} img ${JSON.stringify(img)} buttons at ${cp.x}/${dl.x}, top ${cp.y}/${dl.y}, w ${cp.w}/${dl.w}`
     );
   });
   await step('TC-435 #3', async () => {
