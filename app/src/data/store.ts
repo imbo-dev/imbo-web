@@ -151,7 +151,8 @@ async function load(key: ListKey, quiet = false) {
     const data = await fetchers[key]()
     if (seq[key] !== n) return
     set({ [key]: ready(data) })
-    if ((key === "agents" || key === "conversations") && openKey) markShown(openKey)
+    // A chat that opened before the chat list answered decides where its line goes now.
+    if (openKey && (key === "agents" || (key === "conversations" && opened?.key === openKey))) markShown(openKey)
   } catch (e) {
     if (seq[key] !== n || expired(e)) return
     if (!quiet || state[key].status !== "ready") set({ [key]: { status: "error", error: asApiError(e) } })
@@ -345,7 +346,9 @@ async function markShown(key: ThreadKey, arrived = false) {
   const ahead = heard !== undefined && theirsIn(key, t.data.messages).some((m) => m.id > heard)
   // A chat marked unread after it was read here still has its mark to take off.
   if (last === undefined || (last <= before && !c?.marked_unread) || (!unread && !arrived && !ahead)) return
-  if (opening) markUnreadStart(key, t.data.messages, (chat ? c?.pending : unread) ?? 0, heard)
+  // What this page counted read after the list last heard of the chat is read, whatever count the list still has.
+  const counts = heard === undefined || heard > before
+  if (opening) markUnreadStart(key, t.data.messages, counts ? ((chat ? c?.pending : unread) ?? 0) : 0, counts ? heard : before)
   readUpTo.set(key, last)
   try {
     if (chat) {
@@ -371,7 +374,7 @@ export function openThread(key: ThreadKey) {
   const t = state.threads[key]
   stale = t?.status === "ready" ? key : undefined
   if (!t || t.status === "error") loadThread(key)
-  else if (t.status === "ready") newer(key), markShown(key)
+  else if (t.status === "ready") newer(key)
   return () => {
     if (openKey === key) openKey = undefined
     // Gone as the pane closes, so the next time it opens draws no line before it has counted again.

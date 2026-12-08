@@ -204,6 +204,8 @@ try {
         return Date.now() - t0;
       })().catch((e) => void (refused = e));
       while (!first && !refused) await wait(5);
+      await wait(380 - (Date.now() - first));
+      const said = await dot();
       await wait(400 - (Date.now() - first));
       const at = Date.now() - first;
       await chat(/^bob/).click();
@@ -211,19 +213,19 @@ try {
       if (refused) throw refused;
       await shows(`${tag} 11`);
       await wait(3000);
-      return { l: await line(), timing: `11 sent in ${took} ms, clicked ${at} ms after the first` };
+      return { l: await line(), said, timing: `11 sent in ${took} ms, clicked ${at} ms after the first with the list at ${said}` };
     };
     await step('TC-777 1 eleven in a row, the chat opened for the first time 0.4 s after the first: 11, above the first', async () => {
       await reload();
-      const { l, timing } = await burst('T777 a');
+      const { l, said, timing } = await burst('T777 a');
       await shot('TC-777', '01');
-      check({ 'the line says 11, above the first': is(l, 11, 'T777 a 1') }, `${timing}; ${drawn(l)}`);
+      check({ 'the list had not counted all eleven': said < 11, 'the line says 11, above the first': is(l, 11, 'T777 a 1') }, `${timing}; ${drawn(l)}`);
     });
     await step('TC-777 2 eleven in a row, the chat opened again 0.4 s after the first: 11, above the first', async () => {
       await away();
-      const { l, timing } = await burst('T777 b');
+      const { l, said, timing } = await burst('T777 b');
       await shot('TC-777', '02');
-      check({ 'the line says 11, above the first': is(l, 11, 'T777 b 1') }, `${timing}; ${drawn(l)}`);
+      check({ 'the list had not counted all eleven': said < 11, 'the line says 11, above the first': is(l, 11, 'T777 b 1') }, `${timing}; ${drawn(l)}`);
     });
     await step("TC-777 3 the list's answers 2 s late, three new, the chat opened 0.4 s after: 3, above the first, and no red dot left", async () => {
       await reload();
@@ -263,12 +265,33 @@ try {
       await room(1);
       await openBob();
       await wait(1500);
+      // A server not reset since the last run still shows that run's.
+      const late = page.locator('main article', { hasText: 'T777 e' });
+      const had = await late.count();
       await say('T777 e');
-      await shows('T777 e');
+      const has = await until(() => late.count(), (n) => n > had);
       await wait(3000);
       const l = await line();
       await shot('TC-777', '05');
-      check({ 'no line': l === null, 'no red dot': (await dot()) === 0 }, `${drawn(l)}; list ${await dot()}`);
+      check({ 'the message came': has === had + 1, 'no line': l === null, 'no red dot': (await dot()) === 0 }, `${drawn(l)}; list ${await dot()}`);
+    });
+    await step("TC-777 6 the list's answers 5 s late, one read with the chat open, one more while another chat is open: 1, above the second", async () => {
+      await room(2);
+      await slowList(5000);
+      await say('T777 f 1');
+      await shows('T777 f 1');
+      await wait(1000);
+      await chat(/release-team/).click();
+      await shows('Deploy window starts');
+      await say('T777 f 2');
+      await wait(300);
+      await chat(/^bob/).click();
+      await shows('T777 f 2');
+      await wait(1500);
+      const l = await line();
+      await shot('TC-777', '06');
+      await page.unroute(LIST);
+      check({ 'the line says 1, above the second': l?.says === '1 unread message' && l.above === 'T777 f 2' }, drawn(l));
     });
   }
 } finally {
@@ -280,4 +303,5 @@ console.log(unexpected.length ? '' : '\nno console errors');
 for (const [at, text] of unexpected) console.log(`console error during ${at}: ${text}`);
 const failed = checks.filter((c) => c.startsWith('FAIL')).length;
 console.log(`${failed} failed, ${unexpected.length} unexpected console errors`);
-process.exit(failed || unexpected.length ? 1 : 0);
+// A TC number this script doesn't know runs nothing: that is not a pass.
+process.exit(failed || unexpected.length || !checks.length ? 1 : 0);
