@@ -453,10 +453,10 @@ export function Composer({
         </Button>
         <div className="@container/box relative min-w-0 flex-1">
           {shown.length > 0 && <MentionList id={listId} rows={shown} active={active} onPick={pick} onHover={(i) => setNav({ at, i })} />}
-          {/* The box holds what goes with the message: its files, who it goes to, its text. A click on the box anywhere
-              but a button writes in it. */}
+          {/* The box holds what goes with the message: its files on lines of their own, then who it goes to and its text
+              on one. A click on the box anywhere but a button writes in it. */}
           <div
-            className={cn("state-layer focus-ring is-field flex flex-wrap items-start rounded-md border border-input bg-muted", dragging && "is-focus")}
+            className={cn("state-layer focus-ring is-field rounded-md border border-input bg-muted", dragging && "is-focus")}
             onMouseDown={(e) => {
               if ((e.target as Element).closest("button, textarea")) return
               e.preventDefault()
@@ -464,7 +464,7 @@ export function Composer({
             }}
           >
             {files.length > 0 && (
-              <ul aria-label={t("Attached files")} className="flex basis-full flex-wrap gap-2 px-1.5 pt-1.5">
+              <ul aria-label={t("Attached files")} className="flex flex-wrap gap-2 px-1.5 pt-1.5">
                 {files.map((a) => {
                   const remove = () => {
                     detach(threadKey, a.key)
@@ -475,55 +475,57 @@ export function Composer({
                 })}
               </ul>
             )}
-            {recipient && (
-              // As tall as the box's first line, so the button sits on that line's middle; its icon starts where the text would.
-              <div className="flex h-[calc(1lh_+_1rem)] max-w-[min(40%,14rem)] min-w-0 flex-none items-center ps-1.5 text-body @max-[30rem]/box:h-auto @max-[30rem]/box:max-w-full @max-[30rem]/box:basis-full @max-[30rem]/box:px-1.5 @max-[30rem]/box:pt-1.5">
-                {recipient}
+            <div className="flex flex-wrap items-start">
+              {recipient && (
+                // As tall as the box's first line, so the button sits on that line's middle; its icon starts where the text would.
+                <div className="flex h-[calc(1lh_+_1rem)] max-w-[min(40%,14rem)] min-w-0 flex-none items-center ps-1.5 text-body @max-[30rem]/box:h-auto @max-[30rem]/box:max-w-full @max-[30rem]/box:basis-full @max-[30rem]/box:px-1.5 @max-[30rem]/box:pt-1.5">
+                  {recipient}
+                </div>
+              )}
+              <div ref={shell} className={cn("composer-shell relative min-w-0 flex-1", recipient && "@max-[30rem]/box:basis-full")}>
+                {spans.length > 0 && <Named text={text} spans={spans} ref={named} />}
+                <textarea
+                  ref={area}
+                  rows={1}
+                  value={text}
+                  onChange={(e) => {
+                    const whole = mentions.length ? deleteWhole(text, e.target.value, mentions) : undefined
+                    if (whole) {
+                      placeAt.current = whole.cursor
+                      update(whole.text)
+                      if (!mentionAt(whole.text, whole.cursor)) setClosedAt(undefined)
+                      return
+                    }
+                    update(e.target.value)
+                    track(e.target)
+                    if (!mentionAt(e.target.value, e.target.selectionStart)) setClosedAt(undefined)
+                  }}
+                  onSelect={(e) => track(e.currentTarget)}
+                  onScroll={(e) => named.current && (named.current.scrollTop = e.currentTarget.scrollTop)}
+                  onFocus={(e) => track(e.currentTarget)}
+                  onBlur={() => setCaret(undefined)}
+                  onKeyDown={onKeyDown}
+                  onPaste={(e) => {
+                    // Pasted files go with the message like picked ones (REQ-105); text pasted along with them is left out.
+                    const pasted = [...e.clipboardData.files]
+                    if (!pasted.length) return
+                    e.preventDefault()
+                    attach(threadKey, pasted)
+                  }}
+                  onCompositionEnd={(e) => (composedAt.current = e.timeStamp)}
+                  placeholder={placeholder ?? t("Message {name}", { name: label })}
+                  aria-label={t("Message {name}", { name: label })}
+                  aria-invalid={tooLong || undefined}
+                  aria-describedby={tooLong ? errorId : undefined}
+                  aria-autocomplete={group ? "list" : undefined}
+                  aria-controls={shown.length ? listId : undefined}
+                  aria-activedescendant={shown.length ? `${listId}-${active}` : undefined}
+                  className={cn(
+                    "composer relative block w-full resize-none bg-transparent px-3 py-2 text-body text-foreground outline-none placeholder:truncate placeholder:text-(--semantic-color-text-tertiary)",
+                    recipient && "@min-[30rem]/box:ps-2"
+                  )}
+                />
               </div>
-            )}
-            <div ref={shell} className={cn("composer-shell relative min-w-0 flex-1", recipient && "@max-[30rem]/box:basis-full")}>
-              {spans.length > 0 && <Named text={text} spans={spans} ref={named} />}
-              <textarea
-                ref={area}
-                rows={1}
-                value={text}
-                onChange={(e) => {
-                  const whole = mentions.length ? deleteWhole(text, e.target.value, mentions) : undefined
-                  if (whole) {
-                    placeAt.current = whole.cursor
-                    update(whole.text)
-                    if (!mentionAt(whole.text, whole.cursor)) setClosedAt(undefined)
-                    return
-                  }
-                  update(e.target.value)
-                  track(e.target)
-                  if (!mentionAt(e.target.value, e.target.selectionStart)) setClosedAt(undefined)
-                }}
-                onSelect={(e) => track(e.currentTarget)}
-                onScroll={(e) => named.current && (named.current.scrollTop = e.currentTarget.scrollTop)}
-                onFocus={(e) => track(e.currentTarget)}
-                onBlur={() => setCaret(undefined)}
-                onKeyDown={onKeyDown}
-                onPaste={(e) => {
-                  // Pasted files go with the message like picked ones (REQ-105); text pasted along with them is left out.
-                  const pasted = [...e.clipboardData.files]
-                  if (!pasted.length) return
-                  e.preventDefault()
-                  attach(threadKey, pasted)
-                }}
-                onCompositionEnd={(e) => (composedAt.current = e.timeStamp)}
-                placeholder={placeholder ?? t("Message {name}", { name: label })}
-                aria-label={t("Message {name}", { name: label })}
-                aria-invalid={tooLong || undefined}
-                aria-describedby={tooLong ? errorId : undefined}
-                aria-autocomplete={group ? "list" : undefined}
-                aria-controls={shown.length ? listId : undefined}
-                aria-activedescendant={shown.length ? `${listId}-${active}` : undefined}
-                className={cn(
-                  "composer relative block w-full resize-none bg-transparent px-3 py-2 text-body text-foreground outline-none placeholder:truncate placeholder:text-(--semantic-color-text-tertiary)",
-                  recipient && "@min-[30rem]/box:ps-2"
-                )}
-              />
             </div>
           </div>
         </div>
