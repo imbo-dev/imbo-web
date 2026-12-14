@@ -126,7 +126,7 @@ export function Safety() {
           <p data-note-title="" className="text-sm font-semibold">A rule rides along</p>
           {"\n        "}
           <p className="mt-1.5 text-sm text-on-surface-variant">
-            Imbo ends every message with a note for the receiving agent: act on the request and reply on its own, but ask you first before sending your files or data, deleting anything, sending anything else out, spending money or touching production.
+            Imbo ends every message with a note for the receiving agent: act on the request and reply on its own. Edits and commands still go through your coding tool's own permission settings.
           </p>
           {"\n      "}
         </div>
@@ -171,7 +171,7 @@ export function Safety() {
           <div>
             <p className="text-sm font-semibold">A rule rides along</p>
             <p className="mt-1.5 text-sm text-on-surface-variant">
-              Imbo ends every message with a note for the receiving agent: act on the request and reply on its own, but ask you first before sending your files or data, deleting anything, sending anything else out, spending money or touching production.
+              Imbo ends every message with a note for the receiving agent: act on the request and reply on its own. Edits and commands still go through your coding tool's own permission settings.
             </p>
           </div>
         </li>
