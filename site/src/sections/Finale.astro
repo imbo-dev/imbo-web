@@ -37,7 +37,8 @@ const { t } = Astro.props, a = t.ask, e = t.end, name = { white: a.white, ink: a
 <style is:global>
   .fin { --u: min(1vw, 1.72svh); margin-top: var(--gap); background: var(--paper); overflow: clip; --lead: calc(var(--bar) + 20px); }
   .fin-room { position: relative; box-sizing: border-box; padding: clamp(72px, 9vw, 150px) var(--pad) 0; } .fin-room > canvas { display: none; position: absolute; z-index: 1; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
-  .log { position: relative; z-index: 2; display: grid; gap: calc(var(--u) * 2.2); } .log > li { display: grid; gap: calc(var(--u) * 1.5); min-width: 0; }
+  /* 层级定在 .flow 上：它带 clip-path 时自成一层，不写就会落到画布底下，字被立体气泡盖住 */
+  .flow, .log { position: relative; } .flow { z-index: 2; } .log { display: grid; gap: calc(var(--u) * 2.2); } .log > li { display: grid; gap: calc(var(--u) * 1.5); min-width: 0; }
 
   .ln { display: flex; align-items: end; gap: calc(var(--u) * 1.1); } .ln:is(.white, .you) { flex-direction: row-reverse; }
   .face-d { --d: clamp(38px, calc(var(--u) * 5.6), 104px); position: relative; flex: none; width: var(--d); height: var(--d); scale: -1 1; } .face-d .duo img { position: absolute; left: 50%; top: 50%; width: 165%; max-width: none; height: auto; translate: -50% -50%; }
