@@ -1,0 +1,39 @@
+/* 全局基础样式：整个项目只需要写一次的排版、滚动条与触屏设置。组件里不再重复。 */
+:root { color-scheme: light dark; scrollbar-gutter: stable; }
+[data-theme="light"] { color-scheme: light; }
+[data-theme="dark"] { color-scheme: dark; }
+
+*, ::before, ::after { border-color: var(--semantic-color-border-subtle); }
+
+body {
+  margin: 0;
+  background: var(--semantic-color-surface-background);
+  color: var(--semantic-color-text-primary);
+  font-size: var(--semantic-typography-body-font-size);
+  font-weight: var(--semantic-typography-body-font-weight);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  font-synthesis: none;
+}
+/* 换语言的元素要重新声明这三项：继承来的 font-family 是算好的值，不会跟着 lang 变。 */
+[lang] {
+  font-family: var(--semantic-typography-body-font-family);
+  line-height: var(--semantic-typography-body-line-height);
+  letter-spacing: var(--semantic-typography-body-letter-spacing);
+}
+
+/* 标题各行长度接近，段落末行不剩一个词；中英文之间由浏览器留空，文案里不手打空格。 */
+h1, h2, h3, h4 { text-wrap: balance; }
+p, li, dd, figcaption { text-wrap: pretty; overflow-wrap: anywhere; }
+:lang(zh) { text-autospace: normal; text-spacing-trim: trim-start; }
+code, kbd, pre, samp, input, textarea { text-autospace: no-autospace; }
+
+/* 会变的数字和表格数字等宽，变化时不左右晃。 */
+table, time, output, [data-numeric] { font-variant-numeric: tabular-nums; }
+button, [role="button"], [role="tab"] { white-space: nowrap; }
+
+::selection { background: var(--semantic-color-scale-blue-200); }
+* { scrollbar-width: thin; scrollbar-color: var(--semantic-color-scale-gray-400) transparent; }
+
+/* iOS 上输入框字号小于 16px 会触发整页放大。 */
+@media (pointer: coarse) { input, textarea, select { font-size: max(16px, 1em); } }

@@ -1,0 +1,36 @@
+---
+// 调材质用的页面：?dark=1 看深色
+---
+<!doctype html>
+<html lang="en">
+  <head><meta charset="utf-8" /><title>gl</title>
+    <style is:global>
+      body { margin: 0; background: #f2f2f4; } body.dark { background: #161618; }
+      canvas { display: block; width: 100vw; height: 100vh; }
+    </style>
+  </head>
+  <body>
+    <canvas></canvas>
+    <script>
+      import { Stage, bubble, head } from "../../gl/stage";
+      const q = new URLSearchParams(location.search), dark = q.has("dark");
+      document.body.classList.toggle("dark", dark);
+      const c = document.querySelector("canvas")!, s = Stage.create(c);
+      const W = innerWidth, H = innerHeight;
+      if (!s) document.title = "no gl";
+      else {
+        s.resize(W, H, devicePixelRatio);
+        const r = Math.min(W * 0.15, H * 0.3), y = H * 0.62;
+        const go = () => {
+          if (!s.ready()) return requestAnimationFrame(go);
+          const f = q.get("face") ?? "";
+          const e = { done: f === "done" ? 1 : 0, offline: f === "off" ? 1 : 0, blink: f === "blink" ? 1 : 0 };
+          s.render([head({ x: W * 0.27, y, r, yaw: 0.26, pitch: 0.19, ...e }), head({ x: W * 0.73, y, r, yaw: -0.26, pitch: 0.19, ...e })],
+            bubble({ x: W * 0.5, y: H * 0.24, unit: (r / 74) * 1.0, roll: -0.12, yaw: Number(q.get("yaw") ?? 0), pitch: Number(q.get("pitch") ?? 0) }), dark ? 1 : 0);
+          document.title = "ready";
+        };
+        go();
+      }
+    </script>
+  </body>
+</html>

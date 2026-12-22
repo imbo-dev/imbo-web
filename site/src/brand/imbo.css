@@ -1,0 +1,82 @@
+/* Imbo 界面层：键帽、方块、凹槽、气泡、导航项。只引用 tokens.css，亮暗随它切换。
+   规则只有一条：能按的东西有底边，按下去会陷；装东西的地方是凹槽；其余都是平的。 */
+:root, [data-theme] {
+  --key-shadow-ink:
+    inset 0 1px 0 var(--semantic-color-key-ink-rim), inset 0 14px 12px -12px var(--semantic-color-key-ink-glow),
+    0 var(--semantic-depth-key) 0 var(--semantic-color-key-ink-lip), 0 calc(var(--semantic-depth-key) + 3px) 6px -1px var(--semantic-color-key-contact);
+  --key-shadow-blue:
+    inset 0 1px 0 var(--semantic-color-key-blue-rim), inset 0 14px 12px -12px var(--semantic-color-key-blue-glow),
+    0 var(--semantic-depth-key) 0 var(--semantic-color-key-blue-lip), 0 calc(var(--semantic-depth-key) + 3px) 6px -1px var(--semantic-color-key-contact);
+  --key-shadow-plain:
+    inset 0 0 0 1px var(--semantic-color-key-plain-edge), inset 0 2px 0 -1px var(--semantic-color-key-plain-rim),
+    0 var(--semantic-depth-tile) 0 var(--semantic-color-key-plain-lip), 0 calc(var(--semantic-depth-tile) + 2px) 5px -2px var(--semantic-color-key-contact);
+  --tile-shadow:
+    inset 0 0 0 1px var(--semantic-color-key-plain-edge),
+    0 var(--semantic-depth-tile) 0 var(--semantic-color-key-tile-lip), 0 calc(var(--semantic-depth-tile) + 2px) 5px -2px var(--semantic-color-key-contact);
+  --well-shadow: inset 0 0 0 var(--semantic-layout-hairline) var(--semantic-color-border-subtle), inset 0 2px 3px var(--semantic-color-key-well);
+}
+
+/* 键帽。默认是主按键；.is-send 只给「把话发出去」；.is-plain 是其余带边的按键。配 state-layer focus-ring 一起写 */
+.key {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--semantic-space-within-group); flex: none;
+  min-height: var(--semantic-layout-control-height); padding: 0 var(--semantic-space-between-groups); margin: 0 0 var(--semantic-depth-key); border: 0; border-radius: var(--semantic-radius-md);
+  background: var(--semantic-color-action-primary); color: var(--semantic-color-text-on-action); box-shadow: var(--key-shadow-ink);
+  font-family: var(--semantic-typography-label-font-family); font-size: var(--semantic-typography-label-font-size); font-weight: var(--semantic-typography-body-strong-font-weight); line-height: 1; white-space: nowrap; text-decoration: none; cursor: pointer;
+  transition: transform var(--semantic-motion-duration-fast) var(--semantic-motion-easing-standard), box-shadow var(--semantic-motion-duration-fast) var(--semantic-motion-easing-standard);
+}
+.key.is-send { background: var(--semantic-color-message-own); color: var(--semantic-color-message-on-own); box-shadow: var(--key-shadow-blue); }
+.key.is-plain { background: var(--semantic-color-key-plain); color: var(--semantic-color-text-primary); box-shadow: var(--key-shadow-plain); }
+.key.is-danger { background: var(--semantic-color-key-plain); color: var(--semantic-color-feedback-error); box-shadow: var(--key-shadow-plain); }
+.key.is-sm { min-height: var(--semantic-layout-control-height-sm); padding-inline: var(--semantic-space-control-inline); border-radius: var(--semantic-radius-sm); }
+.key.is-lg { min-height: var(--semantic-layout-control-height-lg); }
+.key.is-icon { width: var(--semantic-layout-control-height); padding: 0; }
+.key.is-icon.is-sm { width: var(--semantic-layout-control-height-sm); }
+.key:active, .key.is-pressed { box-shadow: inset 0 1px 0 var(--semantic-color-key-ink-rim), 0 1px 0 var(--semantic-color-key-ink-lip); }
+.key.is-send:active, .key.is-send.is-pressed { box-shadow: inset 0 1px 0 var(--semantic-color-key-blue-rim), 0 1px 0 var(--semantic-color-key-blue-lip); }
+.key:is(.is-plain, .is-danger):active, .key:is(.is-plain, .is-danger).is-pressed { box-shadow: inset 0 0 0 1px var(--semantic-color-key-plain-edge); }
+.key:disabled, .key[aria-disabled="true"], .key.is-disabled { box-shadow: none; cursor: not-allowed; }
+@media (prefers-reduced-motion: no-preference) { .key:active, .key.is-pressed { transform: translateY(var(--semantic-depth-press)); } }
+
+/* 手指操作：按键、凹槽和导航项不小于 44。原生 App 的 WebView 或手机样例用 .is-touch 强制 */
+.is-touch :is(.key, .well) { min-height: var(--semantic-layout-control-touch); }
+.is-touch .key.is-icon { width: var(--semantic-layout-control-touch); }
+@media (pointer: coarse) { :is(.key, .well) { min-height: var(--semantic-layout-control-touch); } .key.is-icon { width: var(--semantic-layout-control-touch); } }
+
+/* logo 方块：会话的头像，里面放那家产品的 logo。人的头像是圆的、平的 */
+.tile { --size: 40px; position: relative; box-sizing: border-box; display: inline-grid; place-items: center; flex: none; width: var(--size); height: var(--size); margin-bottom: var(--semantic-depth-tile); border-radius: calc(var(--size) * .24); background: var(--semantic-color-key-tile); box-shadow: var(--tile-shadow); }
+.tile > img, .tile > svg { width: 62%; height: 62%; object-fit: contain; }
+.tile.is-group { grid-template: repeat(2, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr)); gap: calc(var(--size) * .08); padding: calc(var(--size) * .16); }
+.tile.is-group > img { width: 100%; height: 100%; min-width: 0; min-height: 0; }
+.avatar { --size: 40px; display: inline-grid; place-items: center; flex: none; width: var(--size); height: var(--size); border-radius: var(--semantic-radius-pill); background: var(--semantic-color-surface-selected); color: var(--semantic-color-text-secondary); font-weight: var(--semantic-typography-body-strong-font-weight); overflow: hidden; }
+.online { position: absolute; right: -3px; bottom: -3px; width: 12px; height: 12px; box-sizing: border-box; border: 2px solid var(--semantic-color-surface-raised); border-radius: var(--semantic-radius-pill); background: var(--semantic-color-scale-green-500); }
+
+/* 凹槽：输入框、搜索框。焦点环挂在这一层 */
+.well { display: flex; align-items: center; gap: var(--semantic-space-within-group); min-height: var(--semantic-layout-control-height); padding: 0 var(--semantic-space-field-inline); box-sizing: border-box; border-radius: var(--semantic-radius-md); background: var(--semantic-color-surface-sunken); box-shadow: var(--well-shadow); color: var(--semantic-color-text-primary); }
+.well :is(input, textarea) { flex: 1; min-width: 0; padding: 0; border: 0; outline: 0; background: none; color: inherit; font: inherit; resize: none; }
+.well ::placeholder { color: var(--semantic-color-text-tertiary); opacity: 1; }
+
+/* 气泡三档。一组连发只有最后一条留尖角 */
+.bubble { width: fit-content; max-width: min(100%, 36em); box-sizing: border-box; padding: var(--semantic-space-within-group) calc(var(--semantic-space-control-inline) + 2px); border-radius: var(--semantic-radius-bubble); background: var(--semantic-color-message-other); color: var(--semantic-color-message-on-other); overflow-wrap: anywhere; }
+.bubble.is-tail { border-bottom-left-radius: var(--semantic-radius-bubble-tail); }
+.bubble:is(.is-own, .is-agent) { margin-left: auto; background: var(--semantic-color-message-own); color: var(--semantic-color-message-on-own); }
+.bubble.is-agent { background: var(--semantic-color-message-agent); color: var(--semantic-color-message-on-agent); }
+.bubble:is(.is-own, .is-agent).is-tail { border-bottom-left-radius: var(--semantic-radius-bubble); border-bottom-right-radius: var(--semantic-radius-bubble-tail); }
+.bubble.is-own a { color: var(--semantic-color-message-own-muted); }
+.bubble.is-own pre { background: var(--semantic-color-message-own-well); }
+
+/* 正在输入：就是图标里那只气泡 */
+.typing { display: inline-flex; justify-self: start; align-items: center; gap: 4px; height: 28px; padding: 0 12px; border-radius: 14px 14px 14px 5px; background: var(--semantic-color-message-own); }
+.typing i { width: 6px; height: 6px; border-radius: 50%; background: var(--semantic-color-message-on-own); }
+@media (prefers-reduced-motion: no-preference) {
+  .typing i { animation: imbo-typing 1.2s var(--semantic-motion-easing-move) infinite; }
+  .typing i:nth-child(2) { animation-delay: .16s; } .typing i:nth-child(3) { animation-delay: .32s; }
+  @keyframes imbo-typing { 0%, 60%, 100% { transform: none; } 30% { transform: translateY(-4px); } }
+}
+
+.unread { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: var(--semantic-radius-pill); background: var(--semantic-color-signal-unread); color: var(--semantic-color-signal-on-unread); font-size: 11px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+
+/* 导航项：当前项换实心图标并加粗，不加底色 */
+.nav-item { display: flex; align-items: center; gap: 14px; min-height: 44px; padding: 0 var(--semantic-space-control-inline); border-radius: var(--semantic-radius-md); color: var(--semantic-color-text-primary); font-size: var(--semantic-typography-heading3-font-size); text-decoration: none; }
+.nav-item > svg { width: 22px; height: 22px; flex: none; }
+.nav-item > .unread { margin-left: auto; }
+.nav-item[aria-current="page"] { font-weight: var(--semantic-typography-heading1-font-weight); }

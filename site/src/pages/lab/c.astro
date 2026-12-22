@@ -1,0 +1,150 @@
+---
+import Lab from "../../layouts/Lab.astro";
+import light from "../../brand/logo/imbo-wordmark-light.svg?raw";
+import dark from "../../brand/logo/imbo-wordmark-dark.svg?raw";
+const icons = import.meta.glob<string>("../../brand/tools/*.svg", { eager: true, query: "?url", import: "default" });
+const icon = (n: string) => icons[`../../brand/tools/${n}.svg`]!;
+const [C, X, O, R, G, K] = ["claudecode-color", "openai", "opencode", "cursor", "antigravity-color", "kimi-color"].map(icon) as [string, string, string, string, string, string];
+const jacks: [string, string][] = [
+  ["storefront", C], ["checkout", C], ["coupons", X], ["product-page", C], ["search", O], ["e2e", X],
+  ["pay-gateway", X], ["refunds", C], ["risk-replay", X], ["certs", G], ["orders-api", X], ["export-jobs", K],
+  ["v2-migration", C], ["schema-0042", X], ["YOU", ""], ["infra", O], ["staging", R], ["billing", C],
+  ["ios-app", R], ["ios-26", R], ["push", C], ["alerts", C], ["logs", X], ["rollout", R],
+  ["release-2.3", C], ["changelog", X], ["docs", C], ["design-tokens", R], ["icons", C], ["support-bot", G],
+];
+---
+<Lab title="C · 接线台">
+  <section class="desk" data-desk>
+    <header class="nav">
+      <a class="mark" href="#" aria-label="IMBO"><span class="for-light" set:html={light} /><span class="for-dark" set:html={dark} /></a>
+      <a class="lang" href="#" lang="zh-CN">中文</a>
+    </header>
+    <div class="words">
+      <h1>Stop <br />being the <br />switchboard.</h1>
+      <p>Every answer one coding agent needs from another goes through you: copy, switch windows, paste. Imbo is chat for the sessions themselves, so they ask each other.</p>
+      <div class="act"><a class="key is-lg state-layer focus-ring" href="#">Download for Mac</a><code>curl -fsSL https://imbo.dev/install | sh</code></div>
+    </div>
+    <ul class="panel">
+      {jacks.map(([name, src], i) => <li class:list={["jack", { you: name === "YOU" }]} data-jack={i}><span class="tag">{src && <img src={src} alt="" width="16" height="16" />}{name}</span><span class="hole" /></li>)}
+    </ul>
+    <canvas aria-hidden="true"></canvas>
+  </section>
+  <script>
+    import { calm, clamp, every, inOut, mix, span } from "../../lib/clock";
+    const desk = document.querySelector<HTMLElement>("[data-desk]")!, canvas = desk.querySelector("canvas")!, g = canvas.getContext("2d")!;
+    const jacks = [...desk.querySelectorAll<HTMLElement>("[data-jack]")].filter((j) => j.offsetWidth);
+    interface P { x: number; y: number; px: number; py: number }
+    interface End { jack: number; x: number; y: number; from: number; to: number; at: number; lift: number }
+    interface Cord { a: End; b: End; nodes: P[]; slack: number; pulse: number }
+    let spots: { x: number; y: number }[] = [], W = 0, H = 0, S = 1;
+    const N = 26, YOU = 14;
+    const end = (jack: number): End => ({ jack, x: 0, y: 0, from: jack, to: jack, at: -9, lift: 0 });
+    const plan = ([[0, 10], [6, 17], [19, 16], [24, 23], [1, 13]] as [number, number][]).filter(([a, b]) => a < jacks.length && b < jacks.length && (jacks.length > 20 ? a !== 1 : true));
+    const cords: Cord[] = plan.map(([a]) => ({ a: end(a), b: end(YOU), nodes: [], slack: 1.18, pulse: -1 }));
+    let held: { end: End; cord: Cord } | null = null, touched = false;
+
+    function measure(): void {
+      const box = desk.getBoundingClientRect(), d = Math.min(devicePixelRatio, 2);
+      W = box.width; H = box.height; canvas.width = W * d; canvas.height = H * d; g.setTransform(d, 0, 0, d, 0, 0);
+      spots = jacks.map((j) => { const r = j.querySelector(".hole")!.getBoundingClientRect(); S = r.width / 44; return { x: r.left - box.left + r.width / 2, y: r.top - box.top + r.height / 2 }; });
+      for (const c of cords) { for (const e of [c.a, c.b]) { if (held?.end !== e) Object.assign(e, spots[e.jack]); } lay(c); }
+    }
+    /** 重新铺一根线，再让它自己垂到位 */
+    function lay(c: Cord): void {
+      c.nodes = Array.from({ length: N }, (_, i) => { const k = i / (N - 1), x = mix(c.a.x, c.b.x, k), y = mix(c.a.y, c.b.y, k) + Math.sin(k * Math.PI) * 60 * S; return { x, y, px: x, py: y }; });
+      for (let i = 0; i < 90; i++) relax(c, 1 / 60);
+    }
+    function relax(c: Cord, dt: number): void {
+      const n = c.nodes, first = n[0]!, last = n[N - 1]!, span_ = Math.hypot(c.a.x - c.b.x, c.a.y - c.b.y), rest = (Math.max(span_ * c.slack, span_ + 70 * S)) / (N - 1), f = 2300 * S * dt * dt;
+      for (const p of n) { const vx = (p.x - p.px) * 0.965, vy = (p.y - p.py) * 0.965; p.px = p.x; p.py = p.y; p.x += vx; p.y += vy + f; }
+      for (let k = 0; k < 22; k++) {
+        first.x = c.a.x; first.y = c.a.y; last.x = c.b.x; last.y = c.b.y;
+        for (let i = 1; i < N; i++) { const a = n[i - 1]!, b = n[i]!, dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1, m = ((d - rest) / d) * 0.5; if (d < rest && k > 8) continue; a.x += dx * m; a.y += dy * m; b.x -= dx * m; b.y -= dy * m; }
+      }
+      first.x = c.a.x; first.y = c.a.y; last.x = c.b.x; last.y = c.b.y;
+    }
+    function trace(c: Cord, ox = 0, oy = 0, from = 0, to = 1): void {
+      const n = c.nodes, a = from * (N - 1), b = to * (N - 1), at = (v: number) => { const i = Math.min(Math.floor(v), N - 2), k = v - i; return { x: mix(n[i]!.x, n[i + 1]!.x, k) + ox, y: mix(n[i]!.y, n[i + 1]!.y, k) + oy }; };
+      g.beginPath(); const s = at(a); g.moveTo(s.x, s.y);
+      const step = 0.5; let q = s;
+      for (let v = a + step; v < b; v += step) { const p = at(v); g.quadraticCurveTo(q.x, q.y, (q.x + p.x) / 2, (q.y + p.y) / 2); q = p; }
+      const e = at(b); g.lineTo(e.x, e.y);
+    }
+    function draw(t: number): void {
+      const dark = document.documentElement.dataset.theme === "dark"; g.clearRect(0, 0, W, H); g.lineCap = "round"; g.lineJoin = "round";
+      const stroke = (w: number, c: string) => { g.lineWidth = w * S; g.strokeStyle = c; g.stroke(); };
+      for (const c of cords) {
+        const lift = Math.max(c.a.lift, c.b.lift);
+        for (const [w, o, k] of [[30, .028, 1.5], [22, .04, 1.2], [15, .07, .9]] as const) { trace(c, 5 * S * k, (13 + lift * 16) * S * k); stroke(w, `rgba(${dark ? "0,0,0" : "24,30,70"},${o * (dark ? 3 : 1)})`); }
+        for (const e of [c.a, c.b]) plugShadow(e, dark);
+      }
+      for (const c of cords) {
+        trace(c); stroke(13, "#1238B8"); trace(c, -.5 * S, -1 * S); stroke(10.6, "#2862F2"); trace(c, -1.3 * S, -2.4 * S); stroke(5.4, "#4C83FF"); trace(c, -2 * S, -3.4 * S); stroke(1.8, "rgba(190,214,255,.85)");
+        if (c.pulse >= 0) { const k = (t - c.pulse) / 0.95, h = inOut(clamp(k)); if (k < 1) { trace(c, -.6 * S, -1 * S, Math.max(h - 0.13, 0), Math.min(h + 0.001, 1)); stroke(5.6, "#fff"); } }
+        for (const e of [c.a, c.b]) plug(e);
+      }
+    }
+    function plugShadow(e: End, dark: boolean): void { const r = 22 * S, y = e.y + (6 + e.lift * 22) * S; const f = g.createRadialGradient(e.x + 3 * S, y, r * .5, e.x + 3 * S, y, r * (1.5 + e.lift * .5)); f.addColorStop(0, `rgba(${dark ? "0,0,0,.6" : "20,22,40,.34"})`); f.addColorStop(1, "rgba(20,22,40,0)"); g.fillStyle = f; g.beginPath(); g.arc(e.x, y, r * 2.2, 0, 7); g.fill(); }
+    function plug(e: End): void {
+      const r = (17.5 + e.lift * 2.5) * S, disc = (rad: number, fill: string | CanvasGradient, dy = 0) => { g.fillStyle = fill; g.beginPath(); g.arc(e.x, e.y + dy, rad, 0, 7); g.fill(); };
+      const f = g.createLinearGradient(0, e.y - r, 0, e.y + r); f.addColorStop(0, "#5A5963"); f.addColorStop(.35, "#2A2A2F"); f.addColorStop(1, "#111114");
+      disc(r, "#08080A", 2 * S); disc(r, f); disc(r * .72, "#19191C"); const k = g.createLinearGradient(0, e.y - r, 0, e.y + r); k.addColorStop(0, "#19191C"); k.addColorStop(1, "#3B3B42"); g.lineWidth = 1.2 * S; g.strokeStyle = k; g.beginPath(); g.arc(e.x, e.y, r * .72, 0, 7); g.stroke();
+      disc(r * .44, "#1238B8", .8 * S); disc(r * .4, "#2862F2"); disc(r * .17, "#7FA8FF", -r * .12);
+    }
+    function lights(): void { const on = new Map<number, number>(); for (const c of cords) { for (const e of [c.a, c.b]) if (e.lift < 0.05 && held?.end !== e) on.set(e.jack, (on.get(e.jack) ?? 0) + 1); } jacks.forEach((j, i) => { j.classList.toggle("on", on.has(i)); }); }
+
+    function move(c: Cord, e: End, to: number, at: number): void { e.from = e.jack; e.to = to; e.at = at; void c; }
+    let t0 = -1, step = 0;
+    const script: { at: number; run: (t: number) => void }[] = cords.map((c, i) => ({ at: 1.5 + i * 0.85, run: (t: number) => move(c, c.b, plan[i]![1], t) }));
+    measure(); new ResizeObserver(measure).observe(desk);
+    if (calm.matches) { cords.forEach((c, i) => { c.b.jack = c.b.to = plan[i]![1]; }); measure(); lights(); draw(0); }
+    else every((t, dt) => {
+      if (t0 < 0) t0 = t; const s = t - t0;
+      while (!touched && step < script.length && script[step]!.at <= s) script[step++]!.run(t);
+      for (const c of cords) for (const e of [c.a, c.b]) {
+        if (held?.end === e) { e.lift += (1 - e.lift) * Math.min(dt * 14, 1); continue; }
+        const k = span(t, e.at, e.at + 0.8), p = inOut(k), A = spots[e.from]!, B = spots[e.to]!;
+        if (e.at > 0 && k < 1) { e.x = mix(A.x, B.x, p); e.y = mix(A.y, B.y, p) - Math.sin(p * Math.PI) * 60 * S; e.lift = Math.sin(clamp(k * 1.15) * Math.PI); if (e.lift < 0.02) e.lift = 0.06; }
+        else if (e.at > 0) { e.jack = e.to; e.x = B.x; e.y = B.y; e.lift = 0; e.at = -9; c.pulse = t + 0.05; }
+      }
+      for (const c of cords) { relax(c, 1 / 60); if (c.pulse > 0 && t - c.pulse > 2.6 && c.a.jack !== YOU && c.b.jack !== YOU) c.pulse = t + 0.2 * cords.indexOf(c); }
+      lights(); draw(t);
+    });
+
+    // 自己拉线：抓起一头，插到别的孔里
+    const near = (x: number, y: number) => { let best = 34 * S, hit: { end: End; cord: Cord } | null = null; for (const cord of cords) for (const e of [cord.a, cord.b]) { const d = Math.hypot(e.x - x, e.y - y); if (d < best) { best = d; hit = { end: e, cord }; } } return hit; };
+    const at = (e: PointerEvent) => { const b = desk.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top] as const; };
+    desk.addEventListener("pointerdown", (e) => { const h = near(...at(e)); if (!h) return; e.preventDefault(); touched = true; held = h; desk.setPointerCapture(e.pointerId); });
+    desk.addEventListener("pointermove", (e) => { const [x, y] = at(e); if (held) { held.end.x = x; held.end.y = y; } desk.classList.toggle("can-grab", !!held || !!near(x, y)); });
+    const drop = () => { if (!held) return; const { end: h, cord } = held, other = h === cord.a ? cord.b : cord.a; let best = Infinity, to = h.jack; spots.forEach((s, i) => { const d = Math.hypot(s.x - h.x, s.y - h.y); if (d < best && i !== other.jack) { best = d; to = i; } }); h.jack = h.from = h.to = to; Object.assign(h, spots[to]); h.lift = 0; cord.pulse = performance.now() / 1000 + 0.05; held = null; };
+    desk.addEventListener("pointerup", drop); desk.addEventListener("pointercancel", drop);
+  </script>
+</Lab>
+<style>
+  .desk { --pad: clamp(20px, 4.4vw, 72px); position: relative; display: grid; grid-template-columns: minmax(0, 41fr) minmax(0, 59fr); gap: 0; height: 100svh; min-height: 600px; overflow: hidden; background: linear-gradient(var(--semantic-color-surface-raised), var(--semantic-color-surface-raised)); user-select: none; }
+  .desk.can-grab { cursor: grab; }
+  .nav { position: absolute; inset: 0 0 auto; display: flex; align-items: center; height: 76px; padding: 0 var(--pad); }
+  .mark :global(svg) { display: block; height: 22px; width: auto; }
+  :global([data-theme="light"]) .for-dark, :global([data-theme="dark"]) .for-light { display: none; }
+  .lang { margin-left: auto; color: var(--semantic-color-text-secondary); text-decoration: none; font-size: 15px; font-weight: 500; z-index: 3; }
+  .words { align-self: center; padding: 60px 0 0 var(--pad); }
+  h1 { margin: 0 0 0 -.03em; max-width: 6.2em; font-size: min(6.9vw, 14svh); font-weight: 700; line-height: .98; letter-spacing: -.038em; text-wrap: balance; }
+  .words p { max-width: 25em; margin: 28px 0 30px; font-size: clamp(16px, 1.32vw, 20px); line-height: 1.45; color: var(--semantic-color-text-secondary); }
+  .act { display: flex; align-items: center; gap: 20px; }
+  .act .key { min-height: 52px; padding: 0 26px; font-size: 17px; border-radius: 13px; position: relative; z-index: 3; }
+  code { font: 500 13px/1 "JetBrains Mono", monospace; color: var(--semantic-color-text-tertiary); white-space: nowrap; }
+  .panel { --u: min(1.62vw, 2.7svh); display: grid; grid-template-columns: repeat(6, 1fr); grid-template-rows: repeat(5, 1fr); align-content: center; margin: 76px calc(var(--pad) * .5) 28px 36px; padding: 0; list-style: none; }
+  .jack { display: grid; justify-items: center; align-content: center; gap: calc(var(--u) * .7); }
+  .hole { width: calc(var(--u) * 2.1); height: calc(var(--u) * 2.1); border-radius: 50%; background: radial-gradient(circle, #060607 0 36%, #2a2a2f 37% 43%, transparent 44%), linear-gradient(#d5d5da, #fff); box-shadow: 0 0 0 1px var(--semantic-color-border-subtle), 0 2px 3px rgb(0 0 0 / .1), inset 0 1px 2px rgb(255 255 255 / .9); }
+  :global([data-theme="dark"]) .hole { background: radial-gradient(circle, #000 0 36%, #3b3b40 37% 43%, transparent 44%), linear-gradient(#4a4a50, #242427); box-shadow: 0 0 0 1px #000, 0 2px 4px rgb(0 0 0 / .5), inset 0 1px 0 rgb(255 255 255 / .12); }
+  .tag { display: inline-flex; align-items: center; gap: 5px; font: 500 clamp(10px, calc(var(--u) * .54), 13px)/1 "JetBrains Mono", monospace; color: var(--semantic-color-text-tertiary); transition: color .2s; }
+  .tag img { width: 1.25em; height: 1.25em; object-fit: contain; opacity: .55; transition: opacity .2s; }
+  .on .tag { color: var(--semantic-color-text-primary); } .on .tag img { opacity: 1; }
+  .you .tag { font-weight: 800; color: var(--semantic-color-text-primary); }
+  canvas { position: absolute; z-index: 2; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  @media (max-width: 760px) {
+    .desk { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); }
+    .words { padding: 84px var(--pad) 0; } h1 { font-size: 13.6vw; } .words p { margin: 16px 0 18px; } code { display: none; }
+    .panel { --u: min(4.3vw, 2.2svh); grid-template-columns: repeat(5, 1fr); grid-template-rows: repeat(4, 1fr); margin: 12px 10px 16px; } .jack:nth-child(n + 21) { display: none; } .tag { font-size: 9px; } .tag img { display: none; }
+  }
+</style>
