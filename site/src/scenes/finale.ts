@@ -45,13 +45,13 @@ export default function finale(root: HTMLElement): void {
     slide(); ln.animate([{ opacity: 0, transform: "translateY(14px) scale(.96)" }, { opacity: 1, transform: "none" }], { duration: 320, easing: OUT });
   }
   function say(li: HTMLElement, n: number): void {
-    const ln = line(li, n), blob = $(".blob", ln), face = ln.querySelector<HTMLElement>(".face-d"), a = blob.getBoundingClientRect(), typed = "typing" in ln.dataset;
+    const ln = line(li, n), blob = $(".blob", ln), below = ln.querySelectorAll<HTMLElement>(".face-d, .tip"), a = blob.getBoundingClientRect(), typed = "typing" in ln.dataset;
     li.classList.add("on"); ln.classList.add("on"); delete ln.dataset.typing; blob.querySelector(".dots")?.remove(); snug(blob);
     const b = blob.getBoundingClientRect(), s = getComputedStyle(blob), r = [s.borderTopLeftRadius, s.borderTopRightRadius, s.borderBottomRightRadius, s.borderBottomLeftRadius].join(" "); slide();
     if (!typed) return;
     const w = Math.max(b.width - a.width, 0), h = Math.max(b.height - a.height, 0), left = ln.classList.contains("ink");
     blob.animate([{ clipPath: `inset(0 ${left ? w : 0}px ${h}px ${left ? 0 : w}px round ${r})` }, { clipPath: `inset(0 0 0 0 round ${r})` }], { duration: 560, easing: OUT });
-    face?.animate([{ translate: `0 ${-h}px` }, { translate: "0 0" }], { duration: 560, easing: OUT });
+    for (const e of below) e.animate([{ translate: `0 ${-h}px` }, { translate: "0 0" }], { duration: 560, easing: OUT });
     $(".tx", blob).animate([{ opacity: 0, transform: `translateX(${left ? -10 : 10}px)` }, { opacity: 1, transform: "none" }], { duration: 380, delay: 60, easing: OUT, fill: "backwards" });
   }
 
@@ -109,10 +109,10 @@ export default function finale(root: HTMLElement): void {
     const li = qa[i]!, q = line(li, 0), r = line(li, 1), text = $(".tx", r).textContent!, chip = chips[i]!.getBoundingClientRect(), wasBig = state === "big";
     stop?.(); rest(); asked = scrollY; state = "talk"; chips[i]!.dataset.asked = "";
     log.insertBefore(li, end); li.classList.add("on"); q.classList.add("on"); r.classList.remove("on");
-    const blob = $(".blob", q); snug(blob); const slot = blob.getBoundingClientRect(), dx = chip.left - slot.left, dy = chip.top - slot.top, s = chip.height / slot.height;
-    blob.style.transformOrigin = "0 0"; const move = (e: number) => { blob.style.transform = e < 1 ? `translate(${dx * (1 - e)}px, ${dy * (1 - e)}px) scale(${mix(s, 1, e)})` : ""; };
+    const blob = $(".blob", q); snug(blob); const slot = blob.getBoundingClientRect(), dx = chip.left - slot.left, dy = chip.top - slot.top, s = chip.height / slot.height, tip = $(".tip", q);
+    blob.style.transformOrigin = "0 0"; const move = (e: number) => { blob.style.transform = e < 1 ? `translate(${dx * (1 - e)}px, ${dy * (1 - e)}px) scale(${mix(s, 1, e)})` : ""; tip.style.cssText = e < 0.97 ? "scale: 0; transition: none" : ""; };
     move(0);
-    const reply = () => { voice.textContent = `${chips[i]!.textContent} ${text}`; const wide = [...text].reduce((n, c) => n + (c > "\u2e80" ? 2 : 1), 0); stop = cue([0.25, () => type(li, 1)], [1.15, () => say(li, 1)], [Math.max(1.2 + wide * 0.095, 10), whenSeen]); };
+    flow.dataset.fly = ""; const reply = () => { delete flow.dataset.fly; voice.textContent = `${chips[i]!.textContent} ${text}`; const wide = [...text].reduce((n, c) => n + (c > "\u2e80" ? 2 : 1), 0); stop = cue([0.25, () => type(li, 1)], [1.15, () => say(li, 1)], [Math.max(1.2 + wide * 0.095, 10), whenSeen]); };
     if (wasBig) shrink(move, reply); else { slide(); tween(0.52, (k) => move(1 - (1 - k) ** 3.4), reply); }
   }
   chips.forEach((c, i) => c.addEventListener("click", () => ask(i)));

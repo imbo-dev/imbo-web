@@ -9,5 +9,5 @@ const wide = [...text].reduce((n, c) => n + (c > "\u2e80" ? 2 : 1), 0), k = Math
 ---
 <div class:list={["ln", size, who]} data-ln style={size === "a" ? `--k:${k}` : undefined}>
   {who !== "you" && <span class="face-d"><Duo kind={who} /></span>}
-  <div class="st"><p class="nm">{name}</p><div class="blob"><Tag class="tx">{size === "a" ? <T s={text} /> : text}</Tag></div></div>
+  <div class="st"><p class="nm">{name}</p><div class="blob"><Tag class="tx">{size === "a" ? <T s={text} /> : text}</Tag></div><i class="tip" /></div>
 </div>
