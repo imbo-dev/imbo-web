@@ -72,6 +72,8 @@ const lin = c.peer.name;
   @media (max-width: 1100px) { .chat .win { grid-template-columns: 22em minmax(0, 1fr); font-size: max(12px, 1.36cqw); height: 48em; } .rail { display: none; } }
   @media (max-width: 1000px) { .head { grid-template-columns: 1fr; } }
   @media (max-width: 760px) {
+    /* 小于 16 像素的输入框，iPhone 一点就把整页放大 */
+    .comp .well input { font-size: 16px; }
     .chat .win { grid-template-columns: 1fr; height: 43em; font-size: 14.5px; } .list { display: none; } .chat .ui .bubble { max-width: 90%; }
     .diff { font-size: .78em; }
   }
