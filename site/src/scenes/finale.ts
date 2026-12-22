@@ -2,6 +2,7 @@ import { links } from "../config/links";
 import { Crowd, actor } from "../gl/crowd";
 import { Stage, bubble } from "../gl/stage";
 import { calm, clamp, cue, every, mix, smooth, spring } from "../lib/clock";
+import { hug } from "../lib/hug";
 
 const OUT = "cubic-bezier(.22,1,.36,1)";
 /** 走一段：每帧给出 0 到 1 的进度和过去的秒数，走完返回 */
@@ -11,12 +12,10 @@ function tween(sec: number, step: (k: number, t: number) => void, done?: () => v
   return stop;
 }
 
-/** 气泡贴着字：折了行的话，宽度收到最长的那一行 */
-function hug(blob: HTMLElement): void {
-  blob.dataset.hug = ""; blob.style.width = "";
-  const r = document.createRange(), s = getComputedStyle(blob); r.selectNodeContents(blob.querySelector(".tx")!);
-  const rows = [...r.getClientRects()], w = Math.max(...rows.map((b) => b.right)) - Math.min(...rows.map((b) => b.left));
-  blob.style.width = `${Math.ceil(w + parseFloat(s.paddingLeft) + parseFloat(s.paddingRight)) + 1}px`;
+/** 字断成差不多长的几行，气泡跟着收窄 */
+function snug(...blobs: HTMLElement[]): void {
+  for (const b of blobs) b.dataset.hug = "";
+  hug(blobs, (b) => b.querySelector<HTMLElement>(".tx")!);
 }
 
 /** 收尾：两个会话先聊，访客想问就问，最后一句长成占满一屏的气泡。没人点也自己走到底，走过一遍就停在最后 */
@@ -25,7 +24,7 @@ export default function finale(root: HTMLElement): void {
   const $ = <T extends HTMLElement = HTMLElement>(q: string, at: ParentNode = root) => at.querySelector<T>(q)!;
   const canvas = $<HTMLCanvasElement>("[data-room] > canvas"), big = $("[data-big]"), stage = Stage.create(canvas);
   const blobs = [...root.querySelectorAll<HTMLElement>(".blob")];
-  if (calm.matches) { still(big); new ResizeObserver(() => blobs.forEach(hug)).observe(root); return; }
+  if (calm.matches) { still(big); new ResizeObserver(() => snug(...blobs)).observe(root); return; }
 
   const room = $("[data-room]"), flow = $("[data-flow]"), log = $("[data-log]"), voice = $("[data-voice]"), end = $("[data-last]"), inner = $(".big-in", big);
   const opening = [...root.querySelectorAll<HTMLElement>("[data-open]")], qa = [...root.querySelectorAll<HTMLElement>("[data-qa]")], chips = [...root.querySelectorAll<HTMLElement>("[data-q]")];
@@ -47,7 +46,7 @@ export default function finale(root: HTMLElement): void {
   }
   function say(li: HTMLElement, n: number): void {
     const ln = line(li, n), blob = $(".blob", ln), face = ln.querySelector<HTMLElement>(".face-d"), a = blob.getBoundingClientRect(), typed = "typing" in ln.dataset;
-    li.classList.add("on"); ln.classList.add("on"); delete ln.dataset.typing; blob.querySelector(".dots")?.remove(); hug(blob);
+    li.classList.add("on"); ln.classList.add("on"); delete ln.dataset.typing; blob.querySelector(".dots")?.remove(); snug(blob);
     const b = blob.getBoundingClientRect(), s = getComputedStyle(blob), r = [s.borderTopLeftRadius, s.borderTopRightRadius, s.borderBottomRightRadius, s.borderBottomLeftRadius].join(" "); slide();
     if (!typed) return;
     const w = Math.max(b.width - a.width, 0), h = Math.max(b.height - a.height, 0), left = ln.classList.contains("ink");
@@ -110,7 +109,7 @@ export default function finale(root: HTMLElement): void {
     const li = qa[i]!, q = line(li, 0), r = line(li, 1), text = $(".tx", r).textContent!, chip = chips[i]!.getBoundingClientRect(), wasBig = state === "big";
     stop?.(); rest(); asked = scrollY; state = "talk"; chips[i]!.dataset.asked = "";
     log.insertBefore(li, end); li.classList.add("on"); q.classList.add("on"); r.classList.remove("on");
-    const blob = $(".blob", q); hug(blob); const slot = blob.getBoundingClientRect(), dx = chip.left - slot.left, dy = chip.top - slot.top, s = chip.height / slot.height;
+    const blob = $(".blob", q); snug(blob); const slot = blob.getBoundingClientRect(), dx = chip.left - slot.left, dy = chip.top - slot.top, s = chip.height / slot.height;
     blob.style.transformOrigin = "0 0"; const move = (e: number) => { blob.style.transform = e < 1 ? `translate(${dx * (1 - e)}px, ${dy * (1 - e)}px) scale(${mix(s, 1, e)})` : ""; };
     move(0);
     const reply = () => { voice.textContent = `${chips[i]!.textContent} ${text}`; const wide = [...text].reduce((n, c) => n + (c > "\u2e80" ? 2 : 1), 0); stop = cue([0.25, () => type(li, 1)], [1.15, () => say(li, 1)], [Math.max(1.2 + wide * 0.095, 10), whenSeen]); };
@@ -124,7 +123,7 @@ export default function finale(root: HTMLElement): void {
   new IntersectionObserver(arrive, { threshold: 0.6 }).observe(tail); addEventListener("scroll", arrive, { passive: true });
 
   let wide = innerWidth;
-  new ResizeObserver(() => { if (innerWidth !== wide) for (const b of blobs) if (b.offsetWidth && !b.querySelector(".dots")) hug(b); if (state === "big" && !quit) { measure(); k = 1; paint(1, null, true); free(); } else if (innerWidth !== wide) { jump(-over()); free(); } wide = innerWidth; }).observe(room);
+  new ResizeObserver(() => { if (innerWidth !== wide) snug(...blobs.filter((b) => b.offsetWidth && !b.querySelector(".dots"))); if (state === "big" && !quit) { measure(); k = 1; paint(1, null, true); free(); } else if (innerWidth !== wide) { jump(-over()); free(); } wide = innerWidth; }).observe(room);
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { if (state === "big" && !quit) requestAnimationFrame(() => paint(1, null, true)); });
 }
 

@@ -3,6 +3,7 @@ import "../styles/product.css";
 import Duo from "../components/Duo.astro";
 import Icon from "../components/Icon.astro";
 import Say from "../components/Say.astro";
+import T from "../components/T.astro";
 import Title from "../components/Title.astro";
 import { icon, live } from "../config/tools";
 import type { Copy } from "../copy/en";
@@ -13,7 +14,7 @@ const { t } = Astro.props, c = t.phone, a = c.ask, s = c.start;
   <canvas aria-hidden="true"></canvas>
   <h2 class="h pho-h"><Title lines={c.title} /></h2>
   <div class="half" data-land>
-    <div class="half-t"><h3 class="h-s">{a.title}</h3><p class="lede">{a.text}</p></div>
+    <div class="half-t"><h3 class="h-s">{a.title}</h3><p class="lede"><T s={a.text} /></p></div>
     <div class="hold">
       <span class="slot-h" data-head><Duo kind="white" /></span>
       <div class="ui phone" data-ask data-state="ask">
@@ -24,7 +25,7 @@ const { t } = Astro.props, c = t.phone, a = c.ask, s = c.start;
           <div class="ask-card" data-card>
             <p class="ask-h"><b>{a.card}</b></p>
             <ul>{a.files.map(([f, add, del]) => <li><span class="cut">{f}</span><b class="add">+{add}</b><b class="del">{del > 0 ? `-${del}` : ""}</b></li>)}</ul>
-            <p>{a.why}</p>
+            <p><T s={a.why} /></p>
             <div class="ask-k"><button class="key is-yes state-layer focus-ring" type="button" data-yes><Icon name="check" size={18} />{a.yes}</button><button class="key is-no state-layer focus-ring" type="button" data-no><Icon name="x" size={18} />{a.no}</button></div>
             <p class="ask-d" data-did role="status" data-yes-text={a.didYes} data-no-text={a.didNo}></p>
           </div>
@@ -37,7 +38,7 @@ const { t } = Astro.props, c = t.phone, a = c.ask, s = c.start;
     </div>
   </div>
   <div class="half is-ink" data-land data-theme="dark">
-    <div class="half-t"><h3 class="h-s">{s.title}</h3><p class="lede">{s.text}</p></div>
+    <div class="half-t"><h3 class="h-s">{s.title}</h3><p class="lede"><T s={s.text} /></p></div>
     <div class="hold">
       <span class="slot-h" data-head><span class="up"><Duo kind="ink" ink /></span><span class="down"><Duo kind="ink-asleep" ink /></span></span>
       <div class="ui phone" data-start data-state="off">

@@ -32,11 +32,13 @@ img, svg, canvas { display: block; }
 /* 大标题：每行长度由文案定，不让浏览器断在词中间 */
 .h { font-size: clamp(42px, 7vw, 138px); font-weight: 700; line-height: .98; letter-spacing: -.038em; text-wrap: balance; }
 .h-s { font-size: clamp(32px, 3.9vw, 72px); font-weight: 700; line-height: 1.04; letter-spacing: -.032em; text-wrap: balance; }
-.lede { max-width: 30em; font-size: clamp(17px, 1.4vw, 24px); line-height: 1.45; letter-spacing: -.008em; color: var(--fg2); }
+.lede { max-width: 30em; font-size: clamp(17px, 1.4vw, 24px); line-height: 1.45; letter-spacing: -.008em; color: var(--fg2); text-wrap: balance; }
 :lang(zh) .h { font-size: clamp(40px, 6.3vw, 124px); line-height: 1.1; letter-spacing: -.02em; }
 :lang(zh) .h-s { font-size: clamp(29px, 3.4vw, 62px); line-height: 1.18; letter-spacing: -.015em; }
 :lang(zh) .lede { line-height: 1.7; letter-spacing: 0; }
 @media (min-width: 761px) and (max-width: 1000px) { .h { font-size: 8.4vw; } :lang(zh) .h { font-size: 7.8vw; } }
+/* 不拆开的一个中文词，见 T.astro */
+.w { white-space: nowrap; }
 .mono { font-family: var(--code); }
 .hint { font-size: 15px; color: var(--fg3); }
 

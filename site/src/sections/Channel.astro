@@ -2,6 +2,7 @@
 import "../styles/product.css";
 import Duo from "../components/Duo.astro";
 import Icon from "../components/Icon.astro";
+import T from "../components/T.astro";
 import Title from "../components/Title.astro";
 import { icon } from "../config/tools";
 import type { Copy } from "../copy/en";
@@ -9,11 +10,11 @@ interface Props { t: Copy }
 const { t } = Astro.props, c = t.channel, all = c.sessions.length, on = c.sessions.filter((s) => s.on).length;
 ---
 <section class="chan" id="channels" data-chan data-counts={JSON.stringify(Array.from({ length: all + 1 }, (_, n) => c.count(n, all)))}>
-  <header class="head"><h2 class="h"><Title lines={c.title} /></h2><p class="lede">{c.text}</p></header>
+  <header class="head"><h2 class="h"><Title lines={c.title} /></h2><p class="lede"><T s={c.text} /></p></header>
   <div class="crowd">
     <canvas aria-hidden="true"></canvas>
     <div class="ui post">
-      <span class="room"># {c.name}</span><p data-line>{c.message}</p>
+      <span class="room"># {c.name}</span><p data-line><T s={c.message} /></p>
       <button class="key is-send state-layer focus-ring" type="button" data-send><span>{c.send}</span><Icon name="arrow-up" size={20} /></button>
     </div>
     <p class="hint post-n"><b data-count aria-live="polite">{c.count(on, all)}</b><span>{c.hint}</span></p>

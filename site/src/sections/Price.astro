@@ -1,6 +1,7 @@
 ---
 import Icon from "../components/Icon.astro";
 import { links } from "../config/links";
+import T from "../components/T.astro";
 import type { Copy } from "../copy/en";
 interface Props { t: Copy }
 const { t } = Astro.props, c = t.price, digits = Array.from({ length: 10 }, (_, i) => i);
@@ -14,11 +15,11 @@ const { t } = Astro.props, c = t.price, digits = Array.from({ length: 10 }, (_, 
     <p class="cost" aria-hidden="true"><b>$</b><span class="d1"><i class="odo">{digits.map((d) => <s>{d}</s>)}</i></span><span class="d2"><i class="odo">{digits.map((d) => <s>{d}</s>)}</i></span></p>
     <div class="deal">{c.plans.map((p) => <div class="plan" data-plan={p.id}>
       <p class="per"><span class="sr">{p.big} </span>{p.per}</p>
-      <p class="lede">{p.text}</p>
+      <p class="lede"><T s={p.text} /></p>
       {p.id === "own" ? <>
         <button class="run-cmd focus-ring" type="button" data-copy={c.run} aria-label={t.get.copy} data-done={t.get.copied}><code>{c.run}</code><i class="cmd-i"><Icon name="copy" size={18} /><Icon name="check" size={18} /></i></button>
         <p class="hint"><a class="focus-ring" href={links.selfHost}>{c.docs}</a><a class="focus-ring" href={links.license}>{c.source}</a></p>
-      </> : c.alipay && <p class="hint">{c.alipay}</p>}
+      </> : c.alipay && <p class="hint"><T s={c.alipay} /></p>}
     </div>)}</div>
   </div>
 </section>

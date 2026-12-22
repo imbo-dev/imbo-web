@@ -1,4 +1,5 @@
 ---
+import T from "../components/T.astro";
 import Title from "../components/Title.astro";
 import { icon, live } from "../config/tools";
 import type { Copy } from "../copy/en";
@@ -6,7 +7,7 @@ interface Props { t: Copy }
 const { t } = Astro.props, c = t.tools;
 ---
 <section class="kbd" id="tools" data-keys data-hello={JSON.stringify(c.hello)}>
-  <header class="head"><h2 class="h"><Title lines={c.title} /></h2><p class="lede">{c.text}</p></header>
+  <header class="head"><h2 class="h"><Title lines={c.title} /></h2><p class="lede"><T s={c.text} /></p></header>
   <div class="deck">
     <ul class="caps">{live.map((x) => <li><button class="cap focus-ring" type="button" data-cap={x.name}><img src={icon(x.id)} alt="" loading="lazy" width="48" height="48" /><span>{x.name}</span></button></li>)}</ul>
     <p class="space" data-space aria-live="polite"><span data-say-line>{c.hint}</span></p>

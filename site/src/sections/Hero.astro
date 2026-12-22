@@ -2,6 +2,7 @@
 import Get from "../components/Get.astro";
 import Cmd from "../components/Cmd.astro";
 import Duo from "../components/Duo.astro";
+import T from "../components/T.astro";
 import Title from "../components/Title.astro";
 import type { Copy } from "../copy/en";
 interface Props { t: Copy }
@@ -11,8 +12,8 @@ const zh = t.lang !== "en";
 <section class="hero" data-hero data-lines={JSON.stringify(h.lines)}>
   <h1><Title lines={h.title} /></h1>
   <div class="row0">
-    <p class="lede">{h.lede}</p>
-    <div class="act"><span class="get"><Get t={t} /></span><Cmd t={t} /><p class="hint">{t.get.terms}</p></div>
+    <p class="lede"><T s={h.lede} /></p>
+    <div class="act"><span class="get"><Get t={t} /></span><Cmd t={t} /><p class="hint"><T s={t.get.terms} /></p></div>
   </div>
   <div class="pit" role="img" aria-label={h.alt}>
     <span class="slot white" data-slot><Duo kind="white" eager /></span>

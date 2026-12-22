@@ -1,0 +1,9 @@
+---
+/** 一段正文。中文只在词和词之间换行，别的语言原样输出。
+    把词包起来，不能在词之间插 <wbr>：那样 text-autospace 在中英文之间留的空就没了。
+    role="text" 让 iOS 的读屏把整段当一句读，不一个词停一下 */
+import { phrases } from "../lib/phrase";
+interface Props { s: string }
+const parts = phrases(Astro.props.s), whole = { role: "text" } as object;
+---
+{parts.length > 1 ? <span {...whole}>{parts.map((p) => /[\u4e00-\u9fff].*[\u4e00-\u9fff]/.test(p) ? <span class="w">{p}</span> : p)}</span> : parts[0]}

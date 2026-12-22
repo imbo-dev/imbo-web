@@ -22,7 +22,7 @@ ${install}
 
 ## Questions
 
-${en.ask.items.map(([q, a]) => `- ${q} ${a}`).join("\n")}
+${en.ask.items.map(([q, a]) => `- ${q} ${a}`).join("\n").replaceAll("\u00a0", " ")}
 
 ## Page sections
 

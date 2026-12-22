@@ -1,6 +1,7 @@
 ---
 import Page from "./Page.astro";
 import Duo from "../components/Duo.astro";
+import T from "../components/T.astro";
 import Title from "../components/Title.astro";
 import type { Copy } from "../copy/en";
 interface Props { t: Copy }
@@ -9,7 +10,7 @@ const { t } = Astro.props, c = t.lost;
 <Page t={t} title={`${c.tab} — Imbo`} path={t.path} noindex bare>
   <main id="main" class="lost" data-lost>
     <h1 class="h"><Title lines={c.title} /></h1>
-    <p class="lede">{c.text}</p>
+    <p class="lede"><T s={c.text} /></p>
     <p class="lost-k"><a class="key is-lg state-layer focus-ring" href={t.path}>{c.home}</a></p>
     <div class="lost-d"><canvas aria-hidden="true"></canvas>{(["white", "ink"] as const).map((k) => <span class="slot-h" data-head={k}><Duo kind={`${k}-asleep`} eager /></span>)}</div>
   </main>
