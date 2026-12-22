@@ -20,7 +20,7 @@ interface Props {
 const { t, title, share = title, description, path, alternates, jsonld, noindex, contentLang, bare } = Astro.props;
 const origin = "https://imbo.dev";
 const url = origin + path;
-const og = `${origin}/${t.lang === "en" ? "og.png" : "og-zh.png"}`;
+const og = `${origin}/og-${t.lang === "en" ? "en" : "zh"}.png`;
 ---
 <!doctype html>
 <html lang={contentLang ?? t.lang} data-theme="light" data-os="mac">
