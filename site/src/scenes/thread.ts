@@ -12,6 +12,6 @@ export default function thread(root: HTMLElement): void {
     if (n === now) return; now = n;
     ones.style.setProperty("--n", String(n % 10)); tens.style.setProperty("--n", String(Math.floor(n / 10))); tens.classList.toggle("is-off", n < 10); word.textContent = (n === 1 ? word.dataset.one : word.dataset.many)!;
   }
-  new ResizeObserver(measure).observe(root);
+  new ResizeObserver(() => requestAnimationFrame(measure)).observe(root);
   addEventListener("scroll", move, { passive: true });
 }
