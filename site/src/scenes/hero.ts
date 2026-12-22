@@ -79,13 +79,13 @@ export class Hero {
       yaw: dir * (-0.12 + 0.55 * Math.sin(fly * Math.PI)) + sway * Math.sin(t * 0.9) * 0.05,
       pitch: 0.05 + sway * Math.sin(t * 1.3 + 1) * 0.035,
     });
-    // 三个点换成字
-    const said = span(k, SAID, SAID + 0.16), beat = k * 5.4;
-    msg.dots = 1 - smooth(said);
+    // 三个点先收掉，字再出来，两样不叠在一起
+    const said = span(k, SAID, SAID + 0.24), beat = k * 5.4;
+    msg.dots = 1 - smooth(span(said, 0, 0.5));
     msg.hop = [0, 1, 2].map((i) => Math.max(Math.sin(beat - i * 0.75), 0) * (1 - said)) as [number, number, number];
     msg.hw = 46 + 5 * smooth(said) * (1 + 0.6 * Math.sin(said * Math.PI)); msg.hh = 29 + 1.5 * Math.sin(said * Math.PI);
-    this.text = said > 0.3 && gone < 0.4 ? line.text.join("\n") : "";
-    this.ink = smooth(span(said, 0.3, 1)) * (1 - smooth(span(fly, 0.55, 0.9)));
+    this.text = said > 0.45 && gone < 0.4 ? line.text.join("\n") : "";
+    this.ink = smooth(span(said, 0.45, 1)) * (1 - smooth(span(fly, 0.55, 0.9)));
 
     const since = k - (flyAt + T.fly);
     this.mouse.idle += dt;

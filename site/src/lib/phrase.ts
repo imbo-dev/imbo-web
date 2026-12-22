@@ -18,7 +18,7 @@ export function phrases(text: string): string[] {
     const now = text.slice(from, i), one = s.length === 1 && CJK.test(s), was = last.length === 1 && CJK.test(last);
     const inside = TERMS.some((w) => { const k = text.lastIndexOf(w, i - 1); return k >= 0 && k + w.length > i; });
     const stick = !now || inside || CLOSE.test(s) || OPEN.test(now) || /^\s+$/.test(s) || /\s$/.test(now) || (/[!-~]$/.test(now) && /^[!-~]/.test(s))
-      || (!/[，。、；：？！]$/.test(now) && ((one && TAIL.includes(s)) || (now.length < LONG && ((was && HEAD.includes(last)) || PAIR.test(last) || /\d$/.test(now) || (one && was)))));
+      || (!/[，。、；：？！]$/.test(now) && ((one && TAIL.includes(s)) || /^的/.test(s) || (now.length < LONG && ((was && HEAD.includes(last)) || PAIR.test(last) || /\d$/.test(now) || (one && was)))));
     if (!stick) { cuts.push(i); from = i; }
     last = s;
   }
