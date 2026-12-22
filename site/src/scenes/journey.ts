@@ -53,7 +53,7 @@ export function journey(root: HTMLElement, hero: Hero, courier: Courier, stops: 
     // 进了窗口，从上一条自己的消息左边那条空道下去，再横着停进自己那一行
     const own = place(document.querySelector<HTMLElement>("[data-chat] .is-own") ?? undefined); lane = { x: Math.max(own.x - own.w / 2 - mid * 46 - 18, win.x - win.w / 2 + mid * 46), y: own.y - own.h };
     const words = quiet.map((e) => ({ top: e.getBoundingClientRect().top + scrollY, bottom: e.getBoundingClientRect().bottom + scrollY, wide: e.closest(".head") && wide })).filter((w) => !w.wide);
-    down1 = road(hero.home.y, into.y, innerWidth > 760 ? [] : words, 46); down2 = road(from.y, slot.y, innerWidth > 760 ? [] : words, 46);
+    down1 = road(hero.home.y, into.y, innerWidth > 1000 ? [] : words, 46); down2 = road(from.y, slot.y, innerWidth > 1000 ? [] : words, 46);
   }
   measure();
   new ResizeObserver(measure).observe(document.body);

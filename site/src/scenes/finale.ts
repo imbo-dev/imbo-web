@@ -29,11 +29,11 @@ export default function finale(root: HTMLElement): void {
 
   const room = $("[data-room]"), flow = $("[data-flow]"), log = $("[data-log]"), voice = $("[data-voice]"), end = $("[data-last]"), inner = $(".big-in", big);
   const opening = [...root.querySelectorAll<HTMLElement>("[data-open]")], qa = [...root.querySelectorAll<HTMLElement>("[data-qa]")], chips = [...root.querySelectorAll<HTMLElement>("[data-q]")];
-  let stop: (() => void) | undefined, begun = false, asked = false, state: "wait" | "talk" | "big" = "wait";
+  let stop: (() => void) | undefined, begun = false, state: "wait" | "talk" | "big" = "wait", asked = -1;
 
-  // ———— 往上挤：话满了一屏，整段往上走
+  // ———— 往上挤：话满了一屏，整段往上走。竖着的屏幕一屏装不满，从底下往上顶
   let y = 0;
-  const over = (h = log.offsetHeight) => Math.max(h - flow.clientHeight, 0);
+  const over = () => { const h = log.offsetHeight - flow.clientHeight; return innerHeight > innerWidth ? h : Math.max(h, 0); };
   const slide = () => { y = -over(); log.style.transform = `translateY(${y}px)`; };
   const jump = (to: number) => { log.style.transition = "none"; y = to; log.style.transform = `translateY(${to}px)`; };
   const free = () => { void log.offsetHeight; log.style.transition = ""; };
@@ -62,7 +62,7 @@ export default function finale(root: HTMLElement): void {
     const s = getComputedStyle(big), rad = parseFloat(s.borderTopLeftRadius), tail = Math.max(rad * 0.52 - parseFloat(getComputedStyle($("[data-dock]")).paddingTop) * 0.8, 0), name = $(".nm", end).offsetHeight + parseFloat(getComputedStyle(end).rowGap || "0");
     // 顶上留一条，露出上一句的下半截，看得出它是接着说的
     const h = Math.max(flow.clientHeight - name - tail - (innerWidth > 760 ? clamp(innerHeight * 0.19, 84, 210) : clamp(innerHeight * 0.1, 52, 92)), 260), box = flow.getBoundingClientRect(), at = room.getBoundingClientRect();
-    size = { w: flow.clientWidth, h, x: box.right - at.left, top: box.top - at.top, rad, tail }; Object.assign(inner.style, { width: `${size.w}px`, height: `${h}px` }); end.style.paddingBottom = `${tail}px`;
+    size = { w: flow.clientWidth, h, x: box.right - at.left, top: box.top - at.top, rad, tail }; Object.assign(inner.style, { width: `${size.w}px`, height: `${h}px` }); inner.style.setProperty("--h", `${h}px`); end.style.paddingBottom = `${tail}px`;
   }
   const dark = () => (document.documentElement.dataset.theme === "dark" ? 1 : 0);
   /** k 是长到多大：0 是只冒三个点的小气泡，1 是一整屏。born 是冒出来的程度 */
@@ -108,7 +108,7 @@ export default function finale(root: HTMLElement): void {
 
   function ask(i: number): void {
     const li = qa[i]!, q = line(li, 0), r = line(li, 1), text = $(".tx", r).textContent!, chip = chips[i]!.getBoundingClientRect(), wasBig = state === "big";
-    stop?.(); rest(); asked = true; state = "talk"; chips[i]!.dataset.asked = "";
+    stop?.(); rest(); asked = scrollY; state = "talk"; chips[i]!.dataset.asked = "";
     log.insertBefore(li, end); li.classList.add("on"); q.classList.add("on"); r.classList.remove("on");
     const blob = $(".blob", q); hug(blob); const slot = blob.getBoundingClientRect(), dx = chip.left - slot.left, dy = chip.top - slot.top, s = chip.height / slot.height;
     blob.style.transformOrigin = "0 0"; const move = (e: number) => { blob.style.transform = e < 1 ? `translate(${dx * (1 - e)}px, ${dy * (1 - e)}px) scale(${mix(s, 1, e)})` : ""; };
@@ -118,9 +118,10 @@ export default function finale(root: HTMLElement): void {
   }
   chips.forEach((c, i) => c.addEventListener("click", () => ask(i)));
 
-  // 滚到页脚：不等了，直接说最后一句。刚问完、房间还占着大半屏的时候除外，让人把答案看完
+  // 滚到页脚：不等了，直接说最后一句。刚问完、还没接着往下走的先不抢，让人把答案看完
   new IntersectionObserver(([e]) => { if (e!.intersectionRatio >= 0.3) begin(); if (!e!.isIntersecting && e!.boundingClientRect.top < 0 && state !== "big") { rest(); grow(); } }, { threshold: [0, 0.3] }).observe(room);
-  new IntersectionObserver(([e]) => { if (e!.isIntersecting && state !== "big" && !(asked && seen() > 0.8)) { rest(); grow(); } }, { threshold: 0.6 }).observe($(".foot"));
+  const tail = $(".foot"), arrive = () => { if (state === "big" || (asked >= 0 && scrollY < asked + 60)) return; const f = tail.getBoundingClientRect(); if (innerHeight - f.top > f.height * 0.6) { rest(); grow(); } };
+  new IntersectionObserver(arrive, { threshold: 0.6 }).observe(tail); addEventListener("scroll", arrive, { passive: true });
 
   let wide = innerWidth;
   new ResizeObserver(() => { if (innerWidth !== wide) for (const b of blobs) if (b.offsetWidth && !b.querySelector(".dots")) hug(b); if (state === "big" && !quit) { measure(); k = 1; paint(1, null, true); free(); } else if (innerWidth !== wide) { jump(-over()); free(); } wide = innerWidth; }).observe(room);

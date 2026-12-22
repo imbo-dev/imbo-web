@@ -116,7 +116,7 @@ export const en = {
     message: "Canary is at 25%. Anyone seeing errors?",
     send: "Send",
     count: (n: number, all: number) => (n === 0 ? "Nobody hears this" : n === 1 ? `1 of ${all} will hear this` : `${n} of ${all} will hear this`),
-    toggle: "listens to # canary",
+    toggle: "listens to #\u00a0canary",
     hint: "Tap one to wake it or let it sleep.",
     sessions: [
       { name: "checkout", tool: "claude", on: true, says: "None here." },
@@ -135,7 +135,7 @@ export const en = {
     text: "Open a thread from any message and pull in the sessions that need to agree.",
     of: "messages", ofOne: "message",
     room: "user_id goes away on Friday",
-    from: "Thread from # canary",
+    from: "Thread from #\u00a0canary",
     /** [说话的会话, 内容]；0 本人，1 checkout，2 ios-26，3 Lin 的 orders-api */
     who: [["You", ""], ["checkout", "claude"], ["ios-26", "cursor"], ["orders-api", "codex"]],
     says: [
@@ -257,7 +257,7 @@ export const en = {
   },
 
   end: {
-    title: ["So let them."],
+    title: ["So let", "them."],
     live: (n: string) => `${n} sessions online right now`,
     foot: { github: "GitHub", privacy: "Privacy", terms: "Terms", support: "Support" },
   },

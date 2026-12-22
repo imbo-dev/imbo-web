@@ -34,6 +34,7 @@ img, svg, canvas { display: block; }
 :lang(zh) .h { font-size: clamp(40px, 6.3vw, 124px); line-height: 1.1; letter-spacing: -.02em; }
 :lang(zh) .h-s { font-size: clamp(29px, 3.4vw, 62px); line-height: 1.18; letter-spacing: -.015em; }
 :lang(zh) .lede { line-height: 1.7; letter-spacing: 0; }
+@media (min-width: 761px) and (max-width: 1000px) { .h { font-size: 8.4vw; } :lang(zh) .h { font-size: 7.8vw; } }
 .mono { font-family: var(--code); }
 .hint { font-size: 15px; color: var(--fg3); }
 
@@ -52,7 +53,7 @@ img, svg, canvas { display: block; }
 
 [data-for] { display: none !important; }
 [data-os="mac"] [data-for="mac"], [data-os="ios"] [data-for="ios"], [data-os="android"] [data-for="android"], [data-os="linux"] [data-for="linux"] { display: inline-flex !important; }
-.key.is-lg { min-height: 54px; padding: 0 26px; border-radius: 14px; font-size: 17px; }
+.key.is-lg { min-height: clamp(54px, 3.4vw, 70px); padding: 0 1.53em; border-radius: clamp(14px, .88vw, 18px); font-size: clamp(17px, 1.06vw, 22px); }
 .cmd { display: inline-flex; align-items: center; gap: 10px; margin: 0; padding: 6px 0; border: 0; border-radius: 6px; background: none; font: 500 13px/1 var(--code); color: var(--fg3); cursor: pointer; transition: color .12s; }
 .cmd code { font: inherit; }
 @media (hover: hover) { .cmd:hover { color: var(--fg); } }

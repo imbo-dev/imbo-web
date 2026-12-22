@@ -29,7 +29,7 @@ const { t } = Astro.props, c = t.channel, all = c.sessions.length, on = c.sessio
 <style is:global>
   .chan { padding: var(--gap) 0 0; overflow: clip; } .chan .head { grid-template-columns: 1fr; justify-items: center; gap: clamp(18px, 1.8vw, 32px); margin: 0 var(--pad); text-align: center; } .chan .head .lede { max-width: 38em; text-wrap: balance; }
   .crowd { --r: min(8.1vw, 172px); position: relative; margin-top: clamp(32px, 4vw, 64px); }
-  .crowd > canvas { position: absolute; z-index: 3; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .crowd > canvas { --up: calc(var(--r) * 1.2 + 20px); position: absolute; z-index: 3; left: 0; top: calc(var(--up) * -1); width: 100%; height: calc(100% + var(--up)); pointer-events: none; }
   .post { z-index: 2; display: flex; align-items: center; gap: 1em; width: min(100% - var(--pad) * 2, 34em); margin: 0 auto; box-sizing: border-box; padding: .6em .6em .6em 1em; border-radius: 1em; background: var(--semantic-color-surface-sunken); box-shadow: var(--well-shadow); font-size: clamp(17px, 1.75vw, 32px); }
   .post p { flex: 1; font-weight: 600; letter-spacing: -.015em; line-height: 1.25; transition: opacity .25s, translate .4s var(--out); } .post.is-sent p { opacity: .25; } .room { flex: none; font-weight: 500; color: var(--fg3); white-space: nowrap; }
   .post .key { min-height: 2.4em; padding: 0 1.1em; border-radius: .62em; font-size: .72em; } .post .key svg { width: 1.2em; height: 1.2em; }

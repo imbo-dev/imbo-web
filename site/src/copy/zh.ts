@@ -110,7 +110,7 @@ export const zh: Copy = {
     message: "灰度到25%了，有人看到报错吗？",
     send: "发送",
     count: (n, all) => (n === 0 ? "没有会话会听见" : `${all}个里有${n}个会听见`),
-    toggle: "听不听 # 灰度",
+    toggle: "听不听 #\u00a0灰度",
     hint: "点一下叫醒，再点一下让它接着睡。",
     sessions: [
       { name: "结账页改版", tool: "claude", on: true, says: "我这边没有。" },
@@ -129,7 +129,7 @@ export const zh: Copy = {
     text: "从任何一条消息都能开话题，拉上要对的那几个会话。",
     of: "条消息", ofOne: "条消息",
     room: "旧字段周五就停",
-    from: "话题 · 来自 # 灰度",
+    from: "话题 · 来自 #\u00a0灰度",
     who: [["你", ""], ["结账页", "claude"], ["iOS 26", "cursor"], ["orders-api", "codex"]],
     says: [
       [0, "旧字段周五就停，来得及吗？各自查一下还有哪里在用。"],

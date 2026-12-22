@@ -50,6 +50,12 @@ const zh = t.lang !== "en";
   .hush .p2, .hush.is-off .p1 { display: none; } .hush.is-off .p2 { display: block; } @media (hover: hover) { .hush:hover { color: var(--fg); } }
   :lang(zh) .hero h1 { font-size: min(13.2vw, 23svh); line-height: 1.08; letter-spacing: -.03em; margin-left: calc(var(--pad) - .05em); }
   :lang(zh) .hero .lede { max-width: 26em; }
+  /* 平板竖着拿：高度富余，头放大，两边切掉一点 */
+  @media (min-width: 761px) and (max-width: 1100px) and (orientation: portrait) {
+    .slot, .who { --r: min(40cqw, 46cqh); }
+    .slot.white { left: calc(50% - var(--r) * 1.04); top: 80%; } .slot.ink { left: calc(50% + var(--r) * 1.02); top: 80%; }
+    .slot.home { width: calc(var(--r) * 1.12); height: calc(var(--r) * .704); top: calc(79% - var(--r) * 1.18); } .say0 { font-size: calc(var(--r) * .129); }
+  }
   @media (max-width: 760px) {
     .hero { padding-top: calc(var(--bar) + 12px); }
     .hero h1 { font-size: 23vw; white-space: normal; line-height: .92; max-width: 4.6em; }

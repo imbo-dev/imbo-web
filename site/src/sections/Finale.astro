@@ -11,7 +11,7 @@ const { t } = Astro.props, a = t.ask, e = t.end, name = { white: a.white, ink: a
 ---
 <section class="fin" id="faq" data-fin data-live-one={e.live("{n}")}>
   <h2 class="sr">{a.heading}</h2>
-  <div class="room" data-room>
+  <div class="fin-room" data-room>
     <canvas aria-hidden="true"></canvas>
     <div class="flow" data-flow>
       <ol class="log" data-log>
@@ -36,7 +36,7 @@ const { t } = Astro.props, a = t.ask, e = t.end, name = { white: a.white, ink: a
 </section>
 <style is:global>
   .fin { --u: min(1vw, 1.72svh); margin-top: var(--gap); background: var(--paper); overflow: clip; scroll-margin-top: calc(var(--bar) * -1 - 16px); }
-  .room { position: relative; box-sizing: border-box; padding: clamp(72px, 9vw, 150px) var(--pad) 0; } .room > canvas { display: none; position: absolute; z-index: 1; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
+  .fin-room { position: relative; box-sizing: border-box; padding: clamp(72px, 9vw, 150px) var(--pad) 0; } .fin-room > canvas { display: none; position: absolute; z-index: 1; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
   .log { position: relative; z-index: 2; display: grid; gap: calc(var(--u) * 2.2); } .log > li { display: grid; gap: calc(var(--u) * 1.5); min-width: 0; }
 
   .ln { display: flex; align-items: end; gap: calc(var(--u) * 1.1); } .ln:is(.white, .you) { flex-direction: row-reverse; }
@@ -57,31 +57,36 @@ const { t } = Astro.props, a = t.ask, e = t.end, name = { white: a.white, ink: a
   .big[data-3d] { background: none; } .big[data-3d] .big-tail { visibility: hidden; }
   .big-tail { position: absolute; right: 0; top: calc(100% - var(--rad)); width: var(--rad); height: auto; fill: #1b49dc; }
   .big h2 { font-size: min(15.6vw, 33svh); font-weight: 700; line-height: .96; letter-spacing: -.045em; margin-left: -.04em; } :lang(zh) .big h2 { font-size: min(11.4vw, 25svh); line-height: 1.14; letter-spacing: -.03em; }
-  .big-b { display: flex; align-items: end; justify-content: space-between; gap: 20px 40px; flex-wrap: wrap; margin-top: 32px; } .big-k { display: flex; align-items: center; gap: 12px 20px; flex-wrap: wrap; font-size: 16px; } .big-k p, .now { color: #e3ebff; } .now { font-size: clamp(15px, 1.25vw, 22px); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .big-b { display: flex; align-items: end; justify-content: space-between; gap: 20px 40px; flex-wrap: wrap; margin-top: 32px; } .big-k { display: flex; align-items: center; gap: 12px 20px; flex-wrap: wrap; font-size: clamp(16px, 1.06vw, 21px); } .big-k p, .now { color: #e3ebff; } .now { font-size: clamp(15px, 1.25vw, 22px); font-weight: 600; font-variant-numeric: tabular-nums; }
   .big .key { background: #161618; color: #fff; box-shadow: inset 0 1px 0 #ffffff30, inset 0 14px 12px -12px #ffffff2e, 0 3px 0 #000, 0 7px 10px -2px #0a1e6688; }
 
-  .dock { display: none; } .dock-h { font-size: 16px; font-weight: 700; letter-spacing: -.01em; white-space: nowrap; } .chips .key { min-height: 44px; padding: 0 16px; border-radius: 12px; font-size: 15px; font-weight: 600; white-space: nowrap; }
+  .dock { --key: clamp(44px, 2.75vw, 56px); display: none; } .dock-h { font-size: clamp(16px, 1.02vw, 21px); font-weight: 700; letter-spacing: -.01em; white-space: nowrap; } .chips .key { min-height: var(--key); padding: 0 1.07em; border-radius: calc(var(--key) * .27); font-size: clamp(15px, .95vw, 19px); font-weight: 600; white-space: nowrap; }
 
   /* 会动的版本：房间一屏高，没轮到的话先不出来 */
-  [data-play] .room { display: grid; grid-template-rows: minmax(0, 1fr) auto; height: 100svh; min-height: 560px; padding-top: 0; overflow: clip; } [data-play] .room > canvas { display: block; }
-  [data-play] .room::before { content: ""; position: absolute; z-index: 3; inset: 0 0 auto; height: calc(var(--u) * 5 + 12px); background: linear-gradient(var(--paper), transparent); pointer-events: none; }
+  [data-play] .fin-room { display: grid; grid-template-rows: minmax(0, 1fr) auto; height: 100svh; min-height: 560px; padding-top: 0; overflow: clip; } [data-play] .fin-room > canvas { display: block; }
+  [data-play] .fin-room::before { content: ""; position: absolute; z-index: 3; inset: 0 0 auto; height: calc(var(--u) * 5 + 12px); background: linear-gradient(var(--paper), transparent); pointer-events: none; }
   [data-play] .flow { min-height: 0; } [data-play] .log { padding-top: clamp(44px, 9svh, 110px); transition: transform .62s var(--out); will-change: transform; } [data-play] .log > li:not(.on), [data-play] .ln:not(.on) { display: none; }
   [data-play] .a .blob { font-size: max(19px, calc(var(--u) * var(--k))); line-height: 1.18; letter-spacing: -.028em; } :lang(zh)[data-play] .a .blob { line-height: 1.36; letter-spacing: -.015em; }
   .ln[data-typing] .tx { display: none; } .dots { display: flex; align-items: center; gap: .28em; height: 1.2em; font-size: .5em; } .xl .dots { font-size: .42em; } .xl[data-typing] .blob { padding-block: calc(var(--u) * 2.7); } .dots i { width: .42em; height: .42em; border-radius: 50%; background: currentColor; animation: hop 1.05s cubic-bezier(.77, 0, .175, 1) infinite; } .dots i:nth-child(2) { animation-delay: .13s; } .dots i:nth-child(3) { animation-delay: .26s; } @keyframes hop { 0%, 60%, 100% { transform: none; opacity: .5; } 30% { transform: translateY(-40%); opacity: 1; } }
   [data-play] .big { min-height: 0; } [data-play] .big-in { position: absolute; right: 0; bottom: 0; transform-origin: 100% 100%; } [data-play] .big:not([data-open]) .big-in { opacity: 0; visibility: hidden; }
   [data-play] .big-in { transition: opacity .26s, visibility .26s; }
-  [data-play] .dock { position: relative; z-index: 3; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 22px; align-items: start; max-width: min(100%, 1360px); padding: 26px 0; } .dock-h { line-height: 44px; } .chips { display: flex; flex-wrap: wrap; gap: 9px 8px; } .chips [data-asked] { color: var(--fg3); }
+  [data-play] .dock { position: relative; z-index: 3; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 22px; align-items: start; max-width: min(100%, max(1360px, 86vw)); padding: 26px 0; } .dock-h { line-height: var(--key); } .chips { display: flex; flex-wrap: wrap; gap: 9px 8px; } .chips [data-asked] { color: var(--fg3); }
 
   .foot { --r: clamp(150px, 17.5vw, 340px); position: relative; display: flex; align-items: end; justify-content: end; height: calc(var(--r) * 1.3); margin-top: clamp(40px, 5vw, 100px); padding: 0 var(--pad) clamp(28px, 3vw, 56px); box-sizing: border-box; } .foot > canvas { position: absolute; left: 0; bottom: 0; width: 100%; height: calc(100% + var(--r) * .3); pointer-events: none; }
   .foot .slot-h { position: absolute; left: calc(var(--pad) + var(--r) * 1.05); top: 0; width: calc(var(--r) * 2); height: calc(var(--r) * 2); translate: -50% 0; } .fin[data-live] .foot .slot-h > * { visibility: hidden; }
   .foot nav { position: relative; z-index: 2; display: flex; gap: clamp(20px, 2.4vw, 44px); white-space: nowrap; font-size: clamp(15px, 1.1vw, 19px); font-weight: 500; } .foot a { padding: 6px 0; border-radius: 4px; color: var(--fg2); text-decoration: none; transition: color .12s; } @media (hover: hover) { .foot a:hover { color: var(--fg); } }
 
+  /* 电脑上最后一句排成一行，字号跟着气泡的高矮走，矮窗口里也装得下 */
+  @media (min-width: 761px) { [data-play] .big-in { --h: 60svh; padding-block: min(clamp(26px, 4.2vw, 88px), var(--h) * .13); } [data-play] .big h2 { font-size: min(15.6vw, var(--h) * .44); } :lang(zh)[data-play] .big h2 { font-size: min(9.9vw, var(--h) * .42); } }
+  /* 竖着的平板：气泡高，最后一句排成两行 */
+  @media (min-width: 761px) and (max-aspect-ratio: 1) { [data-play] .big h2 .ph { display: block; } [data-play] .big h2 { font-size: min(25vw, var(--h) * .29); } :lang(zh)[data-play] .big h2 { font-size: min(15.6vw, var(--h) * .27); } }
+  @media (max-width: 1000px) { .foot nav { display: grid; grid-template-columns: auto auto; gap: 2px 40px; } }
   @media (max-width: 760px) {
-    .fin { --u: min(1.9vw, 1.12svh); } .room { padding-inline: 14px; } .log { gap: 14px; } .log > li { gap: 10px; } .ln { gap: 7px; }
+    .fin { --u: min(1.9vw, 1.12svh); } .fin-room { padding-inline: 14px; } .log { gap: 14px; } .log > li { gap: 10px; } .ln { gap: 7px; }
     .s .blob { --rc: 20px; padding: 9px 15px; } .l .blob { --rc: 28px; padding: 14px 20px 17px; font-size: min(11.2vw, 6.4svh); } :lang(zh) .l .blob { font-size: min(9.6vw, 5.6svh); } .xl .blob { --rc: 38px; padding: 12px 24px 21px; font-size: min(18.4vw, 10.4svh); } :lang(zh) .xl .blob { padding: 14px 24px 18px; font-size: min(14vw, 8svh); } .xl[data-typing] .blob { padding-block: 16px; } .a .blob { --rc: 24px; padding: 13px 18px 15px; } .a .blob, .s .blob { max-width: 100%; }
     .face-d { --d: 34px; } .big h2 { font-size: min(20vw, 13svh); } :lang(zh) .big h2 { font-size: min(16.4vw, 11svh); } .big-b { display: grid; justify-items: start; gap: 12px; margin-top: 20px; }
     [data-play] .dock { grid-template-columns: 1fr; gap: 8px; max-width: none; margin: 0 -14px; padding: 16px 0 14px; } .dock-h { padding-left: 20px; font-size: 15px; line-height: 1.3; }
     .chips { flex-wrap: nowrap; overflow-x: auto; padding: 2px 14px 8px; scrollbar-width: none; overscroll-behavior-x: contain; } .chips::-webkit-scrollbar { display: none; } .chips .key { flex: none; min-height: 48px; font-size: 16px; }
-    .foot { --r: 29vw; height: calc(var(--r) * 1.7); padding: 0 24px 22px; } .foot .slot-h { left: 28vw; } .foot nav { display: grid; gap: 2px; font-size: 16px; } .foot a { padding: 9px 0; }
+    .foot { --r: 29vw; height: calc(var(--r) * 1.7); padding: 0 24px 22px; } .foot .slot-h { left: 28vw; } .foot nav { grid-template-columns: auto; gap: 2px; font-size: 16px; } .foot a { padding: 9px 0; }
   }
 </style>
