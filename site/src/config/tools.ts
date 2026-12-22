@@ -21,8 +21,7 @@ export const tools: Tool[] = [
   { id: "codebuddy", name: "CodeBuddy Code", icon: "codebuddy-color", live: true },
   { id: "commandcode", name: "Command Code", icon: "commandcode", live: true },
   { id: "codewhale", name: "Codewhale", icon: "codewhale-color", live: true },
-  // 2.0 正在接的：接完一个，把 live 改成 true
-  { id: "cline", name: "Cline CLI", icon: "cline", live: false },
+  { id: "cline", name: "Cline CLI", icon: "cline", live: true },
 ];
 export const live = tools.filter((t) => t.live);
 
