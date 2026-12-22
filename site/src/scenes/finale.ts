@@ -31,28 +31,36 @@ export default function finale(root: HTMLElement): void {
   let stop: (() => void) | undefined, begun = false, state: "wait" | "talk" | "big" = "wait", asked = -1;
 
   // ———— 往上挤：话满了一屏，整段往上走。竖着的屏幕一屏装不满，从底下往上顶
-  let y = 0;
-  const over = () => { const h = log.offsetHeight - flow.clientHeight; return innerHeight > innerWidth ? h : Math.max(h, 0); };
+  let y = 0, held = 0;
+  const over = () => { const h = log.offsetHeight - held - flow.clientHeight; return innerHeight > innerWidth ? h : Math.max(h, 0); };
   const slide = () => { y = -over(); log.style.transform = `translateY(${y}px)`; };
   const jump = (to: number) => { log.style.transition = "none"; y = to; log.style.transform = `translateY(${to}px)`; };
   const free = () => { void log.offsetHeight; log.style.transition = ""; };
 
-  // ———— 一句话：先冒三个点，再从点那么大铺开
+  // ———— 一句话：先冒三个点，再从点那么大铺开。从冒点起就按说完的样子排好版，只露出点那么大一块，铺开时别的东西都不用重排
   const line = (li: HTMLElement, n: number) => li.querySelectorAll<HTMLElement>("[data-ln]")[n]!;
+  const cut = (blob: HTMLElement, right = 0, bottom = 0, left = 0) => `inset(0 ${right}px ${bottom}px ${left}px round ${getComputedStyle(blob).borderTopLeftRadius})`;
+  /** 只露出点那么大一块，held 是盖住了多高。头像和尾巴挂在气泡底下，跟着提上来；这一块的圆角撑不到原来那么大，尾巴按比例缩小 */
+  function fold(ln: HTMLElement): void {
+    const blob = $(".blob", ln), dots = $(".dots", blob), tip = $(".tip", ln); snug(blob);
+    const w = blob.offsetWidth - dots.offsetWidth, left = ln.classList.contains("ink"); held = blob.offsetHeight - dots.offsetHeight;
+    const less = 1 - Math.min(dots.offsetHeight / 2 / parseFloat(getComputedStyle(blob).borderTopLeftRadius), 1), out = tip.offsetTop + tip.offsetHeight - tip.parentElement!.offsetHeight;
+    blob.style.clipPath = cut(blob, left ? w : 0, held, left ? 0 : w); $(".face-d", ln).style.translate = `0 ${-held}px`;
+    Object.assign(tip.style, { translate: `${(left ? -0.5 : 0.5) * less * tip.offsetWidth}px ${less * (tip.offsetHeight * 0.7 - out) - held}px`, scale: String(1 - less) });
+  }
   function type(li: HTMLElement, n: number): void {
-    const ln = line(li, n), blob = $(".blob", ln); li.classList.add("on"); ln.classList.add("on"); ln.dataset.typing = ""; blob.style.width = "";
+    const ln = line(li, n), blob = $(".blob", ln); li.classList.add("on"); ln.classList.add("on"); ln.dataset.typing = "";
     if (!blob.querySelector(".dots")) { const d = document.createElement("span"); d.className = "dots"; d.append(...[0, 1, 2].map(() => document.createElement("i"))); blob.append(d); }
-    slide(); ln.animate([{ opacity: 0, transform: "translateY(14px) scale(.96)" }, { opacity: 1, transform: "none" }], { duration: 320, easing: OUT });
+    fold(ln); slide(); ln.animate([{ opacity: 0, transform: "translateY(14px) scale(.96)" }, { opacity: 1, transform: "none" }], { duration: 320, easing: OUT });
   }
   function say(li: HTMLElement, n: number): void {
-    const ln = line(li, n), blob = $(".blob", ln), below = ln.querySelectorAll<HTMLElement>(".face-d, .tip"), a = blob.getBoundingClientRect(), typed = "typing" in ln.dataset;
-    li.classList.add("on"); ln.classList.add("on"); delete ln.dataset.typing; blob.querySelector(".dots")?.remove(); snug(blob);
-    const b = blob.getBoundingClientRect(), s = getComputedStyle(blob), r = [s.borderTopLeftRadius, s.borderTopRightRadius, s.borderBottomRightRadius, s.borderBottomLeftRadius].join(" "); slide();
-    if (!typed) return;
-    const w = Math.max(b.width - a.width, 0), h = Math.max(b.height - a.height, 0), left = ln.classList.contains("ink");
-    blob.animate([{ clipPath: `inset(0 ${left ? w : 0}px ${h}px ${left ? 0 : w}px round ${r})` }, { clipPath: `inset(0 0 0 0 round ${r})` }], { duration: 560, easing: OUT });
-    for (const e of below) e.animate([{ translate: `0 ${-h}px` }, { translate: "0 0" }], { duration: 560, easing: OUT });
-    $(".tx", blob).animate([{ opacity: 0, transform: `translateX(${left ? -10 : 10}px)` }, { opacity: 1, transform: "none" }], { duration: 380, delay: 60, easing: OUT, fill: "backwards" });
+    const ln = line(li, n), blob = $(".blob", ln); li.classList.add("on"); ln.classList.add("on");
+    if (!("typing" in ln.dataset)) { snug(blob); slide(); return; }
+    const face = $(".face-d", ln), tip = $(".tip", ln), open = { duration: 560, easing: OUT }, side = ln.classList.contains("ink") ? -10 : 10;
+    delete ln.dataset.typing; $(".dots", blob).remove(); held = 0; slide();
+    blob.animate([{ clipPath: blob.style.clipPath }, { clipPath: cut(blob) }], open); face.animate([{ translate: face.style.translate }, { translate: "0 0" }], open); tip.animate([{ translate: tip.style.translate, scale: tip.style.scale }, { translate: "0 0", scale: "1" }], open);
+    blob.style.clipPath = face.style.translate = tip.style.translate = tip.style.scale = "";
+    $(".tx", blob).animate([{ opacity: 0, transform: `translateX(${side}px)` }, { opacity: 1, transform: "none" }], { duration: 380, delay: 60, easing: OUT, fill: "backwards" });
   }
 
   // ———— 最后一句：一只小气泡鼓成一整屏
@@ -78,7 +86,7 @@ export default function finale(root: HTMLElement): void {
   const hops = (t: number): [number, number, number] => [0, 1, 2].map((i) => Math.max(Math.sin(t * 6 - i * 0.75), 0)) as [number, number, number];
   function grow(): void {
     if (state === "big") return;
-    state = "big"; stop?.(); quit?.(); end.classList.add("on"); measure(); k = 0;
+    state = "big"; stop?.(); settle?.(); quit?.(); end.classList.add("on"); measure(); k = 0;
     quit = tween(2.35, (_, t) => {
       k = t < 1.15 ? 0 : spring(t - 1.15, 0.78, 0.74); paint(spring(t, 0.42, 0.62), hops(t));
       if (k > 0.3) big.dataset.open = "";
@@ -105,14 +113,17 @@ export default function finale(root: HTMLElement): void {
   /** 大半露出来了才说最后一句，免得在看不见的地方演完 */
   function whenSeen(): void { if (seen() > 0.5) grow(); else stop = cue([0.4, whenSeen]); }
 
+  /** 问的那句还在飞、回答还没说完，又来了别的事：这一问一答一次说完，不会丢，也不会一直冒着点 */
+  let settle: (() => void) | undefined;
   function ask(i: number): void {
     const li = qa[i]!, q = line(li, 0), r = line(li, 1), text = $(".tx", r).textContent!, chip = chips[i]!.getBoundingClientRect(), wasBig = state === "big";
-    stop?.(); rest(); asked = scrollY; state = "talk"; chips[i]!.dataset.asked = "";
+    stop?.(); settle?.(); rest(); asked = scrollY; state = "talk"; chips[i]!.dataset.asked = "";
     log.insertBefore(li, end); li.classList.add("on"); q.classList.add("on"); r.classList.remove("on");
     const blob = $(".blob", q); snug(blob); const slot = blob.getBoundingClientRect(), dx = chip.left - slot.left, dy = chip.top - slot.top, s = chip.height / slot.height, tip = $(".tip", q);
-    blob.style.transformOrigin = "0 0"; const move = (e: number) => { blob.style.transform = e < 1 ? `translate(${dx * (1 - e)}px, ${dy * (1 - e)}px) scale(${mix(s, 1, e)})` : ""; tip.style.cssText = e < 0.97 ? "scale: 0; transition: none" : ""; };
+    blob.style.transformOrigin = "0 0"; let done = false; const move = (e: number) => { if (done) return; blob.style.transform = e < 1 ? `translate(${dx * (1 - e)}px, ${dy * (1 - e)}px) scale(${mix(s, 1, e)})` : ""; tip.style.cssText = e < 0.97 ? "scale: 0; transition: none" : ""; };
     move(0);
-    flow.dataset.fly = ""; const reply = () => { delete flow.dataset.fly; voice.textContent = `${chips[i]!.textContent} ${text}`; const wide = [...text].reduce((n, c) => n + (c > "\u2e80" ? 2 : 1), 0); stop = cue([0.25, () => type(li, 1)], [1.15, () => say(li, 1)], [Math.max(1.2 + wide * 0.095, 10), whenSeen]); };
+    flow.dataset.fly = ""; settle = () => { move(1); done = true; settle = undefined; delete flow.dataset.fly; say(li, 1); };
+    const reply = () => { if (done) return; delete flow.dataset.fly; voice.textContent = `${chips[i]!.textContent} ${text}`; const wide = [...text].reduce((n, c) => n + (c > "\u2e80" ? 2 : 1), 0); stop = cue([0.25, () => type(li, 1)], [1.15, () => settle?.()], [Math.max(1.2 + wide * 0.095, 10), whenSeen]); };
     if (wasBig) shrink(move, reply); else { slide(); tween(0.52, (k) => move(1 - (1 - k) ** 3.4), reply); }
   }
   chips.forEach((c, i) => c.addEventListener("click", () => ask(i)));
@@ -123,7 +134,7 @@ export default function finale(root: HTMLElement): void {
   new IntersectionObserver(arrive, { threshold: 0.6 }).observe(tail); addEventListener("scroll", arrive, { passive: true });
 
   let wide = innerWidth;
-  new ResizeObserver(() => { if (innerWidth !== wide) snug(...blobs.filter((b) => b.offsetWidth && !b.querySelector(".dots"))); if (state === "big" && !quit) { measure(); k = 1; paint(1, null, true); free(); } else if (innerWidth !== wide) { jump(-over()); free(); } wide = innerWidth; }).observe(room);
+  new ResizeObserver(() => { if (innerWidth !== wide) { snug(...blobs.filter((b) => b.offsetWidth)); const ln = log.querySelector<HTMLElement>("[data-typing]"); if (ln) fold(ln); } if (state === "big" && !quit) { measure(); k = 1; paint(1, null, true); free(); } else if (innerWidth !== wide) { jump(-over()); free(); } wide = innerWidth; }).observe(room);
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { if (state === "big" && !quit) requestAnimationFrame(() => paint(1, null, true)); });
 }
 
