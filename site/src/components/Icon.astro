@@ -1,0 +1,8 @@
+---
+/** Lucide 图标，取自 src/brand/icons */
+interface Props { name: string; size?: number }
+const { name, size = 20 } = Astro.props;
+const files = import.meta.glob<string>("../brand/icons/*.svg", { query: "?raw", import: "default", eager: true });
+const body = files[`../brand/icons/${name}.svg`]!.replace(/^[\s\S]*?<svg[\s\S]*?>|<\/svg>\s*$/g, "").replace(/\s+/g, " ").trim();
+---
+<svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={body} />

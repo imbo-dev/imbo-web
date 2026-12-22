@@ -1,7 +1,7 @@
 ---
-import Lab from "../../layouts/Lab.astro";
-import light from "../../brand/logo/imbo-wordmark-light.svg?raw";
-import dark from "../../brand/logo/imbo-wordmark-dark.svg?raw";
+import Lab from "../layouts/Lab.astro";
+import light from "../brand/logo/imbo-wordmark-light.svg?raw";
+import dark from "../brand/logo/imbo-wordmark-dark.svg?raw";
 ---
 <Lab title="A · 那句话在路上">
   <header class="nav">
@@ -24,7 +24,7 @@ import dark from "../../brand/logo/imbo-wordmark-dark.svg?raw";
     <div class="pit over"><p class="who left"><b>storefront</b> Your Claude Code</p><p class="who right"><b>orders-api</b> Lin’s Codex</p></div>
   </section>
   <script>
-    import { Duo } from "../../gl/duo";
+    import { Duo } from "./gl/duo";
     const root = document.querySelector<HTMLElement>("[data-duo]")!;
     Duo.mount(root, [
       { by: 0, text: ["Did you rename", "user_id?"] },

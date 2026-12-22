@@ -1,8 +1,8 @@
 ---
-import Lab from "../../layouts/Lab.astro";
-import light from "../../brand/logo/imbo-wordmark-light.svg?raw";
-import dark from "../../brand/logo/imbo-wordmark-dark.svg?raw";
-const icons = import.meta.glob<string>("../../brand/tools/*.svg", { eager: true, query: "?url", import: "default" });
+import Lab from "../layouts/Lab.astro";
+import light from "../brand/logo/imbo-wordmark-light.svg?raw";
+import dark from "../brand/logo/imbo-wordmark-dark.svg?raw";
+const icons = import.meta.glob<string>("../brand/tools/*.svg", { eager: true, query: "?url", import: "default" });
 const icon = (n: string) => icons[`../../brand/tools/${n}.svg`]!;
 const [C, X, O, R, G, K] = ["claudecode-color", "openai", "opencode", "cursor", "antigravity-color", "kimi-color"].map(icon) as [string, string, string, string, string, string];
 const jacks: [string, string][] = [
@@ -30,7 +30,7 @@ const jacks: [string, string][] = [
     <canvas aria-hidden="true"></canvas>
   </section>
   <script>
-    import { calm, clamp, every, inOut, mix, span } from "../../lib/clock";
+    import { calm, clamp, every, inOut, mix, span } from "../lib/clock";
     const desk = document.querySelector<HTMLElement>("[data-desk]")!, canvas = desk.querySelector("canvas")!, g = canvas.getContext("2d")!;
     const jacks = [...desk.querySelectorAll<HTMLElement>("[data-jack]")].filter((j) => j.offsetWidth);
     interface P { x: number; y: number; px: number; py: number }

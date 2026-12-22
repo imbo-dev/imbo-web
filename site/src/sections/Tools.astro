@@ -1,0 +1,28 @@
+---
+import Title from "../components/Title.astro";
+import { icon, live } from "../config/tools";
+import type { Copy } from "../copy/en";
+interface Props { t: Copy }
+const { t } = Astro.props, c = t.tools;
+---
+<section class="kbd" data-keys data-hello={JSON.stringify(c.hello)}>
+  <header class="head"><h2 class="h"><Title lines={c.title} /></h2><p class="lede">{c.text}</p></header>
+  <div class="deck">
+    <ul class="caps">{live.map((x) => <li><button class="cap focus-ring" type="button" data-cap={x.name}><img src={icon(x.id)} alt="" loading="lazy" width="48" height="48" /><span>{x.name}</span></button></li>)}</ul>
+    <p class="space" data-space aria-live="polite"><span data-say-line>{c.hint}</span></p>
+    <p class="bubble is-own fly" data-fly aria-hidden="true"></p>
+  </div>
+</section>
+<style is:global>
+  .kbd { padding: var(--gap) var(--pad); background: var(--paper); overflow: clip; }
+  .deck { --k: clamp(58px, 7.2vw, 132px); --g: calc(var(--k) * .1); position: relative; width: fit-content; max-width: 100%; margin: clamp(40px, 5vw, 84px) auto 0; padding: calc(var(--k) * .26); border-radius: calc(var(--k) * .42); background: linear-gradient(#e6e6ea, #d9d9de); box-shadow: inset 0 0 0 1px #0000000d, inset 0 2px 0 #fff, 0 calc(var(--k) * .09) 0 #bcbcc3, 0 calc(var(--k) * .5) calc(var(--k) * .7) calc(var(--k) * -.2) rgb(20 22 40 / .3); }
+  [data-theme="dark"] .deck { background: linear-gradient(#2a2a2e, #212124); box-shadow: inset 0 0 0 1px #ffffff12, inset 0 2px 0 #ffffff14, 0 calc(var(--k) * .09) 0 #0b0b0d, 0 calc(var(--k) * .5) calc(var(--k) * .7) calc(var(--k) * -.2) #000; }
+  .caps { display: flex; flex-wrap: wrap; justify-content: center; gap: calc(var(--g) * 1.7) var(--g); max-width: calc(var(--k) * 1.42 * 7 + var(--g) * 6); }
+  .cap { --lip: calc(var(--k) * .11); display: grid; place-content: center; justify-items: center; gap: calc(var(--k) * .1); width: calc(var(--k) * 1.42); height: var(--k); margin: 0 0 var(--lip); padding: 0 .3em; border: 0; border-radius: calc(var(--k) * .22); background: linear-gradient(#fff, #f7f7f9); box-shadow: inset 0 0 0 1px #0000000f, inset 0 calc(var(--k) * -.03) 0 #0000000a, 0 var(--lip) 0 #c3c3ca, 0 calc(var(--lip) + 2px) calc(var(--k) * .08) #00000038; font: 600 clamp(11px, calc(var(--k) * .135), 17px)/1.15 inherit; font-family: inherit; color: var(--semantic-color-scale-gray-900, #1b1b1e); cursor: pointer; transition: transform .1s var(--out), box-shadow .1s var(--out); }
+  .cap img { width: calc(var(--k) * .36); height: calc(var(--k) * .36); object-fit: contain; } .cap span { max-width: 100%; white-space: nowrap; color: #3b3b41; }
+  .cap:is(:active, .is-down) { transform: translateY(calc(var(--lip) * .72)); box-shadow: inset 0 0 0 1px #0000000f, inset 0 calc(var(--k) * -.03) 0 #0000000a, 0 calc(var(--lip) * .28) 0 #c3c3ca, 0 calc(var(--lip) * .28 + 1px) 3px #0000004d; }
+  .cap.is-on { background: linear-gradient(#e9f0ff, #dbe6ff); }
+  .space { display: grid; place-items: center; width: min(100%, calc(var(--k) * 7.6)); min-height: calc(var(--k) * .82); margin: calc(var(--g) * 1.7) auto 0; border-radius: calc(var(--k) * .22); background: #101012; box-shadow: inset 0 2px 5px #000, 0 1px 0 #ffffffb0; color: #ececee; font-size: clamp(14px, calc(var(--k) * .2), 25px); font-weight: 600; text-align: center; padding: 0 1em; box-sizing: border-box; } [data-theme="dark"] .space { background: #0c0c0e; box-shadow: inset 0 2px 5px #000, 0 1px 0 #ffffff1a; } .space span { transition: opacity .15s; }
+  .bubble.fly { position: absolute; z-index: 3; left: 0; top: 0; max-width: none; margin: 0; white-space: nowrap; font-size: clamp(15px, calc(var(--k) * .21), 26px); font-weight: 600; padding: .55em 1em; border-radius: 1.25em; opacity: 0; pointer-events: none; box-shadow: 0 .6em 1.4em -.4em rgb(20 60 200 / .55); }
+  @media (max-width: 760px) { .deck { --k: 21.5vw; padding: 12px; border-radius: 26px; } .cap { width: calc((100vw - var(--pad) * 2 - 24px - var(--g) * 2) / 3); font-size: 12px; } .kbd .lede { max-width: none; } .space { min-height: 58px; } }
+</style>

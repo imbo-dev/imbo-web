@@ -5,7 +5,11 @@ void main(){vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);gl_Position
 
 export const fragment = `#version 300 es
 precision highp float;
-uniform vec2 uRes;uniform float uDpr,uDark;
+uniform vec2 uRes;uniform float uDpr;
+/* 两个头和气泡各自待在浅底还是深底：0 浅，1 深 */
+uniform vec3 uDark;
+/* 气泡的本体和投影各画多少。只借它的光、不画它时是 0 */
+uniform vec2 uDraw;
 uniform vec4 uHead[2];
 uniform vec4 uBody[2];
 uniform vec4 uFace[2];
@@ -64,7 +68,7 @@ float eyes(vec3 n,mat3 M,vec4 f){
 float outline(vec2 p){
   vec2 b=uBox.xy;float r=uBox.z;vec2 q=abs(p)-b+r;float d=min(max(q.x,q.y),0.)+length(max(q,0.))-r;
   if(uTail.y>.01){
-    vec2 t=vec2(p.x*-uTail.x,p.y)+b;float k=uTail.y*r/27.;
+    vec2 t=vec2(p.x*-uTail.x,p.y)+b-(1.-uTail.y)*.46*r;float k=uTail.y*r/27.;
     vec2 h=bez(t,vec2(21.5,11.)*k,vec2(17.,-6.)*k,vec2(4.,-11.2)*k);
     float e=h.x-mix(10.5,1.6,pow(h.y,.8))*k;float s=15.*k;float w=max(s-abs(d-e),0.)/s;d=min(d,e)-w*w*w*s*.1667;
   }
@@ -89,7 +93,7 @@ float seeBubble(vec3 P,vec3 r,float blur){
 vec4 over(vec4 a,vec4 b){return a+b*(1.-a.a);}
 
 vec4 head(int i,vec2 p){
-  vec4 H=uHead[i];float R=H.z;if(H.w<.002)return vec4(0.);
+  vec4 H=uHead[i];float R=H.z,dk=i==0?uDark.x:uDark.y;if(H.w<.002)return vec4(0.);
   vec2 q=vec2(p.x-H.x,H.y-p.y)/R/uBody[i].xy;float l=length(q);
   float cover=sat((1.-l)*R*uDpr*min(uBody[i].x,uBody[i].y)+.5);if(cover<=0.)return vec4(0.);
   if(l>.9995)q*=.9995/l;
@@ -104,11 +108,11 @@ vec4 head(int i,vec2 p){
   vec3 blue=vec3(.05,.2,1.);
   vec3 c;
   if(i==0){
-    float edge=(1.-uDark)*smoothstep(.55,1.,rim)*smoothstep(-.3,.7,dot(n,vec3(-.45,.89,0.)));
+    float edge=(1.-dk)*smoothstep(.55,1.,rim)*smoothstep(-.3,.7,dot(n,vec3(-.45,.89,0.)));
     vec3 al=mix(vec3(.945,.945,.965),vec3(.434,.445,.533),edge*.55);
-    float lo=mix(.64,.5,uDark),am=mix(.25,.33,uDark);
-    c=al*(AIR*(lo+am*dot(n,AMB))+mix(.42,.5,uDark)*sat(dot(n,KEY)*.86+.14)*shade);
-    c+=al*blue*blueLit*mix(1.5,2.2,uDark);
+    float lo=mix(.64,.5,dk),am=mix(.25,.33,dk);
+    c=al*(AIR*(lo+am*dot(n,AMB))+mix(.42,.5,dk)*sat(dot(n,KEY)*.86+.14)*shade);
+    c+=al*blue*blueLit*mix(1.5,2.2,dk);
     c+=(.03+.5*fr)*blue*seeBubble(P,r,.8)*.6;
     c+=.035*box(r,KEY,vec2(.42),.35);
     /* 眼睛周围一圈极浅的接触影 */
@@ -116,13 +120,13 @@ vec4 head(int i,vec2 p){
     vec3 k=vec3(.0042,.0042,.0056)+(.03+.3*fr)*AIR*(.1+.09*dot(r,AMB))+.1*box(r,KEY,vec2(.22,.3),.2)+blue*blueLit*.02;
     c=mix(c,k,ek);
   }else{
-    vec3 al=mix(vec3(.0058,.0056,.0078),vec3(.0125,.0115,.0165),uDark);
+    vec3 al=mix(vec3(.0058,.0056,.0078),vec3(.0125,.0115,.0165),dk);
     c=al*(.6+.3*dot(n,AMB)+.5*sat(dot(n,KEY)));
     float F=.034+.42*fr;
-    c+=F*AIR*(.4+.36*dot(r,AMB))*mix(1.,.72,uDark);
+    c+=F*AIR*(.4+.36*dot(r,AMB))*mix(1.,.72,dk);
     c+=.05*box(r,KEY,vec2(.46,.4),.55);
-    c+=(.05+.42*fr)*mix(1.,1.35,uDark)*3.*box(r,TOP,vec2(.8,.3),.3)*(1.-.75*seeBubble(P,r,.5)*uBub.w);
-    float side=smoothstep(.55,1.,rim)*uDark;c+=side*vec3(.105,.115,.15)*smoothstep(.1,.95,abs(n.x))*smoothstep(-.9,.2,n.y);
+    c+=(.05+.42*fr)*mix(1.,1.35,dk)*3.*box(r,TOP,vec2(.8,.3),.3)*(1.-.75*seeBubble(P,r,.5)*uBub.w);
+    float side=smoothstep(.55,1.,rim)*dk;c+=side*vec3(.105,.115,.15)*smoothstep(.1,.95,abs(n.x))*smoothstep(-.9,.2,n.y);
     c+=(.1+.6*fr)*blue*1.5*seeBubble(P,r,.4);
     c+=blue*blueLit*.05;
     vec3 w=vec3(.98)*(.72+.2*dot(n,AMB)+.3*sat(dot(n,KEY)));w+=blue*blueLit*1.2;
@@ -167,9 +171,9 @@ void main(){
   /* 投影落在纸上：头是一圈虚边，气泡往下错开、带一点蓝 */
   vec4 sh=vec4(0.);
   for(int i=0;i<2;i++){vec4 H=uHead[i];if(H.w<.002)continue;vec2 q=(p-H.xy)/uBody[i].xy;float d=length(q-vec2(.03,.045)*H.z)-H.z;
-    float a=soft(d,H.z*.055)*.2+soft(d-.02*H.z,H.z*.2)*.17;a*=mix(1.,2.3,uDark)*H.w;sh=over(vec4(mix(vec3(.165,.165,.225),vec3(0.),uDark)*a,a),sh);}
-  if(uBub.w>.002){float un=uBub.z;vec2 q=vec2(p.x-uBub.x,uBub.y-p.y)/un+vec2(-2.,15.);float d=outline((uBubRot*vec3(q,0.)).xy);
-    float a=(soft(d+3.,7.)*.3+soft(d,18.)*.16)*uBub.w*(1.-uTail.z)*mix(1.,1.7,uDark);sh=over(vec4(mix(vec3(.1,.22,.62),vec3(.01,.03,.12),uDark)*a,a),sh);}
-  vec4 c=head(0,p);c=over(head(1,p),c);c=over(bubble(p),c);
+    float a=soft(d,H.z*.055)*.2+soft(d-.02*H.z,H.z*.2)*.17;float dk=i==0?uDark.x:uDark.y;a*=mix(1.,2.3,dk)*H.w;sh=over(vec4(mix(vec3(.165,.165,.225),vec3(0.),dk)*a,a),sh);}
+  if(uBub.w*uDraw.y>.002){float un=uBub.z;vec2 q=vec2(p.x-uBub.x,uBub.y-p.y)/un+vec2(-2.,15.);float d=outline((uBubRot*vec3(q,0.)).xy);
+    float a=(soft(d+3.,7.)*.3+soft(d,18.)*.16)*uBub.w*uDraw.y*(1.-uTail.z)*mix(1.,1.7,uDark.z);sh=over(vec4(mix(vec3(.1,.22,.62),vec3(.01,.03,.12),uDark.z)*a,a),sh);}
+  vec4 c=head(0,p);c=over(head(1,p),c);if(uDraw.x>.002)c=over(bubble(p)*uDraw.x,c);
   o=over(c,sh);
 }`;

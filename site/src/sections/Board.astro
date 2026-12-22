@@ -1,0 +1,50 @@
+---
+import Title from "../components/Title.astro";
+import { icon } from "../config/tools";
+import type { Copy } from "../copy/en";
+interface Props { t: Copy }
+const { t } = Astro.props, c = t.board;
+const [C, X, O, R, G, K] = ["claude", "codex", "opencode", "cursor", "antigravity", "kimi"];
+/** 接线板上的会话，按行排；手机只露前 20 个 */
+const jacks: [string, string][] = [
+  ["storefront", C!], ["checkout", C!], ["coupons", X!], ["product-page", C!], ["search", O!], ["e2e", X!],
+  ["pay-gateway", X!], ["refunds", C!], ["risk-replay", X!], ["certs", G!], ["orders-api", X!], ["export-jobs", K!],
+  ["v2-migration", C!], ["schema-0042", X!], ["YOU", ""], ["infra", O!], ["staging", R!], ["billing", C!],
+  ["ios-app", R!], ["ios-26", R!], ["push", C!], ["alerts", C!], ["logs", X!], ["rollout", R!],
+  ["release-2.3", C!], ["changelog", X!], ["docs", C!], ["tokens", R!], ["icons", C!], ["support-bot", G!],
+];
+---
+<section class="desk" id="how" data-desk>
+  <div class="words">
+    <h2 class="h"><Title lines={c.title} /></h2>
+    <p class="lede" data-quiet>{c.text}</p>
+    <p class="desk-act" data-quiet><button class="key is-plain state-layer focus-ring" type="button" data-redo data-reset={c.reset} data-again={c.redo}>{c.reset}</button><span class="hint">{c.hint}</span></p>
+  </div>
+  <ul class="panel" role="img" aria-label={c.alt}>
+    {jacks.map(([name, tool], i) => <li class:list={["jack", { you: !tool }]} data-jack={i}><span class="tag">{tool && <img src={icon(tool)} alt="" width="14" height="14" />}{tool ? name : c.you}</span><span class="hole" /></li>)}
+  </ul>
+  <canvas aria-hidden="true"></canvas>
+</section>
+<style is:global>
+  .desk { position: relative; display: grid; grid-template-columns: minmax(0, 40fr) minmax(0, 60fr); min-height: min(100svh, 62vw); overflow: clip; background: var(--paper); }
+  .desk.can-grab { cursor: grab; } .desk.is-held { cursor: grabbing; }
+  .words { align-self: center; position: relative; z-index: 6; padding: 72px 0 72px var(--pad); pointer-events: none; } .words > * { pointer-events: auto; }
+  .words .h { margin-left: -.03em; font-size: clamp(42px, 6.3vw, 128px); } :lang(zh) .words .h { font-size: clamp(40px, 5.8vw, 118px); }
+  .words .lede { max-width: 24em; margin: clamp(20px, 2vw, 32px) 0 clamp(24px, 2.4vw, 36px); }
+  .desk-act { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; } .desk-act .key { min-height: 44px; padding: 0 18px; border-radius: 11px; font-size: 15px; }
+  .panel { --u: min(1.62vw, 2.9svh); display: grid; grid-template-columns: repeat(6, 1fr); grid-template-rows: repeat(5, 1fr); margin: 40px calc(var(--pad) * .5) 40px 28px; -webkit-user-select: none; user-select: none; }
+  .jack { display: grid; justify-items: center; align-content: center; gap: calc(var(--u) * .5); }
+  .hole { width: calc(var(--u) * 2.1); height: calc(var(--u) * 2.1); border-radius: 50%; background: radial-gradient(circle, #060607 0 36%, #2a2a2f 37% 43%, transparent 44%), linear-gradient(#d5d5da, #fff); box-shadow: 0 0 0 1px var(--semantic-color-border-subtle), 0 2px 3px rgb(0 0 0 / .1), inset 0 1px 2px rgb(255 255 255 / .9); }
+  [data-theme="dark"] .hole { background: radial-gradient(circle, #000 0 36%, #3b3b40 37% 43%, transparent 44%), linear-gradient(#4a4a50, #242427); box-shadow: 0 0 0 1px #000, 0 2px 4px rgb(0 0 0 / .5), inset 0 1px 0 rgb(255 255 255 / .12); }
+  /* 名牌压在线上面，线从它底下穿过去，名字一直读得到 */
+  .tag { position: relative; z-index: 2; display: inline-flex; align-items: center; gap: .42em; padding: .4em .6em; border-radius: .45em; background: var(--paper); box-shadow: 0 0 0 1px var(--semantic-color-border-subtle); font-size: clamp(11px, calc(var(--u) * .56), 16px); font-weight: 600; line-height: 1; letter-spacing: -.005em; color: var(--fg3); white-space: nowrap; transition: color .2s, box-shadow .2s; }
+  .tag img { width: 1.2em; height: 1.2em; opacity: .6; transition: opacity .2s; } [data-theme="dark"] .tag img { padding: 1px; border-radius: 3px; background: #fff; }
+  .jack.on .tag { color: var(--fg); box-shadow: 0 0 0 1px var(--semantic-color-border-strong), 0 1px 2px rgb(0 0 0 / .08); } .jack.on .tag img { opacity: 1; }
+  .you .tag { font-weight: 800; color: var(--fg); }
+  .desk > canvas { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  @media (max-width: 760px) {
+    .desk { grid-template-columns: 1fr; }
+    .words { padding: 72px var(--pad) 0; } .words .h { font-size: 13.4vw; } :lang(zh) .words .h { font-size: 13vw; }
+    .panel { --u: 4.5vw; grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(5, 23vw); margin: 20px 8px 56px; } .jack:nth-child(n + 21) { display: none; } .tag { font-size: 11px; } .tag img { display: none; }
+  }
+</style>

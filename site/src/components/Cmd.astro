@@ -1,0 +1,8 @@
+---
+import Icon from "./Icon.astro";
+import { install } from "../config/links";
+import type { Copy } from "../copy/en";
+interface Props { t: Copy }
+const { t } = Astro.props;
+---
+<button class="cmd focus-ring" type="button" data-copy={install} aria-label={t.get.copy} data-done={t.get.copied}><code>{install}</code><i class="cmd-i"><Icon name="copy" size={15} /><Icon name="check" size={15} /></i></button>

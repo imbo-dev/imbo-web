@@ -1,0 +1,64 @@
+/* 官网的骨架：版心、字号、顶栏、下载键。颜色、圆角、时长都取品牌变量 */
+[lang="en"] { font-family: "Figtree Marks", var(--semantic-typography-body-font-family); }
+:root {
+  --pad: clamp(20px, 4.4vw, 96px);
+  --gap: clamp(96px, 13vw, 220px);
+  --bar: 64px;
+  /* 深色块：两种主题下都是墨黑 */
+  --ink: #161618; --on-ink: #ececee; --on-ink2: #a9a9b1;
+  --code: var(--semantic-typography-code-font-family);
+  --out: var(--semantic-motion-easing-standard); --pop: var(--semantic-motion-easing-overshoot); --move: var(--semantic-motion-easing-move);
+}
+/* 页面里某一块自己是深色时，下面这些跟着那一块走 */
+:root, [data-theme] {
+  --fg: var(--semantic-color-text-primary); --fg2: var(--semantic-color-text-secondary); --fg3: var(--semantic-color-text-tertiary);
+  --bg: var(--semantic-color-surface-background); --paper: var(--semantic-color-surface-raised);
+  --blue: var(--semantic-color-message-own);
+}
+html { scroll-padding-top: calc(var(--bar) + 16px); -webkit-text-size-adjust: 100%; }
+body { overflow-x: clip; font-size: 16px; line-height: 1.5; }
+h1, h2, h3, p, ul, ol, figure, blockquote, dl, dd { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+img, svg, canvas { display: block; }
+[hidden] { display: none !important; }
+.ph { display: inline-block; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.skip { position: fixed; z-index: 99; left: 12px; top: 12px; translate: 0 -200%; } .skip:focus { translate: 0; }
+
+/* 大标题：每行长度由文案定，不让浏览器断在词中间 */
+.h { font-size: clamp(42px, 7vw, 138px); font-weight: 700; line-height: .98; letter-spacing: -.038em; text-wrap: balance; }
+.h-s { font-size: clamp(32px, 3.9vw, 72px); font-weight: 700; line-height: 1.04; letter-spacing: -.032em; text-wrap: balance; }
+.lede { max-width: 30em; font-size: clamp(17px, 1.4vw, 24px); line-height: 1.45; letter-spacing: -.008em; color: var(--fg2); }
+:lang(zh) .h { font-size: clamp(40px, 6.3vw, 124px); line-height: 1.1; letter-spacing: -.02em; }
+:lang(zh) .h-s { font-size: clamp(29px, 3.4vw, 62px); line-height: 1.18; letter-spacing: -.015em; }
+:lang(zh) .lede { line-height: 1.7; letter-spacing: 0; }
+.mono { font-family: var(--code); }
+.hint { font-size: 15px; color: var(--fg3); }
+
+/* 顶栏：往下滚收起，往上滚露出来；离开第一屏后多一颗下载键 */
+.top { position: fixed; z-index: 50; inset: 0 0 auto; display: flex; align-items: center; gap: clamp(20px, 2.4vw, 36px); height: var(--bar); box-sizing: border-box; padding: env(safe-area-inset-top) var(--pad) 0; background: var(--bg); transition: translate .32s var(--out), box-shadow .2s; }
+.top[data-gone] { translate: 0 -102%; } .top:focus-within { translate: 0; }
+.top[data-away] { box-shadow: 0 1px 0 var(--semantic-color-border-subtle); }
+.top nav { display: flex; gap: inherit; margin-left: auto; }
+.top a:not(.key) { border-radius: 6px; font-size: 15px; font-weight: 500; color: var(--fg2); text-decoration: none; transition: color .12s; }
+@media (hover: hover) { .top a:not(.key):hover { color: var(--fg); } }
+.mark svg { height: 22px; width: auto; }
+[data-theme="light"] .mark-d, [data-theme="dark"] .mark-l { display: none; }
+.top-get { display: grid; visibility: hidden; width: 0; overflow: hidden; margin-left: calc(clamp(20px, 2.4vw, 36px) * -1); opacity: 0; transition: opacity .2s; }
+.top[data-away] .top-get, .top[data-bare] .top-get { visibility: visible; width: auto; margin-left: 0; overflow: visible; opacity: 1; }
+.top .key { min-height: 34px; padding: 0 16px; font-size: 14px; }
+
+[data-for] { display: none !important; }
+[data-os="mac"] [data-for="mac"], [data-os="ios"] [data-for="ios"], [data-os="android"] [data-for="android"], [data-os="linux"] [data-for="linux"] { display: inline-flex !important; }
+.key.is-lg { min-height: 54px; padding: 0 26px; border-radius: 14px; font-size: 17px; }
+.cmd { display: inline-flex; align-items: center; gap: 10px; margin: 0; padding: 6px 0; border: 0; border-radius: 6px; background: none; font: 500 13px/1 var(--code); color: var(--fg3); cursor: pointer; transition: color .12s; }
+.cmd code { font: inherit; }
+@media (hover: hover) { .cmd:hover { color: var(--fg); } }
+.cmd-i { display: grid; } .cmd-i svg { grid-area: 1 / 1; transition: opacity .15s, scale .2s var(--pop); } .cmd-i svg + svg, .cmd.is-done .cmd-i svg { opacity: 0; scale: .4; } .cmd.is-done .cmd-i svg + svg { opacity: 1; scale: 1; }
+
+@media (max-width: 760px) {
+  :root { --bar: 56px; }
+  .top nav { display: none; } .top .lang { margin-left: auto; }
+  .mark svg { height: 20px; }
+  .cmd { display: none; }
+}

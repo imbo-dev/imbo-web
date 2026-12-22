@@ -36,6 +36,17 @@ if (rec) {
   };
 }
 
+/** 一串按秒排好的动作，返回取消 */
+export function cue(...steps: [number, () => void][]): () => void {
+  let from = -1, i = 0;
+  const stop = every((t) => {
+    if (from < 0) from = t;
+    while (i < steps.length && t - from >= steps[i]![0]) steps[i++]![1]();
+    if (i >= steps.length) stop();
+  });
+  return stop;
+}
+
 export const calm = matchMedia("(prefers-reduced-motion: reduce)");
 export const clamp = (v: number, a = 0, b = 1): number => Math.min(Math.max(v, a), b);
 export const mix = (a: number, b: number, k: number): number => a + (b - a) * k;

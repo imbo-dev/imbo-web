@@ -1,5 +1,15 @@
 import { defineConfig } from "astro/config";
 
+/** 三个第一屏方向的样稿，只在本机开发时能打开，不进正式构建 */
+const lab = {
+  name: "lab",
+  hooks: {
+    "astro:config:setup": ({ command, injectRoute }) => {
+      if (command === "dev") for (const p of ["a", "b", "c", "gl", "poster"]) injectRoute({ pattern: `/lab/${p}`, entrypoint: `./src/lab/${p}.astro` });
+    },
+  },
+};
+
 export default defineConfig({
   site: "https://imbo.dev",
   // /privacy 由 Pages 用 privacy.html 应答，/zh/ 用 zh/index.html，所以按源文件的层级出文件
@@ -7,4 +17,7 @@ export default defineConfig({
   trailingSlash: "ignore",
   devToolbar: { enabled: false },
   server: { host: "127.0.0.1", port: 4391 },
+  integrations: [lab],
+  // 小图标也单独出文件，不变成一遍遍重复的 data URI
+  vite: { build: { assetsInlineLimit: 0 } },
 });

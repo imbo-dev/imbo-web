@@ -1,0 +1,35 @@
+---
+import Page from "./Page.astro";
+import Hero from "../sections/Hero.astro";
+import Board from "../sections/Board.astro";
+import Chat from "../sections/Chat.astro";
+import Index from "../sections/Index.astro";
+import Channel from "../sections/Channel.astro";
+import Thread from "../sections/Thread.astro";
+import Phone from "../sections/Phone.astro";
+import Tools from "../sections/Tools.astro";
+import Raw from "../sections/Raw.astro";
+import Price from "../sections/Price.astro";
+import Ask from "../sections/Ask.astro";
+import End from "../sections/End.astro";
+import type { Copy } from "../copy/en";
+interface Props { t: Copy }
+const { t } = Astro.props;
+---
+<Page t={t} title={t.meta.title} description={t.meta.description} path={t.path} alternates={{ en: "/", zh: "/zh/" }}>
+  <main id="main">
+    <Hero t={t} />
+    <Board t={t} />
+    <Chat t={t} />
+    <Index t={t} />
+    <Channel t={t} />
+    <Thread t={t} />
+    <Phone t={t} />
+    <Tools t={t} />
+    <Raw t={t} />
+    <Price t={t} />
+    <Ask t={t} />
+    <End t={t} />
+  </main>
+  <script>import "../main";</script>
+</Page>

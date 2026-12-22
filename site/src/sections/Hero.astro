@@ -1,0 +1,64 @@
+---
+import Get from "../components/Get.astro";
+import Cmd from "../components/Cmd.astro";
+import Duo from "../components/Duo.astro";
+import Title from "../components/Title.astro";
+import type { Copy } from "../copy/en";
+interface Props { t: Copy }
+const { t } = Astro.props, h = t.hero, first = h.lines[0]!;
+const zh = t.lang !== "en";
+---
+<section class="hero" data-hero data-lines={JSON.stringify(h.lines)}>
+  <h1><Title lines={h.title} /></h1>
+  <div class="row0">
+    <p class="lede">{h.lede}</p>
+    <div class="act"><span class="get"><Get t={t} /></span><Cmd t={t} /><p class="hint">{t.get.terms}</p></div>
+  </div>
+  <div class="pit" role="img" aria-label={h.alt}>
+    <span class="slot white" data-slot><Duo kind="white" eager /></span>
+    <span class="slot ink" data-slot><Duo kind="ink" eager /></span>
+    <span class="slot home" data-slot><Duo kind="bubble" eager /><b class="say0">{first.text.map((l) => <span>{l}</span>)}</b></span>
+  </div>
+  <canvas aria-hidden="true"></canvas>
+  <p class:list={["say", { zh }]} data-say aria-hidden="true"></p>
+  <div class="pit over"><p class="who left"><b>{h.left.name}</b>{h.left.who}</p><p class="who right"><b>{h.right.name}</b>{h.right.who}</p></div>
+  <button class="hush focus-ring" type="button" data-hush aria-label={h.pause} data-play={h.play} data-pause={h.pause}><svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor" aria-hidden="true"><path class="p1" d="M3 2h2.6v10H3zM8.4 2H11v10H8.4z" /><path class="p2" d="M4 1.8 11.6 7 4 12.2z" /></svg></button>
+</section>
+<style is:global>
+  /* 剩下的高度全归两个头；半径跟着这块的宽和高走 */
+  .hero { position: relative; display: grid; grid-template-rows: auto auto minmax(0, 1fr); height: 100svh; min-height: 620px; overflow: clip; box-sizing: border-box; padding: calc(var(--bar) + 20px) 0 0; }
+  .hero h1 { margin: 0 var(--pad) 0 calc(var(--pad) - .04em); font-size: min(14.2vw, 25svh); font-weight: 700; line-height: .98; letter-spacing: -.036em; white-space: nowrap; }
+  .row0 { grid-row: 2; grid-column: 1; display: flex; justify-content: space-between; align-items: start; gap: 40px; margin: min(3.4svh, 34px) var(--pad) 0; }
+  .act { position: relative; z-index: 7; display: grid; justify-items: end; gap: 12px; } .act .hint { font-size: 14px; }
+  .hero .act { grid-template-columns: auto; }
+  .pit { position: relative; grid-row: 3; grid-column: 1; min-height: 0; container-type: size; }
+  .over { z-index: 7; pointer-events: none; }
+  .slot { --r: min(27cqw, 79cqh); position: absolute; width: calc(var(--r) * 2); height: calc(var(--r) * 2); translate: -50% -50%; pointer-events: none; }
+  .slot.white { left: calc(50% - var(--r) * 1.24); top: 98%; }
+  .slot.ink { left: calc(50% + var(--r) * 1.24); top: 97%; width: calc(var(--r) * 1.86); height: calc(var(--r) * 1.86); }
+  .slot.home { left: 50%; top: calc(100% - var(--r) * .87); width: calc(var(--r) * 1.02); height: calc(var(--r) * .64); }
+  .duo img { position: absolute; left: 50%; top: 50%; width: 165%; max-width: none; height: auto; translate: -50% -50%; } .home .duo img { width: 260.87%; }
+  [data-live] .slot > * { visibility: hidden; }
+  .say0 { position: absolute; left: 50%; top: 50%; display: grid; justify-items: center; translate: -46% -52%; rotate: -6.9deg; color: #fff; font-size: calc(var(--r) * .1175); font-weight: 700; line-height: 1.1; letter-spacing: -.025em; white-space: nowrap; }
+  .hero > canvas { position: absolute; z-index: 2; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .courier { position: fixed; z-index: 5; left: 0; top: 0; pointer-events: none; }
+  .say { position: absolute; z-index: 6; left: 0; top: 0; display: grid; justify-items: center; opacity: 0; color: #fff; font-size: 100px; font-weight: 700; line-height: 1.1; letter-spacing: -.025em; white-space: nowrap; text-align: center; pointer-events: none; will-change: transform; }
+  .who { --r: min(27cqw, 79cqh); position: absolute; bottom: 22px; display: grid; gap: 2px; font-size: 14px; line-height: 1.3; color: #55555b; }
+  .who b { font-weight: 700; color: #1b1b1e; }
+  .who.left { left: max(24px, 50cqw - var(--r) * 1.9); } .who.right { right: max(24px, 50cqw - var(--r) * 1.86); text-align: right; color: #bebec4; } .who.right b { color: #ececee; }
+  .hush { position: absolute; z-index: 7; left: 50%; bottom: 14px; display: none; place-items: center; width: 36px; height: 36px; margin: 0; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--fg3); translate: -50% 0; cursor: pointer; } [data-live] .hush { display: grid; }
+  .hush .p2, .hush.is-off .p1 { display: none; } .hush.is-off .p2 { display: block; } @media (hover: hover) { .hush:hover { color: var(--fg); } }
+  :lang(zh) .hero h1 { font-size: min(13.2vw, 23svh); line-height: 1.08; letter-spacing: -.03em; margin-left: calc(var(--pad) - .05em); }
+  :lang(zh) .hero .lede { max-width: 26em; }
+  @media (max-width: 760px) {
+    .hero { padding-top: calc(var(--bar) + 12px); }
+    .hero h1 { font-size: 23vw; white-space: normal; line-height: .92; max-width: 4.6em; }
+    :lang(zh) .hero h1 { font-size: 21vw; line-height: 1.04; }
+    .row0 { display: grid; gap: 18px; margin-top: 20px; } .act { justify-items: start; }
+    .slot, .who { --r: min(47cqw, 56cqh); }
+    .slot.white { left: calc(50% - var(--r) * 1.02); top: 78%; } .slot.ink { left: calc(50% + var(--r) * 1.0); top: 78%; }
+    .slot.home { width: calc(var(--r) * 1.24); height: calc(var(--r) * .78); top: calc(78% - var(--r) * 1.2); } .say0 { font-size: calc(var(--r) * .1428); }
+    .who { bottom: 16px; font-size: 12px; } .who b { font-size: 12px; }
+    .hush { position: relative; grid-row: 2; grid-column: 1; align-self: end; justify-self: end; left: auto; bottom: -8px; margin-right: calc(var(--pad) - 10px); translate: none; }
+  }
+</style>

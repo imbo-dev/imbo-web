@@ -1,0 +1,28 @@
+---
+// 静态海报图的底稿：和页面同一个着色器，一次画一样东西，底是透明的。scripts/posters.mjs 来这里截图
+---
+<!doctype html>
+<html lang="zh-CN">
+  <head><meta charset="utf-8" /><meta name="robots" content="noindex" /><title>posters</title><style>html, body { margin: 0; background: transparent; } canvas { display: block; }</style></head>
+  <body><canvas></canvas>
+    <script>
+      import { Stage, bubble, head } from "../gl/stage";
+      const q = new URLSearchParams(location.search), kind = q.get("kind")!, dark = +(q.get("dark") ?? 0), w = +q.get("w")!, h = +q.get("h")!;
+      const canvas = document.querySelector("canvas")!; Object.assign(canvas.style, { width: `${w}px`, height: `${h}px` });
+      const stage = Stage.create(canvas)!; stage.resize(w, h, 2);
+      // 头的画面是 3.3r 见方，气泡的画面是 240×220 个单位：投影要落得完
+      const unit = w / 240, white = kind.startsWith("white");
+      const look = { yaw: 0.3, pitch: 0.16, roll: 0.12, lean: 0.148 }, side = white ? 1 : -1;
+      const asleep = kind.endsWith("asleep"), a = head({ x: w / 2, y: h / 2, r: w / 3.3, show: 1, roll: 0.12 * side, lean: 0.1 * side + (asleep ? 0 : look.yaw * 0.16 * side), yaw: asleep ? 0 : look.yaw * side, pitch: asleep ? -0.1 : look.pitch, blink: asleep ? 1 : 0 });
+      const light = kind === "bubble" ? null : bubble({ show: asleep ? 0 : 1, x: w / 2 + side * w * 0.41, y: h * 0.19, unit: (w / 3.3 * 1.02) / 92, roll: -0.12 });
+      const draw = () => {
+        if (!stage.ready()) return requestAnimationFrame(draw);
+        stage.begin();
+        if (kind === "bubble") stage.draw([], bubble({ x: w / 2, y: h / 2, unit, roll: -0.12, yaw: -0.12, pitch: 0.05, dots: 0, side: -1, hw: 51 }), { dark });
+        else stage.draw(white ? [a] : [head({ show: 0 }), a], light, { dark, body: 0, shade: 0 });
+        document.title = "ready";
+      };
+      draw();
+    </script>
+  </body>
+</html>

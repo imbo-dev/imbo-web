@@ -44,7 +44,11 @@ export function toLocal(yaw: number, pitch: number, roll: number): number[] {
   return m;
 }
 
-const NAMES = ["uRes", "uDpr", "uDark", "uHead", "uBody", "uFace", "uLook", "uBub", "uBubRot", "uBox", "uTail", "uDots"] as const;
+/** 着色器里头 0 是白的、头 1 是黑的；只画一个时另一个用它占位 */
+const NOBODY = head({ show: 0 });
+const NOTHING = bubble({ show: 0 });
+
+const NAMES = ["uRes", "uDpr", "uDark", "uDraw", "uHead", "uBody", "uFace", "uLook", "uBub", "uBubRot", "uBox", "uTail", "uDots"] as const;
 
 export class Stage {
   private gl: WebGL2RenderingContext;
@@ -53,8 +57,6 @@ export class Stage {
   private linked = false;
   private slow: { COMPLETION_STATUS_KHR: number } | null;
   dpr = 1;
-  width = 0;
-  height = 0;
 
   static create(canvas: HTMLCanvasElement): Stage | null {
     // 没有显卡的机器（多半是爬虫和测速机）用软件画会卡住主线程，留在静态图上
@@ -92,41 +94,53 @@ export class Stage {
 
   resize(width: number, height: number, dpr: number): void {
     const [w, h] = [Math.round(width * dpr), Math.round(height * dpr)];
-    this.dpr = dpr; this.width = width; this.height = height;
+    this.dpr = dpr;
     if (this.canvas.width !== w || this.canvas.height !== h) { this.canvas.width = w; this.canvas.height = h; }
   }
 
-  render(heads: [Head, Head], b: Bubble, dark: number): void {
-    const { gl, at } = this;
-    const [w, h] = [this.canvas.width, this.canvas.height];
-    gl.viewport(0, 0, w, h);
+  /** 每帧先擦干净，再一组一组画；后画的盖在先画的上面 */
+  begin(): void {
+    const gl = this.gl;
+    gl.viewport(0, 0, this.canvas.width, this.canvas.height);
     gl.disable(gl.SCISSOR_TEST);
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  }
+
+  /** 最多两个头和一只气泡。dark 是各自的底色深浅；body、shade 是气泡本体和投影画多少 */
+  draw(heads: Head[], b: Bubble | null, o: { dark?: number | [number, number, number]; body?: number; shade?: number } = {}): void {
+    const { gl, at } = this;
+    const [w, h] = [this.canvas.width, this.canvas.height];
+    const body = b ? o.body ?? 1 : 0, shade = b ? o.shade ?? 1 : 0;
     // 只算有东西的那一块
     let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
     const grow = (x: number, y: number, rx: number, ry: number) => { x0 = Math.min(x0, x - rx); y0 = Math.min(y0, y - ry); x1 = Math.max(x1, x + rx); y1 = Math.max(y1, y + ry); };
     for (const a of heads) if (a.show > 0.002) grow(a.x, a.y, a.r * 1.5, a.r * 1.5);
-    if (b.show > 0.002) { const r = (Math.hypot(b.hw, b.hh) + 40) * b.unit; grow(b.x, b.y + 15 * b.unit, r, r); }
+    if (b && b.show * Math.max(body, shade) > 0.002) { const m = 18 + 34 * shade; grow(b.x, b.y + 8 * shade * b.unit, (Math.hypot(b.hw, b.hh * 0.5) + m) * b.unit, (Math.hypot(b.hh, b.hw * 0.32) + m) * b.unit); }
     if (x1 <= x0) return;
     const d = this.dpr;
     const [sx, sy] = [Math.max(0, Math.floor(x0 * d)), Math.max(0, Math.floor(h - y1 * d))];
     const [sw, sh] = [Math.min(w, Math.ceil(x1 * d)) - sx, Math.min(h, Math.ceil(h - y0 * d)) - sy];
     if (sw <= 0 || sh <= 0) return;
+    const [p, q] = [heads[0] ?? NOBODY, heads[1] ?? NOBODY], pair = [p, q], u = b ?? NOTHING;
     gl.enable(gl.SCISSOR_TEST);
     gl.scissor(sx, sy, sw, sh);
     gl.uniform2f(at.uRes, w, h);
     gl.uniform1f(at.uDpr, d);
-    gl.uniform1f(at.uDark, dark);
-    gl.uniform4fv(at.uHead, heads.flatMap((a) => [a.x, a.y, a.r, a.show]));
-    gl.uniform4fv(at.uBody, heads.flatMap((a) => [a.sx, a.sy, 0, 0]));
-    gl.uniform4fv(at.uFace, heads.flatMap((a) => [a.blink, a.done, a.offline, a.lean]));
-    gl.uniformMatrix3fv(at.uLook, false, heads.flatMap((a) => toLocal(a.yaw, a.pitch, a.roll)));
-    gl.uniform4f(at.uBub, b.x, b.y, b.unit, b.show);
-    gl.uniformMatrix3fv(at.uBubRot, false, toLocal(b.yaw, b.pitch, b.roll));
-    gl.uniform4f(at.uBox, b.hw, b.hh, b.cr, b.depth);
-    gl.uniform4f(at.uTail, b.side, b.tail, b.flat, 0);
-    gl.uniform4f(at.uDots, b.dots, ...b.hop);
+    const dark = o.dark ?? 0;
+    gl.uniform3fv(at.uDark, typeof dark === "number" ? [dark, dark, dark] : dark);
+    gl.uniform2f(at.uDraw, body, shade);
+    gl.uniform4fv(at.uHead, pair.flatMap((a) => [a.x, a.y, a.r, a.show]));
+    gl.uniform4fv(at.uBody, pair.flatMap((a) => [a.sx, a.sy, 0, 0]));
+    gl.uniform4fv(at.uFace, pair.flatMap((a) => [a.blink, a.done, a.offline, a.lean]));
+    gl.uniformMatrix3fv(at.uLook, false, pair.flatMap((a) => toLocal(a.yaw, a.pitch, a.roll)));
+    gl.uniform4f(at.uBub, u.x, u.y, u.unit, u.show);
+    gl.uniformMatrix3fv(at.uBubRot, false, toLocal(u.yaw, u.pitch, u.roll));
+    gl.uniform4f(at.uBox, u.hw, u.hh, u.cr, u.depth);
+    gl.uniform4f(at.uTail, u.side, u.tail, u.flat, 0);
+    gl.uniform4f(at.uDots, u.dots, ...u.hop);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 

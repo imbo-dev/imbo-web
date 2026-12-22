@@ -1,4 +1,4 @@
-import { calm, clamp, every, inOut, mix, smooth, span, spring } from "../lib/clock";
+import { calm, clamp, every, inOut, mix, smooth, span, spring } from "../../lib/clock";
 import { Stage, bubble, head, type Bubble, type Head } from "./stage";
 
 /** 一句话：谁说的，写什么（一行一个字符串） */

@@ -12,7 +12,7 @@
   <body>
     <canvas></canvas>
     <script>
-      import { Stage, bubble, head } from "../../gl/stage";
+      import { Stage, bubble, head } from "./gl/stage";
       const q = new URLSearchParams(location.search), dark = q.has("dark");
       document.body.classList.toggle("dark", dark);
       const c = document.querySelector("canvas")!, s = Stage.create(c);

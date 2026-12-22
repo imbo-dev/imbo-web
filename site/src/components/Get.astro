@@ -1,0 +1,13 @@
+---
+/** 下载键：按访客的系统只露一个，没有脚本时露 Mac 版。small 是顶栏里的那一颗 */
+import Icon from "./Icon.astro";
+import { install, links } from "../config/links";
+import type { Copy } from "../copy/en";
+interface Props { t: Copy; small?: boolean; plain?: boolean }
+const { t, small, plain } = Astro.props;
+const cls = ["key state-layer focus-ring", small ? "is-sm" : "is-lg", plain && "is-plain"];
+---
+<a class:list={cls} data-for="mac" href={links.mac}>{small ? t.nav.get : t.get.mac}</a>
+<a class:list={cls} data-for="ios" href={links.ios}>{small ? t.nav.get : t.get.ios}</a>
+<a class:list={cls} data-for="android" href={links.android}>{small ? t.nav.get : t.get.android}</a>
+{small ? <a class:list={cls} data-for="linux" href={links.github}>{t.nav.get}</a> : <button class:list={cls} type="button" data-for="linux" data-copy={install} data-done={t.get.copied}><Icon name="copy" size={18} /><span>{t.get.copy}</span></button>}

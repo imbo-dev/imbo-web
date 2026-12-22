@@ -1,0 +1,74 @@
+---
+import "../styles/product.css";
+import Icon from "../components/Icon.astro";
+import Say from "../components/Say.astro";
+import Title from "../components/Title.astro";
+import { faces } from "../copy/faces";
+import { icon } from "../config/tools";
+import type { Copy } from "../copy/en";
+interface Props { t: Copy }
+const { t } = Astro.props, c = t.chat;
+const lin = c.peer.name;
+---
+<section class="chat" data-chat data-echo={JSON.stringify(c.echo)} data-you={c.you}>
+  <header class="head"><h2 class="h"><Title lines={c.title} /></h2><p class="lede" data-quiet>{c.text}</p></header>
+  <p class="sr">{c.alt}</p>
+  <div class="stage"><div class="ui win">
+    <div class="rail" aria-hidden="true">
+      <span class="lights"><i /><i /><i /></span>
+      <span class="rail-i"><Icon name="square-terminal" /><span>{c.rail.sessions}</span><i class="unread">3</i></span>
+      <span class="rail-i is-on"><Icon name="message-square" /><span>{c.rail.chats}</span><i class="unread">2</i></span>
+      <hr />{c.rail.groups.map((g) => <span class="rail-g">{g}</span>)}<Icon name="plus" />
+    </div>
+    <div class="list" aria-hidden="true">
+      <header><b>{c.list}</b><span class="key is-icon"><Icon name="plus" size={16} /></span></header>
+      <div class="well"><Icon name="search" size={16} /><span class="cut">{c.search}</span><kbd>⌘K</kbd></div>
+      {c.rows.map((r) => <div class:list={["row", r.on && "is-on"]}>
+        {r.group ? <span class="tile is-group">{["claude", "openai", "claude"].map((x) => <img src={icon(x === "openai" ? "codex" : x)} alt="" />)}</span>
+          : <span class="face"><span class="avatar">{faces[r.id] ? <img src={faces[r.id]} alt="" /> : <span>{r.name[0]}</span>}</span>{r.id !== "nora" && <i class="online" />}</span>}
+        <span class="row-t"><span><b class="cut">{r.name}</b><time>{r.time}</time></span><span><span class="prev cut">{r.draft && <em>{r.draft} </em>}{r.prev}</span>{r.unread && <i class="unread">{r.unread}</i>}</span></span>
+      </div>)}
+      <footer><span class="face"><span class="avatar"><img src={faces.me} alt="" /></span></span><p><b>{c.self.name}</b><small>{c.self.sub}</small></p><Icon name="settings" /></footer>
+    </div>
+    <div class="talk">
+      <header aria-hidden="true"><span class="face"><span class="avatar"><img src={faces.lin} alt="" /></span><i class="online" /></span><p><b>{lin}</b><small>{c.peer.sub}</small></p><Icon name="search" /><Icon name="ellipsis" /></header>
+      <div class="msgs" data-msgs>
+        <p class="day">{c.today}</p>
+        <Say m={c.before[0]!} to={c.inbox} />
+        <Say m={c.before[1]!} to={c.toWhat} />
+        <Say m={c.ask} to={c.answer.name} id="ask" />
+        <Say m={c.answer} to={c.ask.name} id="answer"><div class="diff"><b>{c.file}</b><span class="del">- const buyer = order.user_id;</span><span class="add">+ const buyer = order.customer_id;</span></div></Say>
+        <Say m={c.done} to={c.answer.name} id="done" />
+        <div class="m" data-m="typing" data-wait aria-hidden="true"><div><span class="typing"><i /><i /><i /></span></div></div>
+        <div class="bubble is-own ghost" data-slot aria-hidden="true">{c.ask.text}<time>{c.ask.time}</time></div>
+      </div>
+      <form class="comp" data-comp><label class="well"><span class="sr">{c.compose}</span><input name="say" type="text" placeholder={c.compose} autocomplete="off" maxlength="120" enterkeyhint="send" /><span class="comp-b"><Icon name="paperclip" size={18} /><b>@</b><span>{c.toWho} <b>{c.toWhat}</b></span><button class="key is-send is-icon state-layer focus-ring" type="submit" aria-label={c.send}><Icon name="arrow-up" size={18} /></button></span></label></form>
+    </div>
+  </div></div>
+</section>
+<style is:global>
+  .head { position: relative; z-index: 6; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 27em); align-items: end; gap: 24px 48px; }
+  .chat { padding: var(--gap) var(--pad) 0; }
+  .chat .head { margin-bottom: clamp(32px, 4vw, 64px); }
+  .stage { container-type: inline-size; }
+  .chat .win { height: 51em; font-size: 1.08cqw; }
+  .list footer { display: flex; align-items: center; gap: .8em; margin-top: auto; padding: 1em 1.2em; border-top: 1px solid var(--hair); } .list footer p { display: grid; line-height: 1.35; } .list footer small { font-size: .88em; color: var(--fg3); } .list footer > svg { margin-left: auto; width: 1.35em; height: 1.35em; color: var(--fg2); }
+  .rail > svg { width: 1.5em; height: 1.5em; color: var(--fg2); }
+  .msgs { position: relative; }
+  /* 送信的气泡落在这里：和那条消息一样大，自己不露面 */
+  .ghost { position: absolute; right: 1.45em; bottom: .6em; visibility: hidden; }
+  .chat [data-m="ask"] .bubble { transition: background-color .5s, color .5s; }
+  .chat.is-new [data-m="ask"] .bubble { background: var(--semantic-color-message-own); color: var(--semantic-color-message-on-own); transition: none; } .chat.is-new [data-m="ask"] time { color: var(--semantic-color-message-own-muted); }
+  .chat[data-hold] [data-m="ask"] .bubble { visibility: hidden; }
+  .chat .route, .chat .tick { transition: opacity .3s, scale .32s var(--pop); } .chat:is([data-hold], .is-new) [data-m="ask"] :is(.route, .tick) { opacity: 0; } .chat:is([data-hold], .is-new) [data-m="ask"] .tick { scale: .4; }
+  /* 往回滚时一下子收回去，不演 */
+  .chat[data-hold] .m { transition: none; }
+  .comp .well { display: grid; padding: .85em 1em .8em; cursor: text; } .comp .well input { height: 1.6em; }
+  .comp-b { display: flex; align-items: center; gap: 1.3em; margin-top: .55em; color: var(--fg2); } .comp-b > b { font-weight: 500; font-size: 1.25em; line-height: 1; } .comp-b > span { font-size: .95em; } .comp-b .key { margin-left: auto; transition: opacity .2s, transform .12s; } .comp input:placeholder-shown + .comp-b .key { opacity: .45; }
+  @media (max-width: 1100px) { .chat .win { grid-template-columns: 22em minmax(0, 1fr); font-size: max(12px, 1.36cqw); height: 48em; } .rail { display: none; } }
+  @media (max-width: 760px) {
+    .head { grid-template-columns: 1fr; }
+    .chat .win { grid-template-columns: 1fr; height: 43em; font-size: 14.5px; } .list { display: none; } .m-line { max-width: 92%; }
+    .diff { font-size: .78em; }
+  }
+</style>

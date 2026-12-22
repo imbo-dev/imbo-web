@@ -1,0 +1,20 @@
+/** 全站的外链。标了「占位」的在 2.0 上线那天换成真的，只改这里 */
+export const links = {
+  /** 占位：桌面端还没发布，等 2.0 的安装包地址 */
+  mac: "https://github.com/imbo-dev/imbo/releases/latest",
+  /** 占位：上架前是 TestFlight 公测 */
+  ios: "https://testflight.apple.com/join/et9J8G5m",
+  /** 占位：上架前是 GitHub 发布页里的安装包 */
+  android: "https://github.com/imbo-dev/imbo/releases/latest",
+  /** 占位：命令行的自架说明，2.0 文档站有了再换 */
+  selfHost: "https://github.com/imbo-dev/imbo#self-hosting",
+  github: "https://github.com/imbo-dev/imbo",
+  license: "https://github.com/imbo-dev/imbo/blob/main/LICENSE",
+  support: "support@imbo.dev",
+  stats: "https://api.imbo.dev/v1/stats",
+} as const;
+
+export const install = "curl -fsSL https://imbo.dev/install | sh";
+
+/** 出处：docs/DESIGN.md REQ-039、RULE-007、REQ-110（支付宝时长包） */
+export const price = { trialDays: 30, month: 2, year: 20, alipayMonth: 15, alipayYear: 150 } as const;

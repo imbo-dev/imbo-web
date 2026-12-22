@@ -1,0 +1,28 @@
+// 静态海报图：头和气泡没有显卡、没有脚本、不想看动效时就用它们。改了着色器或造型后重出一次：
+//   1. pnpm dev   2. PLAYWRIGHT=<playwright 包的 index.mjs> node scripts/posters.mjs
+import { execFileSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const { chromium } = await import(process.env.PLAYWRIGHT ?? "playwright");
+const out = fileURLToPath(new URL("../public/duo/", import.meta.url)), tmp = fs.mkdtempSync(path.join(os.tmpdir(), "posters-"));
+fs.mkdirSync(out, { recursive: true });
+const kinds = [["white", 420, 420], ["ink", 420, 420], ["bubble", 480, 440], ["white-asleep", 200, 200], ["ink-asleep", 200, 200]];
+const browser = await chromium.launch({ channel: "chrome", headless: true, args: ["--use-angle=metal", "--enable-gpu"] });
+try {
+  await Promise.all([0, 1].map(async (dark) => {
+    const page = await browser.newPage({ deviceScaleFactor: 2 });
+    for (const [kind, w, h] of kinds) {
+      await page.setViewportSize({ width: w, height: h });
+      await page.goto(`http://127.0.0.1:4391/lab/poster?kind=${kind}&w=${w}&h=${h}&dark=${dark}`);
+      await page.waitForFunction(() => document.title === "ready");
+      const name = `${kind}${dark ? "-dark" : ""}`, png = path.join(tmp, `${name}.png`);
+      await page.screenshot({ path: png, omitBackground: true });
+      execFileSync("avifenc", ["-q", "60", "--qalpha", "80", "-s", "4", png, path.join(out, `${name}.avif`)], { stdio: "ignore" });
+      execFileSync("cwebp", ["-quiet", "-q", "80", "-alpha_q", "90", "-m", "6", png, "-o", path.join(out, `${name}.webp`)]);
+    }
+  }));
+} finally { await browser.close(); fs.rmSync(tmp, { recursive: true }); }
+for (const f of fs.readdirSync(out)) console.log(f, fs.statSync(path.join(out, f)).size);

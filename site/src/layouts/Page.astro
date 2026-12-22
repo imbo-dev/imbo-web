@@ -1,0 +1,69 @@
+---
+import "../brand/tokens.css";
+import "../styles/fonts.css";
+import "../brand/state-layer.css";
+import "../brand/base.css";
+import "../brand/imbo.css";
+import "../styles/site.css";
+import Header from "../components/Header.astro";
+import figtree from "../brand/fonts/Figtree-Latin.woff2?url";
+import type { Copy } from "../copy/en";
+
+interface Props {
+  t: Copy; title: string; description?: string; path: string;
+  /** 另一种语言的同一页；没有就不写 */
+  alternates?: { en: string; zh: string };
+  jsonld?: object; noindex?: boolean; contentLang?: string; bare?: boolean;
+}
+const { t, title, description, path, alternates, jsonld, noindex, contentLang, bare } = Astro.props;
+const origin = "https://imbo.dev";
+const url = origin + path;
+const og = `${origin}/${t.lang === "en" ? "og.png" : "og-zh.png"}`;
+---
+<!doctype html>
+<html lang={contentLang ?? t.lang} data-theme="light" data-os="mac">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{title}</title>
+    {description && <meta name="description" content={description} />}
+    {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={url} />}
+    {alternates && <><link rel="alternate" hreflang="en" href={origin + alternates.en} /><link rel="alternate" hreflang="zh" href={origin + alternates.zh} /><link rel="alternate" hreflang="x-default" href={origin + alternates.en} /></>}
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Imbo" />
+    <meta property="og:title" content={title} />
+    {description && <meta property="og:description" content={description} />}
+    <meta property="og:url" content={url} />
+    <meta property="og:image" content={og} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={t.meta.ogAlt} />
+    <meta property="og:locale" content={t.lang === "en" ? "en_US" : "zh_CN"} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#F2F2F4" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#161618" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="preload" href={figtree} as="font" type="font/woff2" crossorigin />
+    <script is:inline>
+      (() => {
+        const r = document.documentElement, m = matchMedia("(prefers-color-scheme: dark)"), f = () => { r.dataset.theme = m.matches ? "dark" : "light"; };
+        f(); m.addEventListener("change", f);
+        const p = (navigator.userAgentData?.platform || navigator.platform || "") + navigator.userAgent, touch = navigator.maxTouchPoints > 1;
+        r.dataset.os = /Android/i.test(p) ? "android" : /iPhone|iPad|iPod/.test(p) || (/Mac/.test(p) && touch) ? "ios" : /Linux|X11/i.test(p) ? "linux" : "mac";
+        r.dataset.js = "";
+      })();
+    </script>
+    <slot name="head" />
+    {jsonld && <script is:inline type="application/ld+json" set:html={JSON.stringify(jsonld)} />}
+  </head>
+  <body>
+    <!--email_off-->
+    <a class="skip key" href="#main">{t.skip}</a>
+    <Header t={t} bare={bare} other={alternates ? (t.lang === "en" ? alternates.zh : alternates.en) : undefined} />
+    <slot />
+    <script>import "../top";</script>
+    <!--/email_off-->
+  </body>
+</html>

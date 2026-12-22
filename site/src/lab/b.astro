@@ -1,9 +1,9 @@
 ---
-import Lab from "../../layouts/Lab.astro";
-import light from "../../brand/logo/imbo-wordmark-light.svg?raw";
-import dark from "../../brand/logo/imbo-wordmark-dark.svg?raw";
-import claude from "../../brand/tools/claudecode-color.svg?url";
-import codex from "../../brand/tools/openai.svg?url";
+import Lab from "../layouts/Lab.astro";
+import light from "../brand/logo/imbo-wordmark-light.svg?raw";
+import dark from "../brand/logo/imbo-wordmark-dark.svg?raw";
+import claude from "../brand/tools/claudecode-color.svg?url";
+import codex from "../brand/tools/openai.svg?url";
 ---
 <Lab title="B · 整页就是一段对话">
   <header class="nav">
@@ -24,7 +24,7 @@ import codex from "../../brand/tools/openai.svg?url";
     </div>
   </section>
   <script>
-    import { calm, every } from "../../lib/clock";
+    import { calm, every } from "../lib/clock";
     const root = document.querySelector<HTMLElement>("[data-chat]")!, log = root.querySelector<HTMLElement>("[data-log]")!;
     type Msg = { who: "claude" | "codex" | "you"; text: string; size: "s" | "l" | "xl" };
     const name = { claude: "Your Claude Code", codex: "Lin’s Codex", you: "You" };

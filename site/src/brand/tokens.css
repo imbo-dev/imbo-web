@@ -274,6 +274,8 @@
   --primitive-color-key-well: #00000014;
   --primitive-color-key-well-dark: #00000066;
   --primitive-color-key-ink-face: #2A2A2F;
+  --primitive-color-key-notice-glow: #FFFFFFB3;
+  --primitive-color-key-notice-glow-dark: #FFFFFF0D;
   --primitive-color-file-hue-red-page: #FF8A84;
   --primitive-color-file-hue-red-fold: #FFBCB6;
   --primitive-color-file-hue-red-mark: #B24342;
@@ -317,6 +319,7 @@
   --primitive-dimension-radius-pill: 9999px;
   --primitive-dimension-radius-bubble: 18px;
   --primitive-dimension-radius-bubble-tail: 6px;
+  --primitive-dimension-font-size-11: 11px;
   --primitive-dimension-font-size-12: 12px;
   --primitive-dimension-font-size-13: 13px;
   --primitive-dimension-font-size-14: 14px;
@@ -539,6 +542,13 @@
   --semantic-color-key-ink-lip: #050506;
   --semantic-color-key-ink-rim: #FFFFFF66;
   --semantic-color-key-ink-glow: #FFFFFF24;
+  --semantic-color-key-yes: #0C864E;
+  --semantic-color-key-yes-lip: #024223;
+  --semantic-color-key-no: #DC332A;
+  --semantic-color-key-no-lip: #6C0F0B;
+  --semantic-color-key-on-answer: #FFFFFF;
+  --semantic-color-key-answer-rim: #FFFFFF80;
+  --semantic-color-key-answer-glow: #FFFFFF38;
   --semantic-color-key-blue-lip: #123A9E;
   --semantic-color-key-blue-rim: #FFFFFF80;
   --semantic-color-key-blue-glow: #FFFFFF38;
@@ -550,6 +560,25 @@
   --semantic-color-key-tile-lip: #CBCBD1;
   --semantic-color-key-contact: #0000002E;
   --semantic-color-key-well: #00000014;
+  --semantic-color-notice-info-edge: #C2D6FF;
+  --semantic-color-notice-info-lip: #79A4FF;
+  --semantic-color-notice-info-chip: #2F6BFF;
+  --semantic-color-notice-info-chip-lip: #123A9E;
+  --semantic-color-notice-success-edge: #ADE6C0;
+  --semantic-color-notice-success-lip: #87D7A5;
+  --semantic-color-notice-success-chip: #0C864E;
+  --semantic-color-notice-success-chip-lip: #024223;
+  --semantic-color-notice-warning-edge: #FFC9A3;
+  --semantic-color-notice-warning-lip: #FDA868;
+  --semantic-color-notice-warning-chip: #F28A2E;
+  --semantic-color-notice-warning-chip-lip: #763B00;
+  --semantic-color-notice-error-edge: #FFC6BD;
+  --semantic-color-notice-error-lip: #FF897A;
+  --semantic-color-notice-error-chip: #DC332A;
+  --semantic-color-notice-error-chip-lip: #6C0F0B;
+  --semantic-color-notice-on-chip: #FFFFFF;
+  --semantic-color-notice-on-warning-chip: #3A1900;
+  --semantic-color-notice-glow: #FFFFFFB3;
   --semantic-color-syntax-keyword: #8539C4;
   --semantic-color-syntax-string: #007240;
   --semantic-color-syntax-number: #964E00;
@@ -594,14 +623,24 @@
   --semantic-radius-inner-min: 4px;
   --semantic-radius-bubble: 18px;
   --semantic-radius-bubble-tail: 6px;
+  --semantic-typography-micro-font-family: Figtree, PingFang SC, Microsoft YaHei, Noto Sans SC, system-ui, sans-serif;
+  --semantic-typography-micro-font-size: 11px;
+  --semantic-typography-micro-font-weight: 400;
+  --semantic-typography-micro-line-height: 1.45;
+  --semantic-typography-micro-letter-spacing: 0px;
   --semantic-typography-caption-font-family: Figtree, PingFang SC, Microsoft YaHei, Noto Sans SC, system-ui, sans-serif;
   --semantic-typography-caption-font-size: 12px;
   --semantic-typography-caption-font-weight: 400;
   --semantic-typography-caption-line-height: 1.45;
   --semantic-typography-caption-letter-spacing: 0px;
+  --semantic-typography-caption-large-font-family: Figtree, PingFang SC, Microsoft YaHei, Noto Sans SC, system-ui, sans-serif;
+  --semantic-typography-caption-large-font-size: 13px;
+  --semantic-typography-caption-large-font-weight: 400;
+  --semantic-typography-caption-large-line-height: 1.45;
+  --semantic-typography-caption-large-letter-spacing: 0px;
   --semantic-typography-label-font-family: Figtree, PingFang SC, Microsoft YaHei, Noto Sans SC, system-ui, sans-serif;
-  --semantic-typography-label-font-size: 13px;
-  --semantic-typography-label-font-weight: 500;
+  --semantic-typography-label-font-size: 14px;
+  --semantic-typography-label-font-weight: 600;
   --semantic-typography-label-line-height: 1.45;
   --semantic-typography-label-letter-spacing: 0px;
   --semantic-typography-body-font-family: Figtree, PingFang SC, Microsoft YaHei, Noto Sans SC, system-ui, sans-serif;
@@ -630,7 +669,7 @@
   --semantic-typography-heading2-line-height: 1.3;
   --semantic-typography-heading2-letter-spacing: -0.2px;
   --semantic-typography-heading1-font-family: Figtree, PingFang SC, Microsoft YaHei, Noto Sans SC, system-ui, sans-serif;
-  --semantic-typography-heading1-font-size: 24px;
+  --semantic-typography-heading1-font-size: 28px;
   --semantic-typography-heading1-font-weight: 700;
   --semantic-typography-heading1-line-height: 1.3;
   --semantic-typography-heading1-letter-spacing: -0.4px;
@@ -704,9 +743,15 @@
 
 /* lang "zh" — other languages re-assert base typography */
 [lang]:not(:lang(zh)) {
+  --semantic-typography-micro-font-family: Figtree, PingFang SC, Microsoft YaHei, Noto Sans SC, system-ui, sans-serif;
+  --semantic-typography-micro-line-height: 1.45;
+  --semantic-typography-micro-letter-spacing: 0px;
   --semantic-typography-caption-font-family: Figtree, PingFang SC, Microsoft YaHei, Noto Sans SC, system-ui, sans-serif;
   --semantic-typography-caption-line-height: 1.45;
   --semantic-typography-caption-letter-spacing: 0px;
+  --semantic-typography-caption-large-font-family: Figtree, PingFang SC, Microsoft YaHei, Noto Sans SC, system-ui, sans-serif;
+  --semantic-typography-caption-large-line-height: 1.45;
+  --semantic-typography-caption-large-letter-spacing: 0px;
   --semantic-typography-label-font-family: Figtree, PingFang SC, Microsoft YaHei, Noto Sans SC, system-ui, sans-serif;
   --semantic-typography-label-line-height: 1.45;
   --semantic-typography-label-letter-spacing: 0px;
@@ -741,9 +786,15 @@
 
 /* lang "zh" — typography overrides (langOverrides) */
 [lang]:lang(zh) {
+  --semantic-typography-micro-font-family: Figtree, PingFang SC, Hiragino Sans GB, Microsoft YaHei, Noto Sans SC, sans-serif;
+  --semantic-typography-micro-line-height: 1.55;
+  --semantic-typography-micro-letter-spacing: 0px;
   --semantic-typography-caption-font-family: Figtree, PingFang SC, Hiragino Sans GB, Microsoft YaHei, Noto Sans SC, sans-serif;
   --semantic-typography-caption-line-height: 1.55;
   --semantic-typography-caption-letter-spacing: 0px;
+  --semantic-typography-caption-large-font-family: Figtree, PingFang SC, Hiragino Sans GB, Microsoft YaHei, Noto Sans SC, sans-serif;
+  --semantic-typography-caption-large-line-height: 1.55;
+  --semantic-typography-caption-large-letter-spacing: 0px;
   --semantic-typography-label-font-family: Figtree, PingFang SC, Hiragino Sans GB, Microsoft YaHei, Noto Sans SC, sans-serif;
   --semantic-typography-label-line-height: 1.55;
   --semantic-typography-label-letter-spacing: 0px;
@@ -947,6 +998,15 @@
   --semantic-color-key-tile-lip: #77777F;
   --semantic-color-key-contact: #00000080;
   --semantic-color-key-well: #00000066;
+  --semantic-color-notice-info-edge: #2D4C90;
+  --semantic-color-notice-info-lip: #08080A;
+  --semantic-color-notice-success-edge: #355944;
+  --semantic-color-notice-success-lip: #08080A;
+  --semantic-color-notice-warning-edge: #6B4628;
+  --semantic-color-notice-warning-lip: #08080A;
+  --semantic-color-notice-error-edge: #7C3832;
+  --semantic-color-notice-error-lip: #08080A;
+  --semantic-color-notice-glow: #FFFFFF0D;
   --semantic-color-syntax-keyword: #C6A6EE;
   --semantic-color-syntax-string: #A5DDBA;
   --semantic-color-syntax-number: #F5BC8E;
@@ -1130,6 +1190,15 @@
   --semantic-color-key-tile-lip: #77777F;
   --semantic-color-key-contact: #00000080;
   --semantic-color-key-well: #00000066;
+  --semantic-color-notice-info-edge: #2D4C90;
+  --semantic-color-notice-info-lip: #08080A;
+  --semantic-color-notice-success-edge: #355944;
+  --semantic-color-notice-success-lip: #08080A;
+  --semantic-color-notice-warning-edge: #6B4628;
+  --semantic-color-notice-warning-lip: #08080A;
+  --semantic-color-notice-error-edge: #7C3832;
+  --semantic-color-notice-error-lip: #08080A;
+  --semantic-color-notice-glow: #FFFFFF0D;
   --semantic-color-syntax-keyword: #C6A6EE;
   --semantic-color-syntax-string: #A5DDBA;
   --semantic-color-syntax-number: #F5BC8E;
@@ -1312,6 +1381,15 @@
   --semantic-color-key-tile-lip: #CBCBD1;
   --semantic-color-key-contact: #0000002E;
   --semantic-color-key-well: #00000014;
+  --semantic-color-notice-info-edge: #C2D6FF;
+  --semantic-color-notice-info-lip: #79A4FF;
+  --semantic-color-notice-success-edge: #ADE6C0;
+  --semantic-color-notice-success-lip: #87D7A5;
+  --semantic-color-notice-warning-edge: #FFC9A3;
+  --semantic-color-notice-warning-lip: #FDA868;
+  --semantic-color-notice-error-edge: #FFC6BD;
+  --semantic-color-notice-error-lip: #FF897A;
+  --semantic-color-notice-glow: #FFFFFFB3;
   --semantic-color-syntax-keyword: #8539C4;
   --semantic-color-syntax-string: #007240;
   --semantic-color-syntax-number: #964E00;

@@ -1,0 +1,6 @@
+---
+/** 大标题：每个元素是一段不拆开的短语。英文之间要有空格，中文不要 */
+interface Props { lines: string[]; zh?: boolean }
+const { lines } = Astro.props, gap = /[\u4e00-\u9fff]/.test(lines.join("")) ? "" : " ";
+---
+{lines.map((l, i) => <Fragment>{i > 0 && gap}<span class="ph">{l}</span></Fragment>)}

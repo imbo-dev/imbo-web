@@ -1,5 +1,5 @@
-/* Imbo 界面层：键帽、方块、凹槽、气泡、导航项。只引用 tokens.css，亮暗随它切换。
-   规则只有一条：能按的东西有底边，按下去会陷；装东西的地方是凹槽；其余都是平的。 */
+/* Imbo 界面层：键帽、提示、方块、凹槽、气泡、导航项。只引用 tokens.css，亮暗随它切换。
+   厚薄分三样：凸起的是能按的东西和提示，有底边；按下去会陷的只有能按的；装东西的地方是凹槽；其余都是平的。 */
 :root, [data-theme] {
   --key-shadow-ink:
     inset 0 1px 0 var(--semantic-color-key-ink-rim), inset 0 14px 12px -12px var(--semantic-color-key-ink-glow),
@@ -7,6 +7,12 @@
   --key-shadow-blue:
     inset 0 1px 0 var(--semantic-color-key-blue-rim), inset 0 14px 12px -12px var(--semantic-color-key-blue-glow),
     0 var(--semantic-depth-key) 0 var(--semantic-color-key-blue-lip), 0 calc(var(--semantic-depth-key) + 3px) 6px -1px var(--semantic-color-key-contact);
+  --key-shadow-yes:
+    inset 0 1px 0 var(--semantic-color-key-answer-rim), inset 0 14px 12px -12px var(--semantic-color-key-answer-glow),
+    0 var(--semantic-depth-key) 0 var(--semantic-color-key-yes-lip), 0 calc(var(--semantic-depth-key) + 3px) 6px -1px var(--semantic-color-key-contact);
+  --key-shadow-no:
+    inset 0 1px 0 var(--semantic-color-key-answer-rim), inset 0 14px 12px -12px var(--semantic-color-key-answer-glow),
+    0 var(--semantic-depth-key) 0 var(--semantic-color-key-no-lip), 0 calc(var(--semantic-depth-key) + 3px) 6px -1px var(--semantic-color-key-contact);
   --key-shadow-plain:
     inset 0 0 0 1px var(--semantic-color-key-plain-edge), inset 0 2px 0 -1px var(--semantic-color-key-plain-rim),
     0 var(--semantic-depth-tile) 0 var(--semantic-color-key-plain-lip), 0 calc(var(--semantic-depth-tile) + 2px) 5px -2px var(--semantic-color-key-contact);
@@ -16,7 +22,7 @@
   --well-shadow: inset 0 0 0 var(--semantic-layout-hairline) var(--semantic-color-border-subtle), inset 0 2px 3px var(--semantic-color-key-well);
 }
 
-/* 键帽。默认是主按键；.is-send 只给「把话发出去」；.is-plain 是其余带边的按键。配 state-layer focus-ring 一起写 */
+/* 键帽。默认是主按键；.is-send 只给「把话发出去」；.is-plain 是其余带边的按键；.is-yes、.is-no 是一对，只给「答应」和「回绝」，带勾和叉，平分一行。配 state-layer focus-ring 一起写 */
 .key {
   display: inline-flex; align-items: center; justify-content: center; gap: var(--semantic-space-within-group); flex: none;
   min-height: var(--semantic-layout-control-height); padding: 0 var(--semantic-space-between-groups); margin: 0 0 var(--semantic-depth-key); border: 0; border-radius: var(--semantic-radius-md);
@@ -25,6 +31,8 @@
   transition: transform var(--semantic-motion-duration-fast) var(--semantic-motion-easing-standard), box-shadow var(--semantic-motion-duration-fast) var(--semantic-motion-easing-standard);
 }
 .key.is-send { background: var(--semantic-color-message-own); color: var(--semantic-color-message-on-own); box-shadow: var(--key-shadow-blue); }
+.key.is-yes { background: var(--semantic-color-key-yes); color: var(--semantic-color-key-on-answer); box-shadow: var(--key-shadow-yes); }
+.key.is-no { background: var(--semantic-color-key-no); color: var(--semantic-color-key-on-answer); box-shadow: var(--key-shadow-no); }
 .key.is-plain { background: var(--semantic-color-key-plain); color: var(--semantic-color-text-primary); box-shadow: var(--key-shadow-plain); }
 .key.is-danger { background: var(--semantic-color-key-plain); color: var(--semantic-color-feedback-error); box-shadow: var(--key-shadow-plain); }
 .key.is-sm { min-height: var(--semantic-layout-control-height-sm); padding-inline: var(--semantic-space-control-inline); border-radius: var(--semantic-radius-sm); }
@@ -33,6 +41,8 @@
 .key.is-icon.is-sm { width: var(--semantic-layout-control-height-sm); }
 .key:active, .key.is-pressed { box-shadow: inset 0 1px 0 var(--semantic-color-key-ink-rim), 0 1px 0 var(--semantic-color-key-ink-lip); }
 .key.is-send:active, .key.is-send.is-pressed { box-shadow: inset 0 1px 0 var(--semantic-color-key-blue-rim), 0 1px 0 var(--semantic-color-key-blue-lip); }
+.key.is-yes:active, .key.is-yes.is-pressed { box-shadow: inset 0 1px 0 var(--semantic-color-key-answer-rim), 0 1px 0 var(--semantic-color-key-yes-lip); }
+.key.is-no:active, .key.is-no.is-pressed { box-shadow: inset 0 1px 0 var(--semantic-color-key-answer-rim), 0 1px 0 var(--semantic-color-key-no-lip); }
 .key:is(.is-plain, .is-danger):active, .key:is(.is-plain, .is-danger).is-pressed { box-shadow: inset 0 0 0 1px var(--semantic-color-key-plain-edge); }
 .key:disabled, .key[aria-disabled="true"], .key.is-disabled { box-shadow: none; cursor: not-allowed; }
 @media (prefers-reduced-motion: no-preference) { .key:active, .key.is-pressed { transform: translateY(var(--semantic-depth-press)); } }
@@ -41,6 +51,28 @@
 .is-touch :is(.key, .well) { min-height: var(--semantic-layout-control-touch); }
 .is-touch .key.is-icon { width: var(--semantic-layout-control-touch); }
 @media (pointer: coarse) { :is(.key, .well) { min-height: var(--semantic-layout-control-touch); } .key.is-icon { width: var(--semantic-layout-control-touch); } }
+
+/* 提示：网断了、在电脑上等你、有人想进来、做完了。和键帽同一种厚度，圆角大一档，不会陷；整条都能按的（写成 button）才会陷。
+   不写语气是中性的，用在当场确认的小框。打头的 svg 自动变成一颗图标块。只有一句话、没有底色的状态文字不用它 */
+.notice {
+  --notice-face: var(--semantic-color-key-plain); --notice-edge: var(--semantic-color-key-plain-edge); --notice-lip: var(--semantic-color-key-plain-lip); --notice-on: var(--semantic-color-notice-on-chip);
+  box-sizing: border-box; margin-bottom: var(--semantic-depth-tile); border: 0; border-radius: var(--semantic-radius-lg); background: var(--notice-face); color: var(--semantic-color-text-primary);
+  box-shadow:
+    inset 0 0 0 1px var(--notice-edge), inset 0 2px 0 -1px var(--semantic-color-key-plain-rim), inset 0 16px 14px -14px var(--semantic-color-notice-glow),
+    0 var(--semantic-depth-tile) 0 var(--notice-lip), 0 calc(var(--semantic-depth-tile) + 3px) 8px -2px var(--semantic-color-key-contact);
+}
+.notice.is-info { --notice-face: var(--semantic-color-feedback-info-soft); --notice-edge: var(--semantic-color-notice-info-edge); --notice-lip: var(--semantic-color-notice-info-lip); --notice-chip: var(--semantic-color-notice-info-chip); --notice-chip-lip: var(--semantic-color-notice-info-chip-lip); }
+.notice.is-success { --notice-face: var(--semantic-color-feedback-success-soft); --notice-edge: var(--semantic-color-notice-success-edge); --notice-lip: var(--semantic-color-notice-success-lip); --notice-chip: var(--semantic-color-notice-success-chip); --notice-chip-lip: var(--semantic-color-notice-success-chip-lip); }
+.notice.is-warning { --notice-face: var(--semantic-color-feedback-warning-soft); --notice-edge: var(--semantic-color-notice-warning-edge); --notice-lip: var(--semantic-color-notice-warning-lip); --notice-chip: var(--semantic-color-notice-warning-chip); --notice-chip-lip: var(--semantic-color-notice-warning-chip-lip); --notice-on: var(--semantic-color-notice-on-warning-chip); }
+.notice.is-error { --notice-face: var(--semantic-color-feedback-error-soft); --notice-edge: var(--semantic-color-notice-error-edge); --notice-lip: var(--semantic-color-notice-error-lip); --notice-chip: var(--semantic-color-notice-error-chip); --notice-chip-lip: var(--semantic-color-notice-error-chip-lip); }
+.notice > svg:first-child {
+  flex: none; box-sizing: border-box; width: 28px; height: 28px; padding: 6px; margin: 0 0 var(--semantic-depth-tile); border-radius: var(--semantic-radius-sm); background: var(--notice-chip, var(--semantic-color-key-plain)); color: var(--notice-on);
+  box-shadow: inset 0 1px 0 var(--semantic-color-key-answer-rim), inset 0 10px 9px -9px var(--semantic-color-key-answer-glow), 0 var(--semantic-depth-tile) 0 var(--notice-chip-lip, var(--semantic-color-key-plain-lip)), 0 calc(var(--semantic-depth-tile) + 2px) 4px -1px var(--semantic-color-key-contact);
+}
+.notice:not([class*="is-info"], [class*="is-success"], [class*="is-warning"], [class*="is-error"]) > svg:first-child { color: var(--semantic-color-text-primary); box-shadow: var(--key-shadow-plain); }
+button.notice { cursor: pointer; transition: transform var(--semantic-motion-duration-fast) var(--semantic-motion-easing-standard), box-shadow var(--semantic-motion-duration-fast) var(--semantic-motion-easing-standard); }
+button.notice:active, button.notice.is-pressed { box-shadow: inset 0 0 0 1px var(--notice-edge); }
+@media (prefers-reduced-motion: no-preference) { button.notice:active, button.notice.is-pressed { transform: translateY(var(--semantic-depth-tile)); } }
 
 /* logo 方块：会话的头像，里面放那家产品的 logo。人的头像是圆的、平的 */
 .tile { --size: 40px; position: relative; box-sizing: border-box; display: inline-grid; place-items: center; flex: none; width: var(--size); height: var(--size); margin-bottom: var(--semantic-depth-tile); border-radius: calc(var(--size) * .24); background: var(--semantic-color-key-tile); box-shadow: var(--tile-shadow); }
@@ -73,7 +105,7 @@
   @keyframes imbo-typing { 0%, 60%, 100% { transform: none; } 30% { transform: translateY(-4px); } }
 }
 
-.unread { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: var(--semantic-radius-pill); background: var(--semantic-color-signal-unread); color: var(--semantic-color-signal-on-unread); font-size: 11px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+.unread { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: var(--semantic-radius-pill); background: var(--semantic-color-signal-unread); color: var(--semantic-color-signal-on-unread); font-size: var(--semantic-typography-micro-font-size); font-weight: var(--semantic-typography-body-strong-font-weight); line-height: 1; font-variant-numeric: tabular-nums; }
 
 /* 导航项：当前项换实心图标并加粗，不加底色 */
 .nav-item { display: flex; align-items: center; gap: 14px; min-height: 44px; padding: 0 var(--semantic-space-control-inline); border-radius: var(--semantic-radius-md); color: var(--semantic-color-text-primary); font-size: var(--semantic-typography-heading3-font-size); text-decoration: none; }
