@@ -1,5 +1,6 @@
 import { Crowd, actor } from "../gl/crowd";
 import { calm, cue } from "../lib/clock";
+import { hug } from "../lib/hug";
 
 /** 两台手机：左边等你点头，右边等你开工。扒在后面的头跟着你的答案变脸 */
 export default function phone(root: HTMLElement): void {
@@ -9,10 +10,11 @@ export default function phone(root: HTMLElement): void {
 
   const ask = root.querySelector<HTMLElement>("[data-ask]")!, get = (q: string, at = ask) => at.querySelector<HTMLElement>(q)!;
   const typing = get("[data-typing]"), reply = get("[data-reply]"), did = get("[data-did]");
+  const said = (b: HTMLElement) => b.querySelector<HTMLElement>(".said")!, snug = () => hug([...root.querySelectorAll<HTMLElement>(".bubble")], said); new ResizeObserver(snug).observe(ask);
   let stop: (() => void) | undefined;
   const answer = (yes: boolean) => {
     const pick = (e: HTMLElement) => (yes ? e.dataset.yesText : e.dataset.noText)!;
-    ask.dataset.state = yes ? "yes" : "no"; did.textContent = pick(did); reply.querySelector("p")!.textContent = pick(reply);
+    ask.dataset.state = yes ? "yes" : "no"; did.textContent = pick(did); said(get(".bubble", reply)).textContent = pick(reply); snug();
     if (white) { white.hit = crowd!.t; white.joy = yes ? 1 : 0; white.sad = yes ? 0 : 1; white.rise = yes ? 0.24 : -0.06; }
     stop?.(); stop = cue([calm.matches ? 0 : 0.5, () => typing.removeAttribute("data-wait")], [calm.matches ? 0 : 1.7, () => { typing.dataset.wait = ""; reply.removeAttribute("data-wait"); }], [2.6, () => { if (white) { white.joy = white.sad = 0; white.rise = 0.12; } }]);
     get("[data-again]").focus({ preventScroll: true });

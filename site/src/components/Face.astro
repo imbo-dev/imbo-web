@@ -1,0 +1,8 @@
+---
+/** 会话的头像：方的一张画，右下角是哪家的工具，右上角冒气泡是正在忙 */
+import { pic } from "../config/faces";
+import { icon } from "../config/tools";
+interface Props { id: string; tool?: string; busy?: boolean }
+const { id, tool, busy } = Astro.props;
+---
+<span class="tile is-face"><img src={pic(id)} alt="" width="40" height="40" loading="lazy" />{tool && <span class="by"><img src={icon(tool)} alt="" width="12" height="12" loading="lazy" /></span>}{busy && <i class="busy"><i /><i /><i /></i>}</span>

@@ -33,7 +33,7 @@ export default function index(root: HTMLElement): void {
   // 开场：31 个图标散了一地，分不清谁是谁；各归各位之后名字才出来
   if (calm.matches) return;
   let seed = 11; const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647, n = rows.length;
-  const face = (r: HTMLElement) => r.querySelector<HTMLElement>(".face")!, size = face(rows[0]!).offsetWidth, W = cols.offsetWidth, H = Math.min(Math.max(cols.offsetHeight, 420), innerHeight * 0.76);
+  const face = (r: HTMLElement) => r.querySelector<HTMLElement>(".tile")!, size = face(rows[0]!).offsetWidth, W = cols.offsetWidth, H = Math.min(Math.max(cols.offsetHeight, 420), innerHeight * 0.76);
   // 一行放几个、从哪开始都不一样，不然看着像一张歪了的表
   const deep = Math.max(Math.round(Math.sqrt((n * H) / W)), 1), cell = H / deep, big = Math.min((Math.min(cell, (W * deep) / n) / size) * 0.86, 1.8), spots: string[] = [];
   for (let k = 0, left = n; k < deep; k++) {

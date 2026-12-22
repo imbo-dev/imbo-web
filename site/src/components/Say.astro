@@ -1,16 +1,20 @@
 ---
-/** 演示对话里的一条：上面一行写谁发给谁，下面是气泡 */
+/** 演示对话里的一条。face 是会话的头像，person 是人的头像，都不写就是和自己的会话一对一；会话说的话第一行写名字，to 是说给谁。插槽里放代码。ghost 是同样大小、看不见的替身 */
+import Face from "./Face.astro";
 import Icon from "./Icon.astro";
 import T from "./T.astro";
-import { icon } from "../config/tools";
+import { tint } from "../config/faces";
 import type { Msg } from "../copy/en";
-interface Props { m: Msg; to?: string; id?: string; wait?: boolean; tick?: boolean }
-const { m, to, id, wait, tick } = Astro.props;
-const right = m.who !== "lin";
+import { faces } from "../copy/faces";
+interface Props { m: Msg; to?: string; id?: string; face?: string; person?: string; ghost?: boolean }
+const { m, to, id, face, person, ghost } = Astro.props, right = m.who !== "lin", block = Astro.slots.has("default");
 /** 反引号里的是代码 */
 const parts = m.text.split("`");
 ---
-<div class:list={["m", right && "is-right"]} data-m={id} data-wait={wait ? "" : undefined}><div>
-  {(m.name || to) && <p class="route">{m.tool && <img src={icon(m.tool)} alt="" width="16" height="16" />}{m.name && <span>{m.name}</span>}{to && <><Icon name="arrow-right" size={14} /><span>{to}</span></>}</p>}
-  <div class="m-line"><div class:list={["bubble is-tail", m.who === "me" && "is-own", m.who === "mine" && "is-agent"]}>{parts.map((p, i) => i % 2 ? <code>{p}</code> : <T s={p} />)}{m.time && <time>{m.time}</time>}<slot /></div>{right && tick !== false && <i class="tick"><Icon name="check" size={12} /></i>}</div>
+<div class:list={["m", right && "is-right", ghost && "ghost"]} data-m={id} aria-hidden={ghost ? "true" : undefined}><div>
+  {(face || person) && <span class="m-face">{face ? <Face id={face} tool={m.tool} /> : <span class="avatar"><img src={faces[person!]} alt="" /></span>}</span>}
+  <div class:list={["bubble is-tail", m.who === "me" && "is-own", m.who === "mine" && "is-agent"]} data-slot={ghost ? "" : undefined}>
+    <div class="said">{face && <p class="say-n" style={tint(face)}><b>{m.name}</b>{to && <span><Icon name="arrow-right" size={12} />{to}</span>}</p>}{parts.map((p, i) => i % 2 ? <code>{p}</code> : <T s={p} />)}{m.time && !block && <i class="t-gap" />}</div>
+    <slot />{m.time && <time class={block ? "is-under" : undefined}>{m.time}{right && <svg class="read" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="currentColor" /><path d="m5 8.2 2.1 2.1L11 6.2" fill="none" stroke="var(--face)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>}</time>}
+  </div>
 </div></div>

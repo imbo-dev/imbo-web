@@ -1,11 +1,12 @@
 ---
 import "../styles/product.css";
+import Face from "../components/Face.astro";
 import Icon from "../components/Icon.astro";
 import Say from "../components/Say.astro";
 import T from "../components/T.astro";
 import Title from "../components/Title.astro";
+import { cast, pic } from "../config/faces";
 import { faces } from "../copy/faces";
-import { icon } from "../config/tools";
 import type { Copy } from "../copy/en";
 interface Props { t: Copy }
 const { t } = Astro.props, c = t.chat;
@@ -25,7 +26,7 @@ const lin = c.peer.name;
       <header><b>{c.list}</b><span class="key is-icon"><Icon name="plus" size={16} /></span></header>
       <div class="well"><Icon name="search" size={16} /><span class="cut">{c.search}</span><kbd>⌘K</kbd></div>
       {c.rows.map((r) => <div class:list={["row", r.on && "is-on"]}>
-        {r.group ? <span class="tile is-group">{["claude", "openai", "claude"].map((x) => <img src={icon(x === "openai" ? "codex" : x)} alt="" />)}</span>
+        {r.group ? <span class="tile is-group">{[cast.refund, cast.risk, cast.billing].map((x) => <img src={pic(x)} alt="" />)}</span>
           : <span class="face"><span class="avatar">{faces[r.id] ? <img src={faces[r.id]} alt="" /> : <span>{r.name[0]}</span>}</span>{r.id !== "nora" && <i class="online" />}</span>}
         <span class="row-t"><span><b class="cut">{r.name}</b><time>{r.time}</time></span><span><span class="prev cut">{r.draft && <em>{r.draft} </em>}{r.prev}</span>{r.unread && <i class="unread">{r.unread}</i>}</span></span>
       </div>)}
@@ -35,14 +36,15 @@ const lin = c.peer.name;
       <header aria-hidden="true"><span class="face"><span class="avatar"><img src={faces.lin} alt="" /></span><i class="online" /></span><p><b>{lin}</b><small>{c.peer.sub}</small></p><Icon name="search" /><Icon name="ellipsis" /></header>
       <div class="msgs" data-msgs>
         <p class="day">{c.today}</p>
-        <Say m={c.before[0]!} to={c.inbox} />
-        <Say m={c.before[1]!} to={c.toWhat} />
-        <Say m={c.ask} to={c.answer.name} id="ask" />
-        <Say m={c.answer} to={c.ask.name} id="answer"><div class="diff"><b>{c.file}</b><span class="del">- const buyer = order.user_id;</span><span class="add">+ const buyer = order.customer_id;</span></div></Say>
-        <Say m={c.done} to={c.answer.name} id="done" />
-        <div class="m" data-m="typing" data-wait aria-hidden="true"><div><span class="typing"><i /><i /><i /></span></div></div>
-        <div class="bubble is-own ghost" data-slot aria-hidden="true">{c.ask.text}<time>{c.ask.time}</time></div>
+        <Say m={c.before[0]!} person="lin" />
+        <Say m={c.before[1]!} person="me" />
+        <Say m={c.ask} to={c.answer.name} id="ask" face={cast.storefront} />
+        <Say m={c.answer} to={c.ask.name} id="answer" face={cast.orders}><div class="diff"><b>{c.file}</b><span class="del">- user: order.user_id,</span><span class="add">+ user: order.customer_id,</span></div></Say>
+        <Say m={c.done} to={c.answer.name} id="done" face={cast.storefront} />
+        <div class="m" data-m="typing" data-wait aria-hidden="true"><div><span class="m-face" data-by="orders"><Face id={cast.orders} tool={c.answer.tool} /></span><span class="m-face" data-by="storefront" hidden><Face id={cast.storefront} tool={c.done.tool} /></span><span class="m-face" data-by="lin" hidden><span class="avatar"><img src={faces.lin} alt="" /></span></span><span class="typing"><i /><i /><i /></span></div></div>
+        <Say m={c.ask} to={c.answer.name} face={cast.storefront} ghost />
       </div>
+      <template data-tpl="me"><Say m={{ who: "me", text: "" }} person="me" /></template><template data-tpl="lin"><Say m={{ who: "lin", text: "" }} person="lin" /></template>
       <form class="comp" data-comp><label class="well"><span class="sr">{c.compose}</span><input name="say" type="text" placeholder={c.compose} autocomplete="off" maxlength="120" enterkeyhint="send" /><span class="comp-b"><Icon name="paperclip" size={18} /><b>@</b><span>{c.toWho} <b>{c.toWhat}</b></span><button class="key is-send is-icon state-layer focus-ring" type="submit" aria-label={c.send}><Icon name="arrow-up" size={18} /></button></span></label></form>
     </div>
   </div></div>
@@ -57,11 +59,14 @@ const lin = c.peer.name;
   .rail > svg { width: 1.5em; height: 1.5em; color: var(--fg2); }
   .msgs { position: relative; }
   /* 送信的气泡落在这里：和那条消息一样大，自己不露面 */
-  .ghost { position: absolute; right: 1.45em; bottom: .6em; visibility: hidden; }
-  .chat [data-m="ask"] .bubble { transition: background-color .5s, color .5s; }
-  .chat.is-new [data-m="ask"] .bubble { background: var(--semantic-color-message-own); color: var(--semantic-color-message-on-own); transition: none; } .chat.is-new [data-m="ask"] time { color: var(--semantic-color-message-own-muted); }
-  .chat[data-hold] [data-m="ask"] .bubble { visibility: hidden; }
-  .chat .route, .chat .tick { transition: opacity .3s, scale .32s var(--pop); } .chat:is([data-hold], .is-new) [data-m="ask"] :is(.route, .tick) { opacity: 0; } .chat:is([data-hold], .is-new) [data-m="ask"] .tick { scale: .4; }
+  .ghost { position: absolute; inset: auto 1.45em 1.3em; visibility: hidden; }
+  /* 刚落进来还是实蓝、没有尾巴，字淡入；接着褪成会话的浅蓝，尾巴和头像弹出来 */
+  .chat [data-m="ask"] .bubble { transition: background-color .5s, color .5s, filter .5s; } .chat [data-m="ask"] .bubble::after { transition: background-color .5s, scale .34s var(--pop); }
+  .chat [data-m="ask"] .said { transition: opacity .2s; } .chat [data-m="ask"] time { transition: opacity .2s, color .5s; } .chat [data-m="ask"] .say-n > * { transition: color .5s; } .chat [data-m="ask"] .m-face { transition: opacity .3s, scale .34s var(--pop); }
+  .chat.is-new [data-m="ask"] .bubble { --face: var(--semantic-color-message-own); --bubble-lip: var(--semantic-color-message-own-lip); color: var(--semantic-color-message-on-own); transition: none; } .chat.is-new [data-m="ask"] .bubble::after { scale: 0; transition: none; }
+  .chat.is-new [data-m="ask"] .say-n > * { color: inherit; transition: none; } .chat.is-new [data-m="ask"] time { color: var(--semantic-color-message-own-muted); transition: opacity .2s; }
+  .chat[data-hold] [data-m="ask"] :is(.said, time) { opacity: 0; transition: none; } .chat[data-hold] [data-m="ask"] .bubble { visibility: hidden; }
+  .chat:is([data-hold], .is-new) [data-m="ask"] .m-face { opacity: 0; scale: .5; }
   /* 往回滚时一下子收回去，不演 */
   .chat[data-hold] .m { transition: none; }
   .comp .well { display: grid; padding: .85em 1em .8em; cursor: text; } .comp .well input { height: 1.6em; }
@@ -69,7 +74,7 @@ const lin = c.peer.name;
   @media (max-width: 1100px) { .chat .win { grid-template-columns: 22em minmax(0, 1fr); font-size: max(12px, 1.36cqw); height: 48em; } .rail { display: none; } }
   @media (max-width: 1000px) { .head { grid-template-columns: 1fr; } }
   @media (max-width: 760px) {
-    .chat .win { grid-template-columns: 1fr; height: 43em; font-size: 14.5px; } .list { display: none; } .m-line { max-width: 92%; }
+    .chat .win { grid-template-columns: 1fr; height: 43em; font-size: 14.5px; } .list { display: none; } .chat .ui .bubble { max-width: 90%; }
     .diff { font-size: .78em; }
   }
 </style>

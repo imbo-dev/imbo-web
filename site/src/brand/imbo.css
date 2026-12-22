@@ -87,17 +87,27 @@ button.notice:active, button.notice.is-pressed { box-shadow: inset 0 0 0 1px var
 .well :is(input, textarea) { flex: 1; min-width: 0; padding: 0; border: 0; outline: 0; background: none; color: inherit; font: inherit; resize: none; }
 .well ::placeholder { color: var(--semantic-color-text-tertiary); opacity: 1; }
 
-/* 气泡三档。一组连发只有最后一条留尖角 */
-.bubble { width: fit-content; max-width: min(100%, 36em); box-sizing: border-box; padding: var(--semantic-space-within-group) calc(var(--semantic-space-control-inline) + 2px); border-radius: var(--semantic-radius-bubble); background: var(--semantic-color-message-other); color: var(--semantic-color-message-on-other); overflow-wrap: anywhere; }
-.bubble.is-tail { border-bottom-left-radius: var(--semantic-radius-bubble-tail); }
-.bubble:is(.is-own, .is-agent) { margin-left: auto; background: var(--semantic-color-message-own); color: var(--semantic-color-message-on-own); }
-.bubble.is-agent { background: var(--semantic-color-message-agent); color: var(--semantic-color-message-on-agent); }
-.bubble:is(.is-own, .is-agent).is-tail { border-bottom-left-radius: var(--semantic-radius-bubble); border-bottom-right-radius: var(--semantic-radius-bubble-tail); }
+/* 气泡三档。有一道薄底边，比键帽轻，不会陷。同一个人连着说几条，挨着的角收小（上面还有写 is-join-top，下面还有写 is-join-bottom），
+   最后一条写 is-tail，长出图标里那条尾巴。尾巴用 clip-path 画，气泡自己不能写 overflow: hidden，要裁就裁里面一层 */
+.bubble {
+  --face: var(--semantic-color-message-other); --bubble-lip: var(--semantic-color-message-other-lip); --bubble-rim: var(--semantic-color-message-rim);
+  position: relative; width: fit-content; max-width: min(100%, 36em); box-sizing: border-box; padding: var(--semantic-space-within-group) calc(var(--semantic-space-control-inline) + 2px); border-radius: var(--semantic-radius-bubble);
+  background: var(--face); color: var(--semantic-color-message-on-other); box-shadow: inset 0 1px 0 var(--bubble-rim); filter: drop-shadow(0 1.5px 0 var(--bubble-lip)); overflow-wrap: anywhere;
+}
+.bubble:is(.is-own, .is-agent) { margin-left: auto; }
+.bubble.is-own { --face: var(--semantic-color-message-own); --bubble-lip: var(--semantic-color-message-own-lip); --bubble-rim: var(--semantic-color-message-own-rim); color: var(--semantic-color-message-on-own); }
+.bubble.is-agent { --face: var(--semantic-color-message-agent); --bubble-lip: var(--semantic-color-message-agent-lip); color: var(--semantic-color-message-on-agent); }
+.bubble.is-join-top { border-top-left-radius: var(--semantic-radius-bubble-join); }
+.bubble.is-join-bottom { border-bottom-left-radius: var(--semantic-radius-bubble-join); }
+.bubble:is(.is-own, .is-agent).is-join-top { border-top-left-radius: var(--semantic-radius-bubble); border-top-right-radius: var(--semantic-radius-bubble-join); }
+.bubble:is(.is-own, .is-agent).is-join-bottom { border-bottom-left-radius: var(--semantic-radius-bubble); border-bottom-right-radius: var(--semantic-radius-bubble-join); }
+.bubble.is-tail::after { content: ""; position: absolute; z-index: -1; left: 0; bottom: -8px; width: 22px; height: 18px; background: var(--face); clip-path: path("M20.5 10C17.4 13.800 11.900 17.200 3.400 17.900C2.300 18 1.900 17 2.600 16.200C5.500 12.600 6 9.300 5 4.200L5 0L22 0L22 10Z"); }
+.bubble:is(.is-own, .is-agent).is-tail::after { left: auto; right: 0; transform: scaleX(-1); }
 .bubble.is-own a { color: var(--semantic-color-message-own-muted); }
 .bubble.is-own pre { background: var(--semantic-color-message-own-well); }
 
 /* 正在输入：就是图标里那只气泡 */
-.typing { display: inline-flex; justify-self: start; align-items: center; gap: 4px; height: 28px; padding: 0 12px; border-radius: 14px 14px 14px 5px; background: var(--semantic-color-message-own); }
+.typing { display: inline-flex; justify-self: start; align-items: center; gap: 4px; height: 28px; padding: 0 12px; border-radius: 14px 14px 14px 5px; background: var(--semantic-color-message-own); box-shadow: inset 0 1px 0 var(--semantic-color-message-own-rim), 0 1.5px 0 var(--semantic-color-message-own-lip); }
 .typing i { width: 6px; height: 6px; border-radius: 50%; background: var(--semantic-color-message-on-own); }
 @media (prefers-reduced-motion: no-preference) {
   .typing i { animation: imbo-typing 1.2s var(--semantic-motion-easing-move) infinite; }

@@ -1,10 +1,12 @@
 ---
 import "../styles/product.css";
 import Duo from "../components/Duo.astro";
+import Face from "../components/Face.astro";
 import Icon from "../components/Icon.astro";
 import Say from "../components/Say.astro";
 import T from "../components/T.astro";
 import Title from "../components/Title.astro";
+import { cast } from "../config/faces";
 import { icon, live } from "../config/tools";
 import type { Copy } from "../copy/en";
 interface Props { t: Copy }
@@ -19,7 +21,7 @@ const { t } = Astro.props, c = t.phone, a = c.ask, s = c.start;
       <span class="slot-h" data-head><Duo kind="white" /></span>
       <div class="ui phone" data-ask data-state="ask">
         <p class="bar" aria-hidden="true"><span>14:08</span><i><svg viewBox="0 0 20 14" width="20" height="14" fill="currentColor"><rect x="0" y="9" width="3.4" height="5" rx="1" /><rect x="5.2" y="6" width="3.4" height="8" rx="1" /><rect x="10.4" y="3" width="3.4" height="11" rx="1" /><rect x="15.6" y="0" width="3.4" height="14" rx="1" /></svg><svg viewBox="0 0 28 14" width="28" height="14"><rect x=".6" y=".6" width="23" height="12.8" rx="3.6" fill="none" stroke="currentColor" stroke-width="1.2" opacity=".5" /><rect x="2.4" y="2.4" width="15" height="9.2" rx="2" fill="currentColor" /><path d="M25.4 4.6v4.8c1-.4 1.6-1.3 1.6-2.4s-.6-2-1.6-2.4z" fill="currentColor" opacity=".5" /></svg></i></p>
-        <header class="p-top" aria-hidden="true"><span class="tile"><img src={icon("codex")} alt="" /></span><p><b class="cut">{a.name}</b><small class="cut">{a.sub}</small></p><Icon name="ellipsis" /></header>
+        <header class="p-top" aria-hidden="true"><Icon name="chevron-left" size={24} /><Face id={cast.coupon} tool="codex" /><p><b class="cut">{a.name}</b><small class="cut">{a.sub}</small></p><Icon name="ellipsis" /></header>
         <div class="msgs" data-msgs>
           {a.before.map((m) => <Say m={m} />)}
           <div class="ask-card" data-card>
@@ -30,7 +32,7 @@ const { t } = Astro.props, c = t.phone, a = c.ask, s = c.start;
             <p class="ask-d" data-did role="status" data-yes-text={a.didYes} data-no-text={a.didNo}></p>
           </div>
           <div class="m" data-typing data-wait aria-hidden="true"><div><span class="typing"><i /><i /><i /></span></div></div>
-          <div class="m" data-reply data-wait data-yes-text={a.afterYes} data-no-text={a.afterNo}><div><div class="m-line"><p class="bubble is-tail"></p></div></div></div>
+          <div class="m" data-reply data-wait data-yes-text={a.afterYes} data-no-text={a.afterNo}><div><div class="bubble is-tail"><div class="said"></div></div></div></div>
         </div>
         <button class="again focus-ring" type="button" data-again>{a.again}</button>
         <i class="home-bar" aria-hidden="true" />
@@ -69,9 +71,9 @@ const { t } = Astro.props, c = t.phone, a = c.ask, s = c.start;
   .half-t { display: grid; gap: clamp(14px, 1.4vw, 24px); position: sticky; top: calc(var(--bar) + 32px); padding-bottom: 40px; } .half-t .h-s { font-size: clamp(28px, 2.9vw, 56px); } .half-t .lede { font-size: clamp(16px, 1.2vw, 21px); }
   .hold { --r: clamp(110px, 10.6vw, 200px); position: relative; padding-top: calc(var(--r) * .9); font-size: clamp(12.5px, min(1vw, 1.62svh), 19px); }
   .hold .slot-h { position: absolute; left: 50%; top: 0; width: calc(var(--r) * 2); height: calc(var(--r) * 2); translate: -50% 0; } .pho[data-live] .slot-h > * { visibility: hidden; } .pho:not(.is-on) .up, .pho.is-on .down { display: none; } .pho .slot-h .duo img { translate: -50% -50%; }
-  .phone { z-index: 2; width: 24.4em; height: 41em; margin-bottom: -4.4em; font-size: 1em; } .phone .route, .phone .bubble time { font-size: .81em; }
+  .phone { z-index: 2; width: 24.4em; height: 41em; margin-bottom: -4.4em; font-size: 1em; }
   .p-top { flex: none; display: flex; align-items: center; gap: .8em; padding: .3em 1.2em .9em; border-bottom: 1px solid var(--hair); } .p-top p { flex: 1; min-width: 0; display: grid; line-height: 1.35; } .p-top small { font-size: .81em; color: var(--fg3); } .p-top > svg { width: 1.5em; height: 1.5em; color: var(--fg2); }
-  .phone .msgs { padding: 0 1em 1em; } .phone .m-line { max-width: 94%; }
+  .phone .msgs { padding: 0 1em 1em; mask-image: linear-gradient(#0000, #000 1.4em); } .ui.phone .bubble { max-width: 94%; }
   .ask-card { flex: none; margin-top: 1.1em; padding: 1em; border-radius: 1.2em; background: var(--paper); box-shadow: inset 0 0 0 1.5px var(--semantic-color-notice-info-edge), 0 3px 0 var(--semantic-color-notice-info-lip), 0 6px 12px -4px rgb(20 40 120 / .18); }
   .ask-card > p { font-size: 1em; color: var(--fg2); } .ask-card .ask-h { font-size: 1em; color: var(--fg); } .ask-card ul { margin: .7em 0; padding: .6em .8em; border-radius: .75em; background: var(--semantic-color-surface-sunken); font-size: .81em; line-height: 2; font-variant-numeric: tabular-nums; } .ask-card li { display: flex; gap: .7em; } .ask-card li span { flex: 1; } .ask-card li b { font-weight: 600; } .ask-card .add { color: var(--semantic-color-feedback-success); } .ask-card .del { min-width: 1.4em; color: var(--semantic-color-feedback-error); text-align: right; }
   .ask-k { display: grid; grid-template-columns: 1fr 1fr; gap: .6em; margin-top: .9em; } .ui .ask-k .key { min-height: 3em; padding: 0 .6em; } .ask-k .key svg { width: 1.2em; height: 1.2em; stroke-width: 2.4; }
@@ -87,7 +89,7 @@ const { t } = Astro.props, c = t.phone, a = c.ask, s = c.start;
   .phone .bar { z-index: 2; } .sheet [data-go] { position: relative; } [data-state="on"] .sheet [data-go] { z-index: 3; } [data-state="on"] .run-s { margin-bottom: 11em; }
   @media (max-width: 1100px) { .half { grid-template-columns: 1fr; justify-items: center; padding-inline: 24px; } .half-t { position: static; justify-self: start; min-height: 0; } }
   @media (max-width: 760px) {
-    .pho { grid-template-columns: 1fr; } .half { padding: 48px var(--pad) 0; } .hold { --r: 118px; font-size: 14px; } .half-t .h-s { font-size: 34px; } .half-t .lede { font-size: 17px; } .half-t { padding-bottom: 28px; } .phone { width: min(24.4em, 88vw); }
+    .pho { grid-template-columns: 1fr; } .half { padding: 48px var(--pad) 0; } .hold { --r: 118px; font-size: min(14px, calc(88vw / 24.4)); } .half-t .h-s { font-size: 34px; } .half-t .lede { font-size: 17px; } .half-t { padding-bottom: 28px; } .ui .ask-k .key { min-height: 44px; }
     .chip, .pick-t { min-height: 44px; }
   }
 </style>
