@@ -59,7 +59,7 @@ const og = `${origin}/${t.lang === "en" ? "og.png" : "og-zh.png"}`;
       })();
     </script>
     <slot name="head" />
-    {jsonld && <script is:inline type="application/ld+json" set:html={JSON.stringify(jsonld)} />}
+    {jsonld && <script is:inline type="application/ld+json" set:html={JSON.stringify(jsonld).replace(/</g, "\\u003c")} />}
   </head>
   <body>
     <!--email_off-->

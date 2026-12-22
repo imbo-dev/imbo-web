@@ -12,7 +12,8 @@ const lab = {
 
 export default defineConfig({
   site: "https://imbo.dev",
-  // /privacy 由 Pages 用 privacy.html 应答，/zh/ 用 zh/index.html，所以按源文件的层级出文件
+  // /privacy 由 Pages 用 privacy.html 应答，/zh/ 用 zh/index.html，所以按源文件的层级出文件。
+  // 带不带斜杠在线上由 Pages 一跳归一；ignore 只让开发服务器两种写法都认
   build: { format: "preserve", assets: "assets", inlineStylesheets: "always" },
   trailingSlash: "ignore",
   devToolbar: { enabled: false },

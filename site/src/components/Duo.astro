@@ -3,6 +3,7 @@
 interface Props { kind: "white" | "ink" | "bubble" | "white-asleep" | "ink-asleep"; eager?: boolean; size?: [number, number];
   /** 待在一直是墨黑的地方，浅色主题下也用深色那张 */
   ink?: boolean }
-const { kind, eager, ink, size = kind === "bubble" ? [960, 880] : [840, 840] } = Astro.props, at = (dark: string, ext: string) => `/duo/${kind}${dark}.${ext}`, dark = ink ? "all" : "(prefers-color-scheme: dark)";
+const files = import.meta.glob<string>("../assets/duo/*", { eager: true, query: "?url", import: "default" });
+const { kind, eager, ink, size = kind === "bubble" ? [960, 880] : [840, 840] } = Astro.props, at = (dark: string, ext: string) => files[`../assets/duo/${kind}${dark}.${ext}`], dark = ink ? "all" : "(prefers-color-scheme: dark)";
 ---
 <picture class="duo"><source media={dark} srcset={at("-dark", "avif")} type="image/avif" /><source media={dark} srcset={at("-dark", "webp")} /><source srcset={at("", "avif")} type="image/avif" /><img src={at("", "webp")} width={size[0]} height={size[1]} alt="" loading={eager ? "eager" : "lazy"} fetchpriority={eager ? "high" : undefined} decoding="async" /></picture>

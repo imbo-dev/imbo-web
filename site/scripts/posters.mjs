@@ -7,7 +7,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const { chromium } = await import(process.env.PLAYWRIGHT ?? "playwright");
-const out = fileURLToPath(new URL("../public/duo/", import.meta.url)), tmp = fs.mkdtempSync(path.join(os.tmpdir(), "posters-"));
+const out = fileURLToPath(new URL("../src/assets/duo/", import.meta.url)), pub = fileURLToPath(new URL("../public/", import.meta.url)), tmp = fs.mkdtempSync(path.join(os.tmpdir(), "posters-"));
 fs.mkdirSync(out, { recursive: true });
 const kinds = [["white", 420, 420], ["ink", 420, 420], ["bubble", 480, 440], ["white-asleep", 200, 200], ["ink-asleep", 200, 200]];
 const browser = await chromium.launch({ channel: "chrome", headless: true, args: ["--use-angle=metal", "--enable-gpu"] });
@@ -25,6 +25,6 @@ try {
     }
   }));
   const card = await browser.newPage({ viewport: { width: 1200, height: 630 } });
-  for (const [q, name] of [["", "og"], ["?zh", "og-zh"]]) { await card.goto(`http://127.0.0.1:4391/lab/og${q}`); await card.waitForFunction(() => document.title === "ready"); await card.screenshot({ path: path.join(out, `../${name}.png`) }); }
+  for (const [q, name] of [["", "og"], ["?zh", "og-zh"]]) { await card.goto(`http://127.0.0.1:4391/lab/og${q}`); await card.waitForFunction(() => document.title === "ready"); await card.screenshot({ path: path.join(pub, `${name}.png`) }); }
 } finally { await browser.close(); fs.rmSync(tmp, { recursive: true }); }
-for (const f of ["../og.png", "../og-zh.png", ...fs.readdirSync(out)]) console.log(f, fs.statSync(path.join(out, f)).size);
+for (const f of [path.join(pub, "og.png"), path.join(pub, "og-zh.png"), ...fs.readdirSync(out).map((f) => path.join(out, f))]) console.log(path.basename(f), fs.statSync(f).size);
