@@ -1,0 +1,38 @@
+---
+// 分享图的底稿，1200×630。?zh 出中文那张。scripts/posters.mjs 来这里截图
+import "../brand/tokens.css";
+import "../styles/fonts.css";
+import "../brand/base.css";
+import "../styles/site.css";
+import Mark from "../components/Mark.astro";
+import { en } from "../copy/en";
+import { zh } from "../copy/zh";
+const pages = [en, zh];
+---
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head><meta charset="utf-8" /><meta name="robots" content="noindex" /><title>og</title>
+    <style is:global>
+      html, body { margin: 0; scrollbar-gutter: auto !important; overflow: hidden; } .og { position: absolute; inset: 0; width: 1200px; height: 630px; overflow: hidden; background: var(--bg); } .og[hidden] { display: none; }
+      .og canvas { position: absolute; left: 0; top: 0; width: 1200px; height: 630px; } .og-r { position: absolute; left: 60px; right: 60px; top: 52px; display: flex; justify-content: space-between; align-items: center; font-size: 27px; font-weight: 500; color: var(--fg2); } .og-r svg { height: 38px; width: auto; }
+      .og h1 { position: absolute; left: 53px; top: 122px; font-size: 163px; font-weight: 700; line-height: .98; letter-spacing: -.042em; white-space: nowrap; } .og:lang(zh) h1 { font-size: 150px; letter-spacing: -.03em; }
+      .og b { position: absolute; left: 603px; top: 417px; display: grid; justify-items: center; translate: -50% -50%; rotate: -6.9deg; color: #fff; font-size: 30px; font-weight: 700; line-height: 1.1; letter-spacing: -.025em; white-space: nowrap; }
+    </style>
+  </head>
+  <body>
+    {pages.map((t) => <div class="og" lang={t.lang} hidden><canvas></canvas><div class="og-r"><Mark /><span>{t.meta.share.replace(/^Imbo[:：]\s*/, "").replace(/^c/, "C")}</span></div><h1>{t.hero.title.join("")}</h1><b>{t.hero.lines[0]!.text.map((l) => <span>{l}</span>)}</b></div>)}
+    <script>
+      import { Stage, bubble, head } from "../gl/stage";
+      const zh = new URLSearchParams(location.search).has("zh"), box = document.querySelectorAll<HTMLElement>(".og")[zh ? 1 : 0]!, canvas = box.querySelector("canvas")!;
+      box.hidden = false; const stage = Stage.create(canvas)!; stage.resize(1200, 630, 2);
+      const r = 262, b = bubble({ x: 600, y: 422, unit: (r * 1.02) / 92, roll: -0.12, yaw: -0.12, pitch: 0.05, dots: 0, side: -1, hw: 51 });
+      const draw = () => {
+        if (!stage.ready()) return requestAnimationFrame(draw);
+        stage.begin();
+        stage.draw([head({ x: 600 - r * 1.24, y: 632, r, show: 1, yaw: 0.34, pitch: 0.17, roll: 0.12, lean: 0.15 }), head({ x: 600 + r * 1.22, y: 634, r: r * 0.94, show: 1, yaw: -0.34, pitch: 0.17, roll: -0.12, lean: -0.15 })], b, { dark: 0 });
+        void document.fonts.ready.then(() => { document.title = "ready"; });
+      };
+      draw();
+    </script>
+  </body>
+</html>

@@ -9,8 +9,8 @@ const { t, other, bare } = Astro.props;
   <a class="mark focus-ring" href={t.path} aria-label={t.nav.home}><Mark /></a>
   <nav aria-label={t.lang === "en" ? "Main" : "主导航"}>
     <a class="focus-ring" href={`${t.path}#how`}>{t.nav.how}</a>
-    <a class="focus-ring" href={`${t.path}#price`}>{t.nav.price}</a>
-    <a class="focus-ring" href={`${t.path}#ask`}>{t.nav.ask}</a>
+    <a class="focus-ring" href={`${t.path}#pricing`}>{t.nav.price}</a>
+    <a class="focus-ring" href={`${t.path}#faq`}>{t.nav.ask}</a>
   </nav>
   {other && <a class="lang focus-ring" href={other} lang={t.nav.otherLang} hreflang={t.nav.otherLang}>{t.nav.other}</a>}
   <span class="top-get"><Get t={t} small /></span>

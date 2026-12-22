@@ -1,11 +1,11 @@
 import { defineConfig } from "astro/config";
 
-/** 三个第一屏方向的样稿，只在本机开发时能打开，不进正式构建 */
+/** 三个第一屏方向的样稿，海报图和分享图的底稿。只在本机开发时能打开，不进正式构建 */
 const lab = {
   name: "lab",
   hooks: {
     "astro:config:setup": ({ command, injectRoute }) => {
-      if (command === "dev") for (const p of ["a", "b", "c", "gl", "poster"]) injectRoute({ pattern: `/lab/${p}`, entrypoint: `./src/lab/${p}.astro` });
+      if (command === "dev") for (const p of ["b", "poster", "og"]) injectRoute({ pattern: `/lab/${p}`, entrypoint: `./src/lab/${p}.astro` });
     },
   },
 };

@@ -11,11 +11,13 @@ import type { Copy } from "../copy/en";
 
 interface Props {
   t: Copy; title: string; description?: string; path: string;
+  /** 分享卡片上的标题，不写就用 title */
+  share?: string;
   /** 另一种语言的同一页；没有就不写 */
   alternates?: { en: string; zh: string };
   jsonld?: object; noindex?: boolean; contentLang?: string; bare?: boolean;
 }
-const { t, title, description, path, alternates, jsonld, noindex, contentLang, bare } = Astro.props;
+const { t, title, share = title, description, path, alternates, jsonld, noindex, contentLang, bare } = Astro.props;
 const origin = "https://imbo.dev";
 const url = origin + path;
 const og = `${origin}/${t.lang === "en" ? "og.png" : "og-zh.png"}`;
@@ -31,7 +33,7 @@ const og = `${origin}/${t.lang === "en" ? "og.png" : "og-zh.png"}`;
     {alternates && <><link rel="alternate" hreflang="en" href={origin + alternates.en} /><link rel="alternate" hreflang="zh" href={origin + alternates.zh} /><link rel="alternate" hreflang="x-default" href={origin + alternates.en} /></>}
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Imbo" />
-    <meta property="og:title" content={title} />
+    <meta property="og:title" content={share} />
     {description && <meta property="og:description" content={description} />}
     <meta property="og:url" content={url} />
     <meta property="og:image" content={og} />
@@ -52,7 +54,7 @@ const og = `${origin}/${t.lang === "en" ? "og.png" : "og-zh.png"}`;
         f(); m.addEventListener("change", f);
         const p = (navigator.userAgentData?.platform || navigator.platform || "") + navigator.userAgent, touch = navigator.maxTouchPoints > 1;
         r.dataset.os = /Android/i.test(p) ? "android" : /iPhone|iPad|iPod/.test(p) || (/Mac/.test(p) && touch) ? "ios" : /Linux|X11/i.test(p) ? "linux" : "mac";
-        r.dataset.js = "";
+        if (!matchMedia("(prefers-reduced-motion: reduce)").matches) r.dataset.play = "";
       })();
     </script>
     <slot name="head" />

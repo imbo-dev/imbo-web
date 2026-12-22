@@ -10,13 +10,13 @@ import Phone from "../sections/Phone.astro";
 import Tools from "../sections/Tools.astro";
 import Raw from "../sections/Raw.astro";
 import Price from "../sections/Price.astro";
-import Ask from "../sections/Ask.astro";
-import End from "../sections/End.astro";
+import Finale from "../sections/Finale.astro";
+import { home } from "../config/jsonld";
 import type { Copy } from "../copy/en";
 interface Props { t: Copy }
 const { t } = Astro.props;
 ---
-<Page t={t} title={t.meta.title} description={t.meta.description} path={t.path} alternates={{ en: "/", zh: "/zh/" }}>
+<Page t={t} title={t.meta.title} share={t.meta.share} jsonld={home(t)} description={t.meta.description} path={t.path} alternates={{ en: "/", zh: "/zh/" }}>
   <main id="main">
     <Hero t={t} />
     <Board t={t} />
@@ -28,8 +28,7 @@ const { t } = Astro.props;
     <Tools t={t} />
     <Raw t={t} />
     <Price t={t} />
-    <Ask t={t} />
-    <End t={t} />
+    <Finale t={t} />
   </main>
   <script>import "../main";</script>
 </Page>

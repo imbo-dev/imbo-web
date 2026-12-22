@@ -1,0 +1,32 @@
+---
+import Page from "./Page.astro";
+import Duo from "../components/Duo.astro";
+import Foot from "../components/Foot.astro";
+import { en as t } from "../copy/en";
+/** 法律页：正文在 src/legal/*.html，只有英文 */
+interface Props { title: string; date: string; description: string; path: string; body: string }
+const { title, date, description, path, body } = Astro.props;
+const cut = body.indexOf("</section>") + 10, short = body.slice(0, cut), rest = body.slice(cut);
+const toc = [...rest.matchAll(/<h2 id="([^"]+)"><span>\d+<\/span>(.*?)<\/h2>/g)].map(([, id, h]) => ({ id: id!, h: h! }));
+---
+<Page t={t} title={`${title} — Imbo`} description={description} path={path} bare>
+  <main id="main" class="law">
+    <header class="law-h"><h1 class="h">{title}</h1><p class="lede">Last updated {date}</p></header>
+    <div class="law-s"><span class="law-d"><Duo kind="ink" eager /></span><Fragment set:html={short} /></div>
+    <nav class="law-n" aria-label="On this page"><ol>{toc.map((x) => <li><a class="focus-ring" href={`#${x.id}`} set:html={x.h} /></li>)}</ol></nav>
+    <article class="law-b"><Fragment set:html={rest} /></article>
+  </main>
+  <Foot t={t} />
+</Page>
+<style is:global>
+  .law { display: grid; grid-template-columns: minmax(0, 32fr) minmax(0, 68fr); gap: clamp(48px, 5.6vw, 104px) clamp(32px, 5vw, 96px); padding: calc(var(--bar) + clamp(48px, 7vw, 128px)) var(--pad) var(--gap); }
+  .law-h { grid-column: 1 / -1; display: grid; gap: clamp(14px, 1.4vw, 24px); }
+  .law-s { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 32fr) minmax(0, 68fr); gap: 0 clamp(32px, 5vw, 96px); align-items: end; }
+  .law-d { position: relative; justify-self: end; width: clamp(110px, 14vw, 250px); aspect-ratio: 1; margin: 0 calc(clamp(32px, 5vw, 96px) * -.5) clamp(-60px, -3vw, -20px) 0; } .law-d .duo img { position: absolute; left: 50%; top: 50%; width: 165%; max-width: none; height: auto; translate: -50% -50%; }
+  .short { max-width: 46em; box-sizing: border-box; padding: 1.5em 1.7em 1.6em; border-radius: 1.8em; border-bottom-left-radius: .5em; background: var(--paper); font-size: clamp(16px, 1.25vw, 21px); line-height: 1.5; } .short h2 { font-size: 1.3em; font-weight: 700; letter-spacing: -.02em; line-height: 1.2; } .short ul { display: grid; gap: .7em; margin-top: .9em; }
+  .law-n { position: sticky; top: calc(var(--bar) + 28px); align-self: start; } .law-n ol { display: grid; gap: 2px; counter-reset: n; } .law-n a { display: block; padding: 6px 0; border-radius: 4px; font-size: 15px; font-weight: 500; line-height: 1.35; color: var(--fg3); text-decoration: none; transition: color .12s; } @media (hover: hover) { .law-n a:hover { color: var(--fg); } }
+  .law-b { max-width: 42em; font-size: clamp(16px, 1.2vw, 20px); line-height: 1.65; color: var(--fg2); } .law-b h2 { margin: 2.2em 0 .7em; font-size: 1.5em; font-weight: 700; letter-spacing: -.022em; line-height: 1.2; color: var(--fg); scroll-margin-top: 12px; } .law-b h2:first-of-type { margin-top: 0; } .law-b h2 span { display: inline-block; min-width: 1.55em; color: var(--fg3); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .law-b p + p, .law-b ul + p, .law-b p + ul { margin-top: 1em; } .law-b ul { display: grid; gap: .6em; padding-left: 1.2em; } .law-b li { position: relative; } .law-b li::before { content: ""; position: absolute; left: -1em; top: .72em; width: .32em; height: .32em; border-radius: 50%; background: var(--semantic-color-border-strong); } .law-b strong { font-weight: 600; color: var(--fg); }
+  .law :is(.law-b, .short) a { color: var(--fg); text-underline-offset: 3px; text-decoration-thickness: 1px; border-radius: 3px; }
+  @media (max-width: 760px) { .law, .law-s { grid-template-columns: 1fr; } .law-s { gap: 0; } .law-d { order: 2; justify-self: start; width: 104px; margin: 14px 0 0 6px; } .law-n { display: none; } .short { padding: 1.3em 1.3em 1.4em; } }
+</style>

@@ -1,0 +1,12 @@
+---
+/** 首页以外各页的页脚 */
+import { links } from "../config/links";
+import type { Copy } from "../copy/en";
+interface Props { t: Copy }
+const { t } = Astro.props, c = t.end.foot;
+---
+<footer class="foot-s"><nav aria-label={t.lang === "en" ? "Footer" : "页脚"}><a class="focus-ring" href={links.github}>{c.github}</a><a class="focus-ring" href="/privacy">{c.privacy}</a><a class="focus-ring" href="/terms">{c.terms}</a><a class="focus-ring" href={`mailto:${links.support}`}>{c.support}</a></nav></footer>
+<style is:global>
+  .foot-s { padding: 0 var(--pad) clamp(28px, 3vw, 56px); } .foot-s nav { display: flex; flex-wrap: wrap; justify-content: end; gap: 0 clamp(20px, 2.4vw, 44px); font-size: clamp(15px, 1.1vw, 19px); font-weight: 500; } .foot-s a { padding: 10px 0; border-radius: 4px; color: var(--fg2); text-decoration: none; transition: color .12s; } @media (hover: hover) { .foot-s a:hover { color: var(--fg); } }
+  @media (max-width: 760px) { .foot-s nav { justify-content: start; } }
+</style>

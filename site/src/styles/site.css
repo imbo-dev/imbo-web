@@ -58,7 +58,7 @@ img, svg, canvas { display: block; }
 
 @media (max-width: 760px) {
   :root { --bar: 56px; }
-  .top nav { display: none; } .top .lang { margin-left: auto; }
+  .top nav { display: none; } .top .lang, .top[data-bare] nav + .top-get { margin-left: auto; }
   .mark svg { height: 20px; }
   .cmd { display: none; }
 }

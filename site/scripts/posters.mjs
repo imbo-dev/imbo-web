@@ -1,4 +1,4 @@
-// 静态海报图：头和气泡没有显卡、没有脚本、不想看动效时就用它们。改了着色器或造型后重出一次：
+// 静态海报图：头和气泡没有显卡、没有脚本、不想看动效时就用它们；还有两张分享图。改了着色器或造型后重出一次：
 //   1. pnpm dev   2. PLAYWRIGHT=<playwright 包的 index.mjs> node scripts/posters.mjs
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
@@ -24,5 +24,7 @@ try {
       execFileSync("cwebp", ["-quiet", "-q", "80", "-alpha_q", "90", "-m", "6", png, "-o", path.join(out, `${name}.webp`)]);
     }
   }));
+  const card = await browser.newPage({ viewport: { width: 1200, height: 630 } });
+  for (const [q, name] of [["", "og"], ["?zh", "og-zh"]]) { await card.goto(`http://127.0.0.1:4391/lab/og${q}`); await card.waitForFunction(() => document.title === "ready"); await card.screenshot({ path: path.join(out, `../${name}.png`) }); }
 } finally { await browser.close(); fs.rmSync(tmp, { recursive: true }); }
-for (const f of fs.readdirSync(out)) console.log(f, fs.statSync(path.join(out, f)).size);
+for (const f of ["../og.png", "../og-zh.png", ...fs.readdirSync(out)]) console.log(f, fs.statSync(path.join(out, f)).size);

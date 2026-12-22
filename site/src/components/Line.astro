@@ -1,0 +1,12 @@
+---
+/** 收尾那段对话里的一句。who：white 你的 Claude Code，ink 林晚的 Codex，you 访客自己 */
+import Duo from "./Duo.astro";
+interface Props { who: "white" | "ink" | "you"; name: string; text: string; size: "s" | "l" | "xl" | "a"; heading?: boolean }
+const { who, name, text, size, heading } = Astro.props, Tag = heading ? "h3" : "p";
+/** 答案按长短定字号：越长越小。中日韩的字算两个宽 */
+const wide = [...text].reduce((n, c) => n + (c > "\u2e80" ? 2 : 1), 0), k = Math.min(Math.max(42 / Math.sqrt(wide), 2.6), 5).toFixed(2);
+---
+<div class:list={["ln", size, who]} data-ln style={size === "a" ? `--k:${k}` : undefined}>
+  {who !== "you" && <span class="face-d"><Duo kind={who} /></span>}
+  <div class="st"><p class="nm">{name}</p><div class="blob"><Tag class="tx">{text}</Tag></div></div>
+</div>

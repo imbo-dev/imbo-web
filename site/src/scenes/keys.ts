@@ -4,7 +4,7 @@ import { calm, cue } from "../lib/clock";
 export default function keys(root: HTMLElement): void {
   const caps = [...root.querySelectorAll<HTMLElement>("[data-cap]")], deck = root.querySelector<HTMLElement>(".deck")!, fly = root.querySelector<HTMLElement>("[data-fly]")!, line = root.querySelector<HTMLElement>("[data-say-line]")!, hello = JSON.parse(root.dataset.hello!) as string[];
   let first: HTMLElement | null = null, turn = 0, stop: (() => void) | undefined, touched = false;
-  const spot = (c: HTMLElement) => { const a = c.getBoundingClientRect(), b = deck.getBoundingClientRect(); return { x: a.left - b.left + a.width / 2 - fly.offsetWidth / 2, y: a.top - b.top - fly.offsetHeight * 0.55 }; };
+  const spot = (c: HTMLElement) => { const a = c.getBoundingClientRect(), b = deck.getBoundingClientRect(); return { x: a.left - b.left + a.width / 2 - fly.offsetWidth / 2, y: a.top - b.top - fly.offsetHeight * 0.92 }; };
   const hold = (x: number) => Math.min(Math.max(x, -4), deck.offsetWidth - fly.offsetWidth + 4);
   function write(text: string): void { line.style.opacity = "0"; cue([0.14, () => { line.textContent = text; line.style.opacity = ""; }]); }
 
