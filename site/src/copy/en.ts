@@ -18,7 +18,7 @@ export const en = {
   },
   skip: "Skip to content",
   nav: {
-    label: "On this page", open: "Show the page menu",
+    label: "On this page", away: "On the home page", open: "Show the page menu",
     /** 锚点和名字。哪几节算在哪一项里，写在 top.ts */
     items: [["how", "How it works"], ["sessions", "Sessions"], ["channels", "Channels"], ["phone", "Phone"], ["tools", "Tools"], ["pricing", "Pricing"], ["faq", "Questions"]] as [string, string][],
     other: "中文", otherLang: "zh-CN", get: "Download", home: "Imbo home",

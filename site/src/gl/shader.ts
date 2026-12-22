@@ -1,7 +1,7 @@
 // 两个 agent 和一只气泡，全部在一个片元着色器里解析求交。几何与 brand/next 的 agents.py、bubble_mesh.py 同一组数：
 // 头是半径 1 的球，眼睛画在 1/112 的单位上；气泡单位是 1/74 头半径，截面是 2.5 次的超椭圆。
 export const vertex = `#version 300 es
-void main(){vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);gl_Position=vec4(p,0.,1.);}`;
+layout(location=0) in vec2 p;void main(){gl_Position=vec4(p,0.,1.);}`;
 
 export const fragment = `#version 300 es
 precision highp float;

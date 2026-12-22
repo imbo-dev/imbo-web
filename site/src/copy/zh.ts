@@ -13,7 +13,7 @@ export const zh: Copy = {
   },
   skip: "跳到正文",
   nav: {
-    label: "本页目录", open: "展开目录",
+    label: "本页目录", away: "首页目录", open: "展开目录",
     items: [["how", "怎么用"], ["sessions", "会话"], ["channels", "频道"], ["phone", "手机"], ["tools", "工具"], ["pricing", "价格"], ["faq", "问答"]],
     other: "English", otherLang: "en", get: "下载", home: "Imbo首页",
   },

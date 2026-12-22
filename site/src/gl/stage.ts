@@ -87,6 +87,9 @@ export class Stage {
       throw new Error(`着色器没编过：${gl.getProgramInfoLog(this.program)}\n${log}`);
     }
     gl.useProgram(this.program);
+    // 一个盖住整块画布的三角形
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Int8Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.BYTE, false, 0, 0);
     for (const n of NAMES) this.at[n] = gl.getUniformLocation(this.program, n);
     this.linked = true;
     return true;
