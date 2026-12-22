@@ -47,20 +47,24 @@ img, svg, canvas { display: block; }
 /* 导航栏：和 App 的导航栏同一套做法，一条浮起来的厚胶囊，当前项陷进去。三种样子：wide 页首一整条，small 收成一颗，open 展开整张目录 */
 .top {
   --h: 3.467em; --in: .36em; --fold: cubic-bezier(.3, 1.12, .4, 1); --spring: cubic-bezier(.3, 1.36, .5, 1);
-  position: absolute; z-index: 50; inset: calc(12px + env(safe-area-inset-top)) 0 auto; display: flex; justify-content: center; align-items: start; font-size: clamp(15px, .95vw, 18px); line-height: 1; color: var(--fg); pointer-events: none; transition: translate .4s var(--out);
+  position: absolute; z-index: 50; inset: calc(12px + env(safe-area-inset-top)) 0 auto; container-type: inline-size; height: var(--h); font-size: clamp(15px, .95vw, 18px); line-height: 1; color: var(--fg); pointer-events: none; transition: translate .4s var(--out);
   overflow-x: clip;
 }
 .top[data-live] { position: fixed; }
-.top > * { pointer-events: auto; }
+/* 收放时胶囊的宽一直在变，但排版位置不变：整组用位移居中，右边那几样挂在 .end 上，.end 平移一整条胶囊宽，跟着右缘走。位移不算版面跳动 */
+.top-in { position: absolute; left: 50%; display: flex; align-items: start; width: max-content; max-width: 100cqw; translate: -50% 0; } .isle, .top-get { pointer-events: auto; }
+.end { position: absolute; inset: 0; translate: 100% 0; } .here, .side { position: absolute; top: var(--in); right: calc(100% + var(--in)); } .side { display: flex; height: calc(var(--h) - 2 * var(--in)); }
 /* 正文滚到胶囊底下之前先淡掉，颜色跟着底下那一节；两节交界经过时收起来 */
 .top::before { content: ""; position: absolute; z-index: -1; inset: calc(-12px - env(safe-area-inset-top)) 0 auto; height: calc(var(--h) + 40px); background: linear-gradient(var(--under, var(--bg)) 20%, transparent); opacity: 0; transition: opacity .2s; }
 .top:not([data-at="wide"], [data-seam])::before { opacity: 1; }
 .isle {
-  position: relative; flex: none; display: flex; justify-content: flex-end; box-sizing: border-box; width: calc(100% - 2 * var(--pad) + 2.9em); height: var(--h); padding: var(--in); border-radius: calc(var(--h) / 2); overflow: clip; background: var(--semantic-color-key-plain);
+  position: relative; flex: none; width: calc(100cqw - 2 * var(--pad) + 2.9em); height: var(--h); border-radius: calc(var(--h) / 2); overflow: clip; background: var(--semantic-color-key-plain);
   box-shadow: inset 0 0 0 1px var(--semantic-color-key-plain-edge), inset 0 2px 0 -1px var(--semantic-color-key-plain-rim), 0 var(--semantic-depth-key) 0 var(--semantic-color-key-plain-lip), 0 calc(var(--semantic-depth-key) + 4px) 10px -2px var(--semantic-color-key-contact), 0 22px 34px -22px var(--semantic-color-key-contact);
   transition: width .56s var(--fold), height .5s var(--fold), background-color .25s;
 }
-.mark { position: absolute; z-index: 2; left: 1.45em; top: calc(var(--h) / 2 - .734em); border-radius: .4em; color: inherit; transition: left .56s var(--fold); }
+/* 落在整像素上，普通屏的边才不糊 */
+@supports (left: round(1px, 1px)) { .top-in { left: round(50%, 1px); translate: round(-50%, 1px) 0; } .isle { width: round(100cqw - 2 * var(--pad) + 2.9em, 1px); } }
+.mark { position: absolute; z-index: 2; left: 0; top: calc(var(--h) / 2 - .734em); border-radius: .4em; color: inherit; translate: 1.45em 0; transition: translate .56s var(--fold); }
 .mark-w { --eye: var(--semantic-color-key-plain); display: flex; justify-content: flex-end; width: 5.426em; height: 1.467em; overflow: hidden; transition: width .56s var(--fold); } .mark-w svg { flex: none; width: auto; height: 100%; }
 .eye { fill: var(--eye); transform-box: fill-box; transform-origin: center; animation: wink 5.2s infinite; } @keyframes wink { 0%, 95.4%, 100% { transform: none; } 97.4% { transform: scaleY(.12); } }
 .toc { position: relative; flex: none; display: flex; }
@@ -72,16 +76,16 @@ img, svg, canvas { display: block; }
 .lang { position: relative; flex: none; } .lang::before { content: ""; position: absolute; left: 0; top: calc(50% - .6em); width: 1px; height: 1.2em; background: var(--semantic-color-border-subtle); }
 .toc i, .here { background: var(--semantic-color-feedback-info-soft); box-shadow: inset 0 0 0 1px var(--semantic-color-notice-info-edge), inset 0 3px 5px color-mix(in srgb, var(--semantic-color-notice-info-lip) 55%, transparent); border-radius: calc(var(--h) / 2 - var(--in)); }
 .toc i { position: absolute; left: 0; top: 0; opacity: 0; transition: translate .5s var(--spring), width .5s var(--spring), height .3s, opacity .2s; } .top[data-on] .toc i { opacity: 1; }
-.here { position: absolute; z-index: 2; right: var(--in); top: var(--in); height: calc(var(--h) - 2 * var(--in)); display: grid; place-items: center; margin: 0; padding: 0 .93em; border: 0; overflow: clip; font: inherit; font-weight: 600; color: var(--semantic-color-text-link); white-space: nowrap; cursor: pointer; } .here span { grid-area: 1 / 1; }
+.here { z-index: 2; height: calc(var(--h) - 2 * var(--in)); display: grid; place-items: center; margin: 0; padding: 0 .93em; border: 0; overflow: clip; font: inherit; font-weight: 600; color: var(--semantic-color-text-link); white-space: nowrap; cursor: pointer; } .here span { grid-area: 1 / 1; }
 .here, .top:not([data-on]) .here { visibility: hidden; opacity: 0; } .top[data-at="small"][data-on] .here { visibility: visible; opacity: 1; }
 .top[data-at="small"] .isle { width: var(--w-small); } .top[data-at="open"] .isle { width: var(--w-open); }
-.top[data-at="small"] .mark { left: calc(var(--h) / 2 - .734em); } .top[data-at="small"] .mark-w { width: 1.467em; }
+.top[data-at="small"] .mark { translate: calc(var(--h) / 2 - .734em) 0; } .top[data-at="small"] .mark-w { width: 1.467em; }
 .top[data-at="small"] :is(.toc, .lang) { visibility: hidden; opacity: 0; transition: opacity .12s, visibility .12s; } .top[data-at="small"] .toc a { translate: 0 0; }
 .top-get { flex: none; display: grid; justify-items: start; width: 0; opacity: 0; scale: .5; visibility: hidden; transform-origin: 0 50%; transition: width .5s var(--fold), margin .5s var(--fold), opacity .2s, scale .5s var(--spring), visibility .2s; }
 .top-get .key { min-height: var(--h); margin: 0; padding: 0 1.4em; border-radius: calc(var(--h) / 2); font-size: 1em; white-space: nowrap; }
 .top:is([data-bare], [data-get]) .top-get { width: var(--w-get, auto); margin-left: .6em; opacity: 1; scale: 1; visibility: visible; }
 /* 法律页和 404 没有第一屏，下载键一开始就在，两样合起来占一整条 */
-.top[data-bare] { padding: 0 calc(var(--pad) - 1.45em); } .top[data-bare] .isle { flex-shrink: 1; } .top[data-bare][data-at="wide"] .isle { width: 100%; }
+.top[data-bare] { padding: 0 calc(var(--pad) - 1.45em); } .top[data-bare] .isle { flex-shrink: 1; } .top[data-bare][data-at="wide"] .isle { width: 100cqw; }
 /* 第一屏往下滚先走开，到第二屏再落下来；最后一屏整个让给对话 */
 .top[data-at="small"]:is([data-end], :not([data-on], [data-bare])) { translate: 0 calc(-100% - 40px); }
 
@@ -98,12 +102,12 @@ img, svg, canvas { display: block; }
 
 @media (max-width: 760px) {
   .top { --h: 3em; font-size: 16px; }
-  .isle, .top[data-at="open"] .isle { width: calc(100% - 24px); } .mark { left: 1.2em; }
-  .top[data-bare] { padding: 0 12px; } .top[data-bare]:not([data-at="small"]) .isle { width: 100%; }
+  .isle, .top[data-at="open"] .isle { width: calc(100cqw - 24px); } .mark { translate: 1.2em 0; }
+  .top[data-bare] { padding: 0 12px; } .top[data-bare]:not([data-at="small"]) .isle { width: 100cqw; }
   /* 目录在胶囊下面长出来，两列 */
-  .toc { position: absolute; left: .5em; width: calc(100vw - 24px - 1em); top: calc(var(--h) + .1em); display: grid; grid-template-columns: 1fr 1fr; gap: 2px; }
+  .toc { position: absolute; right: calc(.5em - var(--in)); width: calc(100vw - 24px - 1em); top: calc(var(--h) + .1em - var(--in)); display: grid; grid-template-columns: 1fr 1fr; gap: 2px; }
   .toc a { min-height: 48px; padding: 0 .7em; justify-items: start; border-radius: 14px; font-size: 17px; } .toc i { border-radius: 14px; }
-  .top:not([data-at="open"]) .toc { visibility: hidden; opacity: 0; } .top[data-at="open"] .isle { height: var(--h-open); border-radius: 24px; } .lang { align-self: start; height: calc(var(--h) - 2 * var(--in)); box-sizing: border-box; } .lang::before { display: none; }
+  .top:not([data-at="open"]) .toc { visibility: hidden; opacity: 0; } .top[data-at="open"] .isle { height: var(--h-open); border-radius: 24px; } .lang { height: calc(var(--h) - 2 * var(--in)); box-sizing: border-box; } .lang::before { display: none; }
   .top[data-at="open"] .top-get { width: 0; margin: 0; opacity: 0; scale: .5; visibility: hidden; }
   .cmd { display: none; }
 }

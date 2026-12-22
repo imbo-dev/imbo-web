@@ -7,11 +7,17 @@ interface Props { t: Copy; other?: string; bare?: boolean }
 const { t, other, bare } = Astro.props;
 ---
 <header class="top" data-top data-at="wide" data-bare={bare ? "" : undefined}>
-  <div class="isle" data-isle>
-    <a class="mark focus-ring" href={t.path} aria-label={t.nav.home}><Mark /></a>
-    <button class="here focus-ring" type="button" aria-expanded="false" aria-controls="toc" aria-label={t.nav.open} data-here><span data-here-t>{t.nav.items[0]![1]}</span></button>
-    <nav class="toc" id="toc" aria-label={bare ? t.nav.away : t.nav.label} data-toc><i data-thumb></i>{t.nav.items.map(([id, name]) => <a class="focus-ring" href={`${t.path}#${id}`} data-t={name}>{name}</a>)}</nav>
-    {other && <a class="lang focus-ring" href={other} lang={t.nav.otherLang} hreflang={t.nav.otherLang}>{t.nav.other}</a>}
+  <div class="top-in">
+    <div class="isle" data-isle>
+      <a class="mark focus-ring" href={t.path} aria-label={t.nav.home}><Mark /></a>
+      <div class="end">
+        <button class="here focus-ring" type="button" aria-expanded="false" aria-controls="toc" aria-label={t.nav.open} data-here><span data-here-t>{t.nav.items[0]![1]}</span></button>
+        <div class="side">
+          <nav class="toc" id="toc" aria-label={bare ? t.nav.away : t.nav.label} data-toc><i data-thumb></i>{t.nav.items.map(([id, name]) => <a class="focus-ring" href={`${t.path}#${id}`} data-t={name}>{name}</a>)}</nav>
+          {other && <a class="lang focus-ring" href={other} lang={t.nav.otherLang} hreflang={t.nav.otherLang}>{t.nav.other}</a>}
+        </div>
+      </div>
+    </div>
+    <span class="top-get"><Get t={t} small /></span>
   </div>
-  <span class="top-get"><Get t={t} small /></span>
 </header>
