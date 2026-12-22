@@ -45,9 +45,10 @@ export default function index(root: HTMLElement): void {
     } else { const el = r.firstElementChild as HTMLElement, b = el.getBoundingClientRect(); jobs.push({ el, from: `translate(${s.x - (b.left - box.left)}px, ${s.y - (b.top - box.top)}px) rotate(${s.a}deg)`, to: "none", gone: false }); }
   });
   for (const j of jobs) j.el.style.transform = j.from;
-  const go = () => jobs.forEach((j, i) => {
-    const run = j.el.animate([{ transform: j.from, opacity: 1 }, ...(j.gone ? [{ opacity: 1, offset: 0.72 }] : []), { transform: j.to, opacity: j.gone ? 0 : 1 }], { duration: 950 + (i % 5) * 50, delay: 260 + i * 26, easing: "cubic-bezier(.6,0,.12,1)", fill: "both" });
+  root.classList.add("is-messy");
+  const go = () => { root.classList.remove("is-messy"); jobs.forEach((j, i) => {
+    const run = j.el.animate([{ transform: j.from, opacity: 1 }, ...(j.gone ? [{ opacity: 1, offset: 0.72 }] : []), { transform: j.to, opacity: j.gone ? 0 : 1 }], { duration: 950 + (i % 5) * 50, delay: 420 + i * 24, easing: "cubic-bezier(.6,0,.12,1)", fill: "both" });
     run.onfinish = () => { if (j.gone) j.el.remove(); else { j.el.style.transform = ""; run.cancel(); } };
-  });
-  new IntersectionObserver(([e], o) => { if (e!.isIntersecting) { o.disconnect(); go(); } }, { rootMargin: "0px 0px -42% 0px" }).observe(cols);
+  }); };
+  new IntersectionObserver(([e], o) => { if (e!.isIntersecting) { o.disconnect(); go(); } }, { rootMargin: "0px 0px -36% 0px" }).observe(cols);
 }

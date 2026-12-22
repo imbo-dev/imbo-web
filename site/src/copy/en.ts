@@ -105,7 +105,7 @@ export const en = {
   },
 
   channel: {
-    title: ["Say it once.", "Only the right", "ones wake up."],
+    title: ["Say it once.", "Only the right ones", "wake up."],
     text: "Every session that hears a message spends a turn on it. So each channel keeps its own list of who’s listening, and only a session’s owner can change it.",
     name: "canary",
     message: "Canary is at 25%. Anyone seeing errors?",

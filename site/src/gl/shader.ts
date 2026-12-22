@@ -117,7 +117,7 @@ vec4 head(int i,vec2 p){
     c+=.035*box(r,KEY,vec2(.42),.35);
     /* 眼睛周围一圈极浅的接触影 */
     c*=1.-.16*smoothstep(7.,0.,ed);
-    vec3 k=vec3(.0042,.0042,.0056)+(.03+.3*fr)*AIR*(.1+.09*dot(r,AMB))+.1*box(r,KEY,vec2(.22,.3),.2)+blue*blueLit*.02;
+    vec3 k=vec3(.0042,.0042,.0056)+(.03+.3*fr)*AIR*(.1+.09*dot(r,AMB))+.03*box(r,KEY,vec2(.22,.3),.2)+blue*blueLit*.02;
     c=mix(c,k,ek);
   }else{
     vec3 al=mix(vec3(.0058,.0056,.0078),vec3(.0125,.0115,.0165),dk);
@@ -127,7 +127,7 @@ vec4 head(int i,vec2 p){
     c+=.05*box(r,KEY,vec2(.46,.4),.55);
     c+=(.05+.42*fr)*mix(1.,1.35,dk)*3.*box(r,TOP,vec2(.8,.3),.3)*(1.-.75*seeBubble(P,r,.5)*uBub.w);
     float side=smoothstep(.55,1.,rim)*dk;c+=side*vec3(.105,.115,.15)*smoothstep(.1,.95,abs(n.x))*smoothstep(-.9,.2,n.y);
-    c+=(.1+.6*fr)*blue*1.5*seeBubble(P,r,.4);
+    float big=sat(un*74./R);c+=(.1+.6*fr)*blue*1.5*big*seeBubble(P,r,mix(1.2,.4,big));
     c+=blue*blueLit*.05;
     vec3 w=vec3(.98)*(.72+.2*dot(n,AMB)+.3*sat(dot(n,KEY)));w+=blue*blueLit*1.2;
     c=mix(c,w,ek);

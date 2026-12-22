@@ -11,13 +11,13 @@ export default function channel(root: HTMLElement): void {
   const heard = () => boxes.flatMap((b, i) => (b.checked ? [i] : []));
 
   /** 醒着的探高一点，睡着的往下沉 */
-  const mood = (i: number) => { const a = crowd?.actors[i]; if (!a) return; const on = boxes[i]!.checked; a.awake = on ? 1 : 0; a.rise = list() ? 0 : on ? 0.06 : -0.2; };
+  const mood = (i: number) => { const a = crowd?.actors[i]; if (!a) return; const on = boxes[i]!.checked; a.awake = on ? 1 : 0; a.rise = list() ? 0 : on ? 0.08 : -0.12; };
   function measure(): void {
     crowd!.measure();
-    ears.forEach((e, i) => { const p = crowd!.at(e.querySelector("[data-head]")!), a = crowd!.actors[i]!; Object.assign(a, { x: p.x, y: list() ? p.y : p.y - (boxes[i]!.checked ? 0 : (p.w / 2) * 0.24), r: p.w / 2 }); });
+    ears.forEach((e, i) => { const p = crowd!.at(e.querySelector("[data-head]")!), a = crowd!.actors[i]!; Object.assign(a, { x: p.x, y: p.y, r: p.w / 2 }); });
   }
   if (crowd) {
-    crowd.actors = ears.map((e, i) => actor({ ink: "ink" in e.dataset, awake: boxes[i]!.checked ? 1 : 0, rise: list() ? 0 : boxes[i]!.checked ? 0.06 : -0.2 }));
+    crowd.actors = ears.map((e, i) => actor({ ink: "ink" in e.dataset, awake: boxes[i]!.checked ? 1 : 0, rise: list() ? 0 : boxes[i]!.checked ? 0.08 : -0.12 }));
     measure(); new ResizeObserver(measure).observe(root);
   }
 
