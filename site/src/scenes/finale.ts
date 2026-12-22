@@ -40,7 +40,7 @@ export default function finale(root: HTMLElement): void {
   // ———— 一句话：先冒三个点，再从点那么大铺开。从冒点起就按说完的样子排好版，只露出点那么大一块，铺开时别的东西都不用重排
   const line = (li: HTMLElement, n: number) => li.querySelectorAll<HTMLElement>("[data-ln]")[n]!;
   const cut = (blob: HTMLElement, right = 0, bottom = 0, left = 0) => `inset(0 ${right}px ${bottom}px ${left}px round ${getComputedStyle(blob).borderTopLeftRadius})`;
-  /** 只露出点那么大一块，held 是盖住了多高。头像和尾巴挂在气泡底下，跟着提上来；这一块的圆角撑不到原来那么大，尾巴按比例缩小 */
+  /** 只露出点那么大一块，held 是盖住了多高。头像和尾巴挂在气泡底下，跟着提上来；这一块矮，圆角撑不满，尾巴按同样的比例缩小 */
   function fold(ln: HTMLElement): void {
     const blob = $(".blob", ln), dots = $(".dots", blob), tip = $(".tip", ln); snug(blob);
     const w = blob.offsetWidth - dots.offsetWidth, left = ln.classList.contains("ink"); held = blob.offsetHeight - dots.offsetHeight;
