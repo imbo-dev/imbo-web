@@ -48,7 +48,6 @@ img, svg, canvas { display: block; }
 .top {
   --h: 3.467em; --in: .36em; --fold: cubic-bezier(.3, 1.12, .4, 1); --spring: cubic-bezier(.3, 1.36, .5, 1);
   position: absolute; z-index: 50; inset: calc(12px + env(safe-area-inset-top)) 0 auto; container-type: inline-size; height: var(--h); font-size: clamp(15px, .95vw, 18px); line-height: 1; color: var(--fg); pointer-events: none; transition: translate .4s var(--out);
-  overflow-x: clip;
 }
 .top[data-live] { position: fixed; }
 /* 收放时胶囊的宽一直在变，但排版位置不变：整组用位移居中，右边那几样挂在 .end 上，.end 平移一整条胶囊宽，跟着右缘走。位移不算版面跳动 */
@@ -81,7 +80,8 @@ img, svg, canvas { display: block; }
 .top[data-at="small"] .isle { width: var(--w-small); } .top[data-at="open"] .isle { width: var(--w-open); }
 .top[data-at="small"] .mark { translate: calc(var(--h) / 2 - .734em) 0; } .top[data-at="small"] .mark-w { width: 1.467em; }
 .top[data-at="small"] :is(.toc, .lang) { visibility: hidden; opacity: 0; transition: opacity .12s, visibility .12s; } .top[data-at="small"] .toc a { translate: 0 0; }
-.top-get { flex: none; display: grid; justify-items: start; width: 0; opacity: 0; scale: .5; visibility: hidden; transform-origin: 0 50%; transition: width .5s var(--fold), margin .5s var(--fold), opacity .2s, scale .5s var(--spring), visibility .2s; }
+/* 藏着的时候缩到零：留着大小会把手机上的页面撑宽，而 iOS 的 Safari 裁横向时连竖向也裁 */
+.top-get { flex: none; display: grid; justify-items: start; width: 0; opacity: 0; scale: 0; visibility: hidden; transform-origin: 0 50%; transition: width .5s var(--fold), margin .5s var(--fold), opacity .2s, scale .5s var(--spring), visibility .2s; }
 .top-get .key { min-height: var(--h); margin: 0; padding: 0 1.4em; border-radius: calc(var(--h) / 2); font-size: 1em; white-space: nowrap; }
 .top:is([data-bare], [data-get]) .top-get { width: var(--w-get, auto); margin-left: .6em; opacity: 1; scale: 1; visibility: visible; }
 /* 法律页和 404 没有第一屏，下载键一开始就在，两样合起来占一整条 */
@@ -89,7 +89,7 @@ img, svg, canvas { display: block; }
 /* 第一屏往下滚先走开，到第二屏再落下来；最后一屏整个让给对话 */
 .top[data-at="small"]:is([data-end], :not([data-on], [data-bare])) { translate: 0 calc(-100% - 40px); }
 
-@media (min-width: 761px) and (max-width: 900px) { .toc a, .lang { padding: 0 .56em; } .top:not([data-at="small"]) .top-get { width: 0; margin: 0; opacity: 0; scale: .5; visibility: hidden; } }
+@media (min-width: 761px) and (max-width: 900px) { .toc a, .lang { padding: 0 .56em; } .top:not([data-at="small"]) .top-get { width: 0; margin: 0; opacity: 0; scale: 0; visibility: hidden; } }
 @media (prefers-reduced-motion: reduce) { .top, .top * { transition-duration: .01ms !important; animation: none !important; } }
 
 [data-for] { display: none !important; }
@@ -101,13 +101,13 @@ img, svg, canvas { display: block; }
 .cmd-i { display: grid; } .cmd-i svg { grid-area: 1 / 1; transition: opacity .15s, scale .2s var(--pop); } .cmd-i svg + svg, .cmd.is-done .cmd-i svg { opacity: 0; scale: .4; } .cmd.is-done .cmd-i svg + svg { opacity: 1; scale: 1; }
 
 @media (max-width: 760px) {
-  .top { --h: 3em; font-size: 16px; }
+  .top { --h: 3em; font-size: 16px; } .top::before { height: calc(var(--h) + 28px); }
   .isle, .top[data-at="open"] .isle { width: calc(100cqw - 24px); } .mark { translate: 1.2em 0; }
   .top[data-bare] { padding: 0 12px; } .top[data-bare]:not([data-at="small"]) .isle { width: 100cqw; }
   /* 目录在胶囊下面长出来，两列 */
   .toc { position: absolute; right: calc(.5em - var(--in)); width: calc(100vw - 24px - 1em); top: calc(var(--h) + .1em - var(--in)); display: grid; grid-template-columns: 1fr 1fr; gap: 2px; }
   .toc a { min-height: 48px; padding: 0 .7em; justify-items: start; border-radius: 14px; font-size: 17px; } .toc i { border-radius: 14px; }
   .top:not([data-at="open"]) .toc { visibility: hidden; opacity: 0; } .top[data-at="open"] .isle { height: var(--h-open); border-radius: 24px; } .lang { height: calc(var(--h) - 2 * var(--in)); box-sizing: border-box; } .lang::before { display: none; }
-  .top[data-at="open"] .top-get { width: 0; margin: 0; opacity: 0; scale: .5; visibility: hidden; }
+  .top[data-at="open"] .top-get { width: 0; margin: 0; opacity: 0; scale: 0; visibility: hidden; }
   .cmd { display: none; }
 }
