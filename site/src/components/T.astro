@@ -1,9 +1,17 @@
 ---
 /** 一段正文。中文只在词和词之间换行，别的语言原样输出。
-    把词包起来，不能在词之间插 <wbr>：那样 text-autospace 在中英文之间留的空就没了。
+    把词包起来，不能在词之间插 <wbr>：那样中英文交界处的空就没了。
+    中英文之间的空在这里自己留，加在前一个字的右边（.g），不用 text-autospace：浏览器会把它加在后一个字的左边，折行以后那一行就往里缩一点。
     role="text" 让 iOS 的读屏把整段当一句读，不一个词停一下 */
 import { phrases } from "../lib/phrase";
 interface Props { s: string }
-const parts = phrases(Astro.props.s), whole = { role: "text" } as object;
+const HAN = /[\u4e00-\u9fff]/, EDGE = /(?<=[\u4e00-\u9fff])(?=[A-Za-z0-9])|(?<=[A-Za-z0-9])(?=[\u4e00-\u9fff])/;
+const s = Astro.props.s, whole = { role: "text" } as object;
+let at = 0;
+const words = !HAN.test(s) ? [] : phrases(s).map((p) => {
+  at += p.length;
+  const runs = p.split(EDGE), open = EDGE.test(s.slice(at - 1, at + 1));
+  return { keep: HAN.test(p) && !/^.[，。、；：？！）」』》…]*$/.test(p), runs: runs.map((text, i) => ({ text, gap: i < runs.length - 1 || open })) };
+});
 ---
-{parts.length > 1 ? <span {...whole}>{parts.map((p) => /[\u4e00-\u9fff].*[\u4e00-\u9fff]/.test(p) ? <span class="w">{p}</span> : p)}</span> : parts[0]}
+{words.length > 1 ? <span class="t" {...whole}>{words.map(({ keep, runs }) => { const inner = runs.map((r) => (r.gap ? <span class="g">{r.text}</span> : r.text)); return keep ? <span class="w">{inner}</span> : inner; })}</span> : s}

@@ -40,7 +40,7 @@ img, svg, canvas { display: block; }
 :lang(zh) .lede { line-height: 1.7; letter-spacing: 0; }
 @media (min-width: 761px) and (max-width: 1000px) { .h { font-size: 8.4vw; } :lang(zh) .h { font-size: 7.8vw; } }
 /* 不拆开的一个中文词，见 T.astro */
-.w { white-space: nowrap; }
+.t, .t * { text-autospace: no-autospace; } .w { white-space: nowrap; } .g { margin-right: .125em; }
 .mono { font-family: var(--code); }
 .hint { font-size: 15px; color: var(--fg3); }
 

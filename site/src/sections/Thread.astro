@@ -44,8 +44,9 @@ const digits = Array.from({ length: 10 }, (_, i) => i);
   .thr-list { --face: var(--ink); } .tm { display: flex; align-items: flex-end; gap: .75em; width: 100%; } .tm.is-first { margin-top: 1.25em; } .tm.is-right { flex-direction: row-reverse; } .tm .m-face { width: 2.3em; }
   .thr-end { grid-area: 3 / 2; display: grid; gap: clamp(24px, 2.4vw, 40px); align-content: start; min-height: 74svh; padding: calc(var(--gap) * .9) 0 0; } .thr-end .h-s span { display: block; color: var(--fg3); text-wrap: balance; } .thr-end .lede { max-width: 28em; } .thr-end .lede + .lede { margin-top: calc(clamp(24px, 2.4vw, 40px) * -.4); }
   .one { font-size: clamp(15px, 1.36vw, 25px); } .one .thr-room { margin-bottom: 1.2em; } .one .notice { display: flex; gap: .85em; padding: 1em 1.15em; border-radius: 1em; } .one .notice > svg { width: 2.1em; height: 2.1em; padding: .45em; border-radius: .6em; stroke-width: 2.2; } .one .notice p { display: grid; line-height: 1.6; } .one .notice b { font-weight: 600; }
+  @media (max-width: 1000px) { .thr-head { grid-template-columns: 1fr; } }
   @media (max-width: 760px) {
-    .thr-room { flex-wrap: wrap; gap: .1em .6em; } .thr-list .thr-room small { flex-basis: 100%; margin-left: calc(20px + .7em); } .thr { grid-template-columns: 1fr; } .thr-head { grid-template-columns: 1fr; }
+    .thr-room { flex-wrap: wrap; gap: .1em .6em; } .thr-list .thr-room small { flex-basis: 100%; margin-left: calc(20px + .7em); } .thr { grid-template-columns: 1fr; }
     .thr-num { grid-area: 2 / 1 / 3 / 2; position: sticky; z-index: 2; top: 0; align-self: start; display: flex; align-items: baseline; gap: 10px; margin: 0 calc(var(--pad) * -1); padding: 14px var(--pad) 26px; mix-blend-mode: normal; color: var(--on-ink); background: linear-gradient(var(--ink) 78%, rgb(22 22 24 / 0)); } .thr-num p { position: static; font-size: 92px; margin: 0; } .thr-num span { display: block; font-size: 17px; font-weight: 600; color: var(--on-ink2); }
     .thr-list { grid-area: 2 / 1; padding-top: 140px; font-size: 15.5px; }
     .thr-end { grid-area: 3 / 1; min-height: 0; }
