@@ -20,11 +20,14 @@ try {
       await page.waitForFunction(() => document.title === "ready");
       const name = `${kind}${dark ? "-dark" : ""}`, png = path.join(tmp, `${name}.png`);
       await page.screenshot({ path: png, omitBackground: true });
-      execFileSync("avifenc", ["-q", "60", "--qalpha", "80", "-s", "4", png, path.join(out, `${name}.avif`)], { stdio: "ignore" });
-      execFileSync("cwebp", ["-quiet", "-q", "80", "-alpha_q", "90", "-m", "6", png, "-o", path.join(out, `${name}.webp`)]);
+      execFileSync("avifenc", ["-q", "60", "--qalpha", "80", "-s", "4", png, path.join(tmp, `${name}.avif`)], { stdio: "ignore" });
+      execFileSync("cwebp", ["-quiet", "-q", "80", "-alpha_q", "90", "-m", "6", png, "-o", path.join(tmp, `${name}.webp`)]);
     }
   }));
   const card = await browser.newPage({ viewport: { width: 1200, height: 630 } });
-  for (const [q, name] of [["", "og"], ["?zh", "og-zh"]]) { await card.goto(`http://127.0.0.1:4391/lab/og${q}`); await card.waitForFunction(() => document.title === "ready"); await card.screenshot({ path: path.join(pub, `${name}.png`) }); }
+  for (const [q, name] of [["", "og"], ["?zh", "og-zh"]]) { await card.goto(`http://127.0.0.1:4391/lab/og${q}`); await card.waitForFunction(() => document.title === "ready"); await card.screenshot({ path: path.join(tmp, `${name}.png`) }); }
+  // 截完再一起写进去：开发服务器看到这两个目录有变动就会刷新页面，把正在截的那张打断
+  await browser.close();
+  for (const f of fs.readdirSync(tmp)) if (!f.endsWith(".png")) fs.copyFileSync(path.join(tmp, f), path.join(out, f)); else if (f.startsWith("og")) fs.copyFileSync(path.join(tmp, f), path.join(pub, f));
 } finally { await browser.close(); fs.rmSync(tmp, { recursive: true }); }
 for (const f of [path.join(pub, "og.png"), path.join(pub, "og-zh.png"), ...fs.readdirSync(out).map((f) => path.join(out, f))]) console.log(path.basename(f), fs.statSync(f).size);
