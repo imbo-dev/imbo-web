@@ -54,6 +54,7 @@ const og = `${origin}/${t.lang === "en" ? "og.png" : "og-zh.png"}`;
         f(); m.addEventListener("change", f);
         const p = (navigator.userAgentData?.platform || navigator.platform || "") + navigator.userAgent, touch = navigator.maxTouchPoints > 1;
         r.dataset.os = /Android/i.test(p) ? "android" : /iPhone|iPad|iPod/.test(p) || (/Mac/.test(p) && touch) ? "ios" : /Linux|X11/i.test(p) ? "linux" : "mac";
+        r.dataset.lazy = "";
         if (!matchMedia("(prefers-reduced-motion: reduce)").matches) r.dataset.play = "";
       })();
     </script>

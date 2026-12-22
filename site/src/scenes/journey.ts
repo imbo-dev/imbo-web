@@ -1,7 +1,7 @@
 import { calm, clamp, every, inOut, mix, smooth, span, spring } from "../lib/clock";
-import { Courier } from "../gl/courier";
+import type { Courier } from "../gl/courier";
 import { bubble, type Bubble } from "../gl/stage";
-import { Hero, type Line } from "./hero";
+import type { Hero } from "./hero";
 
 /** 这句话路过的地方。钻进插孔、落进聊天时通知它们 */
 export interface Stops {
@@ -27,10 +27,7 @@ function road(a: number, b: number, words: { top: number; bottom: number }[], ha
 const LAST = 0.82, last = (k: number) => (k > LAST ? 1 : k);
 
 /** 首屏那只气泡跟着滚动走一路：离开首屏，钻进接线板的插孔，从对方那头出来，落进聊天，压成一条真的消息 */
-export function journey(root: HTMLElement, lines: Line[], stops: Stops): { pause(on: boolean): void } | null {
-  if (calm.matches) return null;
-  const hero = Hero.create(root, lines), courier = hero && Courier.create(hero.home.w);
-  if (!hero || !courier) return null;
+export function journey(root: HTMLElement, hero: Hero, courier: Courier, stops: Stops): void {
   const say = root.querySelector<HTMLElement>("[data-say]")!, names = root.querySelector<HTMLElement>("[data-names]")!, quiet = [...document.querySelectorAll<HTMLElement>("[data-quiet]")];
   const b: Bubble = bubble();
   let live = false, end = 0, a1 = 0, b1 = 1, a2 = 2, b2 = 3, slot: Place, into: Place, from: Place, gap = { x: 0, y: 0, h: 0 }, lane = { x: 0, y: 0 }, mid = 1, lastY = scrollY, speed = 0;
@@ -42,9 +39,9 @@ export function journey(root: HTMLElement, lines: Line[], stops: Stops): { pause
     return { x: r.left + r.width / 2, y: r.top + scrollY + r.height / 2, w: r.width, h: r.height };
   };
   function measure(): void {
-    hero!.measure(); courier!.resize(hero!.home.w);
+    hero.measure(); courier.resize(hero.home.w);
     const vh = innerHeight;
-    end = root.offsetHeight; mid = clamp(hero!.home.w * 0.46, 118, 230) / 92; into = place(stops.board?.into); from = place(stops.board?.from); slot = place(stops.chat?.slot);
+    end = root.offsetHeight; mid = clamp(hero.home.w * 0.46, 118, 230) / 92; into = place(stops.board?.into); from = place(stops.board?.from); slot = place(stops.chat?.slot);
     a1 = 4; b1 = Math.max(into.y - vh * 0.52, vh * 0.4);
     a2 = Math.max(b1 + 60, from.y - vh * 0.3); const win = place(stops.chat?.slot.closest<HTMLElement>(".win") ?? undefined);
     // 整个窗口都看得见的时候，正好落进去
@@ -56,7 +53,7 @@ export function journey(root: HTMLElement, lines: Line[], stops: Stops): { pause
     // 进了窗口，从上一条自己的消息左边那条空道下去，再横着停进自己那一行
     const own = place(document.querySelector<HTMLElement>("[data-chat] .is-own") ?? undefined); lane = { x: Math.max(own.x - own.w / 2 - mid * 46 - 18, win.x - win.w / 2 + mid * 46), y: own.y - own.h };
     const words = quiet.map((e) => ({ top: e.getBoundingClientRect().top + scrollY, bottom: e.getBoundingClientRect().bottom + scrollY, wide: e.closest(".head") && wide })).filter((w) => !w.wide);
-    down1 = road(hero!.home.y, into.y, innerWidth > 760 ? [] : words, 46); down2 = road(from.y, slot.y, innerWidth > 760 ? [] : words, 46);
+    down1 = road(hero.home.y, into.y, innerWidth > 760 ? [] : words, 46); down2 = road(from.y, slot.y, innerWidth > 760 ? [] : words, 46);
   }
   measure();
   new ResizeObserver(measure).observe(document.body);
@@ -113,8 +110,6 @@ export function journey(root: HTMLElement, lines: Line[], stops: Stops): { pause
     }
     write(hero, say, b, y, words);
   });
-
-  return { pause(on) { hero.paused = on; } };
 }
 
 const hops = (t: number, k: number) => [0, 1, 2].map((i) => Math.max(Math.sin(t * 5.4 - i * 0.75), 0) * k) as [number, number, number];

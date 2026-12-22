@@ -1,4 +1,4 @@
-import { calm, clamp, every, inOut, mix, span } from "../lib/clock";
+import { calm, clamp, every, idle, inOut, mix, span } from "../lib/clock";
 
 interface Node { x: number; y: number; px: number; py: number }
 interface End { jack: number; x: number; y: number; from: number; to: number; at: number; lift: number }
@@ -88,7 +88,7 @@ export function board(desk: HTMLElement): { into: HTMLElement; from: HTMLElement
     if (calm.matches) { lights(); draw(0); }
   }
   function tick(t: number): void {
-    now = t;
+    now = t; if (!spots.length) return;
     for (let i = 0; i < queue.length; i++) if (queue[i]!.at <= t) { const [q] = queue.splice(i--, 1); if (!touched) q!.run(); }
     for (const c of cords) for (const e of [c.a, c.b]) {
       if (held?.end === e) { e.lift += (1 - e.lift) * 0.22; continue; }
@@ -101,11 +101,10 @@ export function board(desk: HTMLElement): { into: HTMLElement; from: HTMLElement
     lights(); draw(t);
   }
 
-  measure();
-  new ResizeObserver(measure).observe(desk);
+  // 首屏忙完再画，不跟它抢
+  idle(() => { new ResizeObserver(measure).observe(desk); if (calm.matches) { measure(); connect(true); } });
   redo.addEventListener("click", () => connect(!direct || touched));
-  if (calm.matches) connect(true);
-  else new IntersectionObserver(([e]) => { if (e!.isIntersecting) stop ??= every(tick); else { stop?.(); stop = undefined; } }).observe(desk);
+  if (!calm.matches) new IntersectionObserver(([e]) => { if (e!.isIntersecting) stop ??= every(tick); else { stop?.(); stop = undefined; } }).observe(desk);
 
   // 自己拉线：抓起一头，插到别的孔里
   const near = (x: number, y: number, reach = 34) => { let best = reach * S, hit: { end: End; cord: Cord } | null = null; for (const cord of cords) for (const e of [cord.a, cord.b]) { const d = Math.hypot(e.x - x, e.y - y); if (d < best) { best = d; hit = { end: e, cord }; } } return hit; };

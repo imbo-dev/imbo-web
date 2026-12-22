@@ -20,9 +20,9 @@ const jacks: [string, string][] = [
     <p class="lede" data-quiet>{c.text}</p>
     <p class="desk-act" data-quiet><button class="key is-plain state-layer focus-ring" type="button" data-redo data-reset={c.reset} data-again={c.redo}>{c.reset}</button><span class="hint">{c.hint}</span></p>
   </div>
-  <ul class="panel" role="img" aria-label={c.alt}>
-    {jacks.map(([name, tool], i) => <li class:list={["jack", { you: !tool }]} data-jack={i}><span class="tag">{tool && <img src={icon(tool)} alt="" width="14" height="14" />}{tool ? name : c.you}</span><span class="hole" /></li>)}
-  </ul>
+  <div class="panel" role="img" aria-label={c.alt}>
+    {jacks.map(([name, tool], i) => <div class:list={["jack", { you: !tool }]} data-jack={i}><span class="tag">{tool && <img src={icon(tool)} alt="" width="14" height="14" />}{tool ? name : c.you}</span><span class="hole" /></div>)}
+  </div>
   <canvas aria-hidden="true"></canvas>
 </section>
 <style is:global>

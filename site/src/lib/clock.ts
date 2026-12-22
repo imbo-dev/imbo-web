@@ -36,6 +36,9 @@ if (rec) {
   };
 }
 
+/** 等浏览器空下来再做。一件一次，不把几件重活挤在同一个任务里 */
+export const idle = (f: () => void): void => { if ("requestIdleCallback" in window) requestIdleCallback(f, { timeout: 600 }); else setTimeout(f, 50); };
+
 /** 一串按秒排好的动作，返回取消 */
 export function cue(...steps: [number, () => void][]): () => void {
   let from = -1, i = 0;

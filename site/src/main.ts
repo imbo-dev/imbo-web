@@ -1,5 +1,8 @@
+import { Courier } from "./gl/courier";
+import { calm, idle } from "./lib/clock";
 import { board } from "./scenes/board";
 import { chat } from "./scenes/chat";
+import { Hero } from "./scenes/hero";
 import { journey } from "./scenes/journey";
 
 const $ = <T extends HTMLElement = HTMLElement>(q: string, at: ParentNode = document) => at.querySelector<T>(q);
@@ -21,10 +24,14 @@ near("[data-fin]", () => import("./scenes/finale"));
 const start = () => {
   const hero = $("[data-hero]"), desk = $("[data-desk]"), talk = $("[data-chat]");
   if (!hero || !desk || !talk) return;
-  const b = board(desk), c = chat(talk), trip = journey(hero, JSON.parse(hero.dataset.lines!), { board: b, chat: c });
+  const pair = calm.matches ? null : Hero.create(hero, JSON.parse(hero.dataset.lines!)), b = board(desk), c = chat(talk);
   // 没有显卡或不想看动效：板子进视口自己连，对话直接是演完的样子
-  if (!trip) new IntersectionObserver(([e], o) => { if (e!.isIntersecting) { b.arrive(true); o.disconnect(); } }, { threshold: 0.45 }).observe(desk);
+  const still = () => new IntersectionObserver(([e], o) => { if (e!.isIntersecting) { b.arrive(true); o.disconnect(); } }, { threshold: 0.45 }).observe(desk);
+  idle(() => { const courier = pair && Courier.create(pair.home.w); if (pair && courier) journey(hero, pair, courier, { board: b, chat: c }); else still(); idle(open); });
   const hush = $("[data-hush]", hero);
-  hush?.addEventListener("click", () => { const off = hush.classList.toggle("is-off"); trip?.pause(off); hush.setAttribute("aria-label", (off ? hush.dataset.play : hush.dataset.pause)!); });
+  hush?.addEventListener("click", () => { const off = hush.classList.toggle("is-off"); if (pair) pair.paused = off; hush.setAttribute("aria-label", (off ? hush.dataset.play : hush.dataset.pause)!); });
 };
+/** 首屏之后的版块一开始不排版（site.css），这里趁空一节一节放开 */
+const later = [...document.querySelectorAll<HTMLElement>("main > section:nth-of-type(n + 4)")];
+const open = () => { const s = later.shift(); if (s) { s.style.contentVisibility = "visible"; idle(open); } };
 if (document.readyState === "complete") start(); else addEventListener("load", () => setTimeout(start, 60), { once: true });

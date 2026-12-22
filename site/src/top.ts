@@ -1,13 +1,12 @@
 /** 每一页都要的：顶栏的收放、复制安装命令 */
 const top = document.querySelector<HTMLElement>("[data-top]")!;
-let last = scrollY;
+let last = 0;
 const move = () => {
   const y = scrollY;
   top.toggleAttribute("data-away", y > innerHeight * 0.6);
   if (Math.abs(y - last) > 6) { top.toggleAttribute("data-gone", y > last && y > innerHeight * 0.5); last = y; }
 };
 addEventListener("scroll", move, { passive: true });
-move();
 
 document.addEventListener("click", (e) => {
   const b = (e.target as Element).closest<HTMLElement>("[data-copy]");
