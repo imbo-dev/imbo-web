@@ -22,6 +22,7 @@ export class Hero {
   private base = [{ x: 0, y: 0, r: 0 }, { x: 0, y: 0, r: 0 }];
   private gaze = [{ yaw: 0.3, pitch: 0.4 }, { yaw: -0.3, pitch: 0.4 }];
   private mouse = { x: 0, y: 0, idle: 9 };
+  private wide = 0;
   /** 从第一句已经说出来开始，和静态图是同一个样子 */
   private clock = SAID + 0.3;
   paused = false;
@@ -42,7 +43,7 @@ export class Hero {
   /** 画布和槽位都量成页面坐标；首屏贴着页面顶，两者重合 */
   measure(scale = 1): void {
     const box = this.canvas.getBoundingClientRect();
-    this.stage.resize(box.width, box.height, Math.min(devicePixelRatio, 2) * scale);
+    this.wide = box.width; this.stage.resize(box.width, box.height, Math.min(devicePixelRatio, 2) * scale);
     this.slots.forEach((s, i) => {
       const r = s.getBoundingClientRect(), x = r.left - box.left + r.width / 2, y = r.top - box.top + r.height / 2;
       if (i < 2) this.base[i] = { x, y, r: r.width / 2 };
@@ -103,7 +104,9 @@ export class Hero {
       // 眼睛跟着气泡走；鼠标在动就看鼠标
       const it = away ?? (msg.show > 0.05 ? msg : home), watch = away ? 0 : clamp(1 - (this.mouse.idle - 1.2) / 0.6) * 0.85;
       const tx = mix(it.x, this.mouse.x, watch), ty = mix(it.y, this.mouse.y, watch);
-      const yaw = clamp(Math.atan2(tx - p.x, p.r * 2.1), -0.44, 0.44), pitch = clamp(Math.atan2(p.y - ty, p.r * 2.3), -0.34, 0.38);
+      // 手机上头有一半在屏幕外：往里多转一点，转到外侧那只眼睛露全。笑起来的眼睛更宽
+      const edge = Math.asin(clamp((i ? this.wide - p.x : p.x) / p.r - mix(0.1, 0.38, joy), -1, 1)) - 0.271, turned = clamp(Math.atan2(tx - p.x, p.r * 2.1), -0.44, 0.44);
+      const yaw = i ? Math.min(turned, edge) : Math.max(turned, -edge), pitch = clamp(Math.atan2(p.y - ty, p.r * 2.3), -0.34, 0.38);
       const g = this.gaze[i]!, f = still || dt === 0 ? 1 : 1 - Math.exp(-dt * 7);
       g.yaw += (yaw - g.yaw) * f; g.pitch += (pitch - g.pitch) * f;
       h.yaw = g.yaw; h.pitch = g.pitch; h.roll = (i === 0 ? 1 : -1) * 0.12; h.lean = (i === 0 ? 1 : -1) * 0.1 + g.yaw * 0.16;

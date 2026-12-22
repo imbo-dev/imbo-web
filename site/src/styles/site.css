@@ -44,6 +44,7 @@ img, svg, canvas { display: block; }
 .top {
   --h: 3.467em; --in: .36em; --fold: cubic-bezier(.3, 1.12, .4, 1); --spring: cubic-bezier(.3, 1.36, .5, 1);
   position: absolute; z-index: 50; inset: calc(12px + env(safe-area-inset-top)) 0 auto; display: flex; justify-content: center; align-items: start; font-size: clamp(15px, .95vw, 18px); line-height: 1; color: var(--fg); pointer-events: none; transition: translate .4s var(--out);
+  overflow-x: clip;
 }
 .top[data-live] { position: fixed; }
 .top > * { pointer-events: auto; }
@@ -75,10 +76,12 @@ img, svg, canvas { display: block; }
 .top-get { flex: none; display: grid; justify-items: start; width: 0; opacity: 0; scale: .5; visibility: hidden; transform-origin: 0 50%; transition: width .5s var(--fold), margin .5s var(--fold), opacity .2s, scale .5s var(--spring), visibility .2s; }
 .top-get .key { min-height: var(--h); margin: 0; padding: 0 1.4em; border-radius: calc(var(--h) / 2); font-size: 1em; white-space: nowrap; }
 .top:is([data-bare], [data-get]) .top-get { width: var(--w-get, auto); margin-left: .6em; opacity: 1; scale: 1; visibility: visible; }
+/* 法律页和 404 没有第一屏，下载键一开始就在，两样合起来占一整条 */
+.top[data-bare] { padding: 0 calc(var(--pad) - 1.45em); } .top[data-bare] .isle { flex-shrink: 1; } .top[data-bare][data-at="wide"] .isle { width: 100%; }
 /* 第一屏往下滚先走开，到第二屏再落下来；最后一屏整个让给对话 */
 .top[data-at="small"]:is([data-end], :not([data-on], [data-bare])) { translate: 0 calc(-100% - 40px); }
 
-@media (min-width: 761px) and (max-width: 900px) { .toc a, .lang { padding: 0 .56em; } .top[data-at="open"] .top-get { width: 0; margin: 0; opacity: 0; scale: .5; visibility: hidden; } }
+@media (min-width: 761px) and (max-width: 900px) { .toc a, .lang { padding: 0 .56em; } .top:not([data-at="small"]) .top-get { width: 0; margin: 0; opacity: 0; scale: .5; visibility: hidden; } }
 @media (prefers-reduced-motion: reduce) { .top, .top * { transition-duration: .01ms !important; animation: none !important; } }
 
 [data-for] { display: none !important; }
@@ -92,6 +95,7 @@ img, svg, canvas { display: block; }
 @media (max-width: 760px) {
   .top { --h: 3em; font-size: 16px; }
   .isle, .top[data-at="open"] .isle { width: calc(100% - 24px); } .mark { left: 1.2em; }
+  .top[data-bare] { padding: 0 12px; } .top[data-bare]:not([data-at="small"]) .isle { width: 100%; }
   /* 目录在胶囊下面长出来，两列 */
   .toc { position: absolute; left: .5em; width: calc(100vw - 24px - 1em); top: calc(var(--h) + .1em); display: grid; grid-template-columns: 1fr 1fr; gap: 2px; }
   .toc a { min-height: 48px; padding: 0 .7em; justify-items: start; border-radius: 14px; font-size: 17px; } .toc i { border-radius: 14px; }

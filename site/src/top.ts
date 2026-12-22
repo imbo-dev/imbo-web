@@ -9,6 +9,8 @@ const parts = ["[data-desk], [data-chat]", "[data-index]", "[data-chan], [data-t
 const phone = matchMedia("(max-width: 760px)"), sections = [...document.querySelectorAll<HTMLElement>("main > section")];
 const FOLD: KeyframeAnimationOptions = { duration: 560, easing: "cubic-bezier(.3,1.12,.4,1)" }, SLIDE: KeyframeAnimationOptions = { duration: 420, easing: "cubic-bezier(.22,1,.36,1)" };
 let at: At = "wide", now = -1, last = 0, up = 0, hover = false, inside = false, asked = false, ready = false;
+/** 换节时正往外走的旧名字 */
+let ghost: HTMLElement | undefined;
 top.dataset.live = "";
 
 /** 各个样子多宽。用到时才量，不拖慢首屏 */
@@ -47,16 +49,16 @@ function go(next: At): void {
 function read(i: number): void {
   if (i === now) return;
   const was = now, w = here.offsetWidth, old = word.textContent; now = i;
-  for (const a of here.getAnimations()) a.cancel(); // 上一次换名字还没走完的话，量出来的宽度是错的
+  for (const a of here.getAnimations()) a.cancel(); ghost?.remove(); // 上一次换名字还没走完的话，量出来的宽度是错的
   links.forEach((a, k) => (k === i ? a.setAttribute("aria-current", "true") : a.removeAttribute("aria-current")));
   top.toggleAttribute("data-on", i >= 0); top.toggleAttribute("data-end", i === links.length - 1);
   if (i >= 0) word.textContent = links[i]!.textContent;
   measure(); seat(was >= 0);
   if (was < 0 || i < 0 || at !== "small" || calm.matches) return;
   // 名字像胶片一样过一格：旧的往一边出去，新的从另一边进来
-  const d = i > was ? 1 : -1, ghost = document.createElement("span"); ghost.textContent = old; ghost.ariaHidden = "true";
-  here.animate([{ width: `${w}px` }, { width: `${here.offsetWidth}px` }], FOLD); here.append(ghost);
-  ghost.animate([{ translate: "0 0", opacity: 1 }, { translate: `${-26 * d}px 0`, opacity: 0 }], { ...SLIDE, duration: 260, fill: "forwards" }).finished.finally(() => ghost.remove());
+  const d = i > was ? 1 : -1, g = ghost = document.createElement("span"); g.textContent = old; g.ariaHidden = "true";
+  here.animate([{ width: `${w}px` }, { width: `${here.offsetWidth}px` }], FOLD); here.append(g);
+  g.animate([{ translate: "0 0", opacity: 1 }, { translate: `${-26 * d}px 0`, opacity: 0 }], { ...SLIDE, duration: 260, fill: "forwards" }).onfinish = () => g.remove();
   word.animate([{ translate: `${30 * d}px 0`, opacity: 0 }, { translate: "0 0", opacity: 1 }], SLIDE);
 }
 

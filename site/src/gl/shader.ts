@@ -45,13 +45,13 @@ vec2 bez(vec2 p,vec2 A,vec2 B,vec2 C){
 }
 float stroke(vec2 p,float c,float hw,float t){return bez(p,vec2(-hw,0.),vec2(0.,c),vec2(hw,0.)).x-t;}
 
-/* 一只眼睛的有向距离，f = 眨眼、笑、离线的权重，w 是画面上往右倒的角度 */
+/* 一只眼睛的有向距离，f = 眨眼、笑、离线的权重，w 是画面上往右倒的角度。
+   换表情先眯成一条线，再弯上去（笑）或弯下去（离线）。这里不能直接混两个形状的距离，中间会变成菱形 */
 float eye(vec2 p,vec4 f){
-  vec2 q=p-vec2(0.,6.);q.y-=clamp(q.y,-14.5,14.5);float d=length(q)-10.5;
-  if(f.x>.001)d=mix(d,stroke(p-vec2(0.,4.),0.,9.,4.),f.x);
-  if(f.y>.001)d=mix(d,stroke(p-vec2(0.,-5.),25.,18.5,7.8),f.y);
-  if(f.z>.001)d=mix(d,stroke(p-vec2(0.,2.),-22.,17.,7.5),f.z);
-  return d;
+  float s=sat(f.x+2.*(f.y+f.z)),a=sat(2.*f.y-1.),b=sat(2.*f.z-1.);
+  if(a+b>.001)return stroke(p-vec2(0.,4.-9.*a-2.*b),25.*a-22.*b,9.+9.5*a+8.*b,4.+3.8*a+3.5*b);
+  vec2 h=mix(vec2(10.5,25.),vec2(13.,4.),s);float r=min(h.x,h.y);vec2 q=abs(p-vec2(0.,6.-2.*s))-h+r;
+  return length(max(q,0.))+min(max(q.x,q.y),0.)-r;
 }
 /* n 是世界方向。眼睛的圆心跟着球面转，形状只按转角收窄，不斜切，转头时仍是图标里那种干净的胶囊 */
 float eyes(vec3 n,mat3 M,vec4 f){

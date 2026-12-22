@@ -30,25 +30,29 @@ export default function index(root: HTMLElement): void {
     b.setAttribute("aria-expanded", String(on)); b.querySelector("span")!.textContent = (on ? b.dataset.fold : b.dataset.open)!; show();
   });
 
-  // 开场。手机上一屏放不下，直接是收好的样子
-  if (calm.matches || innerWidth <= 760) return;
-  let seed = 7; const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const box = cols.getBoundingClientRect(), W = box.width, H = Math.max(box.height, 420);
-  const spot = (i: number) => { const n = rows.length, c = i % 7, r = Math.floor(i / 7), lanes = Math.ceil(n / 7); return { x: ((c + 0.12 + rand() * 0.6) / 7) * W * 0.94, y: ((r + rand() * 0.8) / lanes) * (H + 60) - 90, a: (rand() - 0.5) * 26 }; };
-  const jobs: { el: HTMLElement; from: string; to: string; gone: boolean }[] = [];
-  rows.forEach((r, i) => {
-    const s = spot((i * 13) % rows.length), hidden = r.hasAttribute("data-hide"), face = r.querySelector(".face")!;
-    if (hidden) {
-      const el = document.createElement("span"), more = r.closest("[data-proj]")!.querySelector("[data-more]")!.getBoundingClientRect();
-      el.className = "swarm"; el.setAttribute("aria-hidden", "true"); el.append(face.cloneNode(true), r.dataset.sess!); cols.append(el);
-      jobs.push({ el, from: `translate(${s.x}px, ${s.y}px) rotate(${s.a}deg)`, to: `translate(${more.left - box.left}px, ${more.top - box.top - 6}px) scale(.35)`, gone: true });
-    } else { const el = r.firstElementChild as HTMLElement, b = el.getBoundingClientRect(); jobs.push({ el, from: `translate(${s.x - (b.left - box.left)}px, ${s.y - (b.top - box.top)}px) rotate(${s.a}deg)`, to: "none", gone: false }); }
+  // 开场：31 个图标散了一地，分不清谁是谁；各归各位之后名字才出来
+  if (calm.matches) return;
+  let seed = 11; const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647, n = rows.length;
+  const face = (r: HTMLElement) => r.querySelector<HTMLElement>(".face")!, size = face(rows[0]!).offsetWidth, W = cols.offsetWidth, H = Math.min(Math.max(cols.offsetHeight, 420), innerHeight * 0.76);
+  // 一行放几个、从哪开始都不一样，不然看着像一张歪了的表
+  const deep = Math.max(Math.round(Math.sqrt((n * H) / W)), 1), cell = H / deep, big = Math.min((Math.min(cell, (W * deep) / n) / size) * 0.86, 1.8), spots: string[] = [];
+  for (let k = 0, left = n; k < deep; k++) {
+    const many = Math.round(left / (deep - k)) + (k < deep - 1 ? (k % 2 ? 1 : -1) : 0), w = W / many; left -= many;
+    for (let i = 0; i < many; i++) spots.push(`translate(${(i + 0.5 + (rand() - 0.5) * 0.62) * w - size / 2}px, ${(k + 0.5 + (rand() - 0.5) * 0.7) * cell - size / 2}px) rotate(${(rand() - 0.5) * 80}deg) scale(${big * (0.9 + rand() * 0.2)})`);
+  }
+  const jobs = rows.map((r, i) => {
+    const el = document.createElement("span"), from = spots[(i * 13) % n]!;
+    el.className = "swarm"; el.setAttribute("aria-hidden", "true"); el.append(face(r).cloneNode(true)); el.style.transform = from; cols.append(el);
+    return { r, el, from };
   });
-  for (const j of jobs) j.el.style.transform = j.from;
   root.classList.add("is-messy");
-  const go = () => { root.classList.remove("is-messy"); jobs.forEach((j, i) => {
-    const run = j.el.animate([{ transform: j.from, opacity: 1 }, ...(j.gone ? [{ opacity: 1, offset: 0.72 }] : []), { transform: j.to, opacity: j.gone ? 0 : 1 }], { duration: 950 + (i % 5) * 50, delay: 420 + i * 24, easing: "cubic-bezier(.6,0,.12,1)", fill: "both" });
-    run.onfinish = () => { if (j.gone) j.el.remove(); else { j.el.style.transform = ""; run.cancel(); } };
-  }); };
+  const go = () => {
+    const box = cols.getBoundingClientRect(), to = jobs.map(({ r }) => { const gone = r.hasAttribute("data-hide"), at = (gone ? r.closest("[data-proj]")!.querySelector("[data-more]")! : face(r)).getBoundingClientRect(); return { gone, end: `translate(${at.left - box.left}px, ${at.top - box.top}px)${gone ? " scale(.3)" : ""}` }; });
+    root.classList.remove("is-messy");
+    jobs.forEach(({ r, el, from }, i) => {
+      const { gone, end } = to[i]!; r.classList.add("is-late");
+      el.animate([{ transform: from, opacity: 1 }, ...(gone ? [{ opacity: 1, offset: 0.76 }] : []), { transform: end, opacity: gone ? 0 : 1 }], { duration: 900 + (i % 5) * 50, delay: 380 + i * 22, easing: "cubic-bezier(.6,0,.12,1)", fill: "both" }).onfinish = () => { el.remove(); r.classList.remove("is-late"); };
+    });
+  };
   new IntersectionObserver(([e], o) => { if (e!.isIntersecting) { o.disconnect(); go(); } }, { rootMargin: "0px 0px -36% 0px" }).observe(cols);
 }
