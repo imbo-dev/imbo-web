@@ -109,7 +109,11 @@ toc.addEventListener("click", () => { delete document.documentElement.dataset.la
 document.addEventListener("pointerdown", (e) => { if (asked && !bar.contains(e.target as Node)) { asked = false; settle(); } });
 addEventListener("keydown", (e) => { if (e.key === "Escape" && at === "open") { asked = hover = inside = false; up = 0; settle(); } });
 
-const eye = new IntersectionObserver((list) => { for (const e of list) if (e.isIntersecting) read(parts.findIndex((q) => e.target.matches(q))); }, { rootMargin: "-45% 0px -54.9% 0px" });
+// 屏幕上半截里最靠后的一节。不能只看一条线：两节之间有空隙，线落在里面就谁都不算
+const seen = new Set<Element>(), eye = new IntersectionObserver((list) => {
+  for (const e of list) seen[e.isIntersecting ? "add" : "delete"](e.target);
+  const s = sections.findLast((s) => seen.has(s)); if (s) read(parts.findIndex((q) => s.matches(q)));
+}, { rootMargin: "0px 0px -55% 0px" });
 for (const s of sections) eye.observe(s);
 
 document.addEventListener("click", (e) => {

@@ -19,8 +19,8 @@
 }
 /* 首屏之后的版块先占个位、不排版，main.ts 趁空放开 */
 [data-lazy] main > section:nth-of-type(n + 4) { content-visibility: auto; contain-intrinsic-size: auto 1200px; }
-/* 从目录点过来：这一节的内容整块落在导航栏下面，装得下一屏就居中。lead 是这一节上边的留白，tall 是内容多高 */
-main > section { scroll-margin-top: calc(max(var(--bar) + 20px, 50svh + var(--bar) / 2 - var(--tall, 100svh) / 2) - var(--lead, 0px) - var(--bar) - 16px); }
+/* 从目录点过来：这一节的内容整块落在导航栏下面，装得下一屏就往中间放，上一节不露头。lead 是这一节上边的留白，tall 是内容多高 */
+main > section { scroll-margin-top: calc(max(var(--bar) + 20px, min(50svh + var(--bar) / 2 - var(--tall, 100svh) / 2, var(--lead, 0px))) - var(--lead, 0px) - var(--bar) - 16px); }
 html { scroll-padding-top: calc(var(--bar) + 16px); -webkit-text-size-adjust: 100%; }
 body { overflow-x: clip; font-size: 16px; line-height: 1.5; }
 h1, h2, h3, p, ul, ol, figure, blockquote, dl, dd { margin: 0; padding: 0; }

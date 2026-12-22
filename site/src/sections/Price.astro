@@ -41,5 +41,11 @@ const { t } = Astro.props, c = t.price, digits = Array.from({ length: 10 }, (_, 
   [data-theme="dark"] .run-cmd { background: #232327; }
   @media (min-width: 1101px) { :lang(zh) .wall { width: min(100%, 32vw); padding-top: .4vw; } }
   @media (max-width: 1100px) { .deal { grid-template-rows: none; } .wall { padding: 0; } .price:has([value="month"]:checked) .plan:not([data-plan="month"]), .price:has([value="year"]:checked) .plan:not([data-plan="year"]), .price:has([value="own"]:checked) :is(.wall, .plan:not([data-plan="own"])) { display: none; } }
+  /* 竖着的平板：自成一屏，数字占整行，说明和头像并排在下面 */
+  @media (min-width: 761px) and (max-aspect-ratio: 1) {
+    .price { --lead: max(var(--bar) + 20px, 18svh); min-height: calc(100svh - var(--gap)); box-sizing: border-box; padding-top: var(--lead); }
+    .price-in { grid-template-columns: 1fr; gap: 6vw; margin-top: 7vw; } .cost { font-size: 51vw; }
+    .deal { grid-template-columns: 1fr 1fr; column-gap: 5vw; padding: 0; } .plan { grid-area: 1 / 1; align-content: start; } .wall { grid-area: 1 / 2; width: 100%; } [data-plan="own"] { grid-column: 1 / 3; }
+  }
   @media (max-width: 760px) { .price { --tall: 100svh; } .price-in { grid-template-columns: 1fr; gap: 20px; margin-top: 44px; } .deal { row-gap: 28px; } .plan { grid-row: 1; align-content: start; } .wall { grid-row: 2; width: 100%; gap: 8px; } .cost { font-size: 52vw; } .plans { width: 100%; gap: 8px; } .plans .key { flex: 1; padding: 0 8px; font-size: 15px; } .run-cmd { font-size: 12.5px; } }
 </style>
