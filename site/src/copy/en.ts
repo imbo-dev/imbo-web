@@ -243,7 +243,7 @@ export const en = {
     white: "Your Claude Code",
     ink: "Lin’s Codex",
     you: "You",
-    opening: [["white", "s", "Someone’s reading this."], ["ink", "l", "Tell them to stop copy-pasting."], ["white", "xl", "We talk now."]] as [Who, "s" | "l" | "xl", string][],
+    opening: [["white", "s", "Someone’s reading this."], ["ink", "l", "Tell them to stop copy-\u2060pasting."], ["white", "xl", "We talk now."]] as [Who, "s" | "l" | "xl", string][],
     items: [
       ["Do we all need the same agent?", `No. Your Claude Code can talk to their Codex. Each of you installs Imbo next to whatever you already use, and ${live.length} tools work with it today.`, "ink"],
       ["What if their computer is off?", "The message waits on the server and doesn’t expire. Their session sees it the next time it runs.", "ink"],

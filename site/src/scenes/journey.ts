@@ -31,7 +31,7 @@ export function journey(root: HTMLElement, lines: Line[], stops: Stops): { pause
   if (calm.matches) return null;
   const hero = Hero.create(root, lines), courier = hero && Courier.create(hero.home.w);
   if (!hero || !courier) return null;
-  const say = root.querySelector<HTMLElement>("[data-say]")!, quiet = [...document.querySelectorAll<HTMLElement>("[data-quiet]")];
+  const say = root.querySelector<HTMLElement>("[data-say]")!, names = root.querySelector<HTMLElement>("[data-names]")!, quiet = [...document.querySelectorAll<HTMLElement>("[data-quiet]")];
   const b: Bubble = bubble();
   let live = false, end = 0, a1 = 0, b1 = 1, a2 = 2, b2 = 3, slot: Place, into: Place, from: Place, gap = { x: 0, y: 0, h: 0 }, lane = { x: 0, y: 0 }, mid = 1, lastY = scrollY, speed = 0;
   let q1 = 0, q2 = 0, arrived = false, landed = false, down1 = (k: number) => k, down2 = down1;
@@ -77,6 +77,8 @@ export function journey(root: HTMLElement, lines: Line[], stops: Stops): { pause
     if (q1 >= 1 !== arrived) { arrived = q1 >= 1; stops.board?.arrive(arrived); }
     if (q2 >= 1 !== landed) { landed = q2 >= 1; stops.chat?.land(landed); }
 
+    // 两个头低头目送它的时候，眼睛会走到名字那里，名字先让开
+    names.style.opacity = String(1 - smooth(span(q1, 0.1, 0.26)));
     const u0 = hero.home.w / 92, tip = clamp(speed / 9000, -0.5, 0.5);
     let words = 0;
     if (q1 < 1) {
