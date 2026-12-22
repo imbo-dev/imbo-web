@@ -6,12 +6,12 @@ import type { Copy } from "../copy/en";
 interface Props { t: Copy }
 const { t } = Astro.props, c = t.board;
 const [C, X, O, R, G, K] = ["claude", "codex", "opencode", "cursor", "antigravity", "kimi"];
-/** 接线板上的会话，按行排；手机只露前 20 个 */
+/** 接线板上的会话，按行排，长名字和短名字错开；手机只露前 20 个 */
 const jacks: [string, string][] = [
   ["storefront", C!], ["checkout", C!], ["coupons", X!], ["product-page", C!], ["search", O!], ["e2e", X!],
-  ["pay-gateway", X!], ["refunds", C!], ["risk-replay", X!], ["certs", G!], ["orders-api", X!], ["export-jobs", K!],
-  ["v2-migration", C!], ["schema-0042", X!], ["YOU", ""], ["infra", O!], ["staging", R!], ["billing", C!],
-  ["ios-app", R!], ["ios-26", R!], ["push", C!], ["alerts", C!], ["logs", X!], ["rollout", R!],
+  ["pay-gateway", X!], ["refunds", C!], ["risk-replay", X!], ["certs", G!], ["orders-api", X!], ["push", C!],
+  ["v2-migration", C!], ["logs", X!], ["YOU", ""], ["infra", O!], ["staging", R!], ["billing", C!],
+  ["ios-app", R!], ["ios-26", R!], ["export-jobs", K!], ["alerts", C!], ["schema-0042", X!], ["rollout", R!],
   ["release-2.3", C!], ["changelog", X!], ["docs", C!], ["tokens", R!], ["icons", C!], ["support-bot", G!],
 ];
 ---
