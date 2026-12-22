@@ -45,8 +45,8 @@
 .talk > header { flex: none; display: flex; align-items: center; gap: .85em; height: 4.3em; padding: 0 1.4em; border-bottom: 1px solid var(--hair); } .talk > header p { display: grid; line-height: 1.35; } .talk > header small { font-size: .86em; color: var(--fg3); } .talk > header p { margin-right: auto; } .talk > header > svg { margin-left: .5em; width: 1.4em; height: 1.4em; color: var(--fg2); }
 .msgs { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; padding: 0 1.45em 1.3em; mask: linear-gradient(#0000, #000 2.4em); }
 .day { align-self: center; margin: 0 0 .4em; font-size: .86em; color: var(--fg3); }
-/* 等着出场的消息高度是 0，出场时把上面的推上去 */
-.m { display: grid; grid-template-rows: 1fr; transition: grid-template-rows .42s var(--out); }
+/* 等着出场的消息高度是 0，出场时把上面的推上去，见 lib/slide.ts */
+.m { display: grid; grid-template-rows: 1fr; }
 .m > div { min-height: 0; display: flex; align-items: flex-end; gap: .75em; padding-top: 1.43em; transition: opacity .2s; }
 .m.is-right > div { flex-direction: row-reverse; }
 .m[data-wait] { grid-template-rows: 0fr; } .m[data-wait] > div { overflow: hidden; padding-top: 0; opacity: 0; }

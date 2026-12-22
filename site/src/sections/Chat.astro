@@ -67,8 +67,6 @@ const lin = c.peer.name;
   .chat.is-new [data-m="ask"] .say-n > * { color: inherit; transition: none; } .chat.is-new [data-m="ask"] time { color: var(--semantic-color-message-own-muted); transition: opacity .2s; }
   .chat[data-hold] [data-m="ask"] :is(.said, time) { opacity: 0; transition: none; } .chat[data-hold] [data-m="ask"] .bubble { visibility: hidden; }
   .chat:is([data-hold], .is-new) [data-m="ask"] .m-face { opacity: 0; scale: .5; }
-  /* 往回滚时一下子收回去，不演 */
-  .chat[data-hold] .m { transition: none; }
   .comp .well { display: grid; padding: .85em 1em .8em; cursor: text; } .comp .well input { height: 1.6em; }
   .comp-b { display: flex; align-items: center; gap: 1.3em; margin-top: .55em; color: var(--fg2); } .comp-b > b { font-weight: 500; font-size: 1.25em; line-height: 1; } .comp-b > span { font-size: .95em; } .comp-b .key { margin-left: auto; transition: opacity .2s, transform .12s; } .comp input:placeholder-shown + .comp-b .key { opacity: .45; }
   @media (max-width: 1100px) { .chat .win { grid-template-columns: 22em minmax(0, 1fr); font-size: max(12px, 1.36cqw); height: 48em; } .rail { display: none; } }
