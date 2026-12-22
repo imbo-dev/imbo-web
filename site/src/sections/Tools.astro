@@ -4,27 +4,31 @@ import Title from "../components/Title.astro";
 import { icon, live } from "../config/tools";
 import type { Copy } from "../copy/en";
 interface Props { t: Copy }
-const { t } = Astro.props, c = t.tools;
+const { t } = Astro.props, c = t.tools, n = live.length;
+/** 键盘排几行：14 个以内两行，再多三行，后一行比前一行少一个，和真键盘一样错开半个键。每行两头空出来的地方补一个没字的键，side 是它占几格，一格是半个键宽 */
+const top = n < 15 ? Math.ceil(n / 2) : Math.round(n / 3) + 1, rows = n < 15 ? [top, n - top] : [top, top - 1, n - top * 2 + 1];
+const deck = rows.map((k, i) => { const from = rows.slice(0, i).reduce((a, b) => a + b, 0); return { side: top - k, caps: live.slice(from, from + k) }; });
 ---
 <section class="kbd" id="tools" data-keys data-hello={JSON.stringify(c.hello)}>
   <header class="head"><h2 class="h"><Title lines={c.title} /></h2><p class="lede"><T s={c.text} /></p></header>
-  <div class="deck">
-    <ul class="caps">{live.map((x) => <li><button class="cap focus-ring" type="button" data-cap={x.name}><img src={icon(x.id)} alt="" loading="lazy" width="48" height="48" /><span>{x.name}</span></button></li>)}</ul>
+  <div class="deck" style={`--in-row: ${top}; --rows: ${rows.length}`}>
+    <ul class="caps">{deck.map(({ side, caps }) => { const blank = side > 0 && <li class="blank" aria-hidden="true" style={`--span: ${side}`}><i class="cap" /></li>; return <>{blank}{caps.map((x) => <li><button class="cap focus-ring" type="button" data-cap={x.name}><img src={icon(x.id)} alt="" loading="lazy" width="48" height="48" /><span>{x.key ?? x.name}</span></button></li>)}{blank}</>; })}</ul>
     <p class="space" data-space aria-live="polite"><span data-say-line>{c.hint}</span></p>
     <p class="bubble is-own fly" data-fly aria-hidden="true"></p>
   </div>
 </section>
 <style is:global>
-  .kbd { --lead: max(var(--gap) * .8, var(--bar) + 20px); --tall: 48vw; display: flex; flex-direction: column; gap: clamp(48px, 6.4vw, 120px); padding: calc(var(--gap) * .8) var(--pad) calc(var(--gap) * .8); background: var(--paper); overflow: clip; } .kbd .head { order: 2; }
-  .deck { --k: clamp(58px, 7.9vw, 146px); --g: calc(var(--k) * .1); position: relative; width: fit-content; max-width: 100%; margin: 0 auto; padding: calc(var(--k) * .26); border-radius: calc(var(--k) * .42); background: linear-gradient(#e6e6ea, #d9d9de); box-shadow: inset 0 0 0 1px #0000000d, inset 0 2px 0 #fff, 0 calc(var(--k) * .09) 0 #bcbcc3, 0 calc(var(--k) * .5) calc(var(--k) * .7) calc(var(--k) * -.2) rgb(20 22 40 / .3); }
+  .kbd { --lead: max(var(--gap) * .8, var(--bar) + 20px); --tall: 48vw; display: flex; flex-direction: column; gap: clamp(44px, 5vw, 110px); padding: calc(var(--gap) * .8) var(--pad) calc(var(--gap) * .8); background: var(--paper); overflow: clip; } .kbd .head { order: 2; }
+  .deck { --k: clamp(56px, min(max(74vw, 780px) / (var(--in-row) * 1.52), 35svh / var(--rows)), 146px); --g: calc(var(--k) * .1); position: relative; width: fit-content; max-width: 100%; margin: 0 auto; padding: calc(var(--k) * .26); border-radius: calc(var(--k) * .42); background: linear-gradient(#e6e6ea, #d9d9de); box-shadow: inset 0 0 0 1px #0000000d, inset 0 2px 0 #fff, 0 calc(var(--k) * .09) 0 #bcbcc3, 0 calc(var(--k) * .5) calc(var(--k) * .7) calc(var(--k) * -.2) rgb(20 22 40 / .3); }
   [data-theme="dark"] .deck { background: linear-gradient(#2a2a2e, #212124); box-shadow: inset 0 0 0 1px #ffffff12, inset 0 2px 0 #ffffff14, 0 calc(var(--k) * .09) 0 #0b0b0d, 0 calc(var(--k) * .5) calc(var(--k) * .7) calc(var(--k) * -.2) #000; }
-  .caps { display: flex; flex-wrap: wrap; justify-content: center; gap: calc(var(--g) * 1.7) var(--g); max-width: calc(var(--k) * 1.42 * 7 + var(--g) * 6 + 1px); }
-  .cap { --lip: calc(var(--k) * .11); display: grid; place-content: center; justify-items: center; gap: calc(var(--k) * .1); width: calc(var(--k) * 1.42); height: var(--k); margin: 0 0 var(--lip); padding: 0 .3em; border: 0; border-radius: calc(var(--k) * .22); background: linear-gradient(#fff, #f7f7f9); box-shadow: inset 0 0 0 1px #0000000f, inset 0 calc(var(--k) * -.03) 0 #0000000a, 0 var(--lip) 0 #c3c3ca, 0 calc(var(--lip) + 2px) calc(var(--k) * .08) #00000038; font-family: inherit; font-size: clamp(11px, calc(var(--k) * .125), 17px); font-weight: 600; line-height: 1.15; color: var(--semantic-color-scale-gray-900, #1b1b1e); cursor: pointer; transition: transform .1s var(--out), box-shadow .1s var(--out); }
+  .caps { display: grid; grid-template-columns: repeat(calc(var(--in-row) * 2), calc(var(--k) * .71 + var(--g) / 2)); justify-content: center; row-gap: calc(var(--g) * 1.7); margin-inline: calc(var(--g) / -2); } .caps li { grid-column: span var(--span, 2); padding-inline: calc(var(--g) / 2); }
+  .cap { --lip: calc(var(--k) * .11); display: grid; place-content: center; justify-items: center; gap: calc(var(--k) * .1); width: calc(var(--k) * 1.42); height: var(--k); margin: 0 0 var(--lip); padding: 0 .3em; border: 0; border-radius: calc(var(--k) * .22); background: linear-gradient(#fff, #f7f7f9); box-shadow: inset 0 0 0 1px #0000000f, inset 0 calc(var(--k) * -.03) 0 #0000000a, 0 var(--lip) 0 #c3c3ca, 0 calc(var(--lip) + 2px) calc(var(--k) * .08) #00000038; font-family: inherit; font-size: clamp(11px, calc(var(--k) * .145), 17px); font-weight: 600; line-height: 1.15; color: var(--semantic-color-scale-gray-900, #1b1b1e); cursor: pointer; transition: transform .1s var(--out), box-shadow .1s var(--out); }
   .cap img { width: calc(var(--k) * .36); height: calc(var(--k) * .36); object-fit: contain; } .cap span { max-width: 100%; white-space: nowrap; color: #3b3b41; }
   .cap:is(:active, .is-down) { transform: translateY(calc(var(--lip) * .72)); box-shadow: inset 0 0 0 1px #0000000f, inset 0 calc(var(--k) * -.03) 0 #0000000a, 0 calc(var(--lip) * .28) 0 #c3c3ca, 0 calc(var(--lip) * .28 + 1px) 3px #0000004d; }
   .cap.is-on { background: linear-gradient(#e9f0ff, #dbe6ff); }
+  .blank .cap { width: auto; background: linear-gradient(#ededf0, #e6e6ea); cursor: default; } [data-theme="dark"] .blank .cap { background: linear-gradient(#3b3b40, #343439); box-shadow: inset 0 0 0 1px #ffffff12, 0 var(--lip) 0 #17171a, 0 calc(var(--lip) + 2px) calc(var(--k) * .08) #000; }
   .space { display: grid; place-items: center; width: min(100%, calc(var(--k) * 7.6)); min-height: calc(var(--k) * .82); margin: calc(var(--g) * 1.7) auto 0; border-radius: calc(var(--k) * .22); background: #101012; box-shadow: inset 0 2px 5px #000, 0 1px 0 #ffffffb0; color: #ececee; font-size: clamp(14px, calc(var(--k) * .2), 25px); font-weight: 600; text-align: center; padding: 0 1em; box-sizing: border-box; } [data-theme="dark"] .space { background: #0c0c0e; box-shadow: inset 0 2px 5px #000, 0 1px 0 #ffffff1a; } .space span { transition: opacity .15s; }
   .bubble.fly { position: absolute; z-index: 3; left: 0; top: 0; max-width: none; margin: 0; white-space: nowrap; font-size: clamp(15px, calc(var(--k) * .21), 26px); font-weight: 600; padding: .55em 1em; border-radius: 1.25em; opacity: 0; pointer-events: none; box-shadow: 0 .6em 1.4em -.4em rgb(20 60 200 / .55); }
-  @media (max-width: 1000px) { .deck { --k: 11.2vw; } .caps { max-width: calc(var(--k) * 1.42 * 5 + var(--g) * 4 + 1px); } }
-  @media (max-width: 760px) { .kbd { --tall: 100svh; gap: 36px; } .kbd .head { order: 0; } .deck { --k: 21.5vw; padding: 12px; border-radius: 26px; } .cap { width: calc((100vw - var(--pad) * 2 - 25px - var(--g) * 2) / 3); font-size: 11.5px; letter-spacing: -.02em; } .kbd .lede { max-width: none; } .space { min-height: 58px; } }
+  @media (max-width: 1000px) { .deck { --k: 11.2vw; } .caps { display: flex; flex-wrap: wrap; justify-content: center; gap: calc(var(--g) * 1.7) var(--g); max-width: calc(var(--k) * 1.42 * 5 + var(--g) * 4 + 1px); margin-inline: auto; } .caps li { padding: 0; } .caps .blank { display: none; } }
+  @media (max-width: 760px) { .kbd { --tall: 100svh; gap: 36px; } .kbd .head { order: 0; } .deck { --k: 21.5vw; padding: 12px; border-radius: 26px; } .cap { width: calc((100vw - var(--pad) * 2 - 25px - var(--g) * 2) / 3); font-size: min(11.5px, 2.95vw); letter-spacing: -.02em; } .kbd .lede { max-width: none; } .space { min-height: 58px; } }
 </style>
