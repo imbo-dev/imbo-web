@@ -104,6 +104,8 @@ top.addEventListener("focusin", (e) => { if ((e.target as Element).matches(":foc
 top.addEventListener("focusout", (e) => { if (!top.contains(e.relatedTarget as Node | null)) { inside = false; settle(); } });
 here.addEventListener("click", () => { asked = true; settle(); });
 toc.addEventListener("click", () => { asked = false; });
+// 页面刚打开就点目录：后面几节还没排版，先全部放开，不然按估的高度停错地方
+toc.addEventListener("click", () => { delete document.documentElement.dataset.lazy; void document.body.offsetHeight; }, { capture: true, once: true });
 document.addEventListener("pointerdown", (e) => { if (asked && !bar.contains(e.target as Node)) { asked = false; settle(); } });
 addEventListener("keydown", (e) => { if (e.key === "Escape" && at === "open") { asked = hover = inside = false; up = 0; settle(); } });
 

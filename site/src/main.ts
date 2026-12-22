@@ -31,7 +31,7 @@ const start = () => {
   const hush = $("[data-hush]", hero);
   hush?.addEventListener("click", () => { const off = hush.classList.toggle("is-off"); if (pair) pair.paused = off; hush.setAttribute("aria-label", (off ? hush.dataset.play : hush.dataset.pause)!); });
 };
-/** 首屏之后的版块一开始不排版（site.css），这里趁空一节一节放开 */
+/** 首屏之后的版块一开始不排版（site.css），这里趁空一节一节放开。量一下高度是逼它现在就排：iOS 的 Safari 会拖着，目录跳过去就按估的高度停错地方 */
 const later = [...document.querySelectorAll<HTMLElement>("main > section:nth-of-type(n + 4)")];
-const open = () => { const s = later.shift(); if (s) { s.style.contentVisibility = "visible"; idle(open); } };
+const open = () => { const s = later.shift(); if (s) { s.style.contentVisibility = "visible"; void s.offsetHeight; idle(open); } };
 if (document.readyState === "complete") start(); else addEventListener("load", () => setTimeout(start, 60), { once: true });
