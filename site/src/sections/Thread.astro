@@ -35,7 +35,7 @@ const digits = Array.from({ length: 10 }, (_, i) => i);
 <style is:global>
   .thr { position: relative; isolation: isolate; background: var(--bg); display: grid; grid-template-columns: minmax(0, 43fr) minmax(0, 57fr); padding: 0 var(--pad); }
   .thr-ink { grid-area: 1 / 1 / 3 / -1; z-index: -1; margin: 0 calc(var(--pad) * -1); background: var(--ink); }
-  .thr-head { grid-area: 1 / 1 / 2 / -1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 24em); align-items: end; gap: 24px 48px; padding: var(--gap) 0 clamp(48px, 7vw, 120px); color: var(--fg); }
+  .thr-head { grid-area: 1 / 1 / 2 / -1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, min(24em, 30vw)); align-items: end; gap: 24px 48px; padding: var(--gap) 0 clamp(48px, 7vw, 120px); color: var(--fg); }
   .thr-num { grid-area: 2 / 1 / 4 / 2; mix-blend-mode: difference; color: #fff; pointer-events: none; }
   .thr-num p { position: sticky; top: calc(50svh - .56em); display: flex; height: .94em; margin-left: -.05em; overflow: clip; font-size: min(28vw, 62svh); font-weight: 700; line-height: .94; letter-spacing: -.055em; font-variant-numeric: tabular-nums; } .thr-num span { display: none; }
   .odo { display: block; font-style: normal; transition: translate .5s var(--out), opacity .3s, transform .5s var(--out); transform: translateY(calc(var(--n) * -.94em)); } .odo s { display: block; height: .94em; text-decoration: none; }
