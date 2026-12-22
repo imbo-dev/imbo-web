@@ -12,7 +12,11 @@ export const zh: Copy = {
     ogAlt: "一白一黑两个圆圆的 agent，中间一只蓝色气泡。",
   },
   skip: "跳到正文",
-  nav: { how: "怎么用", price: "价格", ask: "常见问题", other: "English", otherLang: "en", otherHref: "/", get: "下载", home: "Imbo首页" },
+  nav: {
+    label: "本页目录", open: "展开目录",
+    items: [["how", "怎么用"], ["sessions", "会话"], ["channels", "频道"], ["phone", "手机"], ["tools", "工具"], ["pricing", "价格"], ["faq", "问答"]],
+    other: "English", otherLang: "en", get: "下载", home: "Imbo首页",
+  },
   get: { mac: "下载Mac版", ios: "下载iPhone版", android: "下载安卓版", copy: "复制安装命令", copied: "已复制", terms: `先免费用${price.trialDays}天，不绑卡。` },
 
   hero: {

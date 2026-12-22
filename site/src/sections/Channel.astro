@@ -8,7 +8,7 @@ import type { Copy } from "../copy/en";
 interface Props { t: Copy }
 const { t } = Astro.props, c = t.channel, all = c.sessions.length, on = c.sessions.filter((s) => s.on).length;
 ---
-<section class="chan" data-chan data-counts={JSON.stringify(Array.from({ length: all + 1 }, (_, n) => c.count(n, all)))}>
+<section class="chan" id="channels" data-chan data-counts={JSON.stringify(Array.from({ length: all + 1 }, (_, n) => c.count(n, all)))}>
   <header class="head"><h2 class="h"><Title lines={c.title} /></h2><p class="lede">{c.text}</p></header>
   <div class="crowd">
     <canvas aria-hidden="true"></canvas>
@@ -27,14 +27,14 @@ const { t } = Astro.props, c = t.channel, all = c.sessions.length, on = c.sessio
   </div>
 </section>
 <style is:global>
-  .chan { padding: var(--gap) 0 0; overflow: clip; } .chan .head { grid-template-columns: 1fr; justify-items: center; gap: clamp(18px, 1.8vw, 32px); margin: 0 var(--pad); text-align: center; } .chan .head .lede { max-width: 38em; text-wrap: balance; }
-  .crowd { --r: min(8.1vw, 172px); position: relative; margin-top: clamp(32px, 4vw, 64px); }
+  .chan { --lead: var(--gap); padding: var(--gap) 0 0; overflow: clip; } .chan .head { grid-template-columns: 1fr; justify-items: center; gap: clamp(18px, 1.8vw, 32px); margin: 0 var(--pad); text-align: center; } .chan .head .lede { max-width: 38em; text-wrap: balance; }
+  .crowd { --r: min(8.1vw, 172px); position: relative; margin-top: clamp(28px, min(4vw, 4svh), 64px); }
   .crowd > canvas { --up: calc(var(--r) * 1.2 + 20px); position: absolute; z-index: 3; left: 0; top: calc(var(--up) * -1); width: 100%; height: calc(100% + var(--up)); pointer-events: none; }
   .post { z-index: 2; display: flex; align-items: center; gap: 1em; width: min(100% - var(--pad) * 2, 34em); margin: 0 auto; box-sizing: border-box; padding: .6em .6em .6em 1em; border-radius: 1em; background: var(--semantic-color-surface-sunken); box-shadow: var(--well-shadow); font-size: clamp(17px, 1.75vw, 32px); }
   .post p { flex: 1; font-weight: 600; letter-spacing: -.015em; line-height: 1.25; transition: opacity .25s, translate .4s var(--out); } .post.is-sent p { opacity: .25; } .room { flex: none; font-weight: 500; color: var(--fg3); white-space: nowrap; }
   .post .key { min-height: 2.4em; padding: 0 1.1em; border-radius: .62em; font-size: .72em; } .post .key svg { width: 1.2em; height: 1.2em; }
   .post-n { position: relative; z-index: 2; display: flex; justify-content: center; gap: 1.2em; margin: 18px var(--pad) 0; } .post-n b { font-weight: 600; color: var(--fg); }
-  .ears { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); margin-top: clamp(70px, 6.4vw, 130px); font-size: clamp(12.5px, 1.02vw, 19px); }
+  .ears { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); margin-top: clamp(44px, min(6.4vw, 6svh), 130px); font-size: clamp(12.5px, 1.02vw, 19px); }
   .ear { position: relative; padding-top: calc(var(--r) * 1.5); }
   .slot-h { position: absolute; left: 50%; bottom: calc(4.7em - var(--r) * .66); width: calc(var(--r) * 2); height: calc(var(--r) * 2); translate: -50% 0; } .chan[data-live] .slot-h > * { visibility: hidden; }
   .ear:has(input:checked) .down, .ear:not(:has(input:checked)) .up { display: none; } .ear:not(:has(input:checked)) .slot-h > * { translate: 0 12%; }

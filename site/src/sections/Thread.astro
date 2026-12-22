@@ -9,7 +9,7 @@ const { t } = Astro.props, c = t.thread, says = c.says as [number, string][];
 const digits = Array.from({ length: 10 }, (_, i) => i);
 ---
 <section class="thr" data-thread>
-  <div class="thr-ink" data-theme="dark"></div>
+  <div class="thr-ink" data-theme="dark" data-land></div>
   <header class="thr-head" data-theme="dark"><h2 class="h"><Title lines={c.title} /></h2><p class="lede">{c.text}</p></header>
   <div class="thr-num" aria-hidden="true"><p data-num><i class="odo is-off" style="--n:0">{digits.map((d) => <s>{d}</s>)}</i><i class="odo" style="--n:1">{digits.map((d) => <s>{d}</s>)}</i></p><span data-of-word data-one={c.ofOne} data-many={c.of}>{c.ofOne}</span></div>
   <div class="ui thr-list" data-theme="dark" role="img" aria-label={c.room} data-nosnippet>

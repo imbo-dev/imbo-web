@@ -60,7 +60,7 @@ const zh = t.lang !== "en";
     .hero { padding-top: calc(var(--bar) + 12px); }
     .hero h1 { font-size: 23vw; white-space: normal; line-height: .92; max-width: 4.6em; }
     :lang(zh) .hero h1 { font-size: 21vw; line-height: 1.04; }
-    .row0 { display: grid; gap: min(18px, 2.5svh); margin-top: min(20px, 2.6svh); } .act { display: flex; align-items: center; gap: 14px; } .act .hint { max-width: 8.6em; font-size: 13px; line-height: 1.35; text-wrap: wrap; }
+    .row0 { display: grid; gap: min(18px, 2.5svh); margin-top: min(20px, 2.6svh); } .act { display: flex; align-items: center; gap: 14px; } .act .hint { max-width: 8.6em; font-size: 13px; line-height: 1.35; text-wrap: wrap; word-break: keep-all; }
     /* 气泡要整只待在这块里，不碰上面的字 */
     .slot, .who { --r: min(47cqw, 47cqh); }
     .slot.white { left: calc(50% - var(--r) * 1.02); top: 79%; } .slot.ink { left: calc(50% + var(--r) * 1.0); top: 79%; }

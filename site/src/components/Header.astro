@@ -1,17 +1,17 @@
 ---
+/** 导航栏。在页首是一整条；往下滚收成一颗，写着看到哪一节；往上滚、鼠标移上去或者点它，展开成整张目录 */
 import Mark from "./Mark.astro";
 import Get from "./Get.astro";
 import type { Copy } from "../copy/en";
 interface Props { t: Copy; other?: string; bare?: boolean }
 const { t, other, bare } = Astro.props;
 ---
-<header class="top" data-top data-bare={bare ? "" : undefined}>
-  <a class="mark focus-ring" href={t.path} aria-label={t.nav.home}><Mark /></a>
-  <nav aria-label={t.lang === "en" ? "Main" : "主导航"}>
-    <a class="focus-ring" href={`${t.path}#how`}>{t.nav.how}</a>
-    <a class="focus-ring" href={`${t.path}#pricing`}>{t.nav.price}</a>
-    <a class="focus-ring" href={`${t.path}#faq`}>{t.nav.ask}</a>
-  </nav>
-  {other && <a class="lang focus-ring" href={other} lang={t.nav.otherLang} hreflang={t.nav.otherLang}>{t.nav.other}</a>}
+<header class="top" data-top data-at="wide" data-bare={bare ? "" : undefined}>
+  <div class="isle" data-isle>
+    <a class="mark focus-ring" href={t.path} aria-label={t.nav.home}><Mark /></a>
+    <button class="here focus-ring" type="button" aria-expanded="false" aria-controls="toc" aria-label={t.nav.open} data-here><span data-here-t>{t.nav.items[0]![1]}</span></button>
+    <nav class="toc" id="toc" aria-label={t.nav.label} data-toc><i data-thumb></i>{t.nav.items.map(([id, name]) => <a class="focus-ring" href={`${t.path}#${id}`} data-t={name}>{name}</a>)}</nav>
+    {other && <a class="lang focus-ring" href={other} lang={t.nav.otherLang} hreflang={t.nav.otherLang}>{t.nav.other}</a>}
+  </div>
   <span class="top-get"><Get t={t} small /></span>
 </header>

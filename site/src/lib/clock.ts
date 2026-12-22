@@ -31,7 +31,8 @@ if (rec) {
     for (const a of document.getAnimations()) {
       if (!(a.timeline instanceof DocumentTimeline)) continue;
       if (!born.has(a)) { born.set(a, t); a.pause(); }
-      a.currentTime = (t - born.get(a)!) * 1000;
+      const ms = (t - born.get(a)!) * 1000;
+      if (ms < Number(a.effect!.getComputedTiming().endTime)) a.currentTime = ms; else a.finish();
     }
   };
 }

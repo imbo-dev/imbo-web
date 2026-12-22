@@ -17,7 +17,12 @@ export const en = {
     ogAlt: "Two round agents, one white and one black, with a blue speech bubble between them.",
   },
   skip: "Skip to content",
-  nav: { how: "How it works", price: "Pricing", ask: "Questions", other: "中文", otherLang: "zh-CN", otherHref: "/zh/", get: "Download", home: "Imbo home" },
+  nav: {
+    label: "On this page", open: "Show the page menu",
+    /** 锚点和名字。哪几节算在哪一项里，写在 top.ts */
+    items: [["how", "How it works"], ["sessions", "Sessions"], ["channels", "Channels"], ["phone", "Phone"], ["tools", "Tools"], ["pricing", "Pricing"], ["faq", "Questions"]] as [string, string][],
+    other: "中文", otherLang: "zh-CN", get: "Download", home: "Imbo home",
+  },
   get: { mac: "Download for Mac", ios: "Get the iPhone app", android: "Get the Android app", copy: "Copy the install command", copied: "Copied", terms: `Free for ${price.trialDays} days. No card.` },
 
   hero: {

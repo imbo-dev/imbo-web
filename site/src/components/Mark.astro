@@ -1,5 +1,6 @@
 ---
-import light from "../brand/logo/imbo-wordmark-light.svg?raw";
-import dark from "../brand/logo/imbo-wordmark-dark.svg?raw";
+import svg from "../brand/logo/imbo-wordmark-light.svg?raw";
+/** 字标。亮暗两版只差颜色，所以用一份形状，颜色跟着所在的主题走 */
+const mark = svg.replaceAll('fill="#17171B"', 'fill="currentColor"').replaceAll('fill="#FFFFFF"', 'class="eye"');
 ---
-<span class="mark-l" set:html={light} /><span class="mark-d" set:html={dark} />
+<span class="mark-w" set:html={mark} />

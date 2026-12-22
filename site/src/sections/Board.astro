@@ -26,13 +26,13 @@ const jacks: [string, string][] = [
   <canvas aria-hidden="true"></canvas>
 </section>
 <style is:global>
-  .desk { position: relative; display: grid; grid-template-columns: minmax(0, 40fr) minmax(0, 60fr); min-height: min(100svh, 62vw); overflow: clip; background: var(--paper); }
+  .desk { --lead: calc(var(--bar) + 20px); position: relative; display: grid; grid-template-columns: minmax(0, 40fr) minmax(0, 60fr); min-height: min(100svh, 62vw); overflow: clip; background: var(--paper); }
   .desk.can-grab { cursor: grab; } .desk.is-held { cursor: grabbing; }
   .words { align-self: center; position: relative; z-index: 6; padding: 72px 0 72px var(--pad); pointer-events: none; } .words > * { pointer-events: auto; }
   .words .h { margin-left: -.03em; font-size: clamp(42px, 6.3vw, 128px); } :lang(zh) .words .h { font-size: clamp(40px, 5.8vw, 118px); }
   .words .lede { max-width: 24em; margin: clamp(20px, 2vw, 32px) 0 clamp(24px, 2.4vw, 36px); }
   .desk-act { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; } .desk-act .key { min-height: 44px; padding: 0 18px; border-radius: 11px; font-size: 15px; }
-  .panel { --u: min(1.62vw, 2.9svh); display: grid; grid-template-columns: repeat(6, 1fr); grid-template-rows: repeat(5, 1fr); margin: 40px calc(var(--pad) * .5) 40px 28px; -webkit-user-select: none; user-select: none; }
+  .panel { --u: min(1.62vw, 2.9svh); display: grid; grid-template-columns: repeat(6, 1fr); grid-template-rows: repeat(5, 1fr); margin: 68px calc(var(--pad) * .5) 36px 28px; -webkit-user-select: none; user-select: none; }
   .jack { display: grid; justify-items: center; align-content: center; gap: calc(var(--u) * .5); }
   .hole { width: calc(var(--u) * 2.1); height: calc(var(--u) * 2.1); border-radius: 50%; background: radial-gradient(circle, #060607 0 36%, #2a2a2f 37% 43%, transparent 44%), linear-gradient(#d5d5da, #fff); box-shadow: 0 0 0 1px var(--semantic-color-border-subtle), 0 2px 3px rgb(0 0 0 / .1), inset 0 1px 2px rgb(255 255 255 / .9); }
   [data-theme="dark"] .hole { background: radial-gradient(circle, #000 0 36%, #3b3b40 37% 43%, transparent 44%), linear-gradient(#4a4a50, #242427); box-shadow: 0 0 0 1px #000, 0 2px 4px rgb(0 0 0 / .5), inset 0 1px 0 rgb(255 255 255 / .12); }
