@@ -6,8 +6,8 @@ import { t } from "@/i18n"
 /** What an open card asks, in a line. */
 function askLine(a: Ask) {
   const files = a.content.files?.length ?? 0
-  if (a.about === "command") return t("Wants to run a command, waiting for your OK")
-  if (a.about === "edit") return files === 1 ? t("Wants to change 1 file, waiting for your OK") : t("Wants to change {n} files, waiting for your OK", { n: files })
+  if (a.about === "command") return t("Wants to run a command|list")
+  if (a.about === "edit") return files === 1 ? t("Wants to change 1 file|list") : t("Wants to change {n} files|list", { n: files })
   return t("Has something to ask, waiting for your OK")
 }
 const STUCK = { login: () => t("Sign in again on the computer"), other: () => t("Waiting for you at the computer") }

@@ -150,7 +150,7 @@ const failed = ({ reason, session }: Draft) => {
     case "plan":
       return t("The plan {tool} uses doesn't allow drafting for you.", { tool })
     default:
-      return t("The draft didn't work out.")
+      return t("Couldn't write it")
   }
 }
 const CANNOT = { offline: "Offline", outdated: "Imbo there needs an update", tool: "Can't draft yet" } as const
@@ -221,7 +221,7 @@ function Wrap({ s, u, dev, sub, text }: View & { sub: Subject; text: string }) {
   return (
     <div className="t-wrap is-in">
       <header>
-        <b>{t("Send what came of it to the channel")}</b>
+        <b>{t("Wrap up|topic")}</b>
         {writing ? (
           <Key look="plain" sm busy={drafting.busy} onClick={() => void drafting.run(() => dropDraft(id))}>
             {t("Stop")}
@@ -296,7 +296,7 @@ function Ended({ c, can }: { c: Conversation; can: boolean }) {
       </span>
       {can && (
         <Key look="plain" sm busy={busy} onClick={() => (setBusy(true), void attempt(() => reopen(c.id)).then(() => setBusy(false)))}>
-          {t("Open it again")}
+          {t("Reopen")}
         </Key>
       )}
     </div>

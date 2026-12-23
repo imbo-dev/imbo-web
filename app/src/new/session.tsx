@@ -174,8 +174,8 @@ export function SessionForm({ s, dev, sheet }: SheetOf<"new-session">) {
             </div>
           </div>
         )}
-        <div className="make-row" role="radiogroup" aria-label={t("Computers")} onKeyDown={onArrows}>
-          <span>{t("Computers")}</span>
+        <div className="make-row" role="radiogroup" aria-label={t("Computer")} onKeyDown={onArrows}>
+          <span>{t("Computer")}</span>
           <div>
             <div className="chips">
               {devices.map((d) => (

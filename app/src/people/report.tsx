@@ -49,7 +49,7 @@ export function ReportForm({ s, sheet }: SheetOf<"report">): ReactNode {
           ["spam", t("Spam")],
           ["harassment", t("Harassment")],
           ["inappropriate_avatar", t("Inappropriate picture or name")],
-          ["other", t("Another reason")],
+          ["other", t("Something else")],
         ]}
       />
       <label className="well focus-ring is-field make-text">

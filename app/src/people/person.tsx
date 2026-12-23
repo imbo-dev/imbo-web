@@ -28,7 +28,7 @@ function AskKey({ id, name }: { id: number; name: string }) {
         {t("Add a contact")}
       </Key>
       <Fold open={open}>
-        <Note label={t("Add a note")} place={t("Say who you are (optional)")} text={note} onText={setNote} go={t("Send the request")} busy={busy} onGo={() => void go()} />
+        <Note label={t("Add a note")} place={t("Say who you are (optional)")} text={note} onText={setNote} go={t("Send request")} busy={busy} onGo={() => void go()} />
         <Oops>{error}</Oops>
       </Fold>
     </>
@@ -46,7 +46,7 @@ function Blocked({ id }: { id: number }) {
         <small>{error ?? t("They can't message you, and you don't see what they say in groups.")}</small>
       </span>
       <Key look="plain" sm busy={busy} onClick={() => void run(() => unblock(id))}>
-        {t("Unblock them")}
+        {t("Unblock|row")}
       </Key>
     </div>
   )
@@ -66,7 +66,7 @@ function Asked({ id, name, what }: { id: number; name: string; what: "block" | "
       goUp(parentOf(location.pathname))
     })
   return (
-    <Sure yes={what === "block" ? t("Block") : t("Remove them")} busy={busy} onYes={() => void go()} onNo={() => askOn()}>
+    <Sure yes={what === "block" ? t("Block") : t("Remove|contact")} busy={busy} onYes={() => void go()} onNo={() => askOn()}>
       <p>{what === "block" ? t("Block {name}? They can't message you, send requests or invite you, and you don't see what they say in groups you share. They aren't told.", { name }) : t("Remove {name}? You're no longer each other's contacts. Your messages stay.", { name })}</p>
       <Oops>{error}</Oops>
     </Sure>

@@ -213,7 +213,7 @@ export function Directory({ s, u, dev, at }: { s: State; u: Ui; dev: Dev; at?: s
         pick={(filter) => setUi({ filter })}
         options={[
           ["all", t("All"), all.length],
-          ["wait", t("Waiting for you"), all.filter((a) => waitsForMe(s, a)).length],
+          ["wait", t("Waiting|tab"), all.filter((a) => waitsForMe(s, a)).length],
           ["busy", t("Busy"), all.filter((a) => nowOf(s, a) === "busy").length],
         ]}
       />
@@ -232,7 +232,7 @@ export function Directory({ s, u, dev, at }: { s: State; u: Ui; dev: Dev; at?: s
                 <b>{p.folder}</b>
                 {lost ? (
                   <span className="is-warn" title={p.computer}>
-                    <I of={Unplug} size={13} /> {t("Computer offline")}
+                    <I of={Unplug} size={13} /> {t("Offline|computer")}
                   </span>
                 ) : (
                   <span>{p.computer}</span>

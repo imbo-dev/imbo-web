@@ -73,7 +73,7 @@ function Channel({ s, dev, sheet, c }: SheetOf<"channel"> & { c?: Conversation }
   return (
     <div className="make">
       <Field first icon={<I of={Hash} size={20} />} label={t("Channel name")} value={name} max={NAME} onText={setName} onEnter={save} />
-      {c && <Field cls="is-about" label={t("Description")} place={t("What it's for")} value={about} max={ABOUT} onText={setAbout} onEnter={save} />}
+      {c && <Field cls="is-about" label={t("About|channel")} place={t("What it's for")} value={about} max={ABOUT} onText={setAbout} onEnter={save} />}
       {sections.length > 0 && (
         <div className="make-row" role="radiogroup" aria-label={t("Section")} onKeyDown={onArrows}>
           <span>{t("Section")}</span>

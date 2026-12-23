@@ -34,7 +34,7 @@ const ABOUT: Record<NonNullable<Job["question"]>["about"], { by: (name: string) 
 function dueOf(at: string) {
   const now = new Date(), next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)
   if (sameDay(at, now.toISOString())) return clock(at)
-  return sameDay(at, next.toISOString()) ? t("{at} tomorrow", { at: clock(at) }) : dateTime(at)
+  return sameDay(at, next.toISOString()) ? t("tomorrow {at}", { at: clock(at) }) : dateTime(at)
 }
 /** The most characters an answer can have. */
 const MOST = 8000
@@ -79,8 +79,8 @@ export function JobAsk({ s, dev, j, bare, onDone }: Row & { bare?: boolean; onDo
             <input
               value={draft.text}
               maxLength={MOST}
-              placeholder={t("Say something back")}
-              aria-label={t("Say something back")}
+              placeholder={t("Reply|answer")}
+              aria-label={t("Reply|answer")}
               autoComplete="off"
               enterKeyHint="send"
               onChange={(e) => write({ text: e.target.value })}

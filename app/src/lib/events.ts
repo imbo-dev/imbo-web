@@ -31,7 +31,7 @@ export function eventOf(s: State, m: Message): { icon: LucideIcon; text: string 
     case "pulled":
       return { icon: UserPlus, text: t("{who} came in and can read what's above", { who: sessions || who }) }
     case "reopened":
-      return { icon: RotateCcw, text: t("Opened again") }
+      return { icon: RotateCcw, text: t("Reopened") }
     case "moved":
       return { icon: Hash, text: t("Now a channel of {group}", { group: m.conversation.group?.name ?? "" }) }
   }

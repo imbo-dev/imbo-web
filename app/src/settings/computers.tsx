@@ -43,7 +43,7 @@ function Computer({ s, d }: { s: State; d: Device }) {
       </Slot>
       <div className="sub-l">
         {on && <Line low name={t("Allow new sessions from your phone")} sub={d.spawn ? t("On. Change it at that computer.") : t("Off. Change it at that computer.")} />}
-        {tools && <Line low name={t("Connected coding tools")} sub={tools.join(t(", ")) || t("None so far")} />}
+        {tools && <Line low name={t("Connected coding tools")} sub={tools.join(t(", ")) || t("None|yet")} />}
         {once !== undefined && (
           <Line low name={t("Jobs from programs at once")}>
             <Step n={once} max={10} less={t("One less")} more={t("One more")} save={(n) => setAtOnce(d.id, n)} />

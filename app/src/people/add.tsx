@@ -121,7 +121,7 @@ export function AddContact({ s }: View): ReactNode {
           <span>{t("They can't see any of your sessions until you pick some")}</span>
         </small>
         <Key look="send" type="submit" busy={busy} disabled={!ready}>
-          {t("Send the request")}
+          {t("Send request")}
         </Key>
       </footer>
     </form>

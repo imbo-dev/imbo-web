@@ -269,7 +269,7 @@ function Page({ s, dev, p: kept }: Of) {
       <Picture p={p} />
       <div className="field" data-flip="f2">
         <span>{t("Daily limit")}</span>
-        <Step n={p.per_day} by={5} max={s.jobsToday.per_day} less={t("A little less")} more={t("A little more")} save={(per_day) => changeProgram(p.id, { per_day })} />
+        <Step n={p.per_day} by={5} max={s.jobsToday.per_day} less={t("Less")} more={t("More|one")} save={(per_day) => changeProgram(p.id, { per_day })} />
         <i className="grow" />
         <small>{t("{n} in 24 h", { n: p.today })}</small>
       </div>

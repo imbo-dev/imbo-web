@@ -31,7 +31,7 @@ export function ContactRows({ s, dev, at }: View & { at?: number }): ReactNode {
       {all.length > MANY && (
         <label className="well focus-ring is-field mem-q">
           <I of={Search} size={16} />
-          <input placeholder={t("Find a contact")} aria-label={t("Find a contact")} value={q} autoComplete="off" spellCheck={false} onChange={(e) => setQ(e.target.value)} />
+          <input placeholder={t("Search contacts")} aria-label={t("Search contacts")} value={q} autoComplete="off" spellCheck={false} onChange={(e) => setQ(e.target.value)} />
         </label>
       )}
       {!v && <Requests all={calls} />}

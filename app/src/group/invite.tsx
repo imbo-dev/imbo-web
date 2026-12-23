@@ -41,11 +41,11 @@ function OneLink({ s, g, l, onGone }: { s: State; g: Group; l: GroupLink; onGone
       <p>
         <span title={line}>{line}</span>
         <button type="button" className="link is-no focus-ring" aria-expanded={asking} onClick={() => setAsking(!asking)}>
-          {t("Revoke")}
+          {t("Turn off|link")}
         </button>
       </p>
       <Slot on={asking}>
-        <Sure yes={t("Revoke")} busy={busy} onYes={() => void run(() => revokeGroupLink(g.id, l.id)).then((ok) => ok && onGone())} onNo={() => setAsking(false)}>
+        <Sure yes={t("Turn off|link")} busy={busy} onYes={() => void run(() => revokeGroupLink(g.id, l.id)).then((ok) => ok && onGone())} onNo={() => setAsking(false)}>
           <p>{t("Revoke this link? No one can join with it any more. People who already joined stay.")}</p>
           <Oops>{error}</Oops>
         </Sure>
@@ -150,10 +150,10 @@ export function InvitePage({ s, g }: View & { g: Group }): ReactNode {
             setRefused(undefined)
             put({ pick: flip(picked, id) })
           }}
-          place={t("Find a contact")}
+          place={t("Search contacts")}
         />
       ) : (
-        <p className="mem-none">{s.contacts.data.length ? t("Your contacts are all in this group.") : t("You have no contacts yet. Send a link instead.")}</p>
+        <p className="mem-none">{s.contacts.data.length ? t("All your contacts are already in this group.") : t("You have no contacts yet. Send a link instead.")}</p>
       )}
       <Oops>{error ?? refused}</Oops>
       <Links key={g.id} s={s} g={g} />

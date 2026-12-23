@@ -65,7 +65,7 @@ function Picks({ s, x, devices, spots, sessions, onDevices, onSpots, onSessions 
       <div className="gives is-in">
         {shown.map((g) => {
           const whole = !!g.spot && (wholeOn(g.spot.device) || spots.some((p) => same(p, g.spot!))), some = g.all.filter((y) => sessions.includes(y.id) || wholeOn(y.device)).length, unfolded = !!v || open === g.id
-          const how = whole ? t("All, new ones too") : some ? t("{n} of them picked", { n: some }) : g.all.length === 1 ? t("1 session") : t("{n} sessions", { n: g.all.length })
+          const how = whole ? t("All, new ones too") : some ? t("{n} picked|see", { n: some }) : g.all.length === 1 ? t("1 session") : t("{n} sessions", { n: g.all.length })
           return (
             <div key={g.id}>
               <div className="line is-low">
@@ -150,8 +150,8 @@ function Form({ s, id, x }: { s: State; id: number; x: ContactShare }) {
         value={level}
         pick={then(setLevel)}
         options={[
-          ["all", t("All"), t("On every computer, new ones too")],
-          ["none", t("None of them"), t("They can only message your inbox")],
+          ["all", t("All of them"), t("On every computer, new ones too")],
+          ["none", t("None|see"), t("They can only message your inbox")],
           ["chosen", t("Pick"), t("By project, or just one session")],
         ]}
       />

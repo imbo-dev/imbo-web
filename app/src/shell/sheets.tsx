@@ -70,7 +70,7 @@ export const SHEETS: { [N in Name]: Form<N> } = {
   hears: { title: (x) => named(x, x.sheet.id), Body: Hears },
   join: { title: () => t("Who to bring in"), Body: Join },
   "send-to": {
-    title: () => t("Send to"),
+    title: () => t("To"),
     Body: ({ s, sheet }) => {
       const sub = subjectOf(s, sheet.key)
       return isHere(sub) ? <SendTo s={s} sub={sub} /> : null

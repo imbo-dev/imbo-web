@@ -63,7 +63,7 @@ export function KeepIn({ s, dev, c }: { s: State; dev: Dev; c: Conversation }) {
             />
           )
         })}
-      <Entry dev={dev} icon={<I of={Plus} size={18} />} name={t("Make a new group")} onClick={() => navigate("/groups/new")} />
+      <Entry dev={dev} icon={<I of={Plus} size={18} />} name={t("New group")} onClick={() => navigate("/groups/new")} />
     </>
   )
 }

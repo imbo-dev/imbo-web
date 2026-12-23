@@ -67,7 +67,7 @@ export function Whom({ s, u, sub, dev, listed }: { s: State; u: Ui; sub: Subject
           <I of={ChevronDown} size={13} />
         </button>
         {dev === "d" && (
-          <Menu name={name} label={t("Send to")} cls="to-menu">
+          <Menu name={name} label={t("To")} cls="to-menu">
             <Places s={s} sub={sub} row={(p) => <Item key={p.id} icon={p.face(24)} name={p.name} end={<>{p.note && <small>{p.note}</small>}{p.on && <On />}</>} onClick={p.pick} />} />
           </Menu>
         )}
@@ -115,7 +115,7 @@ function Places({ s, sub, row }: { s: State; sub: Subject; row: (p: At) => React
 }
 /** The same places, as a sheet on a phone. */
 export const SendTo = ({ s, sub }: { s: State; sub: Subject }) => (
-  <div role="radiogroup" aria-label={t("Send to")}>
+  <div role="radiogroup" aria-label={t("To")}>
     <Places s={s} sub={sub} row={(p) => <Line key={p.id} face={p.face(40)} name={p.name} sub={p.note} onClick={() => (p.pick(), closeSheet())}>{p.on && <On />}</Line>} />
   </div>
 )

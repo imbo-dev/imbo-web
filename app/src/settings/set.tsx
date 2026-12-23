@@ -24,7 +24,7 @@ import { Computers } from "./computers"
 
 function Account({ s }: View) {
   const me = s.account!, blocks = dataOf(s.blocks), [busy, setBusy] = useState(false)
-  const names = blocks && (blocks.map((b) => b.account.name).join(t(", ")) || t("None so far"))
+  const names = blocks && (blocks.map((b) => b.account.name).join(t(", ")) || t("None|yet"))
   const out = async () => {
     setBusy(true)
     await attempt(signOut)
@@ -32,7 +32,7 @@ function Account({ s }: View) {
   }
   return (
     <div className="set-c">
-      <Picture face={<Avatar name={me.name} src={me.avatar_url} size={76} />} change={t("Change its picture")} has={!!me.avatar_url} tired={t("You've changed your photo too many times today. Try again tomorrow.")} onPick={setAvatar} onDrop={removeAvatar} />
+      <Picture face={<Avatar name={me.name} src={me.avatar_url} size={76} />} change={t("Change picture")} has={!!me.avatar_url} tired={t("You've changed your photo too many times today. Try again tomorrow.")} onPick={setAvatar} onDrop={removeAvatar} />
       <NameField label={t("Name")} value={me.name} wrong={(name) => problem(nameSchema, name)} save={renameMe} />
       <div className="field">
         <span>{t("Account ID")}</span>
@@ -48,7 +48,7 @@ function Account({ s }: View) {
         </Key>
       </div>
       <div className="field">
-        <span>{t("Blocked people")}</span>
+        <span>{t("Blocked|people")}</span>
         <b title={names}>{names}</b>
         <i className="grow" />
         {s.blocks.status === "error" ? (
@@ -93,7 +93,7 @@ function OneBlocked({ s, b }: { s: State; b: Block }) {
         </Key>
       )}
       <Key look="plain" sm busy={busy} onClick={() => void back()}>
-        {t("Unblock them")}
+        {t("Unblock|row")}
       </Key>
     </Line>
   )
@@ -249,7 +249,7 @@ const PARTS = {
   alerts: [() => t("Notifications"), Alerts],
   look: [() => t("Display and language"), Look],
   keys: [() => t("Shortcuts"), Keys],
-  blocked: [() => t("Blocked people"), Blocked],
+  blocked: [() => t("Blocked|people"), Blocked],
   about: [() => t("About"), About],
 } satisfies Record<string, [() => string, ((x: View) => ReactNode) | undefined]>
 type Part = keyof typeof PARTS
@@ -259,8 +259,8 @@ const partOf = (k?: string): Part => (k !== undefined && Object.hasOwn(PARTS, k)
 function Front({ s, u }: View) {
   const me = s.account!, waits = questionsTotal(s), n = dataOf(s.devices)?.length
   const rows: [Part, typeof Bell, ReactNode][] = [
-    ["computers", Laptop, n !== undefined && <small>{n === 1 ? t("1 connected") : t("{n} connected", { n })}</small>],
-    ["programs", AppWindow, waits ? <small className="is-link">{waits === 1 ? t("1 waiting") : t("{n} waiting", { n: waits })}</small> : <small>{s.programs.length ? t("{n} added", { n: s.programs.length }) : t("None connected")}</small>],
+    ["computers", Laptop, n !== undefined && <small>{n === 1 ? t("1|computers") : t("{n}|computers", { n })}</small>],
+    ["programs", AppWindow, waits ? <small className="is-link">{waits === 1 ? t("1 waiting") : t("{n} waiting", { n: waits })}</small> : <small>{s.programs.length ? t("{n}|programs", { n: s.programs.length }) : t("None|programs")}</small>],
     ["alerts", Bell, null],
     ["look", SunMoon, <small key="look">{LOOKS[u.look]()}</small>],
     ["about", Info, null],

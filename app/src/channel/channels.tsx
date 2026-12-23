@@ -88,7 +88,7 @@ export function Channels({ s, u, dev, g, at, topic }: View & { g: Group; at?: Th
   if (l.status === "error") return <Failed why={l.error.message} again={() => retryChannels(g.id)} />
   const { sections, channels, topics } = l.data, runs = iRun(s, g)
   const knocks = runs ? joinsOf(s, g) : [], first = knocks[0]?.from
-  const asked = first && (knocks.length > 1 ? t("{n} people want to join, {name} first", { name: first.name, n: knocks.length }) : t("{name} wants to join", { name: first.name }))
+  const asked = first && (knocks.length > 1 ? t("{n} people want to join|bar", { name: first.name, n: knocks.length }) : t("{name} wants to join", { name: first.name }))
   const menu = u.menu?.name ?? "", held = dev === "d" && Number(/^chan:(\d+)$/.exec(menu)?.[1])
   return (
     <div className="chans">

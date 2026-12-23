@@ -60,7 +60,7 @@ function Hit({ s, g, onAsked }: { s: State; g: GroupHit; onAsked: (g: GroupHit) 
               {t("Open it")}
             </Key>
           ) : end === "wait" ? (
-            <small className="okay">{t("Waiting for the owner")}</small>
+            <small className="okay">{t("Requested")}</small>
           ) : (
             end === "ask" && (
               <Key look="plain" sm onClick={() => setOpen(true)}>
@@ -71,7 +71,7 @@ function Hit({ s, g, onAsked }: { s: State; g: GroupHit; onAsked: (g: GroupHit) 
         </Swap>
       </div>
       <Fold open={open}>
-        <Note label={t("Add a note")} place={t("Say who you are (optional)")} text={note} onText={setNote} go={t("Send the request")} busy={busy} onGo={() => void ask()} />
+        <Note label={t("Add a note")} place={t("Say who you are (optional)")} text={note} onText={setNote} go={t("Send request")} busy={busy} onGo={() => void ask()} />
         <Oops>{error}</Oops>
       </Fold>
     </div>
@@ -103,7 +103,7 @@ function Find({ s, f, put }: Part) {
     <>
       <label className="well focus-ring is-field ch-name">
         <I of={Search} size={18} />
-        <input placeholder={t("A group's name or ID")} aria-label={t("A group's name or ID")} value={f.find} autoComplete="off" spellCheck={false} onChange={(e) => put({ find: e.target.value })} />
+        <input placeholder={t("Group name or ID")} aria-label={t("Group name or ID")} value={f.find} autoComplete="off" spellCheck={false} onChange={(e) => put({ find: e.target.value })} />
       </label>
       {q ? (
         got?.error && got.q === q ? (
@@ -135,7 +135,7 @@ function Find({ s, f, put }: Part) {
           )}
           {s.joinRequests.length > 0 && (
             <div className="g-hits">
-              <h4>{t("Waiting for the owner")}</h4>
+              <h4>{t("Requested")}</h4>
               {s.joinRequests.map(({ id, group: g, member_count: n }) => (
                 <div key={id} className="hit">
                   <div className="line">
@@ -176,8 +176,8 @@ function Make({ s, f, put, drop }: Part & { drop: () => void }) {
         <Place name={name || t("Groups")} size={56} />
         <label className="well focus-ring is-field ch-name">
           <input
-            placeholder={t("Group name")}
-            aria-label={t("Group name")}
+            placeholder={t("Name|group")}
+            aria-label={t("Name|group")}
             value={f.name}
             readOnly={busy}
             autoComplete="off"
@@ -201,7 +201,7 @@ function Make({ s, f, put, drop }: Part & { drop: () => void }) {
           <span>{t("Comes with a General channel. No session listens until you turn it on.")}</span>
         </small>
         <Key look="send" busy={busy} disabled={!name || !!wrong} onClick={go}>
-          {t("Make the group")}
+          {t("Make a group|new")}
         </Key>
       </footer>
     </>
@@ -220,7 +220,7 @@ export function NewGroup({ s }: View): ReactNode {
         pick={(tab) => put({ tab })}
         options={[
           ["find", t("Find a group")],
-          ["make", t("Make the group")],
+          ["make", t("Make a group|new")],
         ]}
       />
       <Swap k={f.tab} how={sideOf("find", "make")} cls="is-make">

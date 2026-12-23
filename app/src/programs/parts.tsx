@@ -51,7 +51,7 @@ export const STATE: Record<Job["state"], () => string> = {
   queued: () => t("Queued"),
   working: () => t("Working"),
   waiting: () => t("Waiting for your OK"),
-  done: () => t("Finished"),
+  done: () => t("Done|job"),
   failed: () => t("Failed"),
   canceled: () => t("Canceled"),
   expired: () => t("Timed out"),

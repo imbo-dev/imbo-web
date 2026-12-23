@@ -41,7 +41,7 @@ import { badGroupName } from "./names"
 type Part = "profile" | "members" | "channels"
 type Props = View & { g: Group }
 const isPart = (k?: string): k is Part => k === "profile" || k === "members" || k === "channels"
-const nameOfPart = { profile: () => t("About this group"), members: () => t("Members"), channels: () => t("Channels") }
+const nameOfPart = { profile: () => t("About|group"), members: () => t("Members"), channels: () => t("Channels") }
 const ownsIt = (s: State, g: Group) => !!g.owner && isMe(s, g.owner.id)
 
 // ── What it is ───────────────────────────────────────────────────────────────
@@ -51,10 +51,10 @@ function Findable({ g }: { g: Group }) {
   return (
     <>
       <div className="field is-tall">
-        <span>{t("Let people find this group")}</span>
+        <span>{t("Searchable")}</span>
         <small>{g.discoverable ? t("Anyone can find it by name or ID. You or an admin lets them in.") : t("Only people you invite can join.")}</small>
         <span>
-          <Switch on={g.discoverable} label={t("Let people find this group")} disabled={busy} onClick={() => void run(() => setDiscoverable(g.id, !g.discoverable))} />
+          <Switch on={g.discoverable} label={t("Searchable")} disabled={busy} onClick={() => void run(() => setDiscoverable(g.id, !g.discoverable))} />
         </span>
       </div>
       <Oops>{error}</Oops>
@@ -69,7 +69,7 @@ function Mine({ s, g, first }: { s: State; g: Group; first: boolean }) {
   const now = g.my_sessions.map((x) => `s:${x.id}`), picked = pick ?? now
   const [title, live] = choices(s, { only: ["mine"] })[0] ?? ["", []]
   const away = g.my_sessions.filter((x) => !live.some((y) => y.id === `s:${x.id}`)).map((x): Choice => ({ id: `s:${x.id}`, name: x.title, sub: t("Offline"), face: (n) => <Tile of={x} tool={x.tool} size={n} off /> }))
-  const names = g.my_sessions.map((x) => x.title).join(t(", ")) || t("None so far")
+  const names = g.my_sessions.map((x) => x.title).join(t(", ")) || t("None|yet")
   const shut = () => (setPick(undefined), setOpen(false))
   return (
     <>
@@ -144,15 +144,15 @@ function Profile({ s, u, dev, g, at }: Props & { at?: string }) {
   return (
     <div className="set-c">
       {can ? (
-        <Picture face={face} change={t("Change the picture")} has={!!g.avatar_url} tired={t("The group's picture was changed too many times today. Try again tomorrow.")} onPick={(picture) => setGroupAvatar(g.id, picture)} onDrop={() => removeGroupAvatar(g.id)} />
+        <Picture face={face} change={t("Change picture|group")} has={!!g.avatar_url} tired={t("The group's picture was changed too many times today. Try again tomorrow.")} onPick={(picture) => setGroupAvatar(g.id, picture)} onDrop={() => removeGroupAvatar(g.id)} />
       ) : (
         <div className="g-top">{face}</div>
       )}
       {can ? (
-        <NameField label={t("Group name")} value={g.name} wrong={badGroupName} save={(name) => renameGroup(g.id, name)} />
+        <NameField label={t("Name|group")} value={g.name} wrong={badGroupName} save={(name) => renameGroup(g.id, name)} />
       ) : (
         <div className="field">
-          <span>{t("Group name")}</span>
+          <span>{t("Name|group")}</span>
           <b title={g.name}>{g.name}</b>
         </div>
       )}
@@ -217,7 +217,7 @@ function Row({ s, u, g, m, dev, up, asks, onAsk }: Props & { m: Folk; up: boolea
               <Item icon={icon(User)} name={t("View profile")} onClick={see} />
               <Item
                 icon={icon(Shield)}
-                name={admin ? t("Remove as admin") : t("Make admin")}
+                name={admin ? t("Remove admin") : t("Make admin")}
                 onClick={() => void attempt(async () => (await setGroupAdmin(g.id, m.id, !admin)) && toast(admin ? t("{name} is no longer an admin of {group}.", { name: m.name, group: g.name }) : t("{name} is now an admin of {group}.", { name: m.name, group: g.name }), "success"))}
               />
               {ownsIt(s, g) && m.active && <Item icon={icon(KeyRound)} name={t("Make them the owner…")} onClick={() => (clear(), onAsk("give"))} />}
@@ -233,7 +233,7 @@ function Row({ s, u, g, m, dev, up, asks, onAsk }: Props & { m: Folk; up: boolea
             <Oops>{error}</Oops>
           </Sure>
         ) : (
-          <Sure yes={t("Remove from group")} busy={busy} onYes={() => void sure(() => removeMember(g.id, m.id), t("{name} removed from {group}", { name: m.name, group: g.name }))} onNo={() => onAsk()}>
+          <Sure yes={t("Remove|member")} busy={busy} onYes={() => void sure(() => removeMember(g.id, m.id), t("{name} removed from {group}", { name: m.name, group: g.name }))} onNo={() => onAsk()}>
             <p>{n === 0 ? t("Remove {name} from the group? After that only the owner and admins can invite them back.", { name: m.name }) : n === 1 ? t("Remove {name} from the group? Their session leaves too. After that only the owner and admins can invite them back.", { name: m.name }) : t("Remove {name} from the group? Their {n} sessions leave too. After that only the owner and admins can invite them back.", { name: m.name, n })}</p>
             <Oops>{error}</Oops>
           </Sure>

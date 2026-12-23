@@ -101,7 +101,7 @@ function Order({ s, g, d }: { s: State; g: Group; d: Channels }) {
       <span className="line-t">
         <b title={conversationTitle(c)}>{conversationTitle(c)}</b>
       </span>
-      <small>{!c.listening?.length ? t("Only people talk here") : c.listening.length === 1 ? t("1 session listens") : t("{n} sessions listen", { n: c.listening.length })}</small>
+      <small>{!c.listening?.length ? t("People only|channel") : c.listening.length === 1 ? t("1 session listens") : t("{n} sessions listen", { n: c.listening.length })}</small>
     </>
   )
   return (

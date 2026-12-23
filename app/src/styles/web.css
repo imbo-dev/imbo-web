@@ -27,7 +27,7 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; scrollba
 .bubble.is-tail::before, .bubble.is-tail::after { bottom: -8px; width: 22px; height: 18px; clip-path: none; -webkit-mask: var(--tail) 0 0 / 100% 100% no-repeat; mask: var(--tail) 0 0 / 100% 100% no-repeat; }
 .bubble.is-tail::before { content: ""; position: absolute; z-index: -1; left: 0; background: var(--bubble-lip); translate: 0 1.5px; }
 .bubble:is(.is-own, .is-agent).is-tail::before { left: auto; right: 0; transform: scaleX(-1); }
-.bubble p { white-space: pre-line; } .phone .nod.notice p { text-wrap: wrap !important; } .phone .sub-l .line-t > * { white-space: normal; } .viewer.on-p .v-go { display: none; } .m-line > .bubble:not([data-w]) :is(p, li, h1, h2, h3) { text-wrap: balance; }
+.bubble p { white-space: pre-line; } .nod header small { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .phone .nod.notice p { text-wrap: wrap !important; } .phone .sub-l .line-t > * { white-space: normal; } .viewer.on-p .v-go { display: none; } .m-line > .bubble:not([data-w]) :is(p, li, h1, h2, h3) { text-wrap: balance; }
 .bubble a { color: var(--semantic-color-text-link); text-decoration: underline; text-underline-offset: 2px; text-decoration-thickness: 1px; }
 .bubble.is-own a { color: inherit; }
 .bubble :is(h1, h2, h3) { font-size: 1em; font-weight: 600; } .bubble ul:not(.todo) { padding-left: 18px; display: grid; gap: 4px; } .bubble blockquote { margin: 0; padding-left: 10px; border-left: 2.5px solid color-mix(in srgb, currentColor 22%, transparent); } .bubble hr { width: 100%; margin: 10px 0; border: 0; border-top: 1px solid color-mix(in srgb, currentColor 16%, transparent); }
@@ -64,6 +64,9 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; scrollba
 .phone { --low: env(safe-area-inset-bottom); }
 .ptabs { bottom: max(14px, calc(var(--low) - 6px)); } .root .pscroll { padding-bottom: calc(104px + var(--low)); }
 .comp.is-phone { padding-bottom: calc(10px + var(--low)); } .sheet { max-height: calc(100% - 24px - env(safe-area-inset-top)); box-sizing: border-box; overflow-y: auto; scrollbar-width: none; padding-bottom: calc(20px + var(--low)); }
+/* 表单比屏幕高时，要按的那个键留在底下 */
+.sheet:has(.make > footer) { padding-bottom: 0; }
+.sheet .make > footer { position: sticky; bottom: 0; z-index: 1; padding-bottom: calc(20px + var(--low)); background: var(--face); box-shadow: 0 2px var(--face); } .sheet .make > footer::before { content: ""; position: absolute; inset: auto 0 100%; height: 16px; background: linear-gradient(transparent, var(--face)); pointer-events: none; }
 .phone .pickbar { margin-bottom: calc(14px + var(--low)); }
 .phone .thread { scrollbar-gutter: auto; scrollbar-width: none; overscroll-behavior: contain; } .phone :is(.pscroll, .sheet) { overscroll-behavior: contain; }
 .phone .m { -webkit-touch-callout: none; } .phone .bubble { user-select: none; -webkit-user-select: none; }

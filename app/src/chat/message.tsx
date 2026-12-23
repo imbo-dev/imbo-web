@@ -169,7 +169,7 @@ const likers = (s: State, m: Message) => m.likes.map((a) => (isMe(s, a.id) ? t("
 /** Under a message, the topic opened from it. */
 function TopicStub({ s, k, group, channel }: { s: State; k: TopicCard; group: number; channel: number }) {
   const over = k.state === "closed"
-  const said = k.messages ? (k.messages === 1 ? t("1 message") : t("{n} said", { n: k.messages })) : t("Nothing said yet")
+  const said = k.messages ? (k.messages === 1 ? t("1 message") : t("{n} messages", { n: k.messages })) : t("Nothing said yet")
   return (
     <button type="button" className={`stub state-layer focus-ring ${over ? "is-done" : ""}`} onClick={() => navigate(groupPath(group, channel, `c:${k.id}`))}>
       <I of={over ? CircleCheck : MessagesSquare} size={16} />
