@@ -18,7 +18,7 @@ export function ForwardCard({ m, still, time }: { s: State; m: Message; dev: Dev
     <>
       <b>
         <I of={Forward} size={14} />
-        {items.length ? t("From {from}", { from: whence(source) }) : inner(count)}
+        {items.length ? t("From {from}", { from: whence(source, true) }) : inner(count)}
       </b>
       {items.length > 0 && (
         <span className={`fwd-l ${count === 1 ? "is-one" : ""}`}>

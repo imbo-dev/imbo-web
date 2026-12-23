@@ -392,7 +392,7 @@ await run({
       let said = await card.innerText()
       if (!names().includes("payments")) throw new Error("it doesn't say where it is from")
       await a.sheet().getByRole("switch", { name: "Hide names and pictures" }).click()
-      await card.getByText("From A conversation").waitFor()
+      await card.getByText("From a conversation", { exact: true }).waitFor()
       said = await card.innerText()
       if (names().length || !said.includes("Refunds over 500 fail")) throw new Error(`not so: ${said}`)
       await a.snap("record-image")
