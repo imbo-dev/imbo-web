@@ -57,11 +57,11 @@ export const CopyKey = ({ label, text }: { label: string; text: string }) => (
   </Ghost>
 )
 
-/** Yes and no: the green tick and the red cross, half the row each. */
-export const YesNo = ({ yes, no, onYes, onNo, busy, only }: { yes: string; no: string; onYes: () => void; onNo: () => void; busy?: boolean; only?: "no" }) => (
+/** Yes and no: the green tick and the red cross, half the row each. `off`: it can't be a yes yet; the ID of `why`, which says what for. */
+export const YesNo = ({ yes, no, onYes, onNo, busy, only, off, why }: { yes: string; no: string; onYes: () => void; onNo: () => void; busy?: boolean; only?: "no"; off?: string; why?: ReactNode }) => (
   <div className="yesno">
     {only !== "no" && (
-      <Key look="yes" sm busy={busy} onClick={onYes}>
+      <Key look="yes" sm busy={busy} disabled={!!off} aria-describedby={off} onClick={onYes}>
         <I of={Check} size={16} w={2.5} />
         {yes}
       </Key>
@@ -70,6 +70,7 @@ export const YesNo = ({ yes, no, onYes, onNo, busy, only }: { yes: string; no: s
       <I of={X} size={16} w={2.5} />
       {no}
     </Key>
+    {only !== "no" && why}
   </div>
 )
 

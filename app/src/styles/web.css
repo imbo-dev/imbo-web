@@ -93,6 +93,10 @@
 .shots.is-many { grid-template-columns: repeat(2, minmax(0, auto)); width: fit-content; } .is-many .pic { height: 100%; }
 /* 往左拨一条消息是回复它，上下照常滚 */
 .phone .m { touch-action: pan-y; } .sw { opacity: 0; transition: opacity .12s; } .is-pulled > .sw { opacity: 1; }
+/* 还收着一截时，同意点不了，键下面写一句；展开了就收起 */
+.nod .yesno:has(> .nod-why) { row-gap: 0; } .nod-why { grid-column: 1 / -1; display: grid; grid-template-rows: 0fr; transition: grid-template-rows .3s cubic-bezier(.2, .8, .2, 1); } .nod-why.is-open { grid-template-rows: 1fr; }
+.nod-why > small { min-height: 0; overflow: hidden; text-align: center; font-size: var(--t-sub); line-height: 20px; color: var(--semantic-color-text-tertiary); opacity: 0; transition: opacity .16s; } .nod-why.is-open > small { opacity: 1; } .nod-why > small::before { content: ""; display: block; height: 10px; }
+@media (prefers-reduced-motion: reduce) { .nod-why, .nod-why > small { transition-duration: 1ms; } }
 /* 断着网取不到头像时先空着一格 */
 .tile.is-face:not(:has(> img)) { background: var(--semantic-color-surface-sunken); }
 .nod-more { display: block; margin-top: 6px; font: 600 var(--t-sub)/20px var(--semantic-typography-body-font-family); color: var(--semantic-color-text-link); user-select: none; -webkit-user-select: none; }

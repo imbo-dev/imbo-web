@@ -236,7 +236,7 @@ def job(*task):
     pc.send({"type": "ask_heard", "ask_id": card})
     stuck({})
     J.until(key, j, lambda j: j["state"] == "working")
-    s, b, _ = pc.report(j, actor, "ask", "production", question="The error came with release 421. Roll back to 420?", command="fly deploy --image shop:420")
+    s, b, _ = pc.report(j, actor, "ask", "production", question="The error came with release 421. Roll back to 420?", command="fly deploy --image shop:420 " + " ".join(f"--env CHECKOUT_FLAG_{i}=on" for i in range(10, 50)))
     assert s == 200, (s, b)
     print(json.dumps(pc.got("job_answer", j, 600)), flush=True)
     print(pc.report(j, actor, "done", result="Rolled back to 420.", note="Checkout answers again."), flush=True)

@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type CSSProperties } from "react"
+import { useId, useLayoutEffect, useRef, useState, type CSSProperties } from "react"
 import { CircleCheck, CircleX, Clock } from "lucide-react"
 import type { Ask as Asked, MyAgent } from "@/data/contract"
 import { answerAsk } from "@/data/store"
@@ -43,9 +43,22 @@ const Lines = ({ of }: { of: string[] }) =>
       {i < of.length - 1 && "\n"}
     </span>
   ))
+/** What a card asks for may be folded, and isn't allowed before all of it was shown: what hears whether it is, and what the keys get for it. */
+export function useFolded() {
+  const [folded, onFold] = useState<boolean>(), id = useId()
+  // Not there before it is known, or it would open as the card comes.
+  const why = folded !== undefined && (
+    <div className={`nod-why ${folded ? "is-open" : ""}`} inert={!folded}>
+      <small id={id}>{t("There's more. Show it all before allowing it.")}</small>
+    </div>
+  )
+  return [onFold, { off: folded ? id : undefined, why }] as const
+}
+type Folds = { onFold?: (folded: boolean) => void }
+
 /** The command. What makes it long is the lines it takes here, so they are counted again when it gets wider or narrower. */
-export function Command({ text }: { text: string }) {
-  const box = useRef<HTMLSpanElement>(null), [long, setLong] = useState(false), [all, setAll] = useState(false)
+export function Command({ text, onFold }: { text: string } & Folds) {
+  const box = useRef<HTMLSpanElement>(null), [long, setLong] = useState<boolean>(), [all, setAll] = useState(false)
   useLayoutEffect(() => {
     const el = box.current!, count = () => setLong(el.scrollHeight > (LINES + 0.5) * parseFloat(getComputedStyle(el).lineHeight))
     count()
@@ -53,6 +66,9 @@ export function Command({ text }: { text: string }) {
     watch.observe(el)
     return () => watch.disconnect()
   }, [text])
+  useLayoutEffect(() => {
+    if (long !== undefined) onFold?.(long && !all)
+  }, [long, all, onFold])
   return (
     <pre data-grow={long ? String(all) : undefined}>
       <span ref={box} className="cmd" style={long && !all ? { maxHeight: `${LINES}lh` } : undefined}>
@@ -62,8 +78,9 @@ export function Command({ text }: { text: string }) {
     </pre>
   )
 }
-function Edits({ files, more = 0 }: { files: NonNullable<Asked["content"]["files"]>; more?: number }) {
+function Edits({ files, more = 0, onFold }: { files: NonNullable<Asked["content"]["files"]>; more?: number } & Folds) {
   const [all, setAll] = useState(false), long = files.length > FILES
+  useLayoutEffect(() => onFold?.(long && !all), [long, all, onFold])
   return (
     <ul data-grow={long ? String(all) : undefined}>
       {(all ? files : files.slice(0, FILES)).map((f) => (
@@ -88,7 +105,7 @@ function Edits({ files, more = 0 }: { files: NonNullable<Asked["content"]["files
 }
 
 function Open({ a, x }: { a: Asked; x?: MyAgent }) {
-  const [busy, setBusy] = useState(false), n = countOf(a)
+  const [busy, setBusy] = useState(false), n = countOf(a), [onFold, held] = useFolded()
   const answer = async (allow: boolean) => {
     setBusy(true)
     await attempt(() => answerAsk(a.id, allow))
@@ -100,13 +117,13 @@ function Open({ a, x }: { a: Asked; x?: MyAgent }) {
         <b>{a.about === "command" ? t("Wants to run a command") : a.about === "edit" ? (n === 1 ? t("Wants to change 1 file") : t("Wants to change {n} files", { n })) : t("Has something to ask")}</b>
         <small>{[x?.project?.name, x?.device_name].filter(Boolean).join(" · ")}</small>
       </header>
-      {!!a.content.command && <Command text={a.content.command} />}
-      {!!a.content.files?.length && <Edits files={a.content.files} more={a.content.more} />}
+      {!!a.content.command && <Command text={a.content.command} onFold={onFold} />}
+      {!!a.content.files?.length && <Edits files={a.content.files} more={a.content.more} onFold={onFold} />}
       {!!a.content.text && <p className="is-text">{a.content.text}</p>}
       {!!a.content.why && <p>{a.content.why}</p>}
       {a.partial && <p className="is-warn">{t("Too long to show it all here. Read it on the computer before allowing it.")}</p>}
       <footer>
-        <YesNo yes={t("Allow")} no={t("Don't allow")} busy={busy} only={a.partial ? "no" : undefined} onYes={() => void answer(true)} onNo={() => void answer(false)} />
+        <YesNo yes={t("Allow")} no={t("Don't allow")} busy={busy} only={a.partial ? "no" : undefined} {...held} onYes={() => void answer(true)} onNo={() => void answer(false)} />
       </footer>
     </div>
   )

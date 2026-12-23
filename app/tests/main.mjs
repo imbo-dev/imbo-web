@@ -3,6 +3,17 @@
 import fs from "node:fs"
 import { at, expects, going, kept, L, once, rest, run, sees, stage, step, tool, until, visit } from "./kit.mjs"
 
+/** What it wants to do doesn't all show: it can be refused, but not allowed, and the card says so. */
+async function shut(card) {
+  await card.getByRole("button", { name: "Allow", exact: true, disabled: true }).waitFor()
+  await card.getByRole("button", { name: "Don't allow", disabled: false }).waitFor()
+  await card.getByText("There's more. Show it all before allowing it.").waitFor()
+}
+async function free(card) {
+  await card.getByRole("button", { name: "Allow", exact: true, disabled: false }).waitFor()
+  await card.getByText("There's more. Show it all before allowing it.").waitFor({ state: "hidden" })
+}
+
 await run({
   async signin() {
     fs.rmSync(`${L}/alice.state.json`, { force: true })
@@ -87,22 +98,45 @@ await run({
       const lines = await pre.evaluate((el) => (el.querySelector("button").getBoundingClientRect().top - el.getBoundingClientRect().top - parseFloat(getComputedStyle(el).paddingTop)) / parseFloat(getComputedStyle(el).lineHeight))
       says(`eight lines, not ${lines}`, Math.floor(lines) === 8)
       says("its end isn't in sight", (await seen(tests[0])) && !(await seen(tests.at(-1))))
+      await shut(card)
       await p.snap("ask-folded")
       await all.click()
       await less.waitFor()
       await until("all of it is there", () => seen(tests.at(-1)))
+      await free(card)
       await less.click()
       await all.waitFor()
       await until("it is folded again", async () => !(await seen(tests.at(-1))))
+      await shut(card)
       await p.page.setViewportSize({ width: 680, height: 844 })
       await all.waitFor({ state: "detached" })
       says("in a wider window it fits", await seen(tests.at(-1)))
+      await free(card)
       await p.page.setViewportSize({ width: 390, height: 844 })
-      await all.waitFor()
+      await all.click()
       await p.key("Allow").click()
       await four.said("'behavior': 'allow'")
     })
     const deep = "packages/shop-admin/src/features/checkout/refund-summary/index.tsx", three = going("ask", "--file", deep)
+    await step("so do more than six files to change, and none of it is allowed before it was all shown", p, async () => {
+      await three.said("asked")
+      const files = Array.from({ length: 9 }, (_, i) => ({ path: `src/checkout/step-${i + 1}.ts`, added: i + 1, removed: 1 }))
+      await p.page.route(/\/v1\/asks$/, async (r) => {
+        const got = await r.fetch(), body = await got.json()
+        for (const x of body.asks) if (x.content.files) x.content.files = files
+        await r.fulfill({ response: got, json: body })
+      })
+      await p.go("/sessions")
+      await p.key(/Release checks.*Wants to change 9 files/).click()
+      const card = p.page.locator(".nod")
+      await card.getByText("step-6.ts").waitFor()
+      if (await card.getByText("step-7.ts").count()) throw new Error("the seventh shows")
+      await shut(card)
+      await p.key("Show all 9 files").click()
+      await card.getByText("step-9.ts").waitFor()
+      await free(card)
+      await p.page.unroute(/\/v1\/asks$/)
+    })
     await step("a file to change is told by where it is, and its folder and name show on a phone too", p, async () => {
       await three.said("asked")
       await p.go("/sessions")
@@ -174,6 +208,11 @@ await run({
       await knock.waitFor()
       await knock.click()
       await sees(a, "fly deploy --image shop:420")
+      const card = a.page.locator(".pr-ask")
+      await shut(card)
+      await a.snap("job-folded")
+      await a.key("Show all", true).click()
+      await free(card)
       await a.key("Allow").click()
       await pc.said("job_answer")
     })

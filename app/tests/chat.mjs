@@ -196,16 +196,16 @@ await run({
     })
     await step("more than fit in a few rows scroll, with the last one in sight and the box where it can be reached", a, async () => {
       await a.page.setViewportSize({ width: 1280, height: 480 })
-      const many = Array.from({ length: 12 }, (_, i) => `part-${i + 1}-${once}.txt`), atts = a.page.locator(".comp .atts")
+      const many = Array.from({ length: 19 }, (_, i) => `part-${i + 1}-${once}.txt`), atts = a.page.locator(".comp .atts")
       await attach(a, ...many.map((name) => file(name, name)))
-      await atts.getByText(many[11]).waitFor()
+      await atts.getByText(many.at(-1)).waitFor()
       const look = () => atts.evaluate((el) => {
         const all = el.getBoundingClientRect(), last = el.lastElementChild.getBoundingClientRect(), box = document.querySelector(".comp textarea").getBoundingClientRect()
-        return { tall: el.offsetHeight, last: last.bottom <= all.bottom + 1 && last.top >= all.top, box: box.bottom <= innerHeight && box.top >= all.bottom - 1 }
+        return { tall: el.offsetHeight, more: el.scrollHeight > el.clientHeight, last: last.bottom <= all.bottom + 1 && last.top >= all.top, box: box.bottom <= innerHeight && box.top >= all.bottom - 1 }
       })
       await until("the last one is in sight", async () => (await look()).last)
       const now = await look()
-      must(now.tall <= 144 && now.box, JSON.stringify(now))
+      must(now.tall <= 152 && now.more && now.box, JSON.stringify(now))
       await a.snap("files-many")
       for (const name of many) await a.key(`Remove ${name}`, true).click()
       await a.page.setViewportSize({ width: 1280, height: 800 })
@@ -580,8 +580,9 @@ await run({
       const x = await out(v, all, box)
       must(!x.length, `all of it inside ${box}: ${x}`)
     }
-    const a = await visit("alice"), p = await visit("alice", { w: 390, h: 844, touch: true })
+    const a = await visit("alice")
     await a.enter()
+    const p = await visit("alice", { w: 390, h: 844, touch: true })
     stage("say", "bob", "alice", `As long as it gets (${once})`)
     for (const [v, menu] of [[a, true], [p, false]]) {
       await step(menu ? "with the longest names, who said it and who it goes to stay where they are, and the end of the line is read" : "on a phone, too", v, async () => {

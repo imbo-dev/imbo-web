@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { Check, CircleAlert, CircleCheck, CircleSlash, Clock, MessageCircleQuestionMark, Unplug, X, type LucideIcon } from "lucide-react"
-import { Command } from "@/chat/ask"
+import { Command, useFolded } from "@/chat/ask"
 import type { Job, Program } from "@/data/contract"
 import { answerJob, cancelJob, dataOf, jobPage, jobsOf, type State } from "@/data/store"
 import { t } from "@/i18n"
@@ -46,7 +46,7 @@ export function JobAsk({ s, dev, j, bare, onDone }: Row & { bare?: boolean; onDo
   const q = j.question!, p = programOf(s, j), what = q.ask_id ? CARD : ABOUT[q.about]
   // Of the computer, the question is the tool's own state, for the program to read. The card in the session says more.
   const said = q.about === "computer" ? s.asks.find((a) => a.id === q.ask_id)?.content.why : j.content.question
-  const [busy, setBusy] = useState(false)
+  const [busy, setBusy] = useState(false), [onFold, held] = useFolded()
   const [draft, write, forget] = useKept(`job:${j.id}:${q.n}`, { text: "" })
   const text = draft.text.trim()
   // Answered, the card stays as it is until the job says what comes next.
@@ -71,7 +71,7 @@ export function JobAsk({ s, dev, j, bare, onDone }: Row & { bare?: boolean; onDo
         </small>
       )}
       {said && <p className="is-text">{said}</p>}
-      {j.content.command && <Command text={j.content.command} />}
+      {j.content.command && <Command text={j.content.command} onFold={onFold} />}
       {bare && j.due_at && <small className="pr-of">{t("Without an answer by {at}, the job stops.", { at: dueOf(j.due_at) })}</small>}
       {q.ask_id && j.session ? (
         <footer>
@@ -107,7 +107,7 @@ export function JobAsk({ s, dev, j, bare, onDone }: Row & { bare?: boolean; onDo
         </footer>
       ) : (
         <footer>
-          <YesNo yes={t("Allow")} no={t("Don't allow")} busy={busy} onYes={() => void answer(true)} onNo={() => void answer(false)} />
+          <YesNo yes={t("Allow")} no={t("Don't allow")} busy={busy} {...held} onYes={() => void answer(true)} onNo={() => void answer(false)} />
           {!bare && (
             <button type="button" className="link focus-ring" onClick={() => go(dev, j.program.id, j.id)}>
               {t("See the job")}

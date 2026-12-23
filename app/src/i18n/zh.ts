@@ -365,6 +365,7 @@ export const zh = {
   "End session…": "结束会话…",
   "You haven't talked with it yet. If it's busy, it sees your message once this turn is done.": "还没和它说过话。它在忙的话，做完这一轮就会看到你的消息。",
   "Show all|lines": "展开全部",
+  "There's more. Show it all before allowing it.": "没显示全，展开看完再同意",
   "Show all {n} files": "展开全部 {n} 个文件",
   "and {n} more files": "还有 {n} 个文件",
   "and 1 more file": "还有 1 个文件",
