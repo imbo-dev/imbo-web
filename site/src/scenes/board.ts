@@ -117,7 +117,7 @@ export function board(desk: HTMLElement): { into: HTMLElement; from: HTMLElement
   }
 
   // 首屏忙完再画，不跟它抢
-  if (cables) cables.changed = () => idle(() => draw(now));
+  if (cables) cables.changed = () => { if (W) draw(now); };
   idle(() => { new ResizeObserver(measure).observe(desk); if (calm.matches) { measure(); connect(true); } });
   redo.addEventListener("click", () => connect(!direct || touched));
   // 往里收 1 像素：它贴着首屏的下边，挨着边也会算看得见，首屏时就白跑起来

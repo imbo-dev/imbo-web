@@ -1,3 +1,4 @@
+import { build, cover } from "./program";
 import { revive } from "./revive";
 
 /** 一张贴在页面上的蓝色气泡，能沿一个方向卷起来，露出底下的字。
@@ -34,7 +35,7 @@ void main(){
   if(abs(d)<R){
     float s=d/R,h=sqrt(1.-s*s),edge=clamp((R-abs(d))*uRes.z,0.,1.);
     /* 刚掀起来、还没翻过顶的一截，看到的是正面 */
-    if(d<0.){float a=asin(-s);vec4 t=face(p-u*(d+R*a));over(t.rgb*max(1.+(dot(vec3(u*sin(a),cos(a)),L)-L.z)*1.15,.42),t.a*edge);}
+    if(d<0.){float a=asin(-s);vec4 t=face(p-u*(d+R*a));over(t.rgb*max(1.+(dot(vec3(u*sin(a),cos(a)),L)-L.z)*1.15,.6),t.a*edge);}
     /* 翻过顶的，看到的是背面 */
     vec3 n=vec3(u*s,h);float lit=clamp(dot(n,L),0.,1.),shine=pow(clamp(dot(n,normalize(L+vec3(0,0,1))),0.,1.),38.);
     vec3 back=mix(vec3(.50,.57,.76),vec3(.985,.99,1.),smoothstep(.05,.95,lit))+shine*.16+vec3(.05,.13,.42)*pow(max(s,0.),4.)*.55;back*=mix(1.,.86,uTone.x)*(1.-.13*clamp(1.6-(R+d),0.,1.));
@@ -46,9 +47,8 @@ const NAMES = ["uRes", "uRoll", "uBox", "uTone", "uSheet"] as const;
 
 export class Roll {
   private at = {} as Record<(typeof NAMES)[number], WebGLUniformLocation | null>;
-  private ready = false;
-  private program!: WebGLProgram;
-  /** 画布没了又还回来，里面是空的，要重新量、重新画 */
+  ready = false;
+  /** 能画了、画布没了，各叫一次。还回来的画布里面是空的 */
   changed?: () => void;
   width = 0;
   height = 0;
@@ -59,33 +59,26 @@ export class Roll {
     return gl && new Roll(canvas, gl);
   }
   private constructor(private canvas: HTMLCanvasElement, private gl: WebGL2RenderingContext) {
-    this.compile(); revive(canvas, gl, () => {}, () => { this.compile(); this.changed?.(); });
+    this.compile(); revive(canvas, gl, () => { this.ready = false; this.changed?.(); }, () => this.compile());
   }
   private compile(): void {
-    const { gl } = this, program = (this.program = gl.createProgram()); this.ready = false;
-    for (const [type, source] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]] as const) { const s = gl.createShader(type)!; gl.shaderSource(s, source); gl.compileShader(s); gl.attachShader(program, s); }
-    gl.linkProgram(program);
-  }
-  private start(): void {
-    const { gl, program } = this; this.ready = true;
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(`着色器没编过：${gl.getProgramInfoLog(program)}${gl.getAttachedShaders(program)?.map((s) => gl.getShaderInfoLog(s)).join("")}`);
-    gl.useProgram(program); for (const n of NAMES) this.at[n] = gl.getUniformLocation(program, n);
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Int8Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.BYTE, false, 0, 0);
-    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
-    for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR]] as const) gl.texParameteri(gl.TEXTURE_2D, k, v);
+    const { gl } = this;
+    build(gl, vertex, fragment, NAMES, (at) => {
+      this.at = at; cover(gl); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+      for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR]] as const) gl.texParameteri(gl.TEXTURE_2D, k, v);
+      this.ready = true; this.changed?.();
+    });
   }
 
-  /** 画布多大、贴纸长什么样。paint 用白色画外形和字，坐标是 CSS 像素；字和外形各画一遍 */
-  sheet(width: number, height: number, paint: { shape(g: CanvasRenderingContext2D): void; words(g: CanvasRenderingContext2D): void }): void {
-    if (this.gl.isContextLost()) return;
-    if (!this.ready) this.start();
-    const { gl, canvas } = this, dpr = Math.min(devicePixelRatio, 2); this.width = width; this.height = height; this.dpr = dpr;
-    canvas.width = Math.round(width * dpr); canvas.height = Math.round(height * dpr);
-    const c = document.createElement("canvas"), g = c.getContext("2d", { willReadFrequently: true })!; c.width = canvas.width; c.height = canvas.height;
+  /** 画布多大、贴纸长什么样。paint 画外形和字，坐标是 CSS 像素。画好还没传给显卡，叫一下返回的函数才传 */
+  sheet(width: number, height: number, paint: { shape(g: CanvasRenderingContext2D): void; words(g: CanvasRenderingContext2D): void }): () => void {
+    const { gl, canvas } = this, dpr = Math.min(devicePixelRatio, 2), c = document.createElement("canvas"), g = c.getContext("2d", { willReadFrequently: true })!; c.width = Math.round(width * dpr); c.height = Math.round(height * dpr);
     g.fillStyle = "#000"; g.fillRect(0, 0, c.width, c.height); g.scale(dpr, dpr);
     g.fillStyle = "#f00"; paint.shape(g); g.globalCompositeOperation = "lighter"; g.fillStyle = "#0f0"; paint.words(g);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG8, gl.RG, gl.UNSIGNED_BYTE, c); gl.generateMipmap(gl.TEXTURE_2D);
+    return () => {
+      this.width = width; this.height = height; this.dpr = dpr; canvas.width = c.width; canvas.height = c.height;
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG8, gl.RG, gl.UNSIGNED_BYTE, c); gl.generateMipmap(gl.TEXTURE_2D);
+    };
   }
 
   /** dir 是卷的方向，to 是卷到哪，R 是卷筒的半径；top、tall 是贴纸的上边和高；shade 是影子有多实 */

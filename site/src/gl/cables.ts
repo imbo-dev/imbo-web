@@ -1,3 +1,4 @@
+import { build } from "./program";
 import { revive } from "./revive";
 
 /** 接线板上的线、插头和影子。线是一条带子，明暗和边缘按离中线多远算，跟 scenes/board.ts 里二维画布画的是同一个样子。
@@ -54,9 +55,8 @@ const FINE = 4;
 export class Cables {
   private at = {} as Record<(typeof NAMES)[number], WebGLUniformLocation | null>;
   private ready = false;
-  private program!: WebGLProgram;
   private data = new Float32Array(8192);
-  /** 画布没了又还回来，里面是空的，要再画一遍 */
+  /** 能画了叫一次。画布没了又还回来，里面是空的，也叫 */
   changed?: () => void;
 
   static create(canvas: HTMLCanvasElement): Cables | null {
@@ -64,27 +64,21 @@ export class Cables {
     return gl && new Cables(canvas, gl);
   }
   private constructor(private canvas: HTMLCanvasElement, private gl: WebGL2RenderingContext) {
-    this.compile(); revive(canvas, gl, () => {}, () => { this.compile(); this.changed?.(); });
+    this.compile(); revive(canvas, gl, () => { this.ready = false; }, () => this.compile());
   }
   private compile(): void {
-    const { gl } = this, program = (this.program = gl.createProgram()); this.ready = false;
-    for (const [type, source] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]] as const) { const s = gl.createShader(type)!; gl.shaderSource(s, source); gl.compileShader(s); gl.attachShader(program, s); }
-    gl.linkProgram(program);
-  }
-  /** 第一次画之前才问编译好了没有，编译这段时间不占着主线程 */
-  private start(): void {
-    const { gl, program } = this; this.ready = true;
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(`着色器没编过：${gl.getProgramInfoLog(program)}`);
-    gl.useProgram(program); for (const n of NAMES) this.at[n] = gl.getUniformLocation(program, n);
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-    for (const [i, size, from] of [[0, 4, 0], [1, 2, 16]] as const) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, size, gl.FLOAT, false, 24, from); }
-    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.clearColor(0, 0, 0, 0);
+    const { gl } = this;
+    build(gl, vertex, fragment, NAMES, (at) => {
+      this.at = at; gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+      for (const [i, size, from] of [[0, 4, 0], [1, 2, 16]] as const) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, size, gl.FLOAT, false, 24, from); }
+      gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.clearColor(0, 0, 0, 0);
+      this.ready = true; this.changed?.();
+    });
   }
 
   /** width、height 是画布的 CSS 尺寸 */
   draw(cables: Cable[], width: number, height: number, S: number, dark: boolean): void {
-    if (this.gl.isContextLost()) return;
-    if (!this.ready) this.start();
+    if (!this.ready) return;
     const { gl, at, canvas, data } = this; let k = 0;
     /** 带子上的一对点：中线位置、朝哪边展开、走到哪 */
     const pair = (x: number, y: number, nx: number, ny: number, s: number) => { for (let side = -1; side < 2; side += 2) { data[k++] = x; data[k++] = y; data[k++] = nx; data[k++] = ny; data[k++] = side; data[k++] = s; } };

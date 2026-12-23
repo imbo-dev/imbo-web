@@ -1,3 +1,4 @@
+import { build, cover } from "./program";
 import { revive } from "./revive";
 import { fragment, vertex } from "./shader";
 
@@ -52,10 +53,8 @@ const NOTHING = bubble({ show: 0 });
 const NAMES = ["uRes", "uDpr", "uDark", "uDraw", "uHead", "uBody", "uFace", "uLook", "uBub", "uBubRot", "uBox", "uTail", "uDots"] as const;
 
 export class Stage {
-  private program!: WebGLProgram;
   private at = {} as Record<(typeof NAMES)[number], WebGLUniformLocation | null>;
   private linked = false;
-  private slow!: { COMPLETION_STATUS_KHR: number } | null;
   dpr = 1;
   /** 编好了、画布没了，各叫一次 */
   changed?: () => void;
@@ -71,37 +70,11 @@ export class Stage {
     revive(canvas, gl, () => { this.linked = false; this.changed?.(); }, () => this.compile(), near);
   }
   private compile(): void {
-    const { gl } = this;
-    this.slow = gl.getExtension("KHR_parallel_shader_compile");
-    this.program = gl.createProgram();
-    for (const [type, source] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]] as const) {
-      const s = gl.createShader(type)!;
-      gl.shaderSource(s, source);
-      gl.compileShader(s);
-      gl.attachShader(this.program, s);
-    }
-    gl.linkProgram(this.program);
-    const wait = () => { if (this.ready()) this.changed?.(); else if (!gl.isContextLost()) requestAnimationFrame(wait); };
-    requestAnimationFrame(wait);
+    build(this.gl, vertex, fragment, NAMES, (at) => { this.at = at; cover(this.gl); this.linked = true; this.changed?.(); });
   }
 
-  /** 编译在后台线程做，没好之前、画布被收走的时候返回 false */
-  ready(): boolean {
-    if (this.linked) return true;
-    const gl = this.gl;
-    if (gl.isContextLost() || (this.slow && !gl.getProgramParameter(this.program, this.slow.COMPLETION_STATUS_KHR))) return false;
-    if (!gl.getProgramParameter(this.program, gl.LINK_STATUS)) {
-      const log = gl.getAttachedShaders(this.program)?.map((s) => gl.getShaderInfoLog(s)).join("\n");
-      throw new Error(`着色器没编过：${gl.getProgramInfoLog(this.program)}\n${log}`);
-    }
-    gl.useProgram(this.program);
-    // 一个盖住整块画布的三角形
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Int8Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.BYTE, false, 0, 0);
-    for (const n of NAMES) this.at[n] = gl.getUniformLocation(this.program, n);
-    this.linked = true;
-    return true;
-  }
+  /** 着色器还没编好、画布没了的时候是 false */
+  ready(): boolean { return this.linked; }
 
   resize(width: number, height: number, dpr: number): void {
     const [w, h] = [Math.round(width * dpr), Math.round(height * dpr)];
