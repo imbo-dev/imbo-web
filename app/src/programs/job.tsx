@@ -168,12 +168,18 @@ const WHY: Record<string, (j: Job) => string> = {
   session_closed: () => t("Its session was closed halfway."),
   not_opened: () => t("No session could be opened on the computer."),
 }
+/** Whether its result got to the program's address: the server is `trying`, or has `given_up`. */
+const sentOf = (j: Job) => j.calls.filter((c) => c.type === "job.done").at(-1)?.state
 /** How it goes, or how it ended, in a sentence. */
 function howOf(j: Job, p?: Program) {
   if (j.state === "queued") return t("Other jobs are ahead. It starts when its turn comes.")
   if (j.state === "working") return t("Started {at}", { at: shortWhen(j.started_at ?? j.created_at) })
   if (j.state === "waiting") return ""
-  if (j.state === "done") return p && !p.callback ? t("The result waits for the program to pick it up.") : t("Result sent to {where}", { where: p?.callback?.replace(/^https?:\/\//, "") ?? t("the program") })
+  if (j.state === "done") {
+    if (p && !p.callback) return t("The result is ready for the program to pick up.")
+    const where = p?.callback?.replace(/^https?:\/\//, "") ?? t("the program"), sent = sentOf(j)
+    return sent === "trying" ? t("Sending the result to {where}", { where }) : sent === "given_up" ? t("The result didn't get to {where}. No answer from there.", { where }) : t("Result sent to {where}", { where })
+  }
   return WHY[j.error ?? ""]?.(j) ?? t("Its session is closed.")
 }
 /** What was read, given or made: words as they are, anything with a shape of its own as it was written. */
@@ -205,7 +211,7 @@ export function JobPage({ s, dev, id }: { s: State; dev: Dev; id: string }) {
   const [busy, setBusy] = useState(false)
   if (!j) return <div className="set-c job">{gone ? <p className="mem-none">{t("This job is gone. Past jobs stay for 30 days.")}</p> : why ? <Failed why={why} again={again} /> : <Bones n={5} kind="list" />}</div>
   const p = programOf(s, j), q = j.state === "waiting" ? j.question : undefined, was = j.questions.filter((x) => x.n !== q?.n)
-  const going = ["queued", "working", "waiting"].includes(j.state), bad = j.state === "failed" || j.state === "expired", lost = going && !j.computer_online
+  const going = ["queued", "working", "waiting"].includes(j.state), bad = j.state === "failed" || j.state === "expired", lost = going && !j.computer_online, unsent = j.state === "done" && sentOf(j) === "given_up"
   const cancel = async () => {
     setBusy(true)
     await attempt(async () => {
@@ -221,8 +227,8 @@ export function JobPage({ s, dev, id }: { s: State; dev: Dev; id: string }) {
         {q ? (
           <JobAsk s={s} dev={dev} j={j} bare onDone={(after) => (after ? put(after) : again())} />
         ) : (
-          <div className={`halt notice ${j.state === "done" ? "is-success" : bad ? "is-error" : ""}`} role="status">
-            {lost ? <I of={Unplug} size={18} /> : j.state === "working" ? <Mark st="working" /> : <I of={MARK[j.state] ?? CircleAlert} size={18} />}
+          <div className={`halt notice ${unsent ? "is-warning" : j.state === "done" ? "is-success" : bad ? "is-error" : ""}`} role="status">
+            {lost ? <I of={Unplug} size={18} /> : j.state === "working" ? <Mark st="working" /> : <I of={(!unsent && MARK[j.state]) || CircleAlert} size={18} />}
             <span>
               <b>{lost ? t("On hold") : standOf(j)}</b>
               <small>{lost ? t("{computer} can't be reached. It goes on as soon as it's back.", { computer: computerOf(p) }) : howOf(j, p)}</small>

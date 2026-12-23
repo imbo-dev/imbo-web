@@ -52,13 +52,18 @@ await run({
       await p.go("/sessions")
       await p.key(/Release checks.*Wants to run a command/).click()
       const it = await p.page.locator(".nod pre").evaluate((el) => {
-        const cut = [...el.querySelectorAll(".cmd-w")].filter((w) => w.getClientRects()[0].height > 30).map((w) => w.textContent), wide = el.scrollWidth > el.clientWidth
+        const over = [...el.querySelectorAll(".cmd-w")].filter((w) => w.getClientRects()[0].height > 30), cut = over.map((w) => w.textContent), wide = el.scrollWidth > el.clientWidth
+        // Where the lines of the one that is cut end, from the end of the box.
+        const line = document.createRange()
+        line.selectNodeContents(over[0])
+        const { right } = el.getBoundingClientRect(), left = [...line.getClientRects()].slice(0, -1).map((r) => right - parseFloat(getComputedStyle(el).paddingRight) - r.right)
         getSelection().selectAllChildren(el)
         const said = getSelection().toString()
         getSelection().removeAllRanges()
-        return { cut, wide, said }
+        return { cut, wide, said, left }
       })
       if (it.cut.length !== 1 || !it.cut[0].startsWith("https:") || it.wide) throw new Error(`cut within ${it.cut}, wider than its box: ${it.wide}`)
+      if (Math.max(...it.left) > 12) throw new Error(`cut ${it.left} before the line ends`)
       if (it.said.trimEnd() !== long) throw new Error(`what is copied isn't the command: ${JSON.stringify(it.said)}`)
       await p.snap("ask-phone")
       await p.key("Don't allow").click()
@@ -67,9 +72,29 @@ await run({
   },
 
   async job() {
-    const a = await visit("alice"), pc = going("job"), knock = a.key("Error watcher needs your OK")
+    const a = await visit("alice"), knock = a.key("Error watcher needs your OK")
+    let pc
+    const tab = a.page.getByRole("navigation", { name: "Go to" }).getByRole("button", { name: "Sessions" }), number = (words) => Number(words?.match(/\d+/)?.[0] ?? 0)
+    await step("the count stays as its card gives way to the question at the computer", a, async () => {
+      await a.go("/sessions")
+      await a.key(/more|Release notes/).waitFor()
+      // Those of `ask` are at their computer from its next look at them on, and counted.
+      await until("the sessions that asked before have settled", async () => (await a.page.getByRole("button", { name: /^Release checks/ }).allInnerTexts()).every((words) => words.includes("at the computer")))
+      const now = async () => number((await tab.locator(".unread").allInnerTexts())[0]), before = await now()
+      pc = going("job")
+      await pc.said("stopped")
+      await until("it is counted", async () => (await now()) === before + 1)
+      const counts = await tab.evaluateHandle((el) => {
+        const all = [el.querySelector(".unread")?.textContent ?? "0"]
+        new MutationObserver(() => all.push(el.querySelector(".unread")?.textContent ?? "0")).observe(el, { childList: true, subtree: true, characterData: true })
+        return all
+      })
+      await pc.said("at the computer")
+      await rest(1200)
+      const seen = await counts.evaluate((all) => all)
+      if (new Set(seen).size > 1) throw new Error(`it went ${seen.join(", ")}`)
+    })
     await step("one that waits on a card in its session is counted there alone, and leads there", a, async () => {
-      const tab = a.page.getByRole("navigation", { name: "Go to" }).getByRole("button", { name: "Sessions" }), number = (words) => Number(words?.match(/\d+/)?.[0] ?? 0)
       /** Whether the tab counts the sessions that wait and nothing else. */
       const alone = async () => {
         const n = number(await a.page.getByRole("radio", { name: /^Waiting/ }).innerText())
@@ -100,7 +125,27 @@ await run({
     await step("its result shows", a, async () => {
       await a.key(/Checkout answers 502.*Done/).click()
       await sees(a, "Rolled back to 420.")
+      await sees(a, "The result is ready for the program to pick up.")
       await a.snap("job")
+    })
+    await step("whether it got to the program's address is said as it is", a, async () => {
+      // As the server tells it of a program with an address.
+      let state
+      await a.page.route(/\/v1\/programs$/, async (r) => {
+        const got = await r.fetch(), body = await got.json()
+        for (const p of body.programs) p.callback = "https://ops.example.com/imbo"
+        await r.fulfill({ response: got, json: body })
+      })
+      await a.page.route(/\/v1\/programs\/jobs\/[0-9a-f-]+$/, async (r) => {
+        const got = await r.fetch(), body = await got.json()
+        body.job.calls = [{ type: "job.waiting", state: "overtaken", attempts: 1, at: body.job.created_at }, { type: "job.done", state, attempts: 1, at: body.job.finished_at }]
+        await r.fulfill({ response: got, json: body })
+      })
+      for (const [now, words, look] of [["trying", "Sending the result to ops.example.com/imbo", "is-success"], ["given_up", "The result didn't get to ops.example.com/imbo. No answer from there.", "is-warning"], ["delivered", "Result sent to ops.example.com/imbo", "is-success"]]) {
+        state = now
+        await a.page.reload()
+        await a.page.locator(`.halt.${look}`).getByText(words, { exact: true }).waitFor()
+      }
     })
   },
 

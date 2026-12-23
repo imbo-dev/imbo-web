@@ -402,7 +402,8 @@ const jobAbout = z.enum(["send_out", "delete", "spend", "production", "other", "
 /**
  * One piece of work a program handed over. `content`: what people and programs wrote: `task`, the `question` it stopped
  * for and the `command` that is about, the `note` with the result, the `reason` it wasn't done; opened, also what it was
- * given (`input`), the form asked for (`schema`) and the `result`.
+ * given (`input`), the form asked for (`schema`) and the `result`. `calls`: what the program was told at its address, and
+ * whether that got there.
  */
 export const job = z.object({
   id: z.string(),
@@ -434,6 +435,7 @@ export const job = z.object({
       }),
     )
     .default([]),
+  calls: z.array(z.object({ type: z.string(), state: z.string() })).default([]),
 })
 export const jobs = z.object({ jobs: z.array(job), more: z.boolean().default(false) })
 export const jobOne = z.object({ job })

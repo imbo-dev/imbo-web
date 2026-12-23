@@ -191,6 +191,7 @@ const SCENES: Record<string, Scene> = {
   "prog-card": { path: set("programs"), before: jobOnCard },
   "prog-job": { path: set("programs", "mon", "j1"), before: (w) => (did("j1", true)(w), jobAsks(w)) },
   "prog-done": { path: set("programs", "mon", "j2"), before: did("j2") },
+  "prog-unsent": { path: set("programs", "mon", "j2"), before: (w) => (did("j2")(w), void (w.jobs.find((j) => j.id === "j2")!.calls = [{ type: "job.done", state: "given_up" }])) },
   "prog-late": { path: set("programs", "mon", "j4"), before: did("j4") },
   "prog-lost": { path: set("programs", "mon", "j1"), before: (w) => (did("j1")(w), lose("mini")(w), void (w.jobs.find((j) => j.id === "j1")!.computer_online = false)) },
   "prog-none": { path: set("programs"), before: (w) => ((w.programs = []), void (w.jobs = [])) },
