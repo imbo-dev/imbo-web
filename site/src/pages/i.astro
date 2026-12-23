@@ -35,7 +35,7 @@ const bad = [["expired", c.expired, c.expiredText], ["revoked", c.revoked, c.rev
     <p class="door-h" aria-live="polite">
       <span {...when("ok phone browser went open")}><Both s={c.got} /></span>
       <span {...when("phone browser shut")}><Both s={c.shut} /></span>
-      <span {...when("ok|member mac")}><Both s={c.macGet} slot="get"><a class="focus-ring" href={links.mac}><Both s={c.macGetLink} /></a></Both></span>
+      <span {...when("ok|member mac")}><Both s={c.macGet} slot="get">{c.macGetLink.map((s, i) => <a class="focus-ring" data-l={i ? "zh" : "en"} href={`${i ? "/zh" : ""}/download?get=mac`} target="_blank">{s}</a>)}</Both></span>
       <span {...when("ok fresh browser open")}><Both s={c.until} /></span>
     </p>
   </div>
