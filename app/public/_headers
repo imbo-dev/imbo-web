@@ -1,0 +1,8 @@
+# 隐私政策写了不统计网页端的访问，Cloudflare 却会往页面里塞统计脚本。带上 no-transform 它就不改页面
+/*
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+
+# 脚本和样式不能带：带了 Cloudflare 连压缩也不做
+/assets/*
+  ! Cache-Control
+  Cache-Control: public, max-age=0, must-revalidate
