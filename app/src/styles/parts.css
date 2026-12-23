@@ -70,7 +70,8 @@ span:has(> .switch) { display: grid; }
 .chan > span:not(.unread) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .chan > svg { flex: none; color: var(--semantic-color-icon-muted); }
 .chan.is-new { color: var(--semantic-color-text-primary) !important; font-weight: 600; } .chan.has-dot::before { content: ""; position: absolute; left: -8px; width: 4px; height: 8px; border-radius: 0 4px 4px 0; background: var(--semantic-color-text-primary); } .chan.is-muted > span { opacity: .62; }
 .chan.is-on { background: var(--semantic-color-surface-selected) !important; color: var(--semantic-color-text-primary) !important; font-weight: 600; } .chan.is-up { color: var(--semantic-color-text-primary) !important; font-weight: 600; }
-.chan.is-topic { height: 30px; margin-left: 27px; font-size: var(--t-body); } .elbow { position: absolute; left: -9px; top: -6px; width: 11px; height: 21px; border: solid var(--semantic-color-border-strong); border-width: 0 0 1.5px 1.5px; border-radius: 0 0 0 7px; }
+/* 话题的折线：从第二个起，线的上端接在上一条的弧刚离开竖线的地方，连成一根。颜色半透明，不能叠 */
+.chan.is-topic { height: 30px; margin-left: 27px; font-size: var(--t-body); } .elbow { position: absolute; box-sizing: border-box; left: -9px; top: -6px; width: 11px; height: 21px; border: solid var(--semantic-color-border-strong); border-width: 0 0 1.5px 1.5px; border-radius: 0 0 0 7px; }
 .ch-face { display: grid; place-items: center; flex: none; width: var(--size); height: var(--size); border-radius: calc(var(--size) * .27); background: var(--semantic-color-surface-background); color: var(--semantic-color-icon-muted); }
 .mems { padding: 0 16px 16px; } .mems h4 { display: flex; gap: 6px; margin: 16px 0 4px; font-size: var(--t-sub); font-weight: 600; color: var(--semantic-color-text-tertiary); } .mems h4 em { font-weight: 400; } .mems .mem { min-height: 40px; gap: 12px; } .mem-n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .mem.is-dim .mem-n { color: var(--semantic-color-text-tertiary); } .mem > span:is([data-hear], .with-dot) { flex: none !important; display: grid; }
 .mem-none { padding: 6px 0; font-size: var(--t-sub); line-height: 1.6; color: var(--semantic-color-text-tertiary); } .ended.is-open > svg { color: var(--semantic-color-text-link) !important; } .is-warn { color: var(--semantic-color-feedback-warning) !important; }
@@ -92,7 +93,7 @@ span:has(> .switch) { display: grid; }
 .thread { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; }
 .flow { min-height: 100%; box-sizing: border-box; display: flex; flex-direction: column; justify-content: flex-end; padding: 16px 20px 20px; }
 .day { align-self: center; margin: 12px 0 4px; font-size: var(--t-sub); color: var(--semantic-color-text-tertiary); }
-.hush { margin: auto; max-width: 260px; text-align: center; font-size: var(--t-sub); line-height: 1.7; color: var(--semantic-color-text-tertiary); }
+.hush { margin: auto; max-width: 260px; text-align: center; text-wrap: balance; word-break: keep-all; overflow-wrap: anywhere; font-size: var(--t-sub); line-height: 1.7; color: var(--semantic-color-text-tertiary); }
 .news { display: flex; align-items: center; gap: 12px; margin: 20px 0 4px; font-size: var(--t-sub); color: var(--semantic-color-text-link); } .news::before, .news::after { content: ""; flex: 1; height: .5px; background: currentColor; opacity: .5; }
 .sys { align-self: center; display: flex; align-items: center; gap: 6px; margin: 14px 0 2px; font-size: var(--t-sub); color: var(--semantic-color-text-tertiary); }
 .m { display: flex; align-items: flex-end; gap: 10px; margin-top: 4px; } .m.is-first { margin-top: 20px; } .m:is(.is-own, .is-agent) { flex-direction: row-reverse; }

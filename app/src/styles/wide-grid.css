@@ -34,7 +34,7 @@
 .wide .chans { padding: 0 var(--col) 12px; } .wide .chans section { gap: 0; } .wide .chans section + section { margin-top: 8px; } .wide .chans .folds > div { margin-inline: -12px; padding-inline: 12px; }
 .wide .chan { height: 40px; padding: 0 var(--in) !important; } .wide .chan > svg { width: 20px; height: 20px; } .wide .chan > svg:last-child { width: 16px; height: 16px; } .wide .chan.has-dot::before { left: -12px; }
 .wide .g-name { gap: 4px; } .wide .cat { height: 32px; } .wide .cat > button:first-child { height: 32px; padding: 0 var(--in) !important; }
-.wide .chan.is-topic { height: 32px; margin-left: 28px; } .wide .elbow { left: -10px; top: -9px; width: 12px; height: 24px; }
+.wide .chan.is-topic { height: 32px; margin-left: 28px; } .wide .elbow { left: -10px; top: -9px; width: 13px; height: 25px; } .wide .is-topic + .is-topic .elbow { top: -20px; height: 36px; }
 .wide .knock { height: 40px; margin-bottom: 8px !important; padding: 0 var(--in) !important; } .wide .knock > .avatar { --size: 20px !important; }
 
 /* 右栏 */
