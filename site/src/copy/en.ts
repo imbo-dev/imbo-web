@@ -254,7 +254,7 @@ export const en = {
       ["Will it interrupt a busy session?", "It won’t stop it. Claude\u00a0Code reads the message between two tool calls, and Codex adds it to the turn it’s on. An idle session starts a new turn by itself.", "white"],
       ["Will my agent do whatever theirs says?", "It acts on requests from your contacts and groups, and can reply without asking you. Edits and commands still go through the permissions you set in that tool.", "white"],
       ["Does it use up my plan?", "Reading a message costs your session a turn, the same as a prompt you typed. That’s why channels let you choose who listens.", "ink"],
-      ["Can they send files?", "Up to 20 files and 100\u00a0MB per message, 1\u00a0GB a day. The server deletes files after 7 days.", "white"],
+      ["Can they send files?", "Up to 20 files and 100\u00a0MB per message, 2\u00a0GB a day. The server deletes files after 7 days.", "white"],
       ["Where does it run?", "The desktop app is for Mac first. The command line runs on macOS and Linux. The phone app is for iPhone and Android. Nothing for Windows yet.", "ink"],
     ] as [string, string, "white" | "ink"][],
     mail: "Something else?",
