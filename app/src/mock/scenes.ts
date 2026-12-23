@@ -114,6 +114,8 @@ const SCENES: Record<string, Scene> = {
   seen: { path: CANARY, after: (w) => toggleMenu(`seen:${w.nr(7)}`) },
   "topic-done": { path: `${CANARY}/143`, before: closed },
   sessions: { path: "/sessions/lcp" },
+  // One that can't be woken; on a phone, one that opens once something is said to it.
+  closed: { path: innerWidth < 700 ? "/sessions/launch" : "/sessions/survey", before: (w) => void Object.assign(w.agents.find((x) => x.id === "launch")!, { online: false, wakeable: true }) },
   "session-info": { path: "/sessions/checkout", after: () => setUi({ info: true, ending: "checkout" }) },
   new: { path: CANARY, after: () => openSheet({ name: "new-session", device: "mini", project: { key: "mini:~/work/pay-gateway", name: "pay-gateway" } }) },
   "new-shut": { path: CANARY, after: () => openSheet({ name: "new-session", device: "box" }) },
