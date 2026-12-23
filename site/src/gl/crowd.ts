@@ -48,9 +48,11 @@ export class Crowd {
   }
   private constructor(private canvas: HTMLCanvasElement, private stage: Stage, root: HTMLElement) {
     let live = false;
+    const show = (on: boolean) => { if (on !== live) root.toggleAttribute("data-live", (live = on)); };
+    // 画布一没了就换回静态图，不等下次看见它
+    stage.changed = () => { if (!stage.ready()) show(false); };
     const tick = (t: number, dt: number) => {
-      this.t = t;
-      if (stage.ready() !== live) { live = !live; root.toggleAttribute("data-live", live); }
+      this.t = t; show(stage.ready());
       if (!live) return;
       this.before?.(t, dt); this.step(t, dt); this.draw();
     };

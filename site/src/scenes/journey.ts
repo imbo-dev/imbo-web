@@ -62,18 +62,19 @@ export function journey(root: HTMLElement, hero: Hero, courier: Courier, stops: 
 
   every((t, dt) => {
     const y = scrollY, dark = document.documentElement.dataset.theme === "dark" ? 1 : 0, to1 = last(span(y, a1, b1)), to2 = last(span(y, a2, b2));
-    if ((hero.ready() && courier.ready()) !== live) {
-      live = !live; off = 0; root.toggleAttribute("data-live", live); if (!live) say.style.opacity = "0";
-      if (!begun) { begun = true; q1 = to1; q2 = to2; arrived = q1 >= 1; landed = q2 >= 1; stops.board?.arrive(arrived); stops.chat?.land(landed); }
+    const onHero = y < end;
+    if ((courier.ready() && (!onHero || hero.ready())) !== live) {
+      live = !live; off = 0; root.toggleAttribute("data-live", live);
+      // 画布没了，首屏换回静态图。还回来的时候人可能已经滚到别处，气泡直接站到该在的地方
+      if (live) { q1 = to1; q2 = to2; } else { say.style.opacity = "0"; names.style.opacity = ""; }
+      if (!begun) { begun = true; arrived = q1 >= 1; landed = q2 >= 1; stops.board?.arrive(arrived); stops.chat?.land(landed); }
     }
-    // 画布被收走，首屏换回静态图；迟迟不还，聊天那边就不等这只气泡了
+    // 画布迟迟不还，聊天那边就不等这只气泡了
     if (!live) { off += dt; if (begun && !landed && off > 1.5) { landed = true; stops.chat?.land(true); } return; }
     speed += ((y - lastY) / Math.max(dt, 1 / 240) - speed) * (1 - Math.exp(-dt * 9)); lastY = y;
     // 气泡自己也有分量：滚动只说去哪，它晚一点点到
     const f = 1 - Math.exp(-dt * 11);
     q1 += (to1 - q1) * f; q2 += (to2 - q2) * f; if (Math.abs(to1 - q1) < 0.002) q1 = to1; if (Math.abs(to2 - q2) < 0.002) q2 = to2;
-    const onHero = y < end;
-
     if (q1 >= 1 !== arrived) { arrived = q1 >= 1; stops.board?.arrive(arrived); }
     if (q2 >= 1 !== landed) { landed = q2 >= 1; stops.chat?.land(landed); }
 

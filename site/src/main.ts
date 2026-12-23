@@ -32,7 +32,7 @@ const start = () => {
   const pair = calm.matches ? null : Hero.create(hero, JSON.parse(hero.dataset.lines!)), b = board(desk), c = chat(talk);
   // 没有显卡或不想看动效：板子进视口自己连，对话直接是演完的样子
   const still = () => new IntersectionObserver(([e], o) => { if (e!.isIntersecting) { b.arrive(true); o.disconnect(); } }, { threshold: 0.45 }).observe(desk);
-  idle(() => { const courier = pair && Courier.create(pair.home.w); if (pair && courier) journey(hero, pair, courier, { board: b, chat: c }); else still(); idle(open); });
+  idle(() => { const courier = pair && Courier.create(pair.home.w, [hero, desk, talk]); if (pair && courier) journey(hero, pair, courier, { board: b, chat: c }); else still(); idle(open); });
   const hush = $("[data-hush]", hero);
   hush?.addEventListener("click", () => { const off = hush.classList.toggle("is-off"); if (pair) pair.paused = off; hush.setAttribute("aria-label", (off ? hush.dataset.play : hush.dataset.pause)!); });
 };

@@ -57,19 +57,18 @@ export class Stage {
   private linked = false;
   private slow!: { COMPLETION_STATUS_KHR: number } | null;
   dpr = 1;
-  /** 画布被收走时叫一次，还回来又能画了再叫一次。每帧都在画的不用它，看 ready() 就够 */
+  /** 编好了、画布没了，各叫一次 */
   changed?: () => void;
 
-  static create(canvas: HTMLCanvasElement): Stage | null {
+  static create(canvas: HTMLCanvasElement, near?: Element[]): Stage | null {
     // 没有显卡的机器（多半是爬虫和测速机）用软件画会卡住主线程，留在静态图上
     const gl = canvas.getContext("webgl2", { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, powerPreference: "high-performance", failIfMajorPerformanceCaveat: true });
-    return gl ? new Stage(canvas, gl) : null;
+    return gl ? new Stage(canvas, gl, near) : null;
   }
 
-  private constructor(private canvas: HTMLCanvasElement, private gl: WebGL2RenderingContext) {
+  private constructor(private canvas: HTMLCanvasElement, private gl: WebGL2RenderingContext, near?: Element[]) {
     this.compile();
-    const wait = () => { if (this.ready()) this.changed?.(); else requestAnimationFrame(wait); };
-    revive(canvas, () => { this.linked = false; this.changed?.(); }, () => { this.compile(); if (this.changed) wait(); });
+    revive(canvas, gl, () => { this.linked = false; this.changed?.(); }, () => this.compile(), near);
   }
   private compile(): void {
     const { gl } = this;
@@ -82,6 +81,8 @@ export class Stage {
       gl.attachShader(this.program, s);
     }
     gl.linkProgram(this.program);
+    const wait = () => { if (this.ready()) this.changed?.(); else if (!gl.isContextLost()) requestAnimationFrame(wait); };
+    requestAnimationFrame(wait);
   }
 
   /** 编译在后台线程做，没好之前、画布被收走的时候返回 false */
@@ -153,6 +154,4 @@ export class Stage {
     gl.uniform4f(at.uDots, u.dots, ...u.hop);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
-
-  destroy(): void { this.gl.getExtension("WEBGL_lose_context")?.loseContext(); }
 }

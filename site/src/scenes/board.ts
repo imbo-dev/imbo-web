@@ -113,10 +113,11 @@ export function board(desk: HTMLElement): { into: HTMLElement; from: HTMLElement
     for (const c of cords) if (c.pulse > 0 && t - c.pulse > 2.6 && c.b.jack !== YOU && c.a.jack !== YOU) c.pulse = t + 0.2 * cords.indexOf(c);
     if (moving || dark !== (document.documentElement.dataset.theme === "dark")) calmFor = 0;
     if (calmFor < STILL) { calmFor = Math.max(...cords.map((c) => relax(c, dt))) < 0.03 && !moving ? calmFor + 1 : 0; lights(); lit = true; }
-    const was = lit; lit = cords.some((c) => glow(c, t) >= 0); if (was || lit || cables?.stale) draw(t);
+    const was = lit; lit = cords.some((c) => glow(c, t) >= 0); if (was || lit) draw(t);
   }
 
   // 首屏忙完再画，不跟它抢
+  if (cables) cables.changed = () => idle(() => draw(now));
   idle(() => { new ResizeObserver(measure).observe(desk); if (calm.matches) { measure(); connect(true); } });
   redo.addEventListener("click", () => connect(!direct || touched));
   // 往里收 1 像素：它贴着首屏的下边，挨着边也会算看得见，首屏时就白跑起来

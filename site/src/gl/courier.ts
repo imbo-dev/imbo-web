@@ -8,11 +8,12 @@ export class Courier {
   private h = 0;
   private on = true;
 
-  static create(size: number): Courier | null {
+  /** along 是它一路经过的几节，走远了这块画布就放掉 */
+  static create(size: number, along: Element[]): Courier | null {
     const canvas = document.createElement("canvas");
     canvas.className = "courier";
     canvas.setAttribute("aria-hidden", "true");
-    const stage = Stage.create(canvas);
+    const stage = Stage.create(canvas, along);
     return stage && new Courier(canvas, stage, size);
   }
   private constructor(private canvas: HTMLCanvasElement, stage: Stage, size: number) {

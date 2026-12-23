@@ -56,15 +56,15 @@ export class Cables {
   private ready = false;
   private program!: WebGLProgram;
   private data = new Float32Array(8192);
-  /** 画布被收走又还回来，里面是空的，要再画一遍 */
-  stale = false;
+  /** 画布没了又还回来，里面是空的，要再画一遍 */
+  changed?: () => void;
 
   static create(canvas: HTMLCanvasElement): Cables | null {
     const gl = canvas.getContext("webgl2", { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, failIfMajorPerformanceCaveat: true });
     return gl && new Cables(canvas, gl);
   }
   private constructor(private canvas: HTMLCanvasElement, private gl: WebGL2RenderingContext) {
-    this.compile(); revive(canvas, () => {}, () => { this.compile(); this.stale = true; });
+    this.compile(); revive(canvas, gl, () => {}, () => { this.compile(); this.changed?.(); });
   }
   private compile(): void {
     const { gl } = this, program = (this.program = gl.createProgram()); this.ready = false;
@@ -85,7 +85,7 @@ export class Cables {
   draw(cables: Cable[], width: number, height: number, S: number, dark: boolean): void {
     if (this.gl.isContextLost()) return;
     if (!this.ready) this.start();
-    this.stale = false; const { gl, at, canvas, data } = this; let k = 0;
+    const { gl, at, canvas, data } = this; let k = 0;
     /** 带子上的一对点：中线位置、朝哪边展开、走到哪 */
     const pair = (x: number, y: number, nx: number, ny: number, s: number) => { for (let side = -1; side < 2; side += 2) { data[k++] = x; data[k++] = y; data[k++] = nx; data[k++] = ny; data[k++] = side; data[k++] = s; } };
     const square = (x: number, y: number, half: number, zoom: number) => { const from = k / 6; pair(x, y - half * zoom * S, 1, 0, -half); pair(x, y + half * zoom * S, 1, 0, half); return { from, half, zoom }; };

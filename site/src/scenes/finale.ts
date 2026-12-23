@@ -22,11 +22,11 @@ function snug(...blobs: HTMLElement[]): void {
 export default function finale(root: HTMLElement): void {
   foot(root); online(root);
   const $ = <T extends HTMLElement = HTMLElement>(q: string, at: ParentNode = root) => at.querySelector<T>(q)!;
-  const canvas = $<HTMLCanvasElement>("[data-room] > canvas"), big = $("[data-big]"), stage = Stage.create(canvas);
+  const canvas = $<HTMLCanvasElement>("[data-room] > canvas"), big = $("[data-big]");
   const blobs = [...root.querySelectorAll<HTMLElement>(".blob")];
   if (calm.matches) { still(big); new ResizeObserver(() => snug(...blobs)).observe(root); return; }
 
-  const room = $("[data-room]"), flow = $("[data-flow]"), log = $("[data-log]"), voice = $("[data-voice]"), end = $("[data-last]"), inner = $(".big-in", big);
+  const stage = Stage.create(canvas), room = $("[data-room]"), flow = $("[data-flow]"), log = $("[data-log]"), voice = $("[data-voice]"), end = $("[data-last]"), inner = $(".big-in", big);
   const opening = [...root.querySelectorAll<HTMLElement>("[data-open]")], qa = [...root.querySelectorAll<HTMLElement>("[data-qa]")], chips = [...root.querySelectorAll<HTMLElement>("[data-q]")];
   let stop: (() => void) | undefined, begun = false, state: "wait" | "talk" | "big" = "wait", asked = -1;
 
@@ -145,7 +145,7 @@ function still(big: HTMLElement): void {
   const canvas = document.createElement("canvas"), stage = Stage.create(canvas); if (!stage) return;
   canvas.setAttribute("aria-hidden", "true"); Object.assign(canvas.style, { position: "absolute", pointerEvents: "none" }); big.prepend(canvas); big.querySelector<HTMLElement>(".big-in")!.style.position = "relative";
   const paint = () => {
-    if (!stage.ready()) { delete big.dataset["3d"]; requestAnimationFrame(paint); return; }
+    if (!stage.ready()) { delete big.dataset["3d"]; return; }
     const w = big.offsetWidth, h = big.offsetHeight, unit = parseFloat(getComputedStyle(big).borderTopLeftRadius) / 27, side = Math.ceil(unit * 34), below = Math.ceil(unit * 62);
     Object.assign(canvas.style, { left: `${-side}px`, top: `${-side}px`, width: `${w + side * 2}px`, height: `${h + side + below}px` }); stage.resize(w + side * 2, h + side + below, Math.min(devicePixelRatio, 2)); stage.begin();
     stage.draw([], bubble({ x: side + w / 2, y: side + h / 2, unit, hw: w / 2 / unit, hh: h / 2 / unit, dots: 0, side: 1 }), { dark: document.documentElement.dataset.theme === "dark" ? 1 : 0, shade: 0.7 }); big.dataset["3d"] = "";

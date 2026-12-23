@@ -1,5 +1,5 @@
 import { Roll } from "../gl/roll";
-import { calm, clamp, cue, every, inOut, mix } from "../lib/clock";
+import { calm, clamp, cue, every, idle, inOut, mix } from "../lib/clock";
 
 /** 气泡的尾巴，和 site.css 的 --tail 是同一条线，这里在右边，翻过来用 */
 const TAIL = "M1.5 10C4.6 13.8 10.1 17.2 18.6 17.9C19.7 18 20.1 17 19.4 16.2C16.5 12.6 16 9.3 17 4.2L17 0L0 0L0 10Z";
@@ -71,7 +71,7 @@ function sticker(box: HTMLElement, names: { open: string; shut: string; who: str
   // 鼠标移上去先松一点，看得出能拽
   const tease = (e: PointerEvent, by: number) => { if (e.pointerType === "mouse" && !held && !stop) go(Math.abs(rest - by), 0.32); };
   grip.addEventListener("pointerenter", (e) => tease(e, 0.022)); grip.addEventListener("pointerleave", (e) => tease(e, 0));
-  roll.changed = measure; new ResizeObserver(() => { if (box.offsetWidth) measure(); }).observe(box);
+  roll.changed = () => idle(measure); new ResizeObserver(() => { if (box.offsetWidth) measure(); }).observe(box);
   new MutationObserver(draw).observe(document.documentElement, { attributeFilter: ["data-theme"] });
   return { play: (wait: number) => go((rest = 1), 1.7, wait), set(v: number) { k = rest = v; measure(); } };
 }

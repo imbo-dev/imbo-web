@@ -48,7 +48,7 @@ export class Roll {
   private at = {} as Record<(typeof NAMES)[number], WebGLUniformLocation | null>;
   private ready = false;
   private program!: WebGLProgram;
-  /** 画布被收走又还回来，里面是空的，要重新量、重新画 */
+  /** 画布没了又还回来，里面是空的，要重新量、重新画 */
   changed?: () => void;
   width = 0;
   height = 0;
@@ -59,7 +59,7 @@ export class Roll {
     return gl && new Roll(canvas, gl);
   }
   private constructor(private canvas: HTMLCanvasElement, private gl: WebGL2RenderingContext) {
-    this.compile(); revive(canvas, () => {}, () => { this.compile(); this.changed?.(); });
+    this.compile(); revive(canvas, gl, () => {}, () => { this.compile(); this.changed?.(); });
   }
   private compile(): void {
     const { gl } = this, program = (this.program = gl.createProgram()); this.ready = false;
@@ -90,6 +90,7 @@ export class Roll {
 
   /** dir 是卷的方向，to 是卷到哪，R 是卷筒的半径；top、tall 是贴纸的上边和高；shade 是影子有多实 */
   draw(dir: [number, number], to: number, R: number, top: number, tall: number, lip: number, dark: boolean, shade: number): void {
+    if (!this.ready) return;
     const { gl, at } = this; gl.viewport(0, 0, this.canvas.width, this.canvas.height);
     gl.uniform4f(at.uRes, this.width, this.height, this.dpr, lip); gl.uniform4f(at.uRoll, dir[0], dir[1], to, R); gl.uniform2f(at.uBox, top, tall); gl.uniform2f(at.uTone, dark ? 1 : 0, shade);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
