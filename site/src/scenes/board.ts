@@ -1,46 +1,55 @@
+import { Cables } from "../gl/cables";
 import { calm, clamp, every, idle, inOut, mix, span } from "../lib/clock";
 
 interface Node { x: number; y: number; px: number; py: number }
 interface End { jack: number; x: number; y: number; from: number; to: number; at: number; lift: number }
-interface Cord { a: End; b: End; nodes: Node[]; slack: number; pulse: number; goal: number }
-const N = 26, YOU = 14, STORE = 0, ORDERS = 10;
+interface Cord { a: End; b: End; nodes: Node[]; slack: number; pulse: number; goal: number; /** 上一步走了多久 */ dt: number }
+/** GLOW 是一道光走完一根线的秒数；连着 STILL 帧没动就算停稳 */
+const N = 26, YOU = 14, STORE = 0, ORDERS = 10, GLOW = 0.95, STILL = 10;
 const end = (jack: number): End => ({ jack, x: 0, y: 0, from: jack, to: jack, at: -9, lift: 0 });
 
 /** 接线板。线是一串点，每帧按重力垂、按长度拉回来 */
 export function board(desk: HTMLElement): { into: HTMLElement; from: HTMLElement; arrive(on: boolean): void } {
-  const canvas = desk.querySelector("canvas")!, g = canvas.getContext("2d")!, redo = desk.querySelector<HTMLButtonElement>("[data-redo]")!;
+  const canvas = desk.querySelector("canvas")!, redo = desk.querySelector<HTMLButtonElement>("[data-redo]")!;
+  // 有显卡就让显卡画。没有显卡，或者不想看动效、只画一张静止的，用二维画布画同一个样子
+  const cables = calm.matches ? null : Cables.create(canvas), g = canvas.getContext("2d")!;
   const jacks = [...desk.querySelectorAll<HTMLElement>("[data-jack]")].filter((j) => j.offsetWidth), hole = (i: number) => jacks[i]!.querySelector<HTMLElement>(".hole")!;
   const full = jacks.length > 20;
   const plan: [number, number][] = full ? [[STORE, ORDERS], [6, 17], [19, 16], [24, 23]] : [[STORE, ORDERS], [3, 12], [17, 6], [16, 19]];
-  const cords: Cord[] = plan.map(([a, goal]) => ({ a: end(a), b: end(YOU), nodes: [], slack: 1.18, pulse: -1, goal }));
+  const cords: Cord[] = plan.map(([a, goal]) => ({ a: end(a), b: end(YOU), nodes: [], slack: 1.18, pulse: -1, goal, dt: 1 / 60 }));
   let spots: { x: number; y: number }[] = [], W = 0, H = 0, S = 1, now = 0, stop: (() => void) | undefined;
   let held: { end: End; cord: Cord } | null = null, touched = false, direct = false;
   const queue: { at: number; run(): void }[] = [];
+  /** 连着多少帧没动。线停稳、光也走完了，就不算也不画 */
+  let calmFor = 0, lit = false, dark = false;
 
   function measure(): void {
     const box = desk.getBoundingClientRect(), d = Math.min(devicePixelRatio, 2);
-    W = box.width; H = box.height; canvas.width = W * d; canvas.height = H * d; g.setTransform(d, 0, 0, d, 0, 0);
+    W = box.width; H = box.height; canvas.width = W * d; canvas.height = H * d;
     S = hole(0).offsetWidth / 44;
     spots = jacks.map((_, i) => { const r = hole(i).getBoundingClientRect(); return { x: r.left - box.left + r.width / 2, y: r.top - box.top + r.height / 2 }; });
     for (const c of cords) { for (const e of [c.a, c.b]) if (held?.end !== e) Object.assign(e, spots[e.jack], { at: -9, jack: e.to, from: e.to }, spots[e.to]); lay(c); }
-    if (!stop) { lights(); draw(0); }
+    calmFor = 0; lights(); draw(now);
   }
   /** 重新铺一根线，再让它自己垂到位 */
   function lay(c: Cord): void {
     c.nodes = Array.from({ length: N }, (_, i) => { const k = i / (N - 1), x = mix(c.a.x, c.b.x, k), y = mix(c.a.y, c.b.y, k) + Math.sin(k * Math.PI) * 60 * S; return { x, y, px: x, py: y }; });
     for (let i = 0; i < 90; i++) relax(c, 1 / 60);
   }
-  function relax(c: Cord, dt: number): void {
+  /** 往前算一步，返回动得最多的那个点动了多少。按时间算，不按帧数，90 帧和 120 帧的屏幕上线不会掉得更快 */
+  function relax(c: Cord, dt: number): number {
     const n = c.nodes, first = n[0]!, last = n[N - 1]!, wide = Math.hypot(c.a.x - c.b.x, c.a.y - c.b.y);
     // 垂下来的深度不超过板子的下沿
     const room = Math.max(H - Math.max(c.a.y, c.b.y) - 34 * S, 20), slack = Math.min(c.slack, 1 + 2.4 * (room / Math.max(wide, 1)) ** 2);
     const rest = Math.max(wide * slack, wide + 26 * S) / (N - 1), f = 2300 * S * dt * dt;
-    for (const p of n) { const vx = (p.x - p.px) * 0.965, vy = (p.y - p.py) * 0.965; p.px = p.x; p.py = p.y; p.x += vx; p.y += vy + f; }
+    const drag = 0.965 ** (dt * 60) * (dt / c.dt); c.dt = dt;
+    for (const p of n) { const vx = (p.x - p.px) * drag, vy = (p.y - p.py) * drag; p.px = p.x; p.py = p.y; p.x += vx; p.y += vy + f; }
     for (let k = 0; k < 22; k++) {
       first.x = c.a.x; first.y = c.a.y; last.x = c.b.x; last.y = c.b.y;
       for (let i = 1; i < N; i++) { const a = n[i - 1]!, b = n[i]!, dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1, m = ((d - rest) / d) * 0.5; if (d < rest && k > 8) continue; a.x += dx * m; a.y += dy * m; b.x -= dx * m; b.y -= dy * m; }
     }
     first.x = c.a.x; first.y = c.a.y; last.x = c.b.x; last.y = c.b.y;
+    return n.reduce((m, p) => Math.max(m, Math.abs(p.x - p.px), Math.abs(p.y - p.py)), 0);
   }
   function trace(c: Cord, ox = 0, oy = 0, from = 0, to = 1): void {
     const n = c.nodes, a = from * (N - 1), b = to * (N - 1), at = (v: number) => { const i = Math.min(Math.floor(v), N - 2), k = v - i; return { x: mix(n[i]!.x, n[i + 1]!.x, k) + ox, y: mix(n[i]!.y, n[i + 1]!.y, k) + oy }; };
@@ -49,8 +58,11 @@ export function board(desk: HTMLElement): { into: HTMLElement; from: HTMLElement
     for (let v = a + 0.5; v < b; v += 0.5) { const p = at(v); g.quadraticCurveTo(q.x, q.y, (q.x + p.x) / 2, (q.y + p.y) / 2); q = p; }
     const e = at(b); g.lineTo(e.x, e.y);
   }
+  /** 走过去的那道光，头在线的哪里；没有就是 -1 */
+  const glow = (c: Cord, t: number) => { const k = (t - c.pulse) / GLOW; return c.pulse >= 0 && k > 0 && k < 1 ? inOut(k) : -1; };
   function draw(t: number): void {
-    const dark = document.documentElement.dataset.theme === "dark"; g.clearRect(0, 0, W, H); g.lineCap = "round"; g.lineJoin = "round";
+    dark = document.documentElement.dataset.theme === "dark"; if (cables) return cables.draw(cords.map((c) => ({ nodes: c.nodes, ends: [c.a, c.b], glow: glow(c, t) })), W, H, S, dark);
+    const d = canvas.width / W; g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, H); g.lineCap = "round"; g.lineJoin = "round";
     const stroke = (w: number, c: string) => { g.lineWidth = w * S; g.strokeStyle = c; g.stroke(); };
     for (const c of cords) {
       const lift = Math.max(c.a.lift, c.b.lift);
@@ -59,7 +71,7 @@ export function board(desk: HTMLElement): { into: HTMLElement; from: HTMLElement
     }
     for (const c of cords) {
       trace(c); stroke(13, "#1238B8"); trace(c, -.5 * S, -1 * S); stroke(10.6, "#2862F2"); trace(c, -1.3 * S, -2.4 * S); stroke(5.4, "#4C83FF"); trace(c, -2 * S, -3.4 * S); stroke(1.8, "rgba(190,214,255,.85)");
-      if (c.pulse >= 0) { const k = (t - c.pulse) / 0.95, h = inOut(clamp(k)); if (k > 0 && k < 1) { trace(c, -.6 * S, -1 * S, Math.max(h - 0.13, 0), Math.min(h + 0.001, 1)); stroke(5.6, "#fff"); } }
+      const h = glow(c, t); if (h >= 0) { trace(c, -.6 * S, -1 * S, Math.max(h - 0.13, 0), Math.min(h + 0.001, 1)); stroke(5.6, "#fff"); }
       for (const e of [c.a, c.b]) plug(e);
     }
   }
@@ -87,24 +99,28 @@ export function board(desk: HTMLElement): { into: HTMLElement; from: HTMLElement
     });
     if (calm.matches) { lights(); draw(0); }
   }
-  function tick(t: number): void {
-    now = t; if (!spots.length) return;
+  function tick(t: number, dt: number): void {
+    now = t; if (!spots.length || !dt) return;
     for (let i = 0; i < queue.length; i++) if (queue[i]!.at <= t) { const [q] = queue.splice(i--, 1); if (!touched) q!.run(); }
+    let moving = !!held;
     for (const c of cords) for (const e of [c.a, c.b]) {
-      if (held?.end === e) { e.lift += (1 - e.lift) * 0.22; continue; }
+      if (held?.end === e) { e.lift += (1 - e.lift) * (1 - Math.exp(-dt * 15)); continue; }
       if (e.at <= 0) continue;
-      const k = span(t, e.at, e.at + 0.8), p = inOut(k), A = spots[e.from]!, B = spots[e.to]!;
+      const k = span(t, e.at, e.at + 0.8), p = inOut(k), A = spots[e.from]!, B = spots[e.to]!; moving = true;
       if (k < 1) { e.x = mix(A.x, B.x, p); e.y = mix(A.y, B.y, p) - Math.sin(p * Math.PI) * 60 * S; e.lift = Math.max(Math.sin(clamp(k * 1.15) * Math.PI), 0.06); }
       else { Object.assign(e, { jack: e.to, lift: 0, at: -9 }, B); c.pulse = t + 0.05; }
     }
-    for (const c of cords) { relax(c, 1 / 60); if (c.pulse > 0 && t - c.pulse > 2.6 && c.b.jack !== YOU && c.a.jack !== YOU) c.pulse = t + 0.2 * cords.indexOf(c); }
-    lights(); draw(t);
+    for (const c of cords) if (c.pulse > 0 && t - c.pulse > 2.6 && c.b.jack !== YOU && c.a.jack !== YOU) c.pulse = t + 0.2 * cords.indexOf(c);
+    if (moving || dark !== (document.documentElement.dataset.theme === "dark")) calmFor = 0;
+    if (calmFor < STILL) { calmFor = Math.max(...cords.map((c) => relax(c, dt))) < 0.03 && !moving ? calmFor + 1 : 0; lights(); lit = true; }
+    const was = lit; lit = cords.some((c) => glow(c, t) >= 0); if (was || lit) draw(t);
   }
 
   // 首屏忙完再画，不跟它抢
   idle(() => { new ResizeObserver(measure).observe(desk); if (calm.matches) { measure(); connect(true); } });
   redo.addEventListener("click", () => connect(!direct || touched));
-  if (!calm.matches) new IntersectionObserver(([e]) => { if (e!.isIntersecting) stop ??= every(tick); else { stop?.(); stop = undefined; } }).observe(desk);
+  // 往里收 1 像素：它贴着首屏的下边，挨着边也会算看得见，首屏时就白跑起来
+  if (!calm.matches) new IntersectionObserver(([e]) => { if (e!.isIntersecting) stop ??= every(tick); else { stop?.(); stop = undefined; } }, { rootMargin: "-1px" }).observe(desk);
 
   // 自己拉线：抓起一头，插到别的孔里
   const near = (x: number, y: number, reach = 34) => { let best = reach * S, hit: { end: End; cord: Cord } | null = null; for (const cord of cords) for (const e of [cord.a, cord.b]) { const d = Math.hypot(e.x - x, e.y - y); if (d < best) { best = d; hit = { end: e, cord }; } } return hit; };
