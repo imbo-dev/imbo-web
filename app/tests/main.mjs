@@ -261,6 +261,7 @@ await run({
 
   async forward() {
     const a = await visit("alice"), { group, channel, agents } = kept()
+    await a.enter()
     await step("two messages go to a session with a line", a, async () => {
       await a.go(`/groups/${group}/${channel}`)
       await tool(a, "Refunds over 500 fail", "Select several")
@@ -277,6 +278,20 @@ await run({
       await a.page.getByRole("button", { name: /From.*payments/ }).last().click()
       await a.page.getByRole("log", { name: "Forwarded chat" }).getByText("Refunds over 500 fail").waitFor()
       await a.snap("record")
+    })
+    await step("as an image without names, the record says neither where it is from nor who said it", a, async () => {
+      await a.page.keyboard.press("Escape")
+      await tool(a, `For the notes (${once})`, "Select several")
+      await a.key("As image").click()
+      const card = a.sheet().locator(".shotcard"), names = () => ["payments", "alice", "bob", "Release notes", "API"].filter((x) => said.includes(x))
+      let said = await card.innerText()
+      if (!names().includes("payments")) throw new Error("it doesn't say where it is from")
+      await a.sheet().getByRole("switch", { name: "Hide names and pictures" }).click()
+      await card.getByText("From A conversation").waitFor()
+      said = await card.innerText()
+      if (names().length || !said.includes("Refunds over 500 fail")) throw new Error(`not so: ${said}`)
+      await a.snap("record-image")
+      await a.page.keyboard.press("Escape")
     })
   },
 

@@ -16,9 +16,9 @@ export const Into = createContext<((m: Message) => void) | undefined>(undefined)
 export function whence({ kind, group = "", channel, title, people = [], sessions }: Forward["source"]) {
   if (kind === "channel" || kind === "topic") return `${group} # ${channel || t("General")}${kind === "topic" && title ? ` · ${title}` : ""}`
   if (kind === "temp") return title ? t("Huddle “{title}”", { title }) : t("Huddle")
-  const [a = "", b] = people
+  const [a, b] = people
   if (kind === "session") return sessions?.length ? t("{name} with {sessions}", { name: a, sessions: sessions.join(t(", ")) }) : t("{name}'s notices", { name: a })
-  return b ? t("Chat between {a} and {b}", { a, b }) : t("Chat with {name}", { name: a })
+  return !a ? t("A conversation") : b ? t("Chat between {a} and {b}", { a, b }) : t("Chat with {name}", { name: a })
 }
 function sourceOf(s: State, { kind, name, group, channel, c }: Subject): Forward["source"] {
   const me = s.account!.name

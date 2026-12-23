@@ -28,7 +28,7 @@
 .bubble.is-tail::before, .bubble.is-tail::after { bottom: -8px; width: 22px; height: 18px; clip-path: none; -webkit-mask: var(--tail) 0 0 / 100% 100% no-repeat; mask: var(--tail) 0 0 / 100% 100% no-repeat; }
 .bubble.is-tail::before { content: ""; position: absolute; z-index: -1; left: 0; background: var(--bubble-lip); translate: 0 1.5px; }
 .bubble:is(.is-own, .is-agent).is-tail::before { left: auto; right: 0; transform: scaleX(-1); }
-.bubble p { white-space: pre-line; } .nod header small { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .phone .nod.notice p { text-wrap: wrap !important; } .phone .sub-l .line-t > * { white-space: normal; } .viewer.on-p .v-go { display: none; }
+.bubble p { white-space: pre-wrap; } .nod header small { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .phone .nod.notice p { text-wrap: wrap !important; } .phone .sub-l .line-t > * { white-space: normal; } .viewer.on-p .v-go { display: none; }
 .bubble a { color: var(--semantic-color-text-link); text-decoration: underline; text-underline-offset: 2px; text-decoration-thickness: 1px; }
 .bubble.is-own a { color: inherit; }
 .bubble :is(h1, h2, h3) { font-size: 1em; font-weight: 600; } .bubble ul:not(.todo) { padding-left: 18px; display: grid; gap: 4px; } .bubble blockquote { margin: 0; padding-left: 10px; border-left: 2.5px solid color-mix(in srgb, currentColor 22%, transparent); } .bubble hr { width: 100%; margin: 10px 0; border: 0; border-top: 1px solid color-mix(in srgb, currentColor 16%, transparent); }
@@ -50,7 +50,7 @@
 .mem-none.is-failed { display: grid; justify-items: start; gap: 8px; } .scroll [aria-current="page"] { scroll-margin-block: 8px 32px; } .seat { position: relative; } .seat-stage { position: absolute; left: 50%; top: 50%; width: 400px; height: 200px; margin: -100px 0 0 -200px; } .nothing p { max-width: 360px; white-space: pre-line; text-wrap: balance; }
 .scroll > .mem-none.is-failed { padding: 8px 10px; } .mem-none.is-failed.is-mid { justify-items: center; margin: auto; text-align: center; } .is-mid > .is-failed { justify-items: center; } .pscroll:has(> .is-mid) { display: grid; }
 .older { display: grid; place-items: center; min-height: 32px; margin-bottom: 8px; color: var(--semantic-color-icon-muted); font-size: var(--t-sub); }
-.toast { position: absolute; z-index: 95; left: 50%; top: 20px; display: flex; align-items: center; gap: 12px; max-width: min(420px, calc(100% - 40px)); padding: 10px 14px; translate: -50% 0; line-height: 1.5; } .phone .toast { top: calc(env(safe-area-inset-top) + 64px); width: max-content; }
+.toast { position: absolute; z-index: 95; left: 50%; top: 20px; display: flex; align-items: center; gap: 12px; max-width: min(420px, calc(100% - 40px)); padding: 10px 14px; translate: -50% 0; line-height: 1.5; } .phone .toast { top: calc(var(--roof, 0px) + 64px); width: max-content; }
 
 /* 点一条菜单之外的地方 */
 .catch { position: absolute; z-index: 60; inset: 0; }
@@ -60,18 +60,18 @@
 .to > span { white-space: pre; }
 :is(.end, .halt) :is(p, ul) { margin: 0; }
 
-/* 窄屏：让出刘海和底下那条横线 */
-.root, .page { padding-top: env(safe-area-inset-top); }
-.phone { --low: env(safe-area-inset-bottom); }
+/* 窄屏：让出底下那条横线。顶上只在从主屏幕全屏打开时让：普通标签页本来就在状态栏下面，国内安卓自带的浏览器却照样报 41px */
+.phone { --low: env(safe-area-inset-bottom); --roof: 0px; } @media (display-mode: standalone), (display-mode: fullscreen) { .phone { --roof: env(safe-area-inset-top); } }
+.root, .page { padding-top: var(--roof); }
 .ptabs { bottom: max(14px, calc(var(--low) - 6px)); } .root .pscroll { padding-bottom: calc(104px + var(--low)); }
-.comp.is-phone { padding-bottom: calc(10px + var(--low)); } .sheet { max-height: calc(100% - 24px - env(safe-area-inset-top)); box-sizing: border-box; overflow-y: auto; scrollbar-width: none; padding-bottom: calc(20px + var(--low)); }
+.comp.is-phone { padding-bottom: calc(10px + var(--low)); } .sheet { max-height: calc(100% - 24px - var(--roof, 0px)); box-sizing: border-box; overflow-y: auto; scrollbar-width: none; padding-bottom: calc(20px + var(--low)); }
 /* 表单比屏幕高时，要按的那个键留在底下 */
 .sheet:has(.make > footer) { padding-bottom: 0; }
 .sheet .make > footer { position: sticky; bottom: 0; z-index: 1; padding-bottom: calc(20px + var(--low)); background: var(--face); box-shadow: 0 2px var(--face); } .sheet .make > footer::before { content: ""; position: absolute; inset: auto 0 100%; height: 32px; background: linear-gradient(transparent, var(--face)); pointer-events: none; }
 .phone .pickbar { margin-bottom: calc(14px + var(--low)); }
 .phone .thread { scrollbar-gutter: auto; scrollbar-width: none; overscroll-behavior: contain; } .phone :is(.pscroll, .sheet) { overscroll-behavior: contain; }
 .phone .m { -webkit-touch-callout: none; } .phone .bubble { user-select: none; -webkit-user-select: none; }
-.phone .viewer { padding-top: env(safe-area-inset-top); }
+.phone .viewer { padding-top: var(--roof, 0px); }
 
 /* 右键菜单在宽屏上浮在鼠标边 */
 .c-menu { position: absolute; }
@@ -83,7 +83,7 @@
 .m-after { display: flex; align-items: center; gap: 8px; min-height: 20px; } .m-after time { display: flex; align-items: center; gap: 3px; padding: 0 4px; font-size: var(--t-micro); line-height: 16px; font-variant-numeric: tabular-nums; color: var(--semantic-color-text-tertiary); } .m-after time :is(button, i) { position: relative; display: grid; } .m-after time .readmark { color: inherit; } .m:is(.is-own, .is-agent) .m-after { justify-content: flex-end; }
 .m-note { padding: 0 4px; font-size: var(--t-sub); color: var(--semantic-color-text-tertiary); } .m-who { display: grid; border-radius: 10px; }
 .quote span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; white-space: normal; }
-.shots.is-many { grid-template-columns: repeat(2, auto); width: fit-content; }
+.shots.is-many { grid-template-columns: repeat(2, minmax(0, auto)); width: fit-content; } .is-many .pic { height: 100%; }
 /* 往左拨一条消息是回复它，上下照常滚 */
 .phone .m { touch-action: pan-y; } .sw { opacity: 0; transition: opacity .12s; } .is-pulled > .sw { opacity: 1; }
 .nod-n { float: right; font-size: var(--t-sub); } .nod-more { display: block; margin-top: 6px; font: 600 var(--t-sub)/20px var(--semantic-typography-body-font-family); color: var(--semantic-color-text-link); }
@@ -103,7 +103,7 @@
 .g-top-l { flex: 1; min-width: 0; } .g-top-l > .g-name { width: 100%; }
 
 .pal.is-on { background: var(--semantic-color-surface-selected); } .palette:not(.is-page) .pal-list { max-height: min(480px, calc(100vh - 180px)); overflow-y: auto; scrollbar-width: none; }
-.palette.is-page { position: absolute; inset: 0; z-index: 70; width: auto; display: flex; flex-direction: column; border-radius: 0; box-shadow: none; background: var(--semantic-color-surface-raised); --face: var(--semantic-color-surface-raised); padding-top: env(safe-area-inset-top); } .palette.is-page .well { flex: 1; height: 40px; min-height: 40px; margin-right: 10px; padding: 0 12px; } .palette.is-page input { font-size: 16px; } .palette.is-page .pscroll { padding: 8px 10px calc(24px + var(--low)); }
+.palette.is-page { position: absolute; inset: 0; z-index: 70; width: auto; display: flex; flex-direction: column; border-radius: 0; box-shadow: none; background: var(--semantic-color-surface-raised); --face: var(--semantic-color-surface-raised); padding-top: var(--roof); } .palette.is-page .well { flex: 1; height: 40px; min-height: 40px; margin-right: 10px; padding: 0 12px; } .palette.is-page input { font-size: 16px; } .palette.is-page .pscroll { padding: 8px 10px calc(24px + var(--low)); }
 
 /* 看文件：正在下、一页网页、一份代码 */
 .v-wait { display: grid; justify-items: center; gap: 12px; color: var(--semantic-color-text-secondary); font-variant-numeric: tabular-nums; } .v-wait i { position: relative; width: 200px; height: 4px; border-radius: 2px; overflow: hidden; background: var(--semantic-color-surface-selected); } .v-wait i::after { content: ""; position: absolute; inset: 0; border-radius: 2px; background: var(--semantic-color-action-primary); transform-origin: 0 50%; transform: scaleX(var(--done)); transition: transform .2s linear; }
@@ -147,6 +147,7 @@
 .wide:lang(en) :is(.make-row, .info dl) { grid-template-columns: 76px minmax(0, 1fr); }
 .phone .job h4:has(small) { display: flex; flex-wrap: wrap; column-gap: 8px; } .phone .job h4 small { margin-left: 0; }
 .pr-none p { text-wrap: pretty; }
+.is-anon .m-face .tile > img { filter: blur(6px); } .is-anon .fwd-l i { display: inline-block; width: 34px; height: 9px; border-radius: 4px; background: var(--semantic-color-border-strong); }
 .fwd { grid-template-columns: minmax(0, 1fr); } .fwd > b { white-space: normal; overflow-wrap: anywhere; }
 /* Safari looks for the best breaks again at the width a bubble was fitted to, and leaves its lines short of it. */
 @supports (hanging-punctuation: first) { .bubble[data-w] :is(p, li, h1, h2, h3) { text-wrap: wrap; } }

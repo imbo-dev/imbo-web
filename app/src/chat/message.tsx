@@ -31,6 +31,7 @@ import { Copied, Read, Tick } from "@/ui/bits"
 import { Avatar, Member, Name } from "@/ui/faces"
 import { Menu } from "@/ui/frame"
 import { I } from "@/ui/icons"
+import { HOLD_MS, stays } from "@/ui/hold"
 import { attempt, copy, openSheet, setUi, toast, toggleMenu, type Dev } from "@/ui/state"
 import { endsInWords, Text } from "@/ui/text"
 import { Files } from "./files"
@@ -325,7 +326,12 @@ const Row = ({ s, m, k, kind, dev, first, last, out, slim, still, picked, going,
   const [tall, setTall] = useState(false)
   useLayoutEffect(() => {
     const el = inner.current
-    if (could && el) setTall(el.scrollHeight > 16.5 * parseFloat(getComputedStyle(el).lineHeight))
+    if (!could || !el) return
+    // The room for the time isn't text: on a line of its own it doesn't count.
+    const gap = el.querySelector<HTMLElement>(".t-gap")
+    if (gap) gap.style.display = "none"
+    setTall(el.scrollHeight > 16.5 * parseFloat(getComputedStyle(el).lineHeight))
+    if (gap) gap.style.display = ""
   }, [could, body])
   const long = tall && could
 
@@ -517,7 +523,6 @@ function Tools({ s, m, k, kind, slim, branches, says, out, box }: Pick<MsgProps,
 /** How far left a message is pulled to reply to it (RULE-037), and how much of the pull past that it follows. */
 const REPLY_AT = 56
 const PAST = 0.3
-const HOLD_MS = 350
 /** On a phone: pulled left it is replied to, held it opens what can be done with it. */
 function useHeld(on: boolean, onReply: (() => void) | undefined, onHold: () => void) {
   const hand = useRef<{ x: number; y: number; id: number; timer: number; pull?: number }>(null)
@@ -547,7 +552,7 @@ function useHeld(on: boolean, onReply: (() => void) | undefined, onHold: () => v
         id: e.pointerId,
         timer: window.setTimeout(() => {
           hand.current = null
-          navigator.vibrate?.(8)
+          stays()
           onHold()
         }, HOLD_MS),
       }

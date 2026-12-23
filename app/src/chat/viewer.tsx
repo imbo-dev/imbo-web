@@ -207,7 +207,7 @@ export function Viewer({ dev, view: v }: { dev: Dev; view: NonNullable<Ui["view"
       aria-modal="true"
       aria-label={f.name}
       tabIndex={-1}
-      onClick={(e) => (e.target as Element).matches(".v-body") && shut()}
+      onClick={(e) => !far.current && (e.target as Element).matches(".v-body, div.v-img") && shut()}
       onTouchStart={(e) => (from.current = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null)}
       onTouchEnd={(e) => {
         const a = from.current, b = e.changedTouches[0]

@@ -37,7 +37,7 @@ function useNear(ref: React.RefObject<HTMLElement | null>, off: boolean) {
 }
 
 /** `now`: fetched without waiting to be scrolled to. `named`: with its name below, when it is the only one. */
-function Shot({ f, onOpen, now, named }: { f: FileRef; onOpen?: () => void; now?: boolean; named?: boolean }) {
+function Shot({ f, onOpen, onBroken, now, named }: { f: FileRef; onOpen?: () => void; onBroken: () => void; now?: boolean; named?: boolean }) {
   const dev = useDev(), ref = useRef<HTMLButtonElement>(null)
   const video = mediaOf(f) === "video", big = !video && f.size > PICTURE_SHOWN_BYTES, has = !big && (!video || !!f.cover)
   const [blob, setBlob] = useState(() => (video ? undefined : fetchedFile(f)))
@@ -54,7 +54,7 @@ function Shot({ f, onOpen, now, named }: { f: FileRef; onOpen?: () => void; now?
   return (
     <button ref={ref} type="button" className="shot focus-ring" style={{ width: w }} aria-label={video ? t("Play {name}", { name: f.name }) : f.name} title={f.name} onClick={onOpen}>
       <span className="pic" style={{ aspectRatio: `${w} / ${h}` }}>
-        {url && <img src={url} alt="" draggable={false} />}
+        {url && <img src={url} alt="" draggable={false} onError={onBroken} />}
         {video && (
           <span className="play">
             <I of={Play} size={22} fill="currentColor" />
@@ -101,13 +101,15 @@ export function Files({ files, still: shown }: { files: FileRef[]; still?: boole
   const still = !useContext(Into) && shown
   const open = files.filter((f) => !fileExpired(f))
   const view = (f: FileRef) => setUi({ view: { files: open, i: open.indexOf(f) } })
-  const seen = (f: FileRef) => (still ? !fileExpired(f) && drawn(f) : !!mediaOf(f)), shots = files.filter(seen), rest = files.filter((f) => !seen(f))
+  // What turns out not to be a picture goes with the rest.
+  const [broken, setBroken] = useState<string[]>([])
+  const seen = (f: FileRef) => !broken.includes(f.id) && (still ? !fileExpired(f) && drawn(f) : !!mediaOf(f)), shots = files.filter(seen), rest = files.filter((f) => !seen(f))
   return (
     <>
       {shots.length > 0 && (
         <div className={`shots ${shots.length > 1 ? "is-many" : ""}`}>
           {shots.map((f) => (
-            <Shot key={f.id} f={f} now={still} named={shots.length === 1} onOpen={still ? undefined : () => view(f)} />
+            <Shot key={f.id} f={f} now={still} named={shots.length === 1} onBroken={() => setBroken((l) => [...l, f.id])} onOpen={still ? undefined : () => view(f)} />
           ))}
         </div>
       )}

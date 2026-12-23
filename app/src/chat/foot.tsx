@@ -12,8 +12,8 @@ import { Text } from "@/ui/text"
 // What stands between messages, or after the last one: what happened, how a topic ended, what the session is doing and
 // what keeps it from going on.
 
-const Told = ({ icon, title, tone = "warning", cls = "halt", children }: { icon: LucideIcon; title: string; tone?: "warning" | "success"; cls?: string; children?: ReactNode }) => (
-  <div className={`${cls} notice is-${tone} is-in`} data-flip="">
+const Told = ({ icon, title, tone = "warning", cls = "halt", children }: { icon: LucideIcon; title: string; tone?: "warning" | "success" | "plain"; cls?: string; children?: ReactNode }) => (
+  <div className={`${cls} notice ${tone === "plain" ? "" : `is-${tone} `}is-in`} data-flip="">
     <I of={icon} size={18} />
     <span>
       <b>{title}</b>
@@ -71,7 +71,7 @@ export function Working({ s, x }: { s: State; x: MyAgent }) {
     )
   if (x.wakeable || !cutOff(s, x))
     return (
-      <Told key="closed" icon={Laptop} title={t("It's closed")}>
+      <Told key="closed" tone="plain" icon={Laptop} title={t("It's closed")}>
         {x.wakeable ? t("Message it and it opens on that computer.") : t("Messages wait until it's open again.")}
       </Told>
     )

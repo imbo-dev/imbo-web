@@ -434,7 +434,15 @@ function Panes({ k, children }: { k: string; children: ReactNode }) {
   }, [old])
   // What is filled in on a page gets the cursor as it comes in, which brings the keyboard up where the browser lets it.
   const box = useRef<HTMLElement>(null)
-  useEffect(() => box.current?.querySelector<HTMLInputElement>("[data-first]")?.focus({ preventScroll: true }), [k])
+  useEffect(() => {
+    const field = box.current?.querySelector<HTMLInputElement>("[data-first]"), focus = () => field?.focus({ preventScroll: true })
+    focus()
+    if (field?.inputMode !== "numeric" || !/Android/.test(navigator.userAgent)) return
+    // Some Android keyboards keep their letters when the cursor goes straight from one field to the next.
+    field.blur()
+    let id = requestAnimationFrame(() => (id = requestAnimationFrame(focus)))
+    return () => cancelAnimationFrame(id)
+  }, [k])
   return (
     <>
       {old && old.k !== k && (

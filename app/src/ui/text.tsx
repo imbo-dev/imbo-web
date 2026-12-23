@@ -37,7 +37,8 @@ function inline(tokens: Token[] = [], look: Look, inLink = false): ReactNode[] {
       case "escape":
         return <Fragment key={i}>{marked(tk.text, mark)}</Fragment>
       case "br":
-        return "\n"
+        // The parser takes the next line's indent into the break.
+        return "\n" + tk.raw.slice(tk.raw.indexOf("\n") + 1)
       case "strong":
         return <b key={i}>{inline(tk.tokens, look, inLink)}</b>
       case "em":

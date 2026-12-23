@@ -60,9 +60,9 @@ function Code({ email, next, onBack }: { email: string; next: number; onBack: (w
           autoComplete="one-time-code"
           aria-label={t("6-digit code")}
           value={code}
-          readOnly={busy}
           disabled={locked}
           onChange={(e) => {
+            if (busy) return
             const now = e.target.value.replace(/\D/g, "").slice(0, 6)
             clear()
             setSent(false)

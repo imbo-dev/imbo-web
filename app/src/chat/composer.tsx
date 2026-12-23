@@ -125,12 +125,13 @@ export const SendTo = ({ s, sub }: { s: State; sub: Subject }) => (
 
 /** A file that goes with the message: on its way up, up, or why it can't go, with a key for another try. */
 function Att({ k, a }: { k: ThreadKey; a: Attachment }) {
-  const pic = mediaKind(a.name) === "image", src = useObjectUrl(pic ? a.blob : undefined)
+  const [broken, setBroken] = useState(false)
+  const pic = !broken && mediaKind(a.name) === "image", src = useObjectUrl(pic ? a.blob : undefined)
   const up = !a.file && !a.error
   return (
     <span className={`att ${pic ? "is-pic" : ""} ${a.error ? "is-bad" : ""}`} title={a.error ?? a.name}>
       {pic ? (
-        <img src={src} alt={a.name} draggable={false} />
+        <img src={src} alt={a.name} draggable={false} onError={() => setBroken(true)} />
       ) : (
         <>
           <FileArt name={a.name} />

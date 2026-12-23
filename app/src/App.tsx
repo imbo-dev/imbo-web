@@ -2,7 +2,7 @@ import { useEffect } from "react"
 import { isHere, subjectOf } from "@/chat/subject"
 import { boot, chatHere, conversationOf, dataOf, getState, onStarted, useStore, type State } from "@/data/store"
 import { t, useLanguage } from "@/i18n"
-import { navigate, parentOf, placeOf, talkPath, usePath, type Place } from "@/lib/router"
+import { keepOver, navigate, onBack, parentOf, placeOf, talkPath, usePath, type Place } from "@/lib/router"
 import { leftIn } from "@/shell/left"
 import { admin, home, sign } from "@/shell/parts"
 import { Failed } from "@/ui/bits"
@@ -121,6 +121,10 @@ export function App() {
       removeEventListener("drop", stop)
     }
   }, [])
+  // The browser's Back closes what lies over the page before it leaves it.
+  useEffect(() => onBack(() => escape(getUi(), undefined)), [])
+  const over = !!u.sheet || !!u.view || u.palette !== null || (dev === "p" && (!!u.menu || !!u.seek || (!!u.pick && !u.pick.out)))
+  useEffect(() => keepOver(over))
   // The other layout has its own menus.
   useEffect(() => {
     const { menu, sheet } = getUi()

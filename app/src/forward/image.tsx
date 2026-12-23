@@ -6,9 +6,10 @@ import { fetchDrawn } from "@/chat/files"
 import { pickedIn } from "@/chat/pick"
 import { isHere, subjectOf, type Subject } from "@/chat/subject"
 import type { Message } from "@/data/contract"
-import type { State } from "@/data/store"
+import { dataOf, type State } from "@/data/store"
 import { t } from "@/i18n"
 import { longDate, sameDay, shortDate } from "@/lib/format"
+import { namesAt } from "@/lib/markdown"
 import { Done, Key, Switch } from "@/ui/bits"
 import { TalkFace, Tile } from "@/ui/faces"
 import { Line } from "@/ui/frame"
@@ -34,17 +35,31 @@ function short(body: string) {
   const start = all.slice(0, LONG).join("")
   return `${start}…${(start.match(/^\s*```/gm)?.length ?? 0) % 2 ? "\n```" : ""}\n\n*${t("{n} more characters not shown", { n: all.length - LONG })}*`
 }
+/** Code, which keeps the @ it has. */
+const CODE = /(```[\s\S]*?(?:```|$)|`[^`\n]+`)/
+/** An @ and what's written on to it, as someone the messages don't say they name. */
+const AT = /(^|[^\w.+-])@[^\s，。：、；！？,.:;!?()（）]+/g
+/** Stands for someone while the rest is looked through: no message has it. */
+const HELD = "\uE000"
 /** Nobody's name or picture is in what this gives, but for what was written out in the words themselves. */
-function hidden(m: Message): Message {
-  const veil = (words: string) => m.mentions.reduce((all, x) => (x.name ? all.replaceAll(`@${x.name}`, t("@someone")) : all), words).replace(/(^|[^\w.+-])@[^\s，。：,.:;；]+/g, (_, before) => before + t("@someone"))
-  return {
+function hidden(s: State, list: Message[]): Message[] {
+  const met = [...(dataOf(s.contacts) ?? []), ...(dataOf(s.groups) ?? []).flatMap((g) => g.members)].flatMap((x) => [x.name, ...x.sessions.map((y) => y.title)])
+  const said = list.flatMap((m) => [m.from.name, m.from.agent?.title, m.to?.title, m.quote?.from_name, ...m.mentions.map((x) => x.name), ...(m.forward?.items.flatMap((x) => [x.name, x.session?.title]) ?? [])])
+  const names = [...met, ...said, ...(dataOf(s.agents) ?? []).map((x) => x.title)].filter((x) => x !== undefined)
+  const words = (text: string) => {
+    for (const [from, to] of namesAt(text, names).reverse()) text = text.slice(0, from) + HELD + text.slice(to)
+    return text.replace(AT, `$1${HELD}`).replaceAll(HELD, t("@someone"))
+  }
+  const veil = (text: string) => text.split(CODE).map((x, i) => (i % 2 ? x : words(x))).join("")
+  return list.map((m) => ({
     ...m,
     from: { ...m.from, name: " ", agent: m.from.agent && { ...m.from.agent, title: t("A session") } },
     to: m.to && { ...m.to, title: "" },
     body: veil(m.body),
     mentions: [],
     quote: m.quote && { ...m.quote, from_name: m.quote.from_name && "……", preview: m.quote.preview && veil(m.quote.preview), text: m.quote.text && veil(m.quote.text) },
-  }
+    forward: m.forward && { ...m.forward, source: { kind: "direct" }, items: m.forward.items.map((x) => ({ ...x, name: " ", session: undefined, mine: false, gone: false, body: x.gone ? "" : veil(x.body) })) },
+  }))
 }
 const nobody = (s: State): State => ({ ...s, account: { ...s.account!, avatar_url: undefined }, contacts: { status: "ready", data: [] }, conversations: { status: "ready", data: [] }, groups: { status: "ready", data: [] } })
 
@@ -86,7 +101,8 @@ export function ImageForm({ s, u, dev, sheet }: SheetOf<"image">) {
   // The messages as they were picked: what happens to them while the sheet is open doesn't change the picture.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const list = useMemo(() => (sub ? pickedIn(s, key, ids, sub.c?.root === undefined ? undefined : s.roots[sub.c.root]) : []).map((m) => ({ ...m, body: short(m.body) })), [key, ids])
-  const shown = useMemo(() => (hide ? list.map(hidden) : list), [list, hide])
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const shown = useMemo(() => (hide ? hidden(s, list) : list), [list, hide])
   // Its pictures are there before it is made; a frame later they are on it.
   useEffect(() => {
     let live = true

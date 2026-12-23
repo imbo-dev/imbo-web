@@ -275,10 +275,17 @@ const COMMON: Record<string, Key> = {
   "/errors/session-outdated": "That session's computer runs an older Imbo, which only hears direct chats and General.",
   "/errors/forward-too-long": "Too much at once. Pick fewer messages.",
   "/errors/mention-not-here": "Someone you mentioned isn't here.",
+  "/errors/code-expired": "This code is more than 10 minutes old and no longer works.",
+  "/errors/code-locked": "Five wrong tries. This code no longer works.",
+  "/errors/email-taken": "That email is already used by another Imbo account.",
 }
 
 /** The server says there is no such thing any more, or not for me; asking again won't help. */
 export const isOver = (e: unknown) => e instanceof ApiError && e.status >= 400 && e.status < 500 && e.status !== 429
 
 /** What to tell the person: the server's own wording (problem+json `detail`), in Chinese where `COMMON` has it, or the no-answer line. */
-export const messageOf = (e: unknown) => (e instanceof ApiError ? (currentLang() === "zh" && COMMON[e.type] ? t(COMMON[e.type]) : e.message) : noAnswer())
+export function messageOf(e: unknown) {
+  if (!(e instanceof ApiError)) return noAnswer()
+  if (e.left) return e.left === 1 ? t("That's not it. One more try.") : t("That's not it. {n} more tries.", { n: e.left })
+  return currentLang() === "zh" && COMMON[e.type] ? t(COMMON[e.type]) : e.message
+}

@@ -91,7 +91,7 @@ export function useFlow(first: Step) {
     const kind = typeOf(e), n = e instanceof ApiError ? e.left : undefined
     if (kind === "code-expired") return refuse("late", t("This code is more than 10 minutes old and no longer works."), { step: "code", code: "" })
     if (kind === "code-locked" || n === 0) return refuse("lock", t("Five wrong tries. This code no longer works."), { step: "code", code: "" })
-    if (kind === "code-invalid") return refuse("code", n === undefined ? messageOf(e) : n === 1 ? t("That's not it. One more try.") : t("That's not it. {n} more tries.", { n }), { step: "code", code: "" })
+    if (kind === "code-invalid") return refuse("code", messageOf(e), { step: "code", code: "" })
     return refuse("other", messageOf(e))
   }
   const type = async (typed: string) => {

@@ -888,6 +888,19 @@ await run({
       await press(s, "Close").click()
       await s.sheet().getByText(`${sam}@imbo.test`).first().waitFor()
     })
+    await step("a wrong code says how many tries are left, and the right one changes it", s, async () => {
+      const last = `${next}b`, code = field(s, "6-digit code")
+      await press(s, "Change").click()
+      await field(s, "New email").fill(`${last}@imbo.test`)
+      await press(s, "Send the code").click()
+      await code.waitFor()
+      const right = await newCode(last, 0)
+      await s.page.keyboard.type(right === "000000" ? "111111" : "000000")
+      await sees(s, "That's not it. 4 more tries.")
+      if (!(await code.evaluate((el) => el === document.activeElement && !el.value && !el.readOnly))) throw new Error("the next one can't be typed")
+      await s.page.keyboard.type(right)
+      await sees(s, `Email changed to ${last}@imbo.test.`)
+    })
   },
 
   async computer() {

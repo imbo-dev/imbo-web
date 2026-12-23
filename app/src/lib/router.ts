@@ -19,16 +19,65 @@ export const usePath = () => useSyncExternalStore(subscribe, () => location.path
 /** The query string's parameters, read again whenever the address changes. */
 export const useQuery = () => new URLSearchParams(useSyncExternalStore(subscribe, () => location.search, () => ""))
 
-/** `from`: the page this one was opened from, so going up to it takes the browser's Back rather than one more entry. */
+/**
+ * What the browser keeps with an entry. `from`: the page this one was opened from, so going up to it takes the browser's
+ * Back rather than one more entry. `over`: the entry of what lies over the page (keepOver), which has the page's address.
+ */
+type Entry = { from?: string; over?: boolean } | null
+const entry = () => history.state as Entry
+
+/** Set while the browser is on its way back; what is to come after that waits here. */
+let after: (() => void)[] | undefined
+/** What `keepOver` was told last. */
+let over = false
+function back(then?: () => void) {
+  after = then ? [then] : []
+  history.back()
+}
+/** Closes what was opened last over the page; whether there was something. */
+let shut = () => false
+export const onBack = (run: typeof shut) => void (shut = run)
+addEventListener(
+  "popstate",
+  (e) => {
+    // Those that `navigate` sends itself aren't the browser's.
+    if (!e.isTrusted) return
+    const then = after
+    after = undefined
+    if (then) {
+      then.forEach((run) => run())
+      keepOver(over)
+    }
+    // Forward, to the entry of something that has been closed.
+    else if (entry()?.over) back()
+    else shut()
+  },
+  true,
+)
+/**
+ * While something lies over the page (`on`) it has an entry of its own, so the browser's Back closes that and the page
+ * stays; closed another way, its entry goes.
+ */
+export function keepOver(on: boolean) {
+  over = on
+  if (after || !!entry()?.over === on) return
+  if (on) history.pushState({ ...entry(), over: true }, "")
+  else back()
+}
+
 export function navigate(to: string, opts: { replace?: boolean } = {}) {
   if (to === location.pathname + location.search) return
-  const from = opts.replace ? (history.state as { from?: string } | null)?.from : location.pathname
-  history[opts.replace ? "replaceState" : "pushState"]({ from }, "", to)
+  if (after) return void after.push(() => navigate(to, opts))
+  if (entry()?.over && opts.replace) return back(() => navigate(to, opts))
+  // What lay over the page is left with it: its entry becomes the new page's.
+  history[entry()?.over || opts.replace ? "replaceState" : "pushState"]({ from: opts.replace ? entry()?.from : location.pathname }, "", to)
   dispatchEvent(new PopStateEvent("popstate"))
 }
 /** Up to `to`: the browser's Back when it came from there. */
 export function goUp(to: string) {
-  if ((history.state as { from?: string } | null)?.from === to) history.back()
+  if (after) after.push(() => goUp(to))
+  else if (entry()?.over) back(() => goUp(to))
+  else if (entry()?.from === to) back()
   else navigate(to, { replace: true })
 }
 
