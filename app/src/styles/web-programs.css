@@ -16,7 +16,7 @@
 .set-c .pr-res { grid-template-columns: fit-content(38%) minmax(0, 1fr); } .pr-res :is(dt, dd) { overflow-wrap: anywhere; } .pr-res dt { min-width: 72px; } .pr-res dd { white-space: pre-line; }
 .pr-res pre, .pr-q pre { margin: 0; font: 400 var(--t-code)/1.6 var(--semantic-typography-code-font-family); white-space: pre-wrap; overflow-wrap: anywhere; } .pr-q pre { padding: 8px 12px; border-radius: var(--semantic-radius-md); background: var(--semantic-color-surface-sunken); box-shadow: var(--well-shadow); }
 .pr-in { max-height: 320px; overflow-y: auto; scrollbar-width: thin; } .set-c .pr-in + .pr-text { margin-top: 10px; }
-.pr-log > small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .pr-log > small:last-child { max-width: 40%; } .pr-top .line-t small { overflow-wrap: anywhere; }
+.pr-log > small { flex: none; white-space: nowrap; } .wide .pr-log > small:first-child, .phone .pr-log > small:first-child { width: auto; min-width: 88px; } .pr-log .line-t { padding-block: 6px; } .pr-log .line-t b { white-space: normal; overflow-wrap: anywhere; } .pr-log > small:last-child { flex: 0 1 auto; max-width: 40%; overflow: hidden; text-overflow: ellipsis; } .pr-top .line-t small { overflow-wrap: anywhere; }
 
 /* 会话详情 */
 .info-top h3 { max-width: 100%; text-align: center; line-height: 1.4; overflow-wrap: anywhere; } .info-top h3 .ghost { margin: 0 0 0 4px; vertical-align: middle; }
@@ -25,3 +25,5 @@
 .ask .oops { color: var(--semantic-color-feedback-error); }
 .pr-q small.is-none { color: var(--semantic-color-text-tertiary); }
 .phone .set-c .sub-l .line.is-low > .line-t > b { word-break: keep-all; text-wrap: balance; }
+/* 一排只差最后几个字的电脑名，折行写全 */
+.line:has(> .pr-step) > .line-t { padding-block: 6px; } .line:has(> .pr-step) > .line-t b { white-space: normal; overflow-wrap: anywhere; }

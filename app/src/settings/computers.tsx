@@ -4,7 +4,7 @@ import type { Device } from "@/data/contract"
 import { ApiError } from "@/data/layer"
 import { dataOf, mailDownloadLink, nowOf, retry, signOutComputer, type State } from "@/data/store"
 import { t } from "@/i18n"
-import { shortWhen, toolName } from "@/lib/format"
+import { toolName, within } from "@/lib/format"
 import { useSecondsUntil } from "@/lib/useSecondsUntil"
 import { COMMAND, Lines, SITE } from "@/sign/parts"
 import { Bones, CopyKey, Failed, Key, Oops, Slot, useTry } from "@/ui/bits"
@@ -22,7 +22,7 @@ function Computer({ s, d }: { s: State; d: Device }) {
   const on = d.online ?? true, system = SYSTEMS[d.platform.split("-")[0]] ?? d.platform
   const open = (dataOf(s.agents) ?? []).filter((a) => a.device_id === d.id && a.online), m = open.filter((a) => nowOf(s, a) === "busy").length
   const tools = d.tools?.filter((x) => x.connected).map((x) => toolName(x.tool))
-  const how = on ? `${d.os ?? system} · ${m ? (open.length === 1 ? t("1 session, {m} busy", { m }) : t("{n} sessions, {m} busy", { n: open.length, m })) : open.length === 1 ? t("1 session open") : t("{n} sessions open", { n: open.length })}` : d.last_seen_at ? t("Not connected, last online {at}", { at: shortWhen(d.last_seen_at) }) : t("Offline")
+  const how = on ? `${d.os ?? system} · ${m ? (open.length === 1 ? t("1 session, {m} busy", { m }) : t("{n} sessions, {m} busy", { n: open.length, m })) : open.length === 1 ? t("1 session open") : t("{n} sessions open", { n: open.length })}` : d.last_seen_at ? t("Not connected, last online {at}", { at: within(d.last_seen_at) }) : t("Offline")
   const remove = () =>
     run(async () => {
       if (await signOutComputer(d.id)) toast(t("{name} signed out", { name: d.name }), "success")

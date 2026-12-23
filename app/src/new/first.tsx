@@ -6,7 +6,7 @@ import { detach, mediaKind, reupload, type Attachment, type State, type ThreadKe
 import { t } from "@/i18n"
 import { fileSize } from "@/lib/format"
 import { useObjectUrl } from "@/lib/useObjectUrl"
-import { Ghost, Oops } from "@/ui/bits"
+import { Atts, Ghost, Oops } from "@/ui/bits"
 import { FileArt } from "@/ui/file"
 import { I } from "@/ui/icons"
 
@@ -92,14 +92,14 @@ export function First({ s, k, text, rows, place, busy, onText, onGo, had = [], o
       </label>
       <input ref={picker} type="file" multiple hidden onChange={(e) => (addFiles(k, [...(e.target.files ?? [])]), (e.target.value = ""))} />
       {had.length + files.length > 0 && (
-        <div className="atts is-in">
+        <Atts n={had.length + files.length}>
           {had.map((f) => (
             <Att key={f.id} a={{ ...f, file: f }} onDrop={() => onHad!(had.filter((x) => x !== f))} />
           ))}
           {files.map((a) => (
             <Att key={a.key} a={a} onAgain={() => reupload(k, a.key)} onDrop={() => detach(k, a.key)} />
           ))}
-        </div>
+        </Atts>
       )}
       <Oops>{files.find((a) => a.error)?.error}</Oops>
     </>

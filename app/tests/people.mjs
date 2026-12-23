@@ -72,6 +72,18 @@ const rail = (v, name) => v.page.getByRole("navigation", { name: "Go to" }).getB
 const gone = (x, timeout) => x.first().waitFor({ state: "hidden", timeout })
 /** An open page is told of what others do, and looks by itself every 10 s where it isn't. */
 const LATE = 15_000
+/** Where the top of something is once it has come to rest, in whole pixels. */
+async function top(x) {
+  let was, now = -1
+  await until("it stands still", async () => ((was = now), (now = Math.round((await x.boundingBox()).y)), was === now))
+  return now
+}
+/** Says why something is refused without moving what is under it. */
+async function stays(x, does) {
+  const was = await top(x)
+  await does()
+  if ((await top(x)) !== was) throw new Error(`it went from ${was} to ${await top(x)}`)
+}
 async function none(x) {
   if (await x.count()) throw new Error(`still there: ${x}`)
 }
@@ -228,7 +240,7 @@ await run({
       await typed.fill("Attic")
       await yes.waitFor()
       await a.snap("leave-dissolve")
-      await typed.fill(name)
+      await typed.fill(name.toUpperCase())
       await press(a, "Dissolve").click()
       await sees(a, `${name} dissolved`)
       await gone(rail(a, name))
@@ -428,14 +440,16 @@ await run({
   async decline() {
     const frank = await person("frank"), grace = await person("grace"), f = await inside(frank), v = await inside(grace)
     const wants = v.text("Wants to add you as a contact"), send = f.page.getByRole("button", { name: "Send request", exact: true, disabled: true })
-    await step("I can't ask myself, nor somebody who isn't there", f, async () => {
+    await step("I can't ask myself, nor somebody who isn't there, and what is under the box stays where it is", f, async () => {
       await f.go("/contacts/new")
+      const mine = f.text("Or give them yours"), was = await top(mine)
       await field(f, "Account ID or email").fill(String(idOf(frank)))
       await sees(f, "That's your own account.")
       await send.waitFor()
       await field(f, "Account ID or email").fill("99999999")
       await sees(f, "No such account. Check it with them again.")
       await send.waitFor()
+      if ((await top(mine)) !== was) throw new Error(`my own ID went from ${was} to ${await top(mine)}`)
     })
     await step("someone asked by email says no, and the request is gone on both sides", v, async () => {
       await v.go("/contacts")
@@ -858,13 +872,30 @@ await run({
     const ruth = await person("ruth"), r = await inside(ruth), name = `Ruth K ${once}`, file = r.sheet().locator("input[type=file]"), remove = r.sheet().getByRole("button", { name: "Remove", exact: true })
     await step("a name that can't be one is refused, a new one shows", r, async () => {
       await r.go("/settings/account")
-      await field(r, "Name").fill("Ruth/K")
-      await field(r, "Name").press("Enter")
-      await sees(r, "A name can't contain a slash.")
+      await stays(r.sheet().getByText("Account ID", { exact: true }), async () => {
+        await field(r, "Name").fill("Ruth/K")
+        await field(r, "Name").press("Enter")
+        await sees(r, "A name can't contain a slash.")
+      })
       await field(r, "Name").fill(name)
       await field(r, "Name").press("Enter")
       await r.sheet().getByText(name).first().waitFor()
       await r.page.reload()
+      await r.sheet().getByText(name).first().waitFor()
+    })
+    await step("refused once the settings are closed, that is said on the page", r, async () => {
+      expects(r, /\/v1\/me$/)
+      await r.page.route("**/v1/me", async (x) => {
+        if (x.request().method() === "GET") return x.fallback()
+        await rest(600)
+        await x.fulfill({ status: 500, contentType: "application/problem+json", body: JSON.stringify({ type: "/errors/internal", title: "No", status: 500, detail: "The server tripped." }) })
+      })
+      await field(r, "Name").fill("Ruth M")
+      await press(r, "Close").click()
+      await r.sheet().waitFor({ state: "detached" })
+      await sees(r, "The server tripped.")
+      await r.page.unroute("**/v1/me")
+      await r.go("/settings/account")
       await r.sheet().getByText(name).first().waitFor()
     })
     await step("changed on another device, it shows here at once", r, async () => {
@@ -1014,6 +1045,28 @@ await run({
       await pick("语言", "English").click()
       await html("[lang=en]")
       await one(c, "dialog", "Settings").waitFor()
+    })
+  },
+
+  async low() {
+    const a = await inside("alice")
+    /** The whole of it is in the window, and nothing lies on it. */
+    const held = (key) => key.evaluate((el) => {
+      const { top, bottom, left, right } = el.getBoundingClientRect()
+      return top >= 0 && bottom <= innerHeight && el.contains(document.elementFromPoint((left + right) / 2, (top + bottom) / 2))
+    })
+    stage("say", "bob", "alice", `Are you there (${once})?`)
+    await step("in a low window what is to be pressed is in sight: on the empty page, and under a form", a, async () => {
+      await a.page.setViewportSize({ width: 1100, height: 480 })
+      await a.go("/chats")
+      for (const name of ["New session", "Add a contact"]) await until(`${name} is in the window`, () => held(press(a, name)))
+      await a.snap("low-empty")
+      await press(a, "New session").click()
+      const go = a.sheet().locator(".make > footer .key").last()
+      await until("the key of a new session is in the window", () => held(go))
+      await a.sheet().locator(".make").evaluate((el) => (el.closest(".modal").scrollTop = 1e4))
+      await until("and stays there", () => held(go))
+      await a.snap("low-new")
     })
   },
 

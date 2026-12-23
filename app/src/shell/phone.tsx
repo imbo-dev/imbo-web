@@ -13,7 +13,7 @@ import { goUp, groupPath, groupSetPath, navigate, parentOf, placeOf, type Place 
 import { AddContact } from "@/people/add"
 import { ContactRows } from "@/people/contacts"
 import { PersonPage } from "@/people/person"
-import { B, BarBones, Bones, Edges, Failed, Ghost, layer, sideOf, Stay, Swap, useStay } from "@/ui/bits"
+import { B, BarBones, Bones, Edges, Failed, Ghost, layer, Offline, sideOf, Slot, Stay, Swap, TabBones, useStay } from "@/ui/bits"
 import { Place as Badge, TalkFace, Tile } from "@/ui/faces"
 import { BottomSheet } from "@/ui/frame"
 import { F, I } from "@/ui/icons"
@@ -35,6 +35,11 @@ const Head = ({ title, children }: { title: string; children?: ReactNode }) => (
     <h1>{title}</h1>
     {children}
   </header>
+)
+const Lost = ({ s }: { s: State }) => (
+  <Slot on={s.offline}>
+    <Offline />
+  </Slot>
 )
 const find = () => setUi({ palette: "" })
 const Find = () => (
@@ -118,6 +123,7 @@ function Groups({ s, u, dev, g, all }: View & { g: Group; all: Group[] }) {
               </B>
             )}
           </header>
+          <Lost s={s} />
           <div className="pscroll">
             <Listed l={s.channels[g.id] ?? { status: "loading" }} again={() => retryChannels(g.id)}>
               <Channels s={s} u={u} dev={dev} g={g} />
@@ -140,14 +146,9 @@ function Root({ s, u, dev, at, under }: View & { at: Place; under: boolean }) {
     sessions: () => (
       <>
         <Head title={t("Sessions")}>{dataOf(s.agents)?.length !== 0 && <Find />}</Head>
+        <Lost s={s} />
         <div className="pscroll" key="s">
-          {s.agents.status === "loading" && (
-            <div className="bones-t">
-              {[85, 91, 75].map((w) => (
-                <i key={w} style={{ width: w }} />
-              ))}
-            </div>
-          )}
+          {s.agents.status === "loading" && <TabBones />}
           <Listed l={s.agents} again={() => retry("agents")}>
             {dataOf(s.agents)?.length ? <Directory s={s} u={u} dev={dev} /> : <NoSessions s={s} />}
           </Listed>
@@ -160,6 +161,7 @@ function Root({ s, u, dev, at, under }: View & { at: Place; under: boolean }) {
       ) : (
         <>
           <Head title={t("Channels")} />
+          <Lost s={s} />
           <div className="pscroll">
             <Listed l={s.groups} again={() => retry("groups")}>
               <NoGroups />
@@ -178,8 +180,9 @@ function Root({ s, u, dev, at, under }: View & { at: Place; under: boolean }) {
           </span>
           {(s.conversations.status !== "ready" || chatsShown(s).length > 0) && <Find />}
         </Head>
+        <Lost s={s} />
         <div className="pscroll" key="c">
-          <Listed l={s.conversations} again={() => retry("conversations")}>
+          <Listed tall l={s.conversations} again={() => retry("conversations")}>
             {chatsShown(s).length ? <ChatRows s={s} dev={dev} /> : <NoChats s={s} />}
           </Listed>
         </div>
@@ -194,8 +197,9 @@ function Root({ s, u, dev, at, under }: View & { at: Place; under: boolean }) {
             <I of={UserPlus} size={24} />
           </Ghost>
         </header>
+        <Lost s={s} />
         <div className="pscroll" key="k">
-          <Listed l={s.contacts} again={() => retry("contacts")}>
+          <Listed tall l={s.contacts} again={() => retry("contacts")}>
             <ContactRows s={s} u={u} dev={dev} />
           </Listed>
         </div>
@@ -204,6 +208,7 @@ function Root({ s, u, dev, at, under }: View & { at: Place; under: boolean }) {
     me: () => (
       <>
         <Head title={t("Me")} />
+        <Lost s={s} />
         <div className="pscroll me">
           <Part of={rest}>{({ Settings }) => <Settings s={s} u={u} dev={dev} part={[]} />}</Part>
         </div>
@@ -222,8 +227,8 @@ function Root({ s, u, dev, at, under }: View & { at: Place; under: boolean }) {
 
 // ── Pages ────────────────────────────────────────────────────────────────────
 
-/** A page with a name and what is on it. `bare`: what is on it scrolls by itself. */
-const Plain = ({ title, bare, children }: { title: string; bare?: boolean; children: ReactNode }) => (
+/** A page with a name and what is on it. `bare`: what is on it scrolls by itself; `s`: what it shows is kept up to date, and offline it may be old. */
+const Plain = ({ title, bare, s, children }: { title: string; bare?: boolean; s?: State; children: ReactNode }) => (
   <section className="page" aria-label={title || undefined}>
     <header className="ph is-chat is-plain">
       <Back />
@@ -231,6 +236,7 @@ const Plain = ({ title, bare, children }: { title: string; bare?: boolean; child
         <b>{title}</b>
       </span>
     </header>
+    {s && <Lost s={s} />}
     {bare ? children : <div className="pscroll">{children}</div>}
   </section>
 )
@@ -317,7 +323,7 @@ function Page({ s, u, dev, at }: View & { at: Place }) {
     )
   if (at.person !== undefined)
     return (
-      <Plain title="">
+      <Plain title="" s={s}>
         <PersonPage {...x} id={at.person} />
       </Plain>
     )
@@ -325,7 +331,7 @@ function Page({ s, u, dev, at }: View & { at: Place }) {
     return (
       <Part of={rest} lost={lostPage}>
         {({ Settings, settingsTitle }) => (
-          <Plain title={settingsTitle(s, at.set!)}>
+          <Plain title={settingsTitle(s, at.set!)} s={s}>
             <Settings {...x} part={at.set!} />
           </Plain>
         )}
@@ -341,7 +347,7 @@ function Page({ s, u, dev, at }: View & { at: Place }) {
     ) : at.set?.[0] === "sessions" ? (
       <Part of={rest} lost={lostPage}>
         {({ MinePage, mineTitle }) => (
-          <Plain title={mineTitle(s, g)} bare>
+          <Plain title={mineTitle(s, g)} bare s={s}>
             <div className="pscroll pgx on-p">
               <MinePage s={s} g={g} />
             </div>
@@ -349,7 +355,7 @@ function Page({ s, u, dev, at }: View & { at: Place }) {
         )}
       </Part>
     ) : at.set ? (
-      <Plain title={g.name} bare>
+      <Plain title={g.name} bare s={s}>
         <Part of={rest}>{({ GroupSet }) => <GroupSet {...x} g={g} part={at.set!} />}</Part>
       </Plain>
     ) : (
@@ -369,7 +375,7 @@ function Page({ s, u, dev, at }: View & { at: Place }) {
   if (!isHere(found)) return <Missing found={found} />
   if (!at.who) return <ChatPage {...x} sub={found} />
   const peer = found.c?.peer?.id
-  return <Plain title="">{peer !== undefined && <PersonPage {...x} id={peer} />}</Plain>
+  return <Plain title="" s={s}>{peer !== undefined && <PersonPage {...x} id={peer} />}</Plain>
 }
 
 /** The tab an address is in, and the pages over it, the lowest first. */

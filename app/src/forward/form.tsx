@@ -12,7 +12,7 @@ import { Finder, flip, type Choice, type Choices } from "@/ui/finder"
 import { useDirty } from "@/ui/frame"
 import { I } from "@/ui/icons"
 import type { SheetOf } from "@/ui/props"
-import { closeSheet, getUi, toast, unpick } from "@/ui/state"
+import { doneWith, toast, unpick } from "@/ui/state"
 import { ForwardCard } from "./card"
 import { recordOf } from "./said"
 
@@ -104,7 +104,7 @@ export function ForwardForm({ s, dev, sheet }: SheetOf<"forward">) {
       setDone(true)
       toast(to.length === 1 ? t("Forwarded to “{name}”", { name: to[0].name }) : t("Forwarded to {n} chats", { n: to.length }), "success")
       setTimeout(() => {
-        if (getUi().sheet === sheet) closeSheet()
+        doneWith(sheet)
         unpick()
       }, LINGER)
     })

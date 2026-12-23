@@ -9,7 +9,7 @@ import { choices, Finder, flip, split, type Choices } from "@/ui/finder"
 import { Sure, useDirty } from "@/ui/frame"
 import { I } from "@/ui/icons"
 import type { SheetOf } from "@/ui/props"
-import { closeSheet } from "@/ui/state"
+import { doneWith } from "@/ui/state"
 import { archive } from "./menu"
 
 // Making a channel or a section, and changing one (prototype/parts/7-channels.js, 9-groups.js).
@@ -55,7 +55,7 @@ function Channel({ s, dev, sheet, c }: SheetOf<"channel"> & { c?: Conversation }
       run(async () => {
         if (!c) {
           const id = await createChannel(sheet.group, { name: says, section, sessions: split(picked).sessions })
-          closeSheet()
+          doneWith(sheet)
           return id && navigate(groupPath(sheet.group, id))
         }
         const change = {
@@ -64,7 +64,7 @@ function Channel({ s, dev, sheet, c }: SheetOf<"channel"> & { c?: Conversation }
           ...(section !== was.section && { section: section ?? null }),
         }
         if (Object.keys(change).length) await changeChannel(c.id, change)
-        closeSheet()
+        doneWith(sheet)
       })
     )
   // Those in the group already come first.
@@ -96,7 +96,7 @@ function Channel({ s, dev, sheet, c }: SheetOf<"channel"> & { c?: Conversation }
       {c ? (
         <Swap k={asking ? "ask" : "keys"}>
           {asking ? (
-            <Sure yes={t("Archive channel")} danger={false} busy={busy} onYes={() => void run(() => archive(s, c, dev)).then((ok) => ok && closeSheet())} onNo={() => (clear(), setAsking(false))}>
+            <Sure yes={t("Archive channel")} danger={false} busy={busy} onYes={() => void run(() => archive(s, c, dev)).then((ok) => ok && doneWith(sheet))} onNo={() => (clear(), setAsking(false))}>
               <p>{t("Archive # {name}? Nothing more can be said there. What was said stays, and it can be restored any time.", { name: was.name })}</p>
               <Oops>{error}</Oops>
             </Sure>
@@ -144,7 +144,7 @@ export function SectionForm({ s, sheet }: SheetOf<"section">) {
   const { group, id } = sheet, was = dataOf(s.channels[group] ?? { status: "loading" })?.sections.find((x) => x.id === id)?.name ?? ""
   const [name, setName] = useState(was), [asking, setAsking] = useState(false), { error, busy, run, clear } = useTry(), says = name.trim()
   useDirty(name !== was)
-  const go = (f: () => Promise<unknown>) => void run(f).then((ok) => ok && closeSheet())
+  const go = (f: () => Promise<unknown>) => void run(f).then((ok) => ok && doneWith(sheet))
   const save = () => says && go(async () => (id === undefined ? createSection(group, says) : says !== was && renameSection(group, id, says)))
   return (
     <div className="make">

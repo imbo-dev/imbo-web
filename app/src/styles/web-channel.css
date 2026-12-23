@@ -40,3 +40,4 @@ button.t-p { padding: 0 6px !important; border-radius: var(--semantic-radius-sm)
 
 /* 加频道 */
 .chip.is-sec { max-width: 100%; box-sizing: border-box; } .is-sec > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.4; }
+.knock > .cut { flex: 1; font-weight: 600; }

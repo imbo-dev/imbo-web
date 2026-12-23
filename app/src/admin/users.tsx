@@ -3,11 +3,11 @@ import { Ban, Ellipsis, Search, Trash2, Undo2, X } from "lucide-react"
 import type { AdminAccount } from "@/data/contract"
 import { admin } from "@/data/store"
 import { t } from "@/i18n"
-import { clock, longDate, sameDay, shortDate } from "@/lib/format"
+import { clock, sameDay, shortDate } from "@/lib/format"
 import { useQuery } from "@/lib/router"
 import { onEnter } from "@/people/parts"
 import { useAsked } from "@/programs/parts"
-import { Bones, Ghost, Oops, Slot, Spin, useTry } from "@/ui/bits"
+import { Bones, Ghost, Oops, Retype, Slot, Spin, TypeWord, useTry } from "@/ui/bits"
 import { Avatar } from "@/ui/faces"
 import { Item, Line, Menu } from "@/ui/frame"
 import { I } from "@/ui/icons"
@@ -25,10 +25,8 @@ function seenOf(at?: string) {
   if (min < 60) return t("Active {n} min ago", { n: Math.max(1, min) })
   if (sameDay(at, now)) return t("Active at {time}", { time: clock(at) })
   if (sameDay(at, new Date(Date.now() - DAY).toISOString())) return t("Active yesterday")
-  return t("Active {date}", { date: dayOf(at) })
+  return t("Active {date}", { date: shortDate(at) })
 }
-/** Only another year needs saying. */
-const dayOf = (at: string) => (at.slice(0, 4) === String(new Date().getFullYear()) ? shortDate(at) : longDate(at))
 
 /** What is being looked for goes into the address once the typing stops. */
 function Find({ q }: { q: string }) {
@@ -155,7 +153,7 @@ function User({ a, u, dev, asks, onAsk, onNow, onGone }: Props) {
           <>
             <span title={name}>{name}</span>
             {a.admin && <em className="role">{t("Admin")}</em>}
-            {a.banned_at && <em className="role is-red">{t("Banned {date}", { date: dayOf(a.banned_at) })}</em>}
+            {a.banned_at && <em className="role is-red">{t("Banned {date}", { date: shortDate(a.banned_at) })}</em>}
           </>
         }
         sub={
@@ -224,9 +222,9 @@ function Delete({ a, busy, error, onYes, onNo }: { a: AdminAccount; busy: boolea
       onYes={onYes}
       onNo={onNo}
       field={
-        <label className="well focus-ring is-field">
-          <input placeholder={t("Type DELETE to confirm")} aria-label={t("Type DELETE to confirm")} value={typed} readOnly={busy} autoComplete="off" autoCapitalize="off" spellCheck={false} onChange={(e) => setTyped(e.target.value)} onKeyDown={onEnter(() => ok && onYes())} />
-        </label>
+        <Retype value={typed} readOnly={busy} onChange={(e) => setTyped(e.target.value)} onKeyDown={onEnter(() => ok && onYes())}>
+          <TypeWord />
+        </Retype>
       }
     >
       {t("Delete {name}'s account for good? Contacts, messages and files go, and the groups it owns are dissolved. Reports stay. {email} can sign up again as a new account.", { name: a.name, email: a.email })}

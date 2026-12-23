@@ -4,7 +4,7 @@ import { hear } from "@/data/online"
 import { setLanguage } from "@/i18n"
 import { fillIn } from "@/ui/frame"
 import { openSheet, setUi, toggleMenu } from "@/ui/state"
-import { ASKS, at, PEOPLE, ref, TOPIC, type World } from "./world"
+import { ASKS, at, DEVICES, PEOPLE, PLACES, ref, TOPIC, type World } from "./world"
 
 // The prototype's scenes (prototype/flows/0-scenes.js) under the same names: `path` is where one is, `before` what the
 // world is like, `after` what has been done on the page once its lists are there.
@@ -88,6 +88,28 @@ const heavy = (w: World) => {
   const c = w.chats.find((x) => x.id === 103)!, some = w.messages.filter((m) => m.conversation.id === 103)
   for (let i = 0; i < 300; i++) w.messages.push({ ...some[i % some.length], id: 3000 + i, body: i % 3 ? some[i % some.length].body : long.repeat((i % 4) + 1), created_at: new Date(Date.parse(at("14:07")) + i).toISOString(), quote: undefined, topic: undefined, receipts: undefined })
   Object.assign(c, { last: w.messages.at(-1), unread: 240, read_up_to: 3059 })
+}
+/** Any scene with the longest names there can be, each still its own (`&worst`). */
+function worst(w: World) {
+  const to = new Map<string, string>(), all = <T,>(list: T[], name: (x: T) => string | undefined, long: (n: string, i: number) => string) => list.forEach((x, i) => name(x) && to.set(name(x)!, long(name(x)!, i)))
+  const cut = (text: string, most: number) => [...text].slice(0, most).join("")
+  all(Object.values(PEOPLE), (p) => p.name, (n, i) => cut(i % 2 ? `Aleksandra Wiśniewska-Kowalczyk ${n}` : `阿依古丽买买提江吐尔逊娜依古丽热合曼阿布都热依木${n}迪丽拜尔`, 32).replace(/.$/, String(i)))
+  all(DEVICES, (d) => d.name, (n, i) => (i ? `MacBook Pro 16 英寸（公司发的备用机）${n}` : `MacBook Pro 16 英寸（公司发的那台）${n}`))
+  all(PLACES, (p) => p.name, (n) => `northwind-storefront-checkout-address-${n}`)
+  all(w.agents, (a) => a.title, (n) => cut(`修复 checkout 在 Safari 17.4 上偶发的双重提交，带重试队列与幂等键，顺便把老浏览器上的表单校验也统一掉：${n} `.repeat(4), 200))
+  all(w.groups, (g) => g.name, (n) => cut(`跨团队的发版协调与事故响应小组（含外包、法务和客服同学）Release & Incident ${n}`, 64))
+  all(w.programs, (p) => p.name, (n) => cut(`${n} incident-response-and-billing-watcher`, 40))
+  all(w.chats, (c) => (c.kind === "channel" ? c.name : undefined), (n) => cut(`incident-2026-12-checkout-latency-postmortem-${n}`, 40))
+  for (const { content } of w.asks) if (content.command) content.command += ` --only ${Array.from({ length: 40 }, (_, i) => `t${i + 10}.test.ts`).join(" ")}`
+  const seen = new Set<object>(), walk = (x: unknown) => {
+    if (!x || typeof x !== "object" || seen.has(x)) return
+    seen.add(x)
+    for (const [k, v] of Object.entries(x)) {
+      if (typeof v !== "string") walk(v)
+      else if (["name", "title", "device_name", "from_name"].includes(k)) (x as Record<string, unknown>)[k] = to.get(v) ?? v
+    }
+  }
+  ;[w, PEOPLE, DEVICES, PLACES].forEach(walk)
 }
 const linkOf = (id: number, group: number, by: "me" | "zhou", left: number, joined: number, note?: string) => {
   const code = by === "me" ? "7Qk2mX4p" : "Vb93tLw6"
@@ -243,7 +265,7 @@ function keepLater(key: ThreadKey, text: string) {
   localStorage.setItem(`imbo.kept.${PEOPLE.me.id}`, JSON.stringify({ drafts: { [key]: text } }))
 }
 
-/** Into the scene the address asks for, light or dark and in the language it asks for as the prototype does (`&theme=dark&lang=en`). */
+/** Into the scene the address asks for, light or dark and in the language it asks for as the prototype does (`&theme=dark&lang=en`), with the longest names and commands (`&worst`), and cut off once it is there (`&down`). */
 export function enter(w: World) {
   const asked = new URLSearchParams(location.search), name = asked.get("scene"), look = asked.get("theme"), lang = asked.get("lang"), it = name && (SCENES[name] ?? SCENES[name.replace(/^[dp]w?-/, "")])
   if (!it) return
@@ -251,14 +273,15 @@ export function enter(w: World) {
   setUi({ look: look === "light" || look === "dark" ? look : "auto" })
   setLanguage(lang === "zh" || lang === "en" ? lang : "system")
   it.before?.(w)
+  if (asked.has("worst")) worst(w)
   history.replaceState(null, "", it.path)
   dispatchEvent(new PopStateEvent("popstate"))
-  if (!it.after) return
+  if (!it.after && !asked.has("down")) return
   const ready = () => {
     const s = getState(), at = location.pathname
     if (!s.account || !dataOf(s.agents) || !dataOf(s.groups) || !dataOf(s.conversations) || (/^\/groups\/\d/.test(at) && s.channels[Number(at.split("/")[2])]?.status !== "ready")) return
     off()
-    setTimeout(() => it.after!(w), 300)
+    setTimeout(() => (it.after?.(w), asked.has("down") && ((w.net = "down"), hear(false))), 300)
   }
   const off = subscribe(ready)
 }

@@ -8,7 +8,7 @@ import { B, Key, Oops, Tick, useTry } from "@/ui/bits"
 import { useDirty } from "@/ui/frame"
 import { I } from "@/ui/icons"
 import type { SheetOf } from "@/ui/props"
-import { closeSheet, toast } from "@/ui/state"
+import { doneWith, toast } from "@/ui/state"
 import { inWords, Modes } from "./parts"
 
 export function ReportForm({ s, sheet }: SheetOf<"report">): ReactNode {
@@ -30,7 +30,7 @@ export function ReportForm({ s, sheet }: SheetOf<"report">): ReactNode {
         if (!again) throw e
       }
       if (also && !blocked) await block(account)
-      closeSheet()
+      doneWith(sheet)
       toast(again ? t("You already reported {name}. The Imbo team handles it within 24 hours.", { name }) : t("Report sent. Thanks for telling us."), "success")
     })
   return (

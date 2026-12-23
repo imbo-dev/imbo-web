@@ -69,6 +69,39 @@ await run({
       await p.key("Don't allow").click()
       await two.said("'behavior': 'deny'")
     })
+    // No line break in it: what counts is the lines it takes in its box, 14 of them on a phone.
+    const tests = Array.from({ length: 40 }, (_, i) => `t${i + 10}.test.ts`), run = `pnpm vitest run ${tests.join(" ")}`, four = going("ask", run)
+    await step("a command of more than eight lines there shows its start until all of it is asked for, and a wider window counts again", p, async () => {
+      await four.said("asked")
+      await p.go("/sessions")
+      await p.key(/Release checks.*Wants to run a command/).click()
+      const card = p.page.locator(".nod"), pre = card.locator("pre"), all = p.key("Show all", true), less = p.key("Show less", true)
+      const seen = (of) => pre.getByText(of, { exact: true }).evaluate((w) => {
+        const a = w.getBoundingClientRect(), b = w.closest("pre").getBoundingClientRect(), key = w.closest("pre").querySelector("button")?.getBoundingClientRect()
+        return a.bottom <= (key?.top ?? b.bottom) + 1
+      })
+      const says = (what, ok) => {
+        if (!ok) throw new Error(`not so: ${what}`)
+      }
+      await all.waitFor()
+      const lines = await pre.evaluate((el) => (el.querySelector("button").getBoundingClientRect().top - el.getBoundingClientRect().top - parseFloat(getComputedStyle(el).paddingTop)) / parseFloat(getComputedStyle(el).lineHeight))
+      says(`eight lines, not ${lines}`, Math.floor(lines) === 8)
+      says("its end isn't in sight", (await seen(tests[0])) && !(await seen(tests.at(-1))))
+      await p.snap("ask-folded")
+      await all.click()
+      await less.waitFor()
+      await until("all of it is there", () => seen(tests.at(-1)))
+      await less.click()
+      await all.waitFor()
+      await until("it is folded again", async () => !(await seen(tests.at(-1))))
+      await p.page.setViewportSize({ width: 680, height: 844 })
+      await all.waitFor({ state: "detached" })
+      says("in a wider window it fits", await seen(tests.at(-1)))
+      await p.page.setViewportSize({ width: 390, height: 844 })
+      await all.waitFor()
+      await p.key("Allow").click()
+      await four.said("'behavior': 'allow'")
+    })
     const deep = "packages/shop-admin/src/features/checkout/refund-summary/index.tsx", three = going("ask", "--file", deep)
     await step("a file to change is told by where it is, and its folder and name show on a phone too", p, async () => {
       await three.said("asked")

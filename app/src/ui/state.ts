@@ -63,7 +63,7 @@ export type Ui = {
   seek: { key: ThreadKey; q: string; hits: number[]; at?: number; busy?: boolean } | null
   /** Picking messages; `out`: the ticks are sliding away. */
   pick: { key: ThreadKey; ids: number[]; out?: boolean } | null
-  /** The sessions named in what is being written: only they get it. */
+  /** The sessions named in what is being written, a line each: only they get it. */
   named: Partial<Record<ThreadKey, string>>
   /** What a topic's wrap-up says so far. */
   wrap: { id: number; text: string } | null
@@ -139,6 +139,8 @@ export const toggleMenu = (name: string, at?: { x: number; y: number }) => setUi
 export const closeMenu = () => ui.menu && setUi({ menu: null })
 export const openSheet = (sheet: Sheet) => setUi({ sheet, menu: null, palette: null, dirty: false })
 export const closeSheet = () => setUi({ sheet: null, dirty: false })
+/** What was asked for in it is done: it closes, unless it was closed by then and another one is open. */
+export const doneWith = (sheet: Sheet) => ui.sheet === sheet && closeSheet()
 /** Out of picking: the box is back first, and the ticks slide away. */
 export function unpick() {
   const { pick } = getUi()

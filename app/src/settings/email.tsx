@@ -9,12 +9,12 @@ import { Bold, Key, Oops, Swap, useTry } from "@/ui/bits"
 import { useDirty } from "@/ui/frame"
 import { I } from "@/ui/icons"
 import type { SheetOf } from "@/ui/props"
-import { closeSheet, toast } from "@/ui/state"
+import { doneWith, toast } from "@/ui/state"
 
 const typeOf = (e: unknown) => (e instanceof ApiError ? e.type : undefined)
 
 /** The code sent to the new address; the sixth digit sends it. */
-function Code({ email, next, onBack }: { email: string; next: number; onBack: (why?: string) => void }) {
+function Code({ email, next, onBack, onDone }: { email: string; next: number; onBack: (why?: string) => void; onDone: () => void }) {
   const [code, setCode] = useState(""), [locked, setLocked] = useState(false), [again, setAgain] = useState(next), [sent, setSent] = useState(false)
   const { error, busy, run, clear } = useTry(), wait = useSecondsUntil(again), field = useRef<HTMLInputElement>(null)
   const check = (code: string) =>
@@ -22,7 +22,7 @@ function Code({ email, next, onBack }: { email: string; next: number; onBack: (w
       try {
         const me = await changeEmail(email, code)
         if (!me) return
-        closeSheet()
+        onDone()
         toast(t("Email changed to {email}.", { email: me.email ?? email }), "success")
       } catch (e) {
         if (typeOf(e) === "/errors/email-taken") return onBack((e as ApiError).message)
@@ -90,7 +90,7 @@ function Code({ email, next, onBack }: { email: string; next: number; onBack: (w
   )
 }
 
-export function EmailForm({ s }: SheetOf<"email">): ReactNode {
+export function EmailForm({ s, sheet }: SheetOf<"email">): ReactNode {
   const [to, setTo] = useState(""), [next, setNext] = useState<number>(), [why, setWhy] = useState<string>()
   const { error, busy, run, clear } = useTry(), email = to.trim()
   useDirty(!!email)
@@ -149,6 +149,7 @@ export function EmailForm({ s }: SheetOf<"email">): ReactNode {
           <Code
             email={email}
             next={next}
+            onDone={() => doneWith(sheet)}
             onBack={(why) => {
               setWhy(why)
               setNext(undefined)

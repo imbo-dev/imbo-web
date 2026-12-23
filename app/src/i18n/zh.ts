@@ -37,6 +37,7 @@ export const zh = {
   "Read by all": "全部已读",
   "Sending…": "正在发送…",
   "You're offline. What you send is kept and goes out once you're back.": "网断了。写好的先存着，连上自动发出去。",
+  "You're offline. This is how it stood before. It's brought up to date once you're back.": "网断了。看到的是断网前的样子，连上会自己更新。",
   "Update Imbo to read this message.": "更新 Imbo 才能看这条",
   "Open {name}": "打开 {name}",
   "{name}'s profile": "{name}的资料",
@@ -87,6 +88,7 @@ export const zh = {
   "ID {id}": "ID {id}",
   // dates
   "Yesterday": "昨天",
+  "yesterday": "昨天",
   "Today": "今天",
   "{n} min ago": "{n} 分钟前",
   "{n} h ago": "{n} 小时前",
@@ -190,7 +192,8 @@ export const zh = {
   "Email changed to {email}.": "邮箱已改为 {email}。",
   "New email": "新邮箱",
   // delete account
-  "Type DELETE to confirm": "输入「删除账号」确认",
+  "DELETE": "删除账号",
+  "Type {word} to confirm": "输入「{word}」确认",
   // terms and privacy
   "Privacy": "隐私",
   // new chat
@@ -361,7 +364,7 @@ export const zh = {
   "Rename…": "改名…",
   "End session…": "结束会话…",
   "You haven't talked with it yet. If it's busy, it sees your message once this turn is done.": "还没和它说过话。它在忙的话，做完这一轮就会看到你的消息。",
-  "Show all {n} lines": "展开全部 {n} 行",
+  "Show all|lines": "展开全部",
   "Show all {n} files": "展开全部 {n} 个文件",
   "and {n} more files": "还有 {n} 个文件",
   "and 1 more file": "还有 1 个文件",
@@ -380,6 +383,7 @@ export const zh = {
   "Over 7 days old, it's gone": "过了 7 天，取不到了",
   "Restore channel": "恢复频道",
   "Only {who} gets it": "只有 {who} 会收到",
+  "Only {who} and {more} more get it": "只有 {who} 等 {n} 个会收到",
   "People only": "只发给人",
   "{n} session gets it": "{n} 个会话会收到",
   "{n} sessions get it": "{n} 个会话会收到",

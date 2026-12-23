@@ -4,7 +4,7 @@ import { dataOf, deleteAccount, isMe } from "@/data/store"
 import { t } from "@/i18n"
 import { navigate } from "@/lib/router"
 import { Head } from "@/sign/cast"
-import { Bold, Key, Oops, useTry } from "@/ui/bits"
+import { Bold, Key, Oops, Retype, TypeWord, useTry } from "@/ui/bits"
 import { useDirty } from "@/ui/frame"
 import { I } from "@/ui/icons"
 import type { SheetOf } from "@/ui/props"
@@ -40,9 +40,9 @@ export function DeleteForm({ s }: SheetOf<"delete-account">): ReactNode {
         </ul>
         <Head who="k" face="warn" size={88} />
       </div>
-      <label className="well focus-ring is-field ch-name">
-        <input data-first="" placeholder={t("Type DELETE to confirm")} aria-label={t("Type DELETE to confirm")} value={typed} readOnly={busy} autoComplete="off" autoCapitalize="off" spellCheck={false} onChange={(e) => setTyped(e.target.value)} />
-      </label>
+      <Retype data-first="" value={typed} readOnly={busy} onChange={(e) => setTyped(e.target.value)}>
+        <TypeWord />
+      </Retype>
       <Oops>{error}</Oops>
       <footer>
         <small>

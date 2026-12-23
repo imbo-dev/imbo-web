@@ -29,7 +29,7 @@ import { toolName } from "@/lib/format"
 import { goUp, groupPath, groupSetPath, navigate, parentOf, personPath } from "@/lib/router"
 import { glide } from "@/ui/glide"
 import { NameField, onEnter, Picture, Requests } from "@/people/parts"
-import { B, Bold, Bones, CopyKey, Failed, Fold, Ghost, Key, Oops, sideOf, Slot, Swap, Switch, Tabs, useTry } from "@/ui/bits"
+import { B, Bold, Bones, CopyKey, Failed, Fold, Ghost, Key, Oops, Retype, sideOf, Slot, Swap, Switch, Tabs, useTry } from "@/ui/bits"
 import { Person, Place, Tile } from "@/ui/faces"
 import { choices, Finder, flip, split, type Choice } from "@/ui/finder"
 import { Item, Line, Menu, Split, Sure } from "@/ui/frame"
@@ -173,7 +173,7 @@ function End({ s, dev, g, asked }: Props & { asked: boolean }) {
   const mine = ownsIt(s, g), [typed, setTyped] = useState(""), box = useRef<HTMLDivElement>(null)
   const { error, busy, run } = useTry()
   const ask = (on: boolean) => navigate(groupSetPath(g.id, ...(on ? ["leave"] : [])), { replace: true })
-  const ok = !mine || typed.trim() === g.name.trim(), channels = dataOf(s.channels[g.id] ?? LOADING)?.channels.length ?? 0
+  const ok = !mine || typed.trim().toLowerCase() === g.name.trim().toLowerCase(), channels = dataOf(s.channels[g.id] ?? LOADING)?.channels.length ?? 0
   useEffect(() => {
     const page = box.current!.closest<HTMLElement>(".pscroll, .scroll")
     if (asked && page) glide(page, "end", 300)
@@ -193,9 +193,9 @@ function End({ s, dev, g, asked }: Props & { asked: boolean }) {
         <Sure yes={mine ? t("Dissolve") : t("Leave")} busy={busy} off={!ok} onYes={go} onNo={() => ask(false)}>
           <p>{mine ? <Bold words={t("for good")} say={(gone) => ends(g.members.length, channels, gone)} /> : t("You stop seeing its messages, and your sessions leave too. To come back, someone has to invite you.")}</p>
           {mine && (
-            <label className="well focus-ring is-field">
-              <input placeholder={g.name} aria-label={t("Type the group's name to confirm")} value={typed} autoComplete="off" spellCheck={false} onChange={(e) => setTyped(e.target.value)} onKeyDown={onEnter(go)} />
-            </label>
+            <Retype label={t("Type the group's name to confirm")} value={typed} onChange={(e) => setTyped(e.target.value)} onKeyDown={onEnter(go)}>
+              <b>{g.name}</b>
+            </Retype>
           )}
           <Oops>{error}</Oops>
         </Sure>
@@ -366,6 +366,7 @@ export function GroupSet({ part: [k], ...x }: Props & { part: string[] }): React
   return (
     <Split
       label={t("Group settings")}
+      offline={s.offline}
       head={
         <>
           <Place name={g.name} src={g.avatar_url} size={32} />

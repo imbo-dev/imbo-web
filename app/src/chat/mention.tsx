@@ -61,7 +61,7 @@ export function MentionList({ id, items, at, onPick, onHover }: { id: string; it
             // The caret stays in the box: the pointer never takes the focus.
             <button key={m.key} id={`${id}-${i}`} type="button" role="option" aria-selected={i === at} tabIndex={-1} className={`state-layer ${i === at ? "is-at" : ""}`} onMouseDown={(e) => e.preventDefault()} onPointerMove={() => onHover(i)} onClick={() => onPick(m)}>
               {m.kind === "member" ? <Avatar name={m.name} src={m.url} size={24} /> : <Tile of={{ id: m.id, avatar: m.avatar }} tool={m.tool} size={24} />}
-              <span>{m.name}</span>
+              <span title={m.name}>{m.name}</span>
               <small>{whose(m)}</small>
             </button>
           ),

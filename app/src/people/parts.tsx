@@ -127,7 +127,9 @@ export function NameField({ label, value, wrong, save }: { label: string; value:
           {busy && <Spin size={16} />}
         </span>
       </label>
-      <Oops>{why ?? error}</Oops>
+      <p className="field-why" role="alert">
+        {why ?? error}
+      </p>
     </>
   )
 }

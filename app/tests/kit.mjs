@@ -91,7 +91,7 @@ export async function visit(who, { w = 1280, h = 800, touch = false } = {}) {
     /** A picture, once what moves has come to rest. */
     async snap(name) {
       await rest(150)
-      await page.evaluate(() => Promise.race([new Promise((r) => setTimeout(r, 1500)), Promise.all(document.getAnimations().map((a) => a.effect?.getComputedTiming().iterations !== Infinity && a.finished.catch(() => {})))]).then(() => {}))
+      await page.evaluate(() => Promise.race([new Promise((r) => setTimeout(r, 1500)), Promise.all(document.getAnimations().map((a) => a.timeline === document.timeline && a.effect?.getComputedTiming().iterations !== Infinity && a.finished.catch(() => {})))]).then(() => {}))
       await page.screenshot({ path: `${out}/${name}.png` })
     },
     /** `code`: asked before the mail goes out, gives what then reads the code in it. */

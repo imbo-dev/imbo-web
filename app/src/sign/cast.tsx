@@ -15,7 +15,7 @@ export type Say = Spot & { unit: number; side?: -1 | 1; dots?: 0 | 1 }
 /** `w` the white one, `k` the ink one. */
 export type Aim = { w?: Ball; k?: Ball; b?: Say }
 
-/** There is no card to draw them with: the still pictures are what stays. */
+/** There is no card to draw them with, or no connection to fetch how: the still pictures are what stays. */
 const Flat = createContext(false)
 
 /** `aim`: where they are on a canvas this big; asked every frame. Under it, what stands in for them. */
@@ -30,7 +30,7 @@ export function Cast({ aim, children }: { aim: (w: number, h: number) => Aim; ch
       if (off) return
       drop = act(box.current!.querySelector("canvas")!, (w, h) => now.current.aim(w, h), () => now.current.dark, () => (delete box.current?.dataset.flat, setFlat(false)))
       if (!drop) setFlat(true)
-    })
+    }, () => off || setFlat(true))
     return () => ((off = true), drop?.())
   }, [])
   return (
@@ -49,7 +49,7 @@ function Still({ who, at: { x, y, r, face = "open", show = 1 } }: { who: "w" | "
   const greets = !useContext(Flat) && (face === "hello" || face === "bye"), pic = greets || face === "ghost" ? "open" : face
   return (
     <div className={`still is-${who}`} style={{ "--x": x, "--y": y, "--r": r, opacity: show * (face === "ghost" ? 0.34 : 1) } as CSSProperties}>
-      {["", "-dark"].map((d) => PICS[`./stills/${pic}${d}.webp`] && <img key={d} className={d ? "is-d" : "is-l"} src={PICS[`./stills/${pic}${d}.webp`]} alt="" />)}
+      {["", "-dark"].map((d) => PICS[`./stills/${pic}${d}.webp`] && <img key={d} className={d ? "is-d" : "is-l"} src={PICS[`./stills/${pic}${d}.webp`]} alt="" onError={(e) => void (e.currentTarget.style.visibility = "hidden")} />)}
     </div>
   )
 }

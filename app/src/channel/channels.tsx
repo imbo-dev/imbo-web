@@ -5,7 +5,7 @@ import type { Conversation, Group } from "@/data/contract"
 import { conversationTitle, foldSection, iRun, retryChannels, ringing, type ThreadKey, joinsOf } from "@/data/store"
 import { t } from "@/i18n"
 import { groupPath, groupSetPath, navigate } from "@/lib/router"
-import { B, Bones, Failed, Fold, Ghost } from "@/ui/bits"
+import { B, Bones, Cut, Failed, Fold, Ghost } from "@/ui/bits"
 import { Avatar } from "@/ui/faces"
 import { Menu } from "@/ui/frame"
 import { useHold } from "@/ui/hold"
@@ -88,14 +88,14 @@ export function Channels({ s, u, dev, g, at, topic }: View & { g: Group; at?: Th
   if (l.status === "error") return <Failed why={l.error.message} again={() => retryChannels(g.id)} />
   const { sections, channels, topics } = l.data, runs = iRun(s, g)
   const knocks = runs ? joinsOf(s, g) : [], first = knocks[0]?.from
-  const asked = first && (knocks.length > 1 ? t("{n} people want to join|bar", { name: first.name, n: knocks.length }) : t("{name} wants to join", { name: first.name }))
+  const asking = (name: string) => (knocks.length > 1 ? t("{n} people want to join|bar", { name, n: knocks.length }) : t("{name} wants to join", { name }))
   const menu = u.menu?.name ?? "", held = dev === "d" && Number(/^chan:(\d+)$/.exec(menu)?.[1])
   return (
     <div className="chans">
       {first && (
-        <B cls="knock notice is-info is-in" data-flip="knock" title={asked} onClick={() => navigate(groupSetPath(g.id, "members"))}>
+        <B cls="knock notice is-info is-in" data-flip="knock" title={asking(first.name)} onClick={() => navigate(groupSetPath(g.id, "members"))}>
           <Avatar name={first.name} src={first.avatar_url} size={22} />
-          <span>{asked}</span>
+          <Cut name={first.name} say={asking} />
           <I of={ChevronRight} size={15} />
         </B>
       )}

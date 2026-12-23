@@ -79,11 +79,9 @@ export function AddContact({ s }: View): ReactNode {
           }}
         />
       </label>
-      {why && (
-        <p className="mem-none is-in" role="alert">
-          {why}
-        </p>
-      )}
+      <p className="why-1" role="alert">
+        {why}
+      </p>
       <Swap k={!to || self || none ? "own" : known ? String(known.id) : looking ? "look" : "found"}>
         {!to || self || none ? (
           <div className="own-id">

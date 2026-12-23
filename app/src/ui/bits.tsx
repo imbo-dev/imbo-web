@@ -1,10 +1,10 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode, type RefObject } from "react"
-import { Check, Copy, Search as Glass, X } from "lucide-react"
+import { useEffect, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type RefObject } from "react"
+import { Check, Copy, Search as Glass, WifiOff, X } from "lucide-react"
 import { messageOf } from "@/data/layer"
 import { t } from "@/i18n"
 import { calm } from "./glide"
 import { I } from "./icons"
-import { copy, useUi } from "./state"
+import { copy, toast, useUi } from "./state"
 
 // The small parts every screen is put together from, written as the prototype has them (prototype/parts/3-bits.js); their
 // looks are styles/parts.css.
@@ -97,7 +97,9 @@ export const Tabs = <K extends string>({ label, value, options, pick, cls = "" }
   <div className={`tabs ${cls}`} role="radiogroup" aria-label={label} onKeyDown={onArrows}>
     {options.map(([id, name, n, loud]) => (
       <B key={id} role="radio" aria-checked={id === value} tabIndex={id === value ? 0 : -1} onClick={() => pick(id)}>
-        {name}
+        <span className="tab-n" data-name={name}>
+          {name}
+        </span>
         {!!n && <em className={loud ? "unread" : ""}>{n}</em>}
       </B>
     ))}
@@ -233,6 +235,45 @@ export function Bold({ words, say }: { words: string; say: (part: string) => str
     </>
   )
 }
+/** A line about someone or something: with no room for all of it the name is cut, not what is said of it. `bold`: from the name on, or only the name. Read out, it is one sentence. */
+export function Cut({ name, say, bold }: { name: string; say: (name: string) => string; bold?: "name" | "rest" }) {
+  const all = say(name), at = all.indexOf(name), Name = bold ? "b" : "span", Rest = bold === "rest" ? "b" : "span"
+  if (at < 0) return <span>{all}</span>
+  return (
+    <span className="cut">
+      <span className="sr">{all}</span>
+      <span aria-hidden="true">{all.slice(0, at)}</span>
+      <Name aria-hidden="true">{name}</Name>
+      <Rest aria-hidden="true">{all.slice(at + name.length)}</Rest>
+    </span>
+  )
+}
+
+/** What has to be typed to go on stands over its box, not in it: a long one is there whole, and still is while it is typed. */
+export const Retype = ({ children, label, ...input }: InputHTMLAttributes<HTMLInputElement> & { label?: string }) => (
+  <label className="retype">
+    <span>{children}</span>
+    <span className="well focus-ring is-field">
+      <input aria-label={label} autoComplete="off" autoCapitalize="off" spellCheck={false} {...input} />
+    </span>
+  </label>
+)
+/** Over the box of what can't be taken back: the word that is to be typed there. */
+export const TypeWord = () => <Bold words={t("DELETE")} say={(word) => t("Type {word} to confirm", { word })} />
+
+/** The files that go with a message: more than fit in a few rows scroll, with the one just added in sight. */
+export function Atts({ n, children }: { n: number; children: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null), was = useRef(0)
+  useLayoutEffect(() => {
+    if (n > was.current) box.current!.scrollTop = box.current!.scrollHeight
+    was.current = n
+  }, [n])
+  return (
+    <div className="atts is-in" ref={box}>
+      {children}
+    </div>
+  )
+}
 
 /** The search box that opens the finder. */
 export const Search = ({ text = t("Search"), kbd, onClick }: { text?: string; kbd?: string; onClick: () => void }) => (
@@ -244,14 +285,22 @@ export const Search = ({ text = t("Search"), kbd, onClick }: { text?: string; kb
 )
 
 const WIDTHS = [62, 44, 70, 52, 38, 58, 66, 48]
-/** Loading: grey bars in the shape of what comes. */
-export const Bones = ({ n = 8, kind }: { n?: number; kind: "list" | "talk" }) => (
-  <div className={`bones is-${kind}`} role="status" aria-label={t("Loading")}>
+/** Loading: grey bars in the shape of what comes. `tall`: rows of two lines beside a face. */
+export const Bones = ({ n = 8, kind, tall }: { n?: number; kind: "list" | "talk"; tall?: boolean }) => (
+  <div className={`bones is-${kind} ${tall ? "is-tall" : ""}`} role="status" aria-label={t("Loading")}>
     {Array.from({ length: n }, (_, i) => (
       <div key={i} className={kind === "talk" && i % 3 === 2 ? "is-own" : ""}>
         <i />
         <span style={{ width: `${WIDTHS[i % 8]}%` }} />
       </div>
+    ))}
+  </div>
+)
+/** The same for the tabs over my sessions. */
+export const TabBones = () => (
+  <div className="bones-t">
+    {[85, 91, 75].map((w) => (
+      <i key={w} style={{ width: w }} />
     ))}
   </div>
 )
@@ -311,6 +360,13 @@ export function Slot({ on, children }: { on: boolean; children: ReactNode }) {
     </div>
   )
 }
+/** Over what is on the page while the server can't be reached. `sends`: something can be sent from here; elsewhere what is shown may be old. */
+export const Offline = ({ sends }: { sends?: boolean }) => (
+  <div className={`offline notice is-warning is-in ${sends ? "" : "is-old"}`} role="status">
+    <I of={WifiOff} size={16} />
+    <span>{sends ? t("You're offline. What you send is kept and goes out once you're back.") : t("You're offline. This is how it stood before. It's brought up to date once you're back.")}</span>
+  </div>
+)
 /** The time a sentence waits for: a line of it stays, `role="status"`. */
 export const Spin = ({ size = 18 }: { size?: number }) => (
   <span className="spin" role="status" aria-label={t("One moment")}>
@@ -339,6 +395,7 @@ export function useTry() {
       return true
     } catch (e) {
       if (on.current) setError(messageOf(e))
+      else toast(messageOf(e))
       return false
     } finally {
       if (on.current) setBusy(false)

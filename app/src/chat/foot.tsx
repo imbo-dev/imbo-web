@@ -4,7 +4,7 @@ import type { Message, MyAgent } from "@/data/contract"
 import { cutOff, nowOf, type State } from "@/data/store"
 import { t } from "@/i18n"
 import { eventOf } from "@/lib/events"
-import { clock, sameDay, shortWhen, toolName } from "@/lib/format"
+import { toolName, within } from "@/lib/format"
 import { doingOf } from "@/lib/session-line"
 import { whyOf } from "@/lib/why"
 import { I } from "@/ui/icons"
@@ -29,7 +29,7 @@ export function EventLine({ s, m }: { s: State; m: Message }) {
   return e ? (
     <div className="sys" data-flip="">
       <I of={e.icon} size={14} />
-      {e.text}
+      <span>{e.text}</span>
     </div>
   ) : null
 }
@@ -50,8 +50,6 @@ export const Typing = ({ children }: { children?: ReactNode }) => (
     <small>{children}</small>
   </div>
 )
-
-const lastSeen = (at: string) => (sameDay(at, new Date().toISOString()) ? clock(at) : shortWhen(at))
 
 /** It isn't open, which is nothing out of the ordinary; not that its computer can't be reached. */
 export const closed = (s: State, x: MyAgent) => nowOf(s, x) === "off" && x.wake?.state !== "failed" && (!!x.wakeable || !cutOff(s, x))
@@ -84,7 +82,7 @@ export function Working({ s, x, bare }: { s: State; x: MyAgent; bare: boolean })
   return (
     <Told key="lost" icon={Unplug} title={t("{on} can't be reached", { on })}>
       {x.last_online_at
-        ? t("Last online {at}. It may be asleep or offline. What you say now arrives as soon as it's back.", { at: lastSeen(x.last_online_at) })
+        ? t("Last online {at}. It may be asleep or offline. What you say now arrives as soon as it's back.", { at: within(x.last_online_at) })
         : t("It may be asleep or offline. What you say now arrives as soon as it's back.")}
     </Told>
   )

@@ -34,7 +34,7 @@
 .bubble:is(.is-own, .is-agent).is-tail::before { left: auto; right: 0; transform: scaleX(-1); }
 /* 要改的文件写整条路径，窄了从中间省，最后一层文件夹和文件名留全。--end 是留全的那一截有几个字宽，字体等宽；不用 flex 排，那样复制出来会断成两行 */
 .nod li { height: auto; min-height: 28px; } .nod li .nod-path { contain: inline-size; white-space: normal; overflow-wrap: anywhere; } .nod li .nod-path > span { display: inline-block; text-wrap: nowrap !important; max-width: max(0px, 100% - var(--end) - 1px); vertical-align: bottom; }
-.bubble p { white-space: pre-wrap; } .nod header small { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .phone .nod.notice p { text-wrap: wrap !important; } .phone .sub-l .line-t > * { white-space: normal; } .viewer.on-p .v-go { display: none; }
+.bubble p { white-space: pre-wrap; } .nod header small { min-width: 0; overflow-wrap: anywhere; } .nod:not(.pr-ask) header small { text-align: start; white-space: normal; } .phone .nod.notice p { text-wrap: wrap !important; } .phone .sub-l .line-t > * { white-space: normal; } .viewer.on-p .v-go { display: none; }
 .bubble a { color: var(--semantic-color-text-link); text-decoration: underline; text-underline-offset: 2px; text-decoration-thickness: 1px; }
 .bubble.is-own a { color: inherit; }
 .bubble :is(h1, h2, h3) { font-size: 1em; font-weight: 600; } .bubble ul:not(.todo) { padding-left: 18px; display: grid; gap: 4px; } .bubble blockquote { margin: 0; padding-left: 10px; border-left: 2.5px solid color-mix(in srgb, currentColor 22%, transparent); } .bubble hr { width: 100%; margin: 10px 0; border: 0; border-top: 1px solid color-mix(in srgb, currentColor 16%, transparent); }
@@ -76,7 +76,7 @@
 .sheet .make > footer { position: sticky; bottom: 0; z-index: 1; padding-bottom: calc(20px + var(--low)); background: var(--face); box-shadow: 0 2px var(--face); } .sheet .make > footer::before { content: ""; position: absolute; inset: auto 0 100%; height: 32px; background: linear-gradient(transparent, var(--face)); pointer-events: none; }
 .phone .pickbar { margin-bottom: calc(14px + var(--low)); }
 .phone .thread { scrollbar-gutter: auto; scrollbar-width: none; overscroll-behavior: contain; } .phone :is(.pscroll, .sheet) { overscroll-behavior: contain; }
-.cmd-l { display: block; padding-left: 4ch; text-indent: -4ch; } .cmd-w { display: inline-block; max-width: 100%; text-indent: 0; word-break: break-all; vertical-align: top; } .cmd-w.is-first { padding-left: 4ch; text-indent: -4ch; max-width: calc(100% + 4ch); box-sizing: border-box; } :root .phone :is(.cmd-l, .cmd-w) { text-wrap: wrap; }
+.cmd { display: block; overflow: clip; } .cmd-l { display: block; padding-left: 4ch; text-indent: -4ch; } .cmd-w { display: inline-block; max-width: 100%; text-indent: 0; word-break: break-all; vertical-align: top; } .cmd-w.is-first { padding-left: 4ch; text-indent: -4ch; max-width: calc(100% + 4ch); box-sizing: border-box; } :root .phone :is(.cmd-l, .cmd-w) { text-wrap: wrap; }
 .phone .m { -webkit-touch-callout: none; } .phone .thread .m :is(.bubble, .bubble *) { user-select: none; -webkit-user-select: none; }
 .phone .viewer { padding-top: var(--roof, 0px); }
 
@@ -93,7 +93,9 @@
 .shots.is-many { grid-template-columns: repeat(2, minmax(0, auto)); width: fit-content; } .is-many .pic { height: 100%; }
 /* 往左拨一条消息是回复它，上下照常滚 */
 .phone .m { touch-action: pan-y; } .sw { opacity: 0; transition: opacity .12s; } .is-pulled > .sw { opacity: 1; }
-.nod-more { display: block; margin-top: 6px; font: 600 var(--t-sub)/20px var(--semantic-typography-body-font-family); color: var(--semantic-color-text-link); }
+/* 断着网取不到头像时先空着一格 */
+.tile.is-face:not(:has(> img)) { background: var(--semantic-color-surface-sunken); }
+.nod-more { display: block; margin-top: 6px; font: 600 var(--t-sub)/20px var(--semantic-typography-body-font-family); color: var(--semantic-color-text-link); user-select: none; -webkit-user-select: none; }
 .stopped { display: flex; align-items: center; gap: 12px; margin: 0 20px 20px; padding: 12px 16px; line-height: 1.55; } .stopped > span { flex: 1; min-width: 0; } .stopped b { display: block; } .phone .stopped { margin: 0 12px calc(12px + var(--low)); }
 /* 宽屏上光标多半就在输入框里，蓝圈会一直亮着，这里换成描一道边 */
 .wide .comp .well.is-field:has(:focus-visible) { outline: 1px solid var(--semantic-color-border-strong); outline-offset: 0; }
@@ -136,7 +138,7 @@
 /* 消息旁那排键：键盘走到时也露出来；没有鼠标的平板点一下这条消息就出来 */
 .tools:has(:focus-visible), .m-body:has(> .m-line > .m-extra:hover) > .m-line .tools { opacity: 1; pointer-events: auto; } @media (hover: none) { .wide .m-line { cursor: pointer; } }
 /* 申请的人叫什么、编号多少，一行里 */
-.ask-h > span { min-width: 0; } .ask-h + .yesno { margin-top: 12px; } .ask-h .ask-n { display: flex; align-items: baseline; gap: 6px; } .ask-n > b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ask-n > small { flex: none; }
+.ask-h > span { min-width: 0; grid-template-columns: minmax(0, 1fr); } .ask-h + .yesno { margin-top: 12px; } .ask-h .ask-n { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; } .ask-n > b { min-width: 0; overflow-wrap: anywhere; } .ask-n > small { flex: none; }
 .seekbar .retry { flex: none; margin: 0 !important; } .seekbar .retry + *, .seekbar small:empty { display: none; }
 /* 顶栏里头像的间距留在外圈，在线的点才贴着头像 */
 .with-dot > .avatar { margin: 0 !important; } .bar .with-dot { margin-right: 8px; }
@@ -145,10 +147,19 @@
 .proj header span, .pal small { flex: 1 0 auto; max-width: 50%; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } 
 .proj header .ghost { margin-left: auto; } .proj header > :is(svg, .ghost), .pal > :is(.avatar, .tile, .pal-i, kbd) { flex: none; }
 .is-set nav { grid-template-columns: minmax(0, 1fr); }
-.comp textarea::placeholder { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* 提示的话只占一行，放不下就淡出去：多行的输入框里浏览器不画省略号 */
+.comp textarea:placeholder-shown { white-space: nowrap; overflow: hidden; mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent); } .well > input:not(:focus) { text-overflow: ellipsis; }
+/* 一句话说到谁：放不下时收短的是名字，后面那半句留全 */
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.cut { position: relative; display: flex; align-items: baseline; min-width: 0; max-width: 100%; white-space: pre; } .cut > * { flex: none; } .cut > :nth-child(3) { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.bar-t { grid-template-columns: minmax(0, 1fr); } .bar-t > .has-menu { display: grid; justify-items: start; min-width: 0; } .to, .to-sub { max-width: 100%; min-width: 0; } :is(.to, .to-sub) > span { min-width: 0; } :is(.to, .to-sub) > svg { flex: none; } .to { box-sizing: border-box; }
+/* 谁说的：会话名放不下时，先收短后面的主人和收件人，收到剩几个字再收会话名 */
+.who { max-width: 100%; } .who > :first-child { flex: 0 1 auto; min-width: 0; } .who > .is-long { flex: 0 1000000 auto; min-width: 72px; } .who > span > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; } .who > span > :is(svg, .avatar) { flex: none; }
+.m-body { grid-template-columns: minmax(0, 1fr); }
+.mebar b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* 窄到 320（老的小手机，或把宽屏放大到 400%） */
-.mob { --bw: min(292px, 100vw - 68px); } .mob .m.is-pick { --bw: min(292px, 100vw - 98px); } .phone .set-c { grid-template-columns: minmax(0, 1fr); } .phone :is(.field, .seekbar) .well { min-width: 0; } .mob .m.is-pick .m-body { grid-template-columns: minmax(0, 1fr); }
+.mob { --bw: min(292px, 100vw - 68px); } .mob .m.is-pick { --bw: min(292px, 100vw - 98px); } .phone .set-c { grid-template-columns: minmax(0, 1fr); } .phone :is(.field, .seekbar) .well { min-width: 0; }
 @media (max-width: 359px) { .phone .skin { flex: 1; min-width: 0; } .phone .skin-p { width: 100%; } .phone .tabs.is-flat, .phone .g-top { flex-wrap: wrap; } .phone .pickbar > .key svg, .phone .pickbar > .key .done-i { display: none; } }
 /* 英文比中文宽的地方（原型的 en.css） */
 .wide:lang(en) :is(.make-row, .info dl) { grid-template-columns: 76px minmax(0, 1fr); }
@@ -167,3 +178,34 @@
 .is-fitting .m.is-pick :is(.tick, .tools) { animation: none; }
 /* Beside a channel, the three tabs with their numbers are wider in English. */
 .side.is-who:lang(en) { width: 256px; }
+
+/* 窗口很矮：空页的字和键往上让，再矮就滚；弹框里的键钉在底下，上面的内容自己滚 */
+.nothing { padding: 0 24px; overflow: hidden auto; } .nothing::before, .nothing::after { content: ""; flex: 1 1 0; min-height: 40px; } .nothing::before { max-height: 232px; } .nothing > * { flex: none; } .nothing > .offline { order: -1; align-self: stretch; margin-inline: -4px; }
+/* 不在对话里的断网条，和下面的东西隔开一点 */
+.offline.is-old { margin-bottom: 12px; }
+.wide .modal:not(.is-set) .make { grid-auto-rows: max-content; }
+.wide .modal .make > :is(footer, .swap:has(> div > footer)) { position: sticky; bottom: 0; z-index: 1; margin-top: -6px; padding-top: 6px; background: var(--face); box-shadow: 0 4px var(--face); } .wide .modal .make > :is(footer, .swap:has(> div > footer))::before { content: ""; position: absolute; inset: auto 0 100%; height: 10px; background: linear-gradient(transparent, var(--face)); pointer-events: none; }
+/* 附件多了自己滚，不把写字的地方顶没。上下还有的时候那道边是淡出的，浏览器不认滚动进度就直接切断 */
+.atts { max-height: 144px; overflow-y: auto; scrollbar-width: none; margin-top: -8px; margin-right: -2px; padding: 8px 8px 0 0; } .make .atts { margin: -8px -8px 0 0; } .make > .atts { margin-top: -14px; }
+@property --low-edge { syntax: "<length>"; inherits: false; initial-value: 0px; } @property --top-edge { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@supports (animation-timeline: scroll(self)) { :is(.atts, .t-list) { mask-image: linear-gradient(transparent, #000 var(--top-edge), #000 calc(100% - var(--low-edge)), transparent); animation: edges linear both; animation-timeline: scroll(self); } .atts.is-in { animation: in .26s var(--semantic-motion-easing-enter) both, edges linear both; animation-timeline: auto, scroll(self); } @keyframes edges { from { --top-edge: 0px; --low-edge: 24px; } 20% { --top-edge: 24px; } 80% { --low-edge: 24px; } to { --top-edge: 24px; --low-edge: 0px; } } }
+/* 要照着打的字写在框上面 */
+.retype { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; } .retype > span:first-child { overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; } .ask .retype { margin-bottom: 12px; } .ask .retype .well { margin: 0; }
+
+/* 换一个页签，字变粗，旁边的不挪：每个页签都按粗的那种字留宽 */
+.tab-n { display: inline-grid; } .tab-n::after { content: attr(data-name); height: 0; overflow: hidden; visibility: hidden; font-weight: 600; }
+/* 骨架一行多高，照要来的那种行 */
+.bones.is-list { gap: 0; padding-block: 0; } .wide .bones.is-list > div { height: 40px; } .wide :is(.bones.is-tall, .set-c .bones) > div { height: 56px; } .phone .bones.is-list > div { height: 56px; } .phone .set-c .bones.is-list > div { height: 64px; } .phone .bones.is-tall > div { height: 72px; }
+.wide :is(.list, .people) .bones { padding-inline: calc(var(--col) + var(--in)); } .bones.is-tall i { width: 40px; height: 40px; border-radius: 50%; } .phone .bones.is-tall i { width: 48px; height: 48px; }
+.wide .bones-t { padding: 0 var(--col) 8px; } .wide .bones-t i { height: 28px; } .bones-t + .bones::before { content: ""; width: 96px; height: 12px; margin: 10px 0; border-radius: 6px; background: var(--semantic-color-surface-selected); animation: bone 1.4s ease-in-out infinite; } .phone .bones-t + .bones::before { margin-block: 14px; }
+/* 一眨眼就好的事不闪那一下：等过了三分之一秒才变淡、才转圈 */
+.key.is-busy { transition: opacity .2s .3s; } .well > .spin { animation: fade .2s .3s both; }
+/* 名字没改成的原因占着框下面那一行，出来时下面几行不动 */
+.set-c > .field-why { min-height: 20px; margin: -8px 8px -4px 108px; font-size: var(--t-sub); line-height: 20px; color: var(--semantic-color-feedback-error); } .phone .set-c > .field-why { margin-left: 102px; }
+/* 菜单里的一行：名字收短，不冲出框；后面的小字最多占四成 */
+.menu button > span:last-of-type { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .menu button > small { flex: 0 1 auto; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .menu button > small:empty { display: none; } .menu button > .cm-on { flex: none; }
+/* 系统的一句话长了折行；回答过的命令再长也只留三行 */
+.sys { max-width: 100%; box-sizing: border-box; padding-inline: 8px; } .sys > svg { flex: none; } .sys > span { min-width: 0; overflow-wrap: anywhere; } .nod.is-done > span { min-width: 0; } .nod.is-done code { display: -webkit-inline-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; vertical-align: bottom; overflow-wrap: anywhere; }
+.stub { max-width: min(420px, 100%); }
+/* 倒计时少一位数，旁边那个键不挪 */
+.mail-more .link:first-child { min-width: 96px; text-align: start; font-variant-numeric: tabular-nums; } .mail-more:lang(en) .link:first-child { min-width: 128px; }

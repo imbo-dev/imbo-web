@@ -6,7 +6,7 @@
 .g-mine { display: grid; gap: 8px; padding: 0 8px 16px; } .g-mine > div:last-child { display: flex; align-items: center; gap: 12px; } .g-mine > div:last-child > small { flex: 1; font-size: var(--t-sub); color: var(--semantic-color-text-tertiary); }
 
 /* 成员：名字长了省略的是名字，身份一直看得到 */
-.folk .line-t > b { display: flex; align-items: center; } .folk .line-t > b > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; } .folk .role { flex: none; } .folk .line-t small { overflow-wrap: anywhere; }
+.folk .line-t > b { display: flex; align-items: center; } .folk .line-t > b > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; } .folk .role { flex: none; } .folk .line-t small { overflow-wrap: anywhere; } .folk .line-t small > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
 
 /* 频道：左边的点拖着换位置，拿着的那一行跟着手，别的让开 */
 .set-cat > h4 { display: flex; align-items: center; gap: 4px; } .set-cat > h4 > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .set-cat > h4 > .ghost { margin-block: -4px; } .set-cat > h4:not(:first-child) { margin-top: 8px; }
@@ -30,7 +30,7 @@ button.grip { flex: none; margin: 0 -12px 0 -6px; padding: 12px 6px !important; 
 [data-share] .line-t > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; overflow-wrap: anywhere; }
 
 /* 给谁看：没有折叠箭头的行，图标和有箭头的对齐 */
-.give-n b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .give-n > :is(svg, small) { flex: none; } .give-n > small { max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } span.give-n > svg { margin-left: 23px; } .phone span.give-n > svg { margin-left: 24px; }
+.give-n { height: auto; min-height: 36px; } .give-n > svg { flex: none; } .give-t { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; padding-block: 6px; line-height: 1.4; } .give-t > * { min-width: 0; overflow-wrap: anywhere; white-space: normal; } .give-t > b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; } .give-n .give-t > small { margin: 0; } span.give-n > svg { margin-left: 23px; } .phone span.give-n > svg { margin-left: 24px; }
 
 /* 设置：电脑、换邮箱、删除账号、手机上的「我」 */
 .comp-c .ask { margin: 4px 8px 8px 56px; } .phone .comp-c .ask { margin-left: 8px; } a.line { color: inherit; text-decoration: none; }
@@ -40,3 +40,5 @@ button.grip { flex: none; margin: 0 -12px 0 -6px; padding: 12px 6px !important; 
 .wide .comp-c + .comp-c > .line { width: calc(100% + 16px); } .wide .set-c > .mem-none { padding-inline: 8px; } .phone .set-c > .halt { margin: 0 8px 16px; }
 .slot { scroll-margin-block: 12px; }
 .field > span:first-child:has(+ .grow) { flex: 0 1 auto; width: auto; } .field > b + .grow { margin-left: -12px; } .phone .field > span:first-child:not(:has(+ .grow)) { width: 82px; } .phone .field > .is-mail { overflow: visible; white-space: normal; overflow-wrap: anywhere; line-height: 1.4; }
+/* 查没查到写在输入框下面，那一行一直留着，出来时下面的不动 */
+.make > .why-1 { min-height: 20px; margin: -12px 0 -8px; padding: 0 4px; font-size: var(--t-sub); line-height: 20px; color: var(--semantic-color-text-tertiary); } .phone .make > .why-1 { margin: -14px 0 -10px; }

@@ -26,7 +26,7 @@ import {
 import { ago, fileSize, toolName } from "@/lib/format"
 import { quoted } from "@/lib/markdown"
 import { useObjectUrl } from "@/lib/useObjectUrl"
-import { Bold, Ghost, Key } from "@/ui/bits"
+import { Atts, Bold, Cut, Ghost, Key } from "@/ui/bits"
 import { Avatar, Tile } from "@/ui/faces"
 import { FileArt } from "@/ui/file"
 import { closeSheet, setUi, showBeside, toast, toggleMenu, type Dev, type Ui } from "@/ui/state"
@@ -50,7 +50,7 @@ const byTouch = () => matchMedia("(pointer: coarse)").matches
  * that lists them (`listed`), unless some are named. In a direct chat it opens the places it can go to.
  */
 export function Whom({ s, u, sub, dev, listed }: { s: State; u: Ui; sub: Subject; dev: Dev; listed?: boolean }) {
-  const { c, key } = sub, name = `to:${key}`, only = u.named[key], cls = dev === "p" ? "to-sub focus-ring" : "to state-layer focus-ring"
+  const { c, key } = sub, name = `to:${key}`, only = u.named[key]?.split("\n"), cls = dev === "p" ? "to-sub focus-ring" : "to state-layer focus-ring"
   if (!c) return null
   if (c.kind === "direct") {
     if (!c.peer) return null
@@ -60,9 +60,9 @@ export function Whom({ s, u, sub, dev, listed }: { s: State; u: Ui; sub: Subject
         <button type="button" className={cls} aria-expanded={u.menu?.name === name} onClick={() => (dev === "p" ? setUi({ sheet: { name: "send-to", key } }) : toggleMenu(name))}>
           <span>
             {x ? (
-              <Bold words={x.title} say={(to) => (x.online ? t("To {to}", { to }) : t("To {to}, once it's back online", { to }))} />
+              <Cut bold="name" name={x.title} say={(to) => (x.online ? t("To {to}", { to }) : t("To {to}, once it's back online", { to }))} />
             ) : (
-              <Bold words={t("{name}'s inbox", { name: peer })} say={(to) => t("To {to}", { to })} />
+              <Cut bold="rest" name={peer} say={(name) => t("To {to}", { to: t("{name}'s inbox", { name }) })} />
             )}
           </span>
           <I of={ChevronDown} size={13} />
@@ -83,7 +83,7 @@ export function Whom({ s, u, sub, dev, listed }: { s: State; u: Ui; sub: Subject
     <button type="button" className={cls} onClick={() => (dev === "p" ? setUi({ sheet: { name: c.kind === "channel" ? "hears" : "join", id: c.id } }) : (setUi({ side: "who" }), showBeside("members", key)))}>
       <span>
         {only ? (
-          <Bold words={only} say={(who) => t("Only {who} gets it", { who })} />
+          <Cut bold="name" name={only.length > 2 ? only[0] : only.join(t(", "))} say={(who) => (only.length > 2 ? t("Only {who} and {more} more get it", { who, more: only.length - 1, n: only.length }) : t("Only {who} gets it", { who }))} />
         ) : n ? (
           <Bold words={String(n)} say={(x) => (n === 1 ? t("{n} session gets it", { n: x }) : t("{n} sessions get it", { n: x }))} />
         ) : (
@@ -172,11 +172,11 @@ function Above({ s, k }: { s: State; k: ThreadKey }) {
         </div>
       )}
       {files.length > 0 && (
-        <div className="atts is-in">
+        <Atts n={files.length}>
           {files.map((a) => (
             <Att key={a.key} k={k} a={a} />
           ))}
-        </div>
+        </Atts>
       )}
       {why && <p className="oops" role="alert">{why}</p>}
     </>
@@ -236,7 +236,7 @@ export function Composer({ s, u, sub, dev, listed }: { s: State; u: Ui; sub: Sub
   // eslint-disable-next-line react-hooks/exhaustive-deps -- what it takes from the rest of the state is these
   const names = useMemo(() => (c ? mentionsOf(s, c) : []), [c, s.groups, s.channels, s.contacts, s.account?.id])
   const named = useMemo(() => namedIn(text, names), [text, names])
-  const only = named.filter((m) => m.kind === "session").map((m) => m.name).join(t(", ")) || undefined
+  const only = named.filter((m) => m.kind === "session").map((m) => m.name).join("\n") || undefined
   useEffect(() => {
     setUi((x) => (x.named[key] === only ? {} : { named: { ...x.named, [key]: only } }))
   }, [key, only])

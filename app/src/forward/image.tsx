@@ -15,7 +15,7 @@ import { TalkFace, Tile } from "@/ui/faces"
 import { Line } from "@/ui/frame"
 import { I } from "@/ui/icons"
 import type { SheetOf } from "@/ui/props"
-import { closeSheet, copy, getUi, themeOf, unpick } from "@/ui/state"
+import { copy, doneWith, themeOf, unpick } from "@/ui/state"
 import { Reel } from "./reel"
 
 // Messages picked in a chat as one picture (prototype/parts/9-states.js): what is looked at is the picture itself, drawn
@@ -88,7 +88,7 @@ function Head({ s, sub, hide, list }: { s: State; sub: Subject; hide: boolean; l
         !hide && (c ? <TalkFace s={s} c={c} size={26} /> : x && <Tile of={x} tool={x.tool} size={26} />)
       )}
       <b>{hide && kind !== "g" ? t("A conversation") : name}</b>
-      <small>{sameDay(a, b) ? (a.slice(0, 4) === String(new Date().getFullYear()) ? shortDate(a) : longDate(a)) : t("{from} – {to}", { from: longDate(a), to: longDate(b) })}</small>
+      <small>{sameDay(a, b) ? shortDate(a) : t("{from} – {to}", { from: longDate(a), to: longDate(b) })}</small>
     </header>
   )
 }
@@ -123,7 +123,7 @@ export function ImageForm({ s, u, dev, sheet }: SheetOf<"image">) {
   const end = (how: NonNullable<typeof done>) => {
     setDone(how)
     setTimeout(() => {
-      if (getUi().sheet === sheet) closeSheet()
+      doneWith(sheet)
       unpick()
     }, LINGER)
   }

@@ -1,8 +1,9 @@
-import { useState, type CSSProperties } from "react"
+import { useLayoutEffect, useRef, useState, type CSSProperties } from "react"
 import { CircleCheck, CircleX, Clock } from "lucide-react"
 import type { Ask as Asked, MyAgent } from "@/data/contract"
 import { answerAsk } from "@/data/store"
 import { t } from "@/i18n"
+import { widthOf } from "@/lib/chars"
 import { YesNo } from "@/ui/bits"
 import { I } from "@/ui/icons"
 import { attempt } from "@/ui/state"
@@ -17,7 +18,7 @@ const FILES = 6
 function Path({ of }: { of: string }) {
   const end = /[^\\/]*[\\/]?[^\\/]*$/.exec(of)![0]
   return (
-    <span className="nod-path" title={of} style={{ "--end": `${[...end].reduce((n, x) => n + (x > "\u2e7f" ? 2 : 1), 0)}ch` } as CSSProperties}>
+    <span className="nod-path" title={of} style={{ "--end": `${widthOf(end)}ch` } as CSSProperties}>
       <span>{of.slice(0, -end.length)}</span>
       {end}
     </span>
@@ -42,13 +43,22 @@ const Lines = ({ of }: { of: string[] }) =>
       {i < of.length - 1 && "\n"}
     </span>
   ))
-/** The command, whole; a long one says how many lines it has where the rest unfolds. */
+/** The command. What makes it long is the lines it takes here, so they are counted again when it gets wider or narrower. */
 export function Command({ text }: { text: string }) {
-  const lines = text.split("\n"), long = lines.length > LINES, [all, setAll] = useState(false)
+  const box = useRef<HTMLSpanElement>(null), [long, setLong] = useState(false), [all, setAll] = useState(false)
+  useLayoutEffect(() => {
+    const el = box.current!, count = () => setLong(el.scrollHeight > (LINES + 0.5) * parseFloat(getComputedStyle(el).lineHeight))
+    count()
+    const watch = new ResizeObserver(count)
+    watch.observe(el)
+    return () => watch.disconnect()
+  }, [text])
   return (
     <pre data-grow={long ? String(all) : undefined}>
-      <Lines of={long && !all ? lines.slice(0, LINES) : lines} />
-      {long && <More open={all} label={all ? t("Show less") : t("Show all {n} lines", { n: lines.length })} onClick={() => setAll(!all)} />}
+      <span ref={box} className="cmd" style={long && !all ? { maxHeight: `${LINES}lh` } : undefined}>
+        <Lines of={text.split("\n")} />
+      </span>
+      {long && <More open={all} label={all ? t("Show less") : t("Show all|lines")} onClick={() => setAll(!all)} />}
     </pre>
   )
 }
@@ -110,7 +120,7 @@ function Done({ a }: { a: Asked }) {
       <span>
         {!a.answered_at ? t("Nobody answered in time: ") : a.allow ? t("You allowed: ") : t("You didn't allow: ")}
         {first !== undefined ? (
-          <code>
+          <code title={first}>
             {first}
             {a.content.command !== first && "…"}
           </code>

@@ -302,6 +302,7 @@ export function Settings({ part, ...x }: View & { part: string[] }): ReactNode {
   return (
     <Split
       label={t("Settings")}
+      offline={s.offline}
       head={
         <>
           <Avatar name={me.name} src={me.avatar_url} size={32} />

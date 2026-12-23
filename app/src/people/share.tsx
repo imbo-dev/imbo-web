@@ -8,8 +8,8 @@ import { Tile } from "@/ui/faces"
 import { flip } from "@/ui/finder"
 import { useDirty } from "@/ui/frame"
 import { I } from "@/ui/icons"
-import type { View } from "@/ui/props"
-import { closeSheet } from "@/ui/state"
+import type { SheetOf } from "@/ui/props"
+import { doneWith } from "@/ui/state"
 import { Modes } from "./parts"
 
 // Which of my sessions a contact sees (prototype/parts/9-people.js): all, none, or whole computers, whole folders and
@@ -75,8 +75,10 @@ function Picks({ s, x, devices, spots, sessions, onDevices, onSpots, onSessions 
                 <B cls="give-n" aria-expanded={unfolded} onClick={() => setOpen(open === g.id ? undefined : g.id)}>
                   <I of={ChevronRight} size={15} />
                   <I of={g.spot ? Folder : SquareTerminal} size={17} />
-                  <b title={g.name}>{g.name}</b>
-                  <small>{[groups.some((y) => y !== g && y.name === g.name) && g.computer, how].filter(Boolean).join(" · ")}</small>
+                  <span className="give-t">
+                    <b title={g.name}>{g.name}</b>
+                    <small>{[groups.some((y) => y !== g && y.name === g.name) && g.computer, how].filter(Boolean).join(" · ")}</small>
+                  </span>
                 </B>
                 {g.spot && <Switch on={whole} label={t("Let them see all of {project}", { project: g.name })} disabled={wholeOn(g.spot.device)} onClick={() => onSpots(whole ? spots.filter((p) => !same(p, g.spot!)) : [...spots, g.spot!])} />}
               </div>
@@ -105,8 +107,10 @@ function Picks({ s, x, devices, spots, sessions, onDevices, onSpots, onSessions 
             <div key={d.id} className="line is-low">
               <span className="give-n">
                 <I of={Laptop} size={17} />
-                <b title={d.name}>{d.name}</b>
-                <small>{wholeOn(d.id) ? t("All, new ones too") : t("The whole computer")}</small>
+                <span className="give-t">
+                  <b title={d.name}>{d.name}</b>
+                  <small>{wholeOn(d.id) ? t("All, new ones too") : t("The whole computer")}</small>
+                </span>
               </span>
               <Switch on={wholeOn(d.id)} label={t("Let them see all of {project}", { project: d.name })} onClick={() => onDevices(flip(devices, d.id))} />
             </div>
@@ -115,8 +119,10 @@ function Picks({ s, x, devices, spots, sessions, onDevices, onSpots, onSessions 
           <div className="line is-low">
             <span className="give-n">
               <I of={Folder} size={17} />
-              <b>{lost.length === 1 ? t("1 folder") : t("{n} folders", { n: lost.length })}</b>
-              <small>{t("No session now")}</small>
+              <span className="give-t">
+                <b>{lost.length === 1 ? t("1 folder") : t("{n} folders", { n: lost.length })}</b>
+                <small>{t("No session now")}</small>
+              </span>
             </span>
             <Switch on={lostOn} label={t("Let them see folders with no session now, too")} onClick={() => onSpots(lostOn ? spots.filter((p) => !lost.some((y) => same(y, p))) : [...spots, ...lost])} />
           </div>
@@ -127,7 +133,8 @@ function Picks({ s, x, devices, spots, sessions, onDevices, onSpots, onSessions 
   )
 }
 
-function Form({ s, id, x }: { s: State; id: number; x: ContactShare }) {
+function Form({ s, sheet, x }: { s: State; sheet: SheetOf<"share">["sheet"]; x: ContactShare }) {
+  const id = sheet.account
   const [level, setLevel] = useState<ShareLevel>(x.share), [devices, setDevices] = useState(() => x.devices.map((d) => d.id)), [spots, setSpots] = useState<Spot[]>(x.projects ?? []), [sessions, setSessions] = useState(() => x.sessions.map((a) => a.id))
   const { error, busy, run } = useTry(), [touched, setTouched] = useState(false)
   useDirty(touched)
@@ -138,7 +145,7 @@ function Form({ s, id, x }: { s: State; id: number; x: ContactShare }) {
       put(v)
     }
   const go = async () => {
-    if (!touched || (await run(() => setShare(id, level, level === "chosen" ? { devices, sessions, projects: spots } : undefined)))) closeSheet()
+    if (!touched || (await run(() => setShare(id, level, level === "chosen" ? { devices, sessions, projects: spots } : undefined)))) doneWith(sheet)
   }
   return (
     <form
@@ -173,9 +180,9 @@ function Form({ s, id, x }: { s: State; id: number; x: ContactShare }) {
   )
 }
 
-export function ShareForm({ s, sheet }: View & { sheet: { account: number } }): ReactNode {
+export function ShareForm({ s, sheet }: SheetOf<"share">): ReactNode {
   const l = s.shares[sheet.account] ?? { status: "loading" }
   if (l.status === "loading") return <Bones n={4} kind="list" />
   if (l.status === "error") return <Failed why={l.error.message} again={() => void retryShare(sheet.account)} />
-  return <Form s={s} id={sheet.account} x={l.data} />
+  return <Form s={s} sheet={sheet} x={l.data} />
 }

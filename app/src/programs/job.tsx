@@ -4,7 +4,7 @@ import { Command } from "@/chat/ask"
 import type { Job, Program } from "@/data/contract"
 import { answerJob, cancelJob, dataOf, jobPage, jobsOf, type State } from "@/data/store"
 import { t } from "@/i18n"
-import { clock, dateTime, sameDay, shortWhen } from "@/lib/format"
+import { clock, dateTime, sameDay, shortWhen, within } from "@/lib/format"
 import { plain } from "@/lib/markdown"
 import { navigate, sessionPath } from "@/lib/router"
 import { Bones, Failed, Key, Swap, YesNo } from "@/ui/bits"
@@ -175,7 +175,7 @@ const sentOf = (j: Job) => j.calls.filter((c) => c.type === "job.done").at(-1)?.
 /** How it goes, or how it ended, in a sentence. */
 function howOf(j: Job, p?: Program) {
   if (j.state === "queued") return t("Other jobs are ahead. It starts when its turn comes.")
-  if (j.state === "working") return t("Started {at}", { at: shortWhen(j.started_at ?? j.created_at) })
+  if (j.state === "working") return t("Started {at}", { at: within(j.started_at ?? j.created_at) })
   if (j.state === "waiting") return ""
   if (j.state === "done") {
     if (p && !p.callback) return t("The result is ready for the program to pick up.")

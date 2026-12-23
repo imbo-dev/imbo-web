@@ -24,6 +24,7 @@ import {
 } from "@/data/store"
 import { ForwardCard } from "@/forward/card"
 import { t } from "@/i18n"
+import { widthOf } from "@/lib/chars"
 import { clock, dateTime } from "@/lib/format"
 import { plain, quoted } from "@/lib/markdown"
 import { groupPath, navigate, personPath, sessionPath } from "@/lib/router"
@@ -129,19 +130,21 @@ function headOf(s: State, m: Message, key: ThreadKey): Head | undefined {
     to,
   }
 }
+/** With no room for all of it, whose it is and who it is for give way first, down to a few letters; a short one stays whole. */
+const givesWay = (name: string) => (widthOf(name) > 9 ? "is-long" : "")
 const Who = ({ h }: { h: Head }) => (
   <div className="who">
     {h.of ? <Name of={h.of}>{h.name}</Name> : <b>{h.name}</b>}
     {h.owner && (
-      <span>
+      <span className={givesWay(h.owner.name)}>
         <Avatar name={h.owner.name} src={h.owner.url} size={14} />
-        {h.owner.name}
+        <span>{h.owner.name}</span>
       </span>
     )}
     {h.to && (
-      <span>
+      <span className={givesWay(h.to)}>
         <I of={ArrowRight} size={12} />
-        {h.to}
+        <span>{h.to}</span>
       </span>
     )}
   </div>

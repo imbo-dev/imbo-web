@@ -1,7 +1,7 @@
 import { chatsShown, dataOf, type State } from "@/data/store"
 import { t } from "@/i18n"
 import { navigate } from "@/lib/router"
-import { Key, Swap } from "@/ui/bits"
+import { Key, Offline, Swap } from "@/ui/bits"
 import { Pair } from "@/sign/cast"
 import { openSheet } from "@/ui/state"
 
@@ -20,6 +20,7 @@ export function Nothing({ s, at }: { s: State; at: "sessions" | "chats" }) {
   )
   return (
     <section className="chat nothing">
+      {s.offline && <Offline />}
       <div className="seat">
         <Pair wide />
       </div>

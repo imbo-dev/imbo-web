@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type 
 import { Check, ChevronRight, CircleAlert, CircleCheck, TriangleAlert, X } from "lucide-react"
 import { onForget } from "@/data/store"
 import { t } from "@/i18n"
-import { B, Ghost, Key, nudge, Swap, useHeight } from "./bits"
+import { B, Ghost, Key, nudge, Offline, Slot, Swap, useHeight } from "./bits"
 import { I } from "./icons"
 import { closeMenu, closeSheet, getUi, setUi, useUi } from "./state"
 
@@ -257,7 +257,7 @@ export function Sure({ children, yes, danger = true, busy, off, onYes, onNo }: {
   )
 }
 /** A window with its parts on the left: my settings and a group's. */
-export const Split = <K extends string>({ label, head, name, at, parts, pick, onClose, children }: { label: string; head: ReactNode; name: ReactNode; at: K; parts: [K, string, number?][]; pick: (k: K) => void; onClose: () => void; children: ReactNode }) => (
+export const Split = <K extends string>({ label, offline, head, name, at, parts, pick, onClose, children }: { label: string; offline: boolean; head: ReactNode; name: ReactNode; at: K; parts: [K, string, number?][]; pick: (k: K) => void; onClose: () => void; children: ReactNode }) => (
   <Modal title={label} cls="is-set" bare onClose={onClose}>
     <nav>
       <div className="set-h">{head}</div>
@@ -277,6 +277,9 @@ export const Split = <K extends string>({ label, head, name, at, parts, pick, on
           <I of={X} size={18} />
         </Ghost>
       </header>
+      <Slot on={offline}>
+        <Offline />
+      </Slot>
       <div className="scroll set-b" key={at}>
         {children}
       </div>

@@ -22,7 +22,7 @@ const SERIES: Series[] = [
   { key: "messages", bar: true, title: () => t("Messages today"), note: () => t("Since 00:00 Beijing time"), short: () => t("Messages|count"), now: (d) => d.messages_today },
 ]
 /** `2026-10-27` is a day in Beijing; noon keeps it that day in any time zone. */
-const dayName = (d: Day) => shortDate(`${d.date}T12:00:00`)
+const dayName = (d: Day) => shortDate(`${d.date}T12:00:00`, false)
 
 export function Dashboard({ dev }: { dev: Dev }) {
   const table = useQuery().get("view") === "table"

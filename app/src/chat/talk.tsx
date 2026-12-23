@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type DragEvent, type ReactNode } from "react"
-import { Archive, Ban, Paperclip, UserX, WifiOff, type LucideIcon } from "lucide-react"
+import { Archive, Ban, Paperclip, UserX, type LucideIcon } from "lucide-react"
 import { unblock, type State } from "@/data/store"
 import { t } from "@/i18n"
 import { OpeningFoot } from "@/new/opening"
-import { Key, Slot, Swap, useHeight } from "@/ui/bits"
+import { Key, Offline, Slot, Swap, useHeight } from "@/ui/bits"
 import { I } from "@/ui/icons"
 import { attempt, setUi, toast, type Dev, type Ui } from "@/ui/state"
 import { addFiles, Composer } from "./composer"
@@ -13,13 +13,6 @@ import { shutOf, type Shut, type Subject } from "./subject"
 import { shows, Thread } from "./thread"
 
 // A chat under its header: what is said, and at its foot one thing at a time: the box, or what takes its place.
-
-const Offline = () => (
-  <div className="offline notice is-warning is-in" role="status">
-    <I of={WifiOff} size={16} />
-    <span>{t("You're offline. What you send is kept and goes out once you're back.")}</span>
-  </div>
-)
 
 const WHY: Record<Shut["why"], LucideIcon> = { archived: Archive, blocked: Ban, gone: UserX, inactive: UserX }
 /** In place of the box when nothing can be said from here: why, and what opens it again when I can do that here. */
@@ -92,7 +85,7 @@ function emptyOf(s: State, { kind, name, x }: Subject) {
 
 /**
  * `head`: over what is said; `dock`: what stands at the foot in place of the box, `k` telling one from another. `listed`:
- * who gets what is said stands beside it. `branches`: topics can be opened from its messages. `slim`: in the narrow column.
+ * who gets what is said stands beside it. `branches`: topics can be opened from its messages. `slim`: in the narrow column, beside a chat that says it is offline.
  */
 export function Talk({ s, u, sub, dev, head, dock, listed, branches, slim }: { s: State; u: Ui; sub: Subject; dev: Dev; head?: ReactNode; dock?: { k: string; node: ReactNode }; listed?: boolean; branches?: boolean; slim?: boolean }) {
   const { key, opening } = sub, shut = shutOf(s, sub), phone = dev === "p"
@@ -115,13 +108,13 @@ export function Talk({ s, u, sub, dev, head, dock, listed, branches, slim }: { s
         <>
           <Slot on={seeking}>{seek}</Slot>
           <Slot on={s.offline}>
-            <Offline />
+            <Offline sends />
           </Slot>
         </>
       ) : (
         <>
           {seek}
-          {s.offline && <Offline />}
+          {s.offline && !slim && <Offline sends />}
         </>
       )}
       {head}

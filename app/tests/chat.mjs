@@ -47,6 +47,8 @@ async function chat(v, name) {
   await at(v, /\/chats\/\d+$/)
   await log(v).waitFor()
 }
+/** Whether all that moves has come to rest; what goes on for good, as a wait does, and what goes with the scrolling don't count. */
+const still = (v) => v.page.evaluate(() => document.getAnimations().every((a) => a.timeline !== document.timeline || a.playState !== "running" || a.effect.getComputedTiming().endTime === Infinity))
 const attach = (v, ...files) => v.page.locator('.comp input[type="file"]').setInputFiles(files)
 /** `n` lines, more than 12 of which are measured; over 16 fold. */
 const lines = (name, n) => [`${name} (${once})`, ...Array.from({ length: n - 1 }, (_, i) => `${name} ${i + 2} of ${once}`)].join("\n")
@@ -180,18 +182,33 @@ await run({
     })
     await step("the last one taken back, the newest message stands over the box as it did", a, async () => {
       const gap = () => a.page.evaluate(() => Math.round(document.querySelector(".comp").getBoundingClientRect().top - [...document.querySelectorAll(".thread .m")].at(-1).getBoundingClientRect().bottom))
-      const still = () => until("nothing moves", () => a.page.evaluate(() => document.getAnimations().every((x) => x.playState !== "running")))
       await a.page.setViewportSize({ width: 1280, height: 380 })
       await rest(300)
-      await still()
+      await until("nothing moves", () => still(a))
       const was = await gap()
       await a.key(`Remove ${notes}`).click()
       await a.page.locator(".comp .atts").waitFor({ state: "detached" })
-      await still()
+      await until("nothing moves", () => still(a))
       must(Math.abs((await gap()) - was) <= 1, `${await gap()} px between them, not ${was}`)
       await a.page.setViewportSize({ width: 1280, height: 800 })
       await attach(a, file(notes, "The bank answers after 31 seconds."))
       await a.page.locator(".comp").getByText(notes).waitFor()
+    })
+    await step("more than fit in a few rows scroll, with the last one in sight and the box where it can be reached", a, async () => {
+      await a.page.setViewportSize({ width: 1280, height: 480 })
+      const many = Array.from({ length: 12 }, (_, i) => `part-${i + 1}-${once}.txt`), atts = a.page.locator(".comp .atts")
+      await attach(a, ...many.map((name) => file(name, name)))
+      await atts.getByText(many[11]).waitFor()
+      const look = () => atts.evaluate((el) => {
+        const all = el.getBoundingClientRect(), last = el.lastElementChild.getBoundingClientRect(), box = document.querySelector(".comp textarea").getBoundingClientRect()
+        return { tall: el.offsetHeight, last: last.bottom <= all.bottom + 1 && last.top >= all.top, box: box.bottom <= innerHeight && box.top >= all.bottom - 1 }
+      })
+      await until("the last one is in sight", async () => (await look()).last)
+      const now = await look()
+      must(now.tall <= 144 && now.box, JSON.stringify(now))
+      await a.snap("files-many")
+      for (const name of many) await a.key(`Remove ${name}`, true).click()
+      await a.page.setViewportSize({ width: 1280, height: 800 })
     })
     const card = msg(a, `The numbers (${once})`).getByRole("button", { name: notes }), view = a.page.getByRole("dialog", { name: notes })
     await step("sent, it is a card that opens here, and Escape closes it", a, async () => {
@@ -540,6 +557,78 @@ await run({
     })
   },
 
+  // The longest names there can be, written over the short ones in what the server says.
+  async names() {
+    const PAIRS = { "Payments API": `Payments API that tries a refund again when the bank answers too late ${"and tells who asked for it ".repeat(4)}`.slice(0, 200), "Checkout rewrite": `Checkout rewrite with the address in one step ${"and every field checked while it is typed ".repeat(4)}`.slice(0, 200), bob: "Bartholomew Featherstonehaugh-Ch" }
+    const long = async (v) => {
+      await v.page.routeWebSocket(/\?token=/, () => {})
+      await v.page.route(/\/v1\//, async (r) => {
+        const got = await r.fetch(), type = got.headers()["content-type"] ?? ""
+        if (!type.includes("json")) return r.fulfill({ response: got })
+        let text = await got.text()
+        for (const [short, name] of Object.entries(PAIRS)) text = text.replaceAll(`"${short}"`, JSON.stringify(name))
+        await r.fulfill({ response: got, body: text })
+      })
+    }
+    /** What of `all` reaches out of `box`. */
+    const out = (v, all, box) =>
+      v.page.evaluate(([all, box]) => [...document.querySelectorAll(all)].filter((x) => x.offsetWidth).flatMap((x) => {
+        const a = x.getBoundingClientRect(), b = x.closest(box).getBoundingClientRect()
+        return a.left < b.left - 1 || a.right > b.right + 1 ? [`${x.className || x.tagName} ${Math.round(a.left)}–${Math.round(a.right)} in ${Math.round(b.left)}–${Math.round(b.right)}`] : []
+      }), [all, box])
+    const inside = async (v, all, box) => {
+      const x = await out(v, all, box)
+      must(!x.length, `all of it inside ${box}: ${x}`)
+    }
+    const a = await visit("alice"), p = await visit("alice", { w: 390, h: 844, touch: true })
+    await a.enter()
+    stage("say", "bob", "alice", `As long as it gets (${once})`)
+    for (const [v, menu] of [[a, true], [p, false]]) {
+      await step(menu ? "with the longest names, who said it and who it goes to stay where they are, and the end of the line is read" : "on a phone, too", v, async () => {
+        await long(v)
+        await chat(v, "bob")
+        await msg(v, `As long as it gets (${once})`).waitFor()
+        const to = v.page.locator(menu ? ".to" : ".to-sub")
+        await to.getByText("'s inbox", { exact: true }).waitFor()
+        await inside(v, menu ? ".to, .to > *" : ".to-sub, .to-sub > *, .bar-t > *", menu ? ".comp .well" : ".bar-t")
+        const { group, channel, topic } = kept()
+        await v.go(`/groups/${group}/${channel}${topic ? `/${topic}` : ""}`)
+        await v.page.locator(".who").first().waitFor()
+        await inside(v, ".who, .who > *", ".bubble, .m-body")
+        await inside(v, ".bubble, .nod", ".thread")
+        await v.snap(`names-${menu ? "wide" : "phone"}`)
+      })
+      await step(menu ? "so do the names to mention" : "and the names to mention there", v, async () => {
+        await box(v).click()
+        await v.page.keyboard.type("@")
+        await v.page.locator(".at-menu button").first().waitFor()
+        await rest(300)
+        await inside(v, ".at-menu button > *", ".at-menu")
+      })
+    }
+  },
+
+  async years() {
+    const a = await visit("alice")
+    await a.enter()
+    stage("say", "bob", "alice", `Of last year (${once})`)
+    await step("in another year, a day says which", a, async () => {
+      const now = new Date(), next = now.getFullYear() + 1
+      await a.page.clock.setFixedTime(new Date(next, 0, 20, 12))
+      await chat(a, "bob")
+      await msg(a, `Of last year (${once})`).waitFor()
+      const day = now.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })
+      await log(a).getByText(day, { exact: false }).last().waitFor()
+      await row(a, "bob").getByText(day, { exact: true }).waitFor()
+      await a.page.evaluate(() => localStorage.setItem("imbo.language", "zh"))
+      await a.page.reload()
+      const [y, m, d] = [now.getFullYear(), now.getMonth() + 1, now.getDate()]
+      await log(a).getByText(`${y} 年 ${m} 月 ${d} 日`).last().waitFor()
+      const at = a.page.locator(".row", { has: a.page.getByText("bob", { exact: true }) }).first().getByText(`${y}/${m}/${d}`, { exact: true })
+      await at.waitFor()
+    })
+  },
+
   async whom() {
     const a = await visit("alice")
     await a.enter()
@@ -678,6 +767,8 @@ await run({
     await step("without a connection what is said waits, and can be thrown away", a, async () => {
       await a.go(`/sessions/${kept().agents["Faster first screen"]}`)
       await box(a).waitFor()
+      // The settings are in a file of their own, which comes once the first page is here.
+      await a.page.waitForLoadState("networkidle")
       await a.page.context().setOffline(true)
       await tries(stays)
       await banner.waitFor()
@@ -686,6 +777,18 @@ await run({
       await a.snap("offline")
       await tool(a, dropped, "Discard")
       await msg(a, dropped).waitFor({ state: "detached" })
+    })
+    await step("beside a chat, too, it says that what is there may be old", a, async () => {
+      const old = a.page.getByText("You're offline. This is how it stood before. It's brought up to date once you're back.")
+      await a.key("Settings").click()
+      await a.sheet().getByText(/^You're offline\. This is how it stood before/).waitFor()
+      await a.page.keyboard.press("Escape")
+      await a.sheet().waitFor({ state: "detached" })
+      await a.page.getByRole("navigation", { name: "Go to" }).getByRole("button", { name: /^Chats/ }).click()
+      await list(a).getByRole("button", { name: /^Contacts/ }).click()
+      await until("said beside a contact", async () => (await old.count()) === 1)
+      await a.page.getByRole("navigation", { name: "Go to" }).getByRole("button", { name: /Sessions/ }).click()
+      await until("and in a chat only that what is sent goes later", async () => (await old.count()) === 0 && (await banner.count()) === 1)
     })
     await step("back, it goes out by itself", a, async () => {
       await a.page.context().setOffline(false)
@@ -1110,7 +1213,7 @@ await run({
     stage("say", "bob", "alice", `${words} ${"wide".repeat(30)}`)
     // Real touches: what a click stands for is the mouse's.
     const cdp = await p.page.context().newCDPSession(p.page)
-    const touch = (type, x, y) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: x === undefined ? [] : [{ x, y }] })
+    const touch = (type, x, y, timestamp) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: x === undefined ? [] : [{ x, y }], timestamp })
     /** A finger stays on it until `shows` is there. */
     const holds = async (it, shows) => {
       const b = await it.boundingBox()
@@ -1150,19 +1253,22 @@ await run({
     })
     await step("a sheet pulled down and pushed up again stays; held further down, it goes", p, async () => {
       const b = await p.page.locator(".grab").boundingBox(), tall = await p.page.locator(".sheet").evaluate((el) => el.offsetHeight), x = b.x + b.width / 2, y = b.y + 8
+      // How fast it goes is told by when the page hears of each move: a busy computer mustn't make it slower.
+      let at = Date.now() / 1000
       const pull = async (from, to, n) => {
-        for (let i = 1; i <= n; i++, await rest(16)) await touch("touchMove", x, y + (from + ((to - from) * i) / n) * tall)
+        for (let i = 1; i <= n; i++, await rest(16)) await touch("touchMove", x, y + (from + ((to - from) * i) / n) * tall, (at += 0.016))
       }
-      await touch("touchStart", x, y)
+      await touch("touchStart", x, y, at)
       await pull(0, 0.8, 12)
       await pull(0.8, 0.55, 12)
-      await touch("touchEnd")
+      await touch("touchEnd", undefined, undefined, (at += 0.016))
       await rest(600)
       must((await p.page.locator(".sheet").boundingBox()).y + 8 <= y, "it is back up")
-      await touch("touchStart", x, y)
+      at = Date.now() / 1000
+      await touch("touchStart", x, y, at)
       await pull(0, 0.55, 12)
       await rest(200)
-      await touch("touchEnd")
+      await touch("touchEnd", undefined, undefined, (at += 0.2))
       await p.sheet().waitFor({ state: "detached" })
       await holds(msg(p, words).locator(".bubble"), p.sheet().getByRole("button", { name: "Select text" }))
     })
@@ -1188,7 +1294,7 @@ await run({
       // From the list, in the same page: what was loaded before it is out of its reach.
       await p.key("Back").click()
       await p.page.locator(".rows .row", { has: p.page.getByText("bob", { exact: true }) }).first().click()
-      await until("the chat has slid in", async () => p.page.url() === at && (await msg(p, words).locator(".bubble").boundingBox())?.x < 60 && (await p.page.evaluate(() => document.getAnimations().every((a) => a.playState !== "running"))))
+      await until("the chat has slid in", async () => p.page.url() === at && (await msg(p, words).locator(".bubble").boundingBox())?.x < 60 && (await still(p)))
       await holds(msg(p, words).locator(".bubble"), p.sheet().getByRole("button", { name: "Reply" }))
       await p.page.evaluate(() => {
         window.seen = []

@@ -21,7 +21,7 @@ import { PersonMenu } from "@/people/menu"
 import { PersonPage } from "@/people/person"
 import { Info } from "@/session/info"
 import { SessionMenu } from "@/session/menu"
-import { B, BarBones, Bones, Failed, Ghost, Key, Search, Swap, Tabs } from "@/ui/bits"
+import { B, BarBones, Bones, Failed, Ghost, Key, Offline, Search, Swap, TabBones, Tabs } from "@/ui/bits"
 import { Avatar, Place as Badge, TalkFace, Tile } from "@/ui/faces"
 import { Item, Menu, Modal } from "@/ui/frame"
 import { F, I } from "@/ui/icons"
@@ -37,7 +37,7 @@ import { rest, type Rest } from "./parts"
 // and each group; the list of what is in that place; the chat; and beside it who listens, a topic, or the session.
 
 /** A list that isn't there yet, or couldn't be fetched. */
-export const Listed = ({ l, again, children }: { l: Load<unknown>; again: () => void; children: ReactNode }) => (l.status === "loading" ? <Bones kind="list" /> : l.status === "error" ? <Failed why={l.error.message} again={again} /> : children)
+export const Listed = ({ l, again, tall, children }: { l: Load<unknown>; again: () => void; tall?: boolean; children: ReactNode }) => (l.status === "loading" ? <Bones kind="list" tall={tall} /> : l.status === "error" ? <Failed why={l.error.message} again={again} /> : children)
 
 // ── The rail ─────────────────────────────────────────────────────────────────
 
@@ -170,6 +170,7 @@ function Column({ s, u, dev, at }: View & { at: Place }) {
           </header>
           {find}
           <div className="scroll">
+            {s.agents.status === "loading" && <TabBones />}
             <Listed l={s.agents} again={() => retry("agents")}>
               {dataOf(s.agents)?.length ? <Directory s={s} u={u} dev={dev} at={at.key?.slice(2)} /> : <p className="mem-none">{t("Open Claude Code or Codex on a computer with Imbo, and the session shows up here.")}</p>}
             </Listed>
@@ -204,7 +205,7 @@ function Column({ s, u, dev, at }: View & { at: Place }) {
               {callsOf(s).length > 0 && <span className="unread">{callsOf(s).length}</span>}
             </B>
           </div>
-          <Listed l={s.conversations} again={() => retry("conversations")}>
+          <Listed tall l={s.conversations} again={() => retry("conversations")}>
             <ChatRows s={s} dev={dev} at={id} />
           </Listed>
         </div>
@@ -394,7 +395,7 @@ function People({ s, u, dev, at }: View & { at: Place }) {
           </Ghost>
         </header>
         <div className="scroll">
-          <Listed l={s.contacts} again={() => retry("contacts")}>
+          <Listed tall l={s.contacts} again={() => retry("contacts")}>
             <ContactRows s={s} u={u} dev={dev} at={at.page ? undefined : id} />
           </Listed>
         </div>
@@ -418,6 +419,7 @@ function People({ s, u, dev, at }: View & { at: Place }) {
               </Menu>
             </span>
           </header>
+          {s.offline && <Offline />}
           <PersonPage s={s} u={u} dev={dev} id={id} />
         </section>
       )}

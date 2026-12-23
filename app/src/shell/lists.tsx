@@ -8,7 +8,7 @@ import { shortWhen, since } from "@/lib/format"
 import { chatPath, navigate, sessionPath, setPath } from "@/lib/router"
 import { waitLine } from "@/lib/session-line"
 import { gist } from "@/chat/message"
-import { B, Fold, Ghost, sideOf, Swap, Tabs } from "@/ui/bits"
+import { B, Cut, Fold, Ghost, sideOf, Swap, Tabs } from "@/ui/bits"
 import { AppTile, TalkFace, Tile } from "@/ui/faces"
 import { glide } from "@/ui/glide"
 import { useHold } from "@/ui/hold"
@@ -218,7 +218,7 @@ function Knock({ s }: { s: State }) {
   return (
     <B cls="knock notice is-info is-in" data-flip="jobs" onClick={() => navigate(n === 1 ? setPath("programs", first.id) : setPath("programs"))}>
       <AppTile id={first.id} name={first.name} src={first.avatar_url} size={22} />
-      <span>{n > 1 ? t("{n} things need your OK", { n }) : t("{name} needs your OK", { name: first.name })}</span>
+      {n > 1 ? <span>{t("{n} things need your OK", { n })}</span> : <Cut name={first.name} say={(name) => t("{name} needs your OK", { name })} />}
       <I of={ChevronRight} size={15} />
     </B>
   )

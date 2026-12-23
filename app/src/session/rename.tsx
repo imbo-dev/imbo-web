@@ -8,12 +8,12 @@ import { Key, Oops, useTry } from "@/ui/bits"
 import { useDirty } from "@/ui/frame"
 import { I } from "@/ui/icons"
 import type { SheetOf } from "@/ui/props"
-import { closeSheet } from "@/ui/state"
+import { doneWith, type Sheet } from "@/ui/state"
 
 /** The most characters a name can have (API-073). */
 const MOST = 200
 
-function Form({ x }: { x: MyAgent }) {
+function Form({ x, sheet }: { x: MyAgent; sheet: Sheet }) {
   const given = x.tool_title === x.title ? "" : x.title, own = x.tool_title ?? toolName(x.tool)
   const [text, setText] = useState(given)
   const { error, busy, run } = useTry()
@@ -21,7 +21,7 @@ function Form({ x }: { x: MyAgent }) {
   useDirty(changed)
   const send = async (e: FormEvent) => {
     e.preventDefault()
-    if (changed && (await run(() => renameSession(x.id, name)))) closeSheet()
+    if (changed && (await run(() => renameSession(x.id, name)))) doneWith(sheet)
   }
   return (
     <form className="make" onSubmit={(e) => void send(e)}>
@@ -44,5 +44,5 @@ function Form({ x }: { x: MyAgent }) {
 }
 export function RenameForm({ s, sheet }: SheetOf<"rename">): ReactNode {
   const x = dataOf(s.agents)?.find((a) => a.id === sheet.agent)
-  return x ? <Form x={x} /> : <p className="mem-none">{t("It isn't there any more.")}</p>
+  return x ? <Form x={x} sheet={sheet} /> : <p className="mem-none">{t("It isn't there any more.")}</p>
 }
