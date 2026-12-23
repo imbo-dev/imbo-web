@@ -58,35 +58,30 @@ await run({
 
   async job() {
     const a = await visit("alice"), pc = going("job"), knock = a.key("Error watcher needs your OK")
-    // The server's answer is changed on its way, as if its tool had stopped on a card in its session.
     await step("one that waits on a card in its session is counted there alone, and leads there", a, async () => {
       const tab = a.page.getByRole("navigation", { name: "Go to" }).getByRole("button", { name: "Sessions" }), number = (words) => Number(words?.match(/\d+/)?.[0] ?? 0)
-      /** How many more the tab counts than sessions wait. */
-      const more = async () => number((await tab.locator(".unread").allInnerTexts())[0]) - number(await a.page.getByRole("radio", { name: /^Waiting/ }).innerText())
-      await pc.said('"job"')
-      await a.go("/sessions")
-      await knock.waitFor()
-      await until("the tab counts it", async () => (await more()) === 1)
-      const jobs = /\/v1\/programs(\/jobs.*)?$/
-      let session = ""
-      await a.page.route(jobs, async (r) => {
-        const got = await r.fetch(), body = await got.json()
-        for (const p of body.programs ?? []) p.on_cards = p.questions
-        for (const j of body.jobs ?? []) if (j.question) Object.assign(j.question, { about: "computer", ask_id: "card" }), (session = j.session.agent_id)
-        await r.fulfill({ response: got, json: body })
-      })
-      await a.page.reload()
-      await until("only the session is counted", async () => (await more()) === 0)
-      if (await knock.isVisible()) throw new Error("it is still on top of the sessions")
+      /** Whether the tab counts the sessions that wait and nothing else. */
+      const alone = async () => {
+        const n = number(await a.page.getByRole("radio", { name: /^Waiting/ }).innerText())
+        return n > 0 && number((await tab.locator(".unread").allInnerTexts())[0]) === n
+      }
+      await pc.said('"card"')
       await a.go("/settings/programs")
       await sees(a, "1 waiting")
       await a.snap("job-card")
+      // The page knows of the job by now, so it can't be counted late.
+      await a.page.keyboard.press("Escape")
+      await until("only the session is counted", alone)
+      if (await knock.isVisible()) throw new Error("it is on top of the sessions too")
+      await a.go("/settings/programs")
       await a.key("Answer it in the session").click()
-      await at(a, (url) => url.pathname === `/sessions/${session}`)
-      await a.page.unroute(jobs)
+      await at(a, /\/sessions\/[0-9a-f-]{20,}/)
+      await sees(a, "fly logs --app shop")
+      await a.key("Allow").click()
+      await pc.said("ask_answer")
     })
     await step("a program's question is on top of the sessions, and the answer goes back", a, async () => {
-      await a.go("/sessions")
+      await knock.waitFor()
       await knock.click()
       await sees(a, "fly deploy --image shop:420")
       await a.key("Allow").click()

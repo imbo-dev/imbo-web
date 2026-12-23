@@ -182,7 +182,8 @@ def ask(*command):
 
 
 def job(*task):
-    """A program hands over a job to a second computer of alice's, played by this until the job is over."""
+    """A program hands over a job to a second computer of alice's, played by this until the job is over. Its tool stops on a
+    card in its session first; then the job itself has a question."""
     J.P = P
     home = f"{L}/mini"
     if not os.path.exists(home):
@@ -196,15 +197,20 @@ def job(*task):
         do("DELETE", f"/v1/programs/{p['id']}", alice)
     id, key, secret = J.add(pc, "Error watcher")
     j, actor = J.begin(pc, key, task=" ".join(task) or "Checkout answers 502 since 14:20. Find out why.")
+    card = str(uuid.uuid4())
+    pc.send({"type": "ask", "ask_id": card, "tool": "claude-code", "session_id": actor.split(":")[1], "about": "command",
+             "content": {"command": "fly logs --app shop"}, "partial": False})
+    pc.send({"type": "job_stuck", "job_id": j, "content": {"question": "Claude Code: approve Bash: fly logs --app shop"}, "ask_id": card})
+    print(json.dumps({"program": id, "job": j, "card": card}), flush=True)
+    f = pc.got("ask_answer", wait=600)
+    print(json.dumps(f), flush=True)
+    pc.send({"type": "ask_heard", "ask_id": card})
+    pc.send({"type": "job_stuck", "job_id": j, "content": {}})
+    J.until(key, j, lambda j: j["state"] == "working")
     s, b, _ = pc.report(j, actor, "ask", "production", question="The error came with release 421. Roll back to 420?", command="fly deploy --image shop:420")
     assert s == 200, (s, b)
-    print(json.dumps({"program": id, "job": j}), flush=True)
-    for _ in range(600):
-        f = pc.got("job_answer", j, 1)
-        if f:
-            print(json.dumps(f), flush=True)
-            print(pc.report(j, actor, "done", result="Rolled back to 420.", note="Checkout answers again."), flush=True)
-            return
+    print(json.dumps(pc.got("job_answer", j, 600)), flush=True)
+    print(pc.report(j, actor, "done", result="Rolled back to 420.", note="Checkout answers again."), flush=True)
 
 
 if __name__ == "__main__":
