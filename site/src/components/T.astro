@@ -10,6 +10,9 @@ const { s, fine } = Astro.props, whole = { role: "text" } as object;
 let at = 0;
 const runs = (p: string) => { at += p.length; const cut = p.split(EDGE), open = EDGE.test(s.slice(at - 1, at + 1)); return cut.map((text, i) => ({ text, gap: i < cut.length - 1 || open })); };
 const keep = (p: string) => HAN.test(p) && !/^.[，。、；：？！）」』》…]*$/.test(p);
-const words = !HAN.test(s) ? [] : phrases(s).map((p) => ({ keep: keep(p), parts: (fine ? phrases(p, 2) : [p]).map(runs) }));
+const list = phrases(s), many = list.length > 1;
+// 正文最后不留孤零零一个字。新浏览器自己会避开，国内手机自带的浏览器不会
+if (!fine && many && /^[\u4e00-\u9fff][，。、；：？！]*$/.test(list.at(-1)!)) list.splice(-2, 2, list.at(-2)! + list.at(-1)!);
+const words = !HAN.test(s) ? [] : list.map((p) => ({ keep: keep(p), parts: (fine ? phrases(p, 2) : [p]).map(runs) }));
 ---
-{words.length > 1 ? <span class="t" {...whole}>{words.map(({ keep, parts }) => { const inner = parts.map((part) => { const text = part.map((r) => (r.gap ? <span class="g">{r.text}</span> : r.text)); return fine && keep ? <span class="v">{text}</span> : text; }); return keep ? <span class="w">{inner}</span> : inner; })}</span> : s}
+{many && words.length ? <span class="t" {...whole}>{words.map(({ keep, parts }) => { const inner = parts.map((part) => { const text = part.map((r) => (r.gap ? <span class="g">{r.text}</span> : r.text)); return fine && keep ? <span class="v">{text}</span> : text; }); return keep ? <span class="w">{inner}</span> : inner; })}</span> : s}
