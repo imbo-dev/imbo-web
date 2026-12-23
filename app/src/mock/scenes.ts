@@ -54,6 +54,15 @@ const heavy = (w: World) => {
 }
 const set = (...part: string[]) => ["/settings", ...part].join("/")
 
+/** A new account: nobody and nothing yet. */
+function fresh(w: World) {
+  w.chats = []
+  w.groups = []
+  w.requests = []
+  w.agents = []
+  localStorage.removeItem("imbo.page")
+}
+
 const SCENES: Record<string, Scene> = {
   main: { path: CANARY },
   daily: { path: `${G}/101` },
@@ -82,7 +91,7 @@ const SCENES: Record<string, Scene> = {
   find: { path: CANARY, after: () => setUi({ palette: "pay" }) },
   "no-hit": { path: CANARY, after: () => setUi({ palette: "海报" }) },
   person: { path: "/contacts" },
-  empty: { path: "/chats", before: (w) => ((w.chats = []), (w.groups = []), (w.requests = []), (w.agents = []), localStorage.removeItem("imbo.page")) },
+  empty: { path: "/chats", before: fresh },
   "group-menu": { path: CANARY, after: () => toggleMenu("group") },
   "group-new": { path: "/groups/new" },
   "group-wait": {
@@ -131,6 +140,10 @@ const SCENES: Record<string, Scene> = {
   face: { path: "/sessions/refund", after: () => openSheet({ name: "face", agent: "refund" }) },
   heavy: { path: CANARY, before: heavy },
   // A phone's own.
+  "pw-empty": { path: "/sessions", before: (w) => (fresh(w), (w.bare = true)) },
+  "empty-pc": { path: "/sessions", before: fresh },
+  "empty-chat": { path: "/chats", before: fresh },
+  "empty-group": { path: "/groups", before: fresh },
   "p-sessions": { path: "/sessions" },
   "p-loading": { path: "/sessions", before: (w) => void (w.slow = true) },
   "p-chat": { path: CANARY },

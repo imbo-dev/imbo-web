@@ -7,7 +7,7 @@ import { t } from "@/i18n"
 import { shortWhen, toolName } from "@/lib/format"
 import { useSecondsUntil } from "@/lib/useSecondsUntil"
 import { Step } from "@/programs/parts"
-import { COMMAND, SITE } from "@/sign/parts"
+import { COMMAND, Lines, SITE } from "@/sign/parts"
 import { Bones, CopyKey, Failed, Key, Oops, Slot, useTry } from "@/ui/bits"
 import { Line, Sure } from "@/ui/frame"
 import { computerIcon, I } from "@/ui/icons"
@@ -81,7 +81,7 @@ function MailLink({ mail }: { mail: string }) {
 }
 
 export function Computers({ s, dev }: View): ReactNode {
-  const l = s.devices
+  const l = s.devices, first = l.status === "ready" && !l.data.length
   return (
     <div className="set-c">
       {l.status === "loading" ? <Bones n={3} kind="list" /> : l.status === "error" ? <Failed why={l.error.message} again={() => retry("devices")} /> : l.data.map((d) => <Computer key={d.id} s={s} d={d} />)}
@@ -99,9 +99,9 @@ export function Computers({ s, dev }: View): ReactNode {
           </a>
         </section>
       )}
-      <h4 data-flip="h-more">{t("Connect another computer")}</h4>
+      <h4 data-flip="h-more">{first ? t("Connect your computer") : t("Connect another computer")}</h4>
       <p className="mem-none" data-flip="more">
-        {t("Install Imbo on another computer, sign in with the same account, and it shows up here.")}
+        {first ? <Lines>{t("Your sessions run on your computer.\nConnect it and use them from anywhere.")}</Lines> : t("Install Imbo on another computer, sign in with the same account, and it shows up here.")}
       </p>
       {s.account?.email && <MailLink mail={s.account.email} />}
       <Line icon={<I of={Server} size={18} />} name={t("Install on a server")} sub={t("On the server, run this line, then enter your email and the code.")} />

@@ -1,37 +1,53 @@
 import type { ReactNode } from "react"
-import { Pair } from "@/sign/cast"
+import { Cast, Pair, Stills, type Aim } from "@/sign/cast"
+import { Laptop } from "@/sign/laptop"
+import { Lines } from "@/sign/parts"
 import { dataOf, type State } from "@/data/store"
 import { t } from "@/i18n"
 import { navigate } from "@/lib/router"
-import { Key } from "@/ui/bits"
+import { B, Key } from "@/ui/bits"
 
 // A phone's tab with nothing on it yet (prototype/screens/p-welcome-in.js): who is missing, in one line, and one key.
 
-const Page = ({ title, body, children }: { title: string; body: ReactNode; children?: ReactNode }) => (
-  <div className="pw-empty is-low">
-    <Pair />
+const Page = ({ title, body, pic, children }: { title: string; body: ReactNode; pic?: ReactNode; children?: ReactNode }) => (
+  <div className={`pw-empty ${pic ? "" : "is-low"}`}>
+    {pic ?? <Pair />}
     <h2>{title}</h2>
     <p>{body}</p>
     {children}
   </div>
 )
+/** The white one beside the computer the ink one lives on, which is asleep until that is reached. */
+function Home({ on }: { on: boolean }) {
+  const aim: Aim = { w: { x: 52, y: 134, r: 37, look: "other" }, k: { x: on ? 200 : 190, y: 98, r: 36, face: on ? "open" : "sleep" } }
+  return (
+    <div className="pw-stage" aria-hidden="true">
+      <Laptop x={190} y={96} k={0.86} st={on ? "app" : "off"} />
+      <Cast aim={() => aim}>
+        <div className="pw-stills">
+          <Stills {...aim} />
+        </div>
+      </Cast>
+    </div>
+  )
+}
 /** Sessions, with none: no computer yet, or one with nothing open on it. */
 export function NoSessions({ s }: { s: State }) {
   const pc = dataOf(s.devices)?.[0]
   if (pc)
     return (
-      <Page title={pc.online ? t("{computer} is on, with no session open", { computer: pc.name }) : t("{on} can't be reached", { on: pc.name })} body={t("Open Claude Code or Codex on it,\nand the session shows up here by itself.")}>
+      <Page pic={<Home on={!!pc.online} />} title={pc.online ? t("{computer} is on, with no session open", { computer: pc.name }) : t("{on} can't be reached", { on: pc.name })} body={<Lines>{t("Open Claude Code or Codex on it,\nand the session shows up here by itself.")}</Lines>}>
         <small>{t("To start one from your phone, allow it in Imbo's settings on that computer first.")}</small>
       </Page>
     )
   return (
-    <Page title={t("No computer yet")} body={t("Connect one, and its sessions are here.")}>
+    <Page pic={<Home on={false} />} title={t("No computer yet")} body={t("Connect one, and its sessions are here.")}>
       <Key cls="is-lg" onClick={() => navigate("/settings/computers")}>
         {t("Connect a computer")}
       </Key>
-      <Key cls="pw-alt" look="plain" onClick={() => navigate("/contacts/new")}>
+      <B cls="pw-alt" onClick={() => navigate("/contacts/new")}>
         {t("Add a contact first")}
-      </Key>
+      </B>
     </Page>
   )
 }

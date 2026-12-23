@@ -7,7 +7,7 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; scrollba
 .ground :is(input, textarea, .bubble, .num, .v-doc, .nod pre, .nod ul, .info dd, .is-text) { user-select: text; -webkit-user-select: text; }
 .ground :is(.bubble button, .bubble time) { user-select: none; -webkit-user-select: none; }
 .fi { display: inline-grid; } .fi svg { width: var(--fi); height: var(--fi); fill: currentColor; }
-:is(.wide, .phone) a { color: inherit; text-decoration: none; }
+:where(.wide, .phone) a { color: inherit; text-decoration: none; }
 .link { color: var(--semantic-color-text-link); }
 
 /* 宽屏：窗口就是浏览器 */

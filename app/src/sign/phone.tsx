@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react"
-import { Camera, Check, ChevronLeft, CircleCheck, Server, User } from "lucide-react"
+import { Camera, Check, ChevronLeft, CircleCheck, Mail, Server, User } from "lucide-react"
 import type { Account } from "@/data/contract"
 import { joinLink, mailDownloadLink } from "@/data/store"
 import { t } from "@/i18n"
@@ -14,6 +14,7 @@ import { Cast, Stills, type Aim, type Ball, type Face } from "./cast"
 import type { Flow } from "./flow"
 import { CodeHint, Codes, COMMAND, Hint, Lines, MailHint, Mark, over, Parts, WRITE_TO } from "./parts"
 import type { Invited } from "./sign"
+import { Laptop } from "./laptop"
 import { Photo } from "./wide"
 
 // Signing in on a phone (prototype/screens/p-welcome*.js): the two characters sit on what is to be filled in and walk along
@@ -302,7 +303,7 @@ export function Phone({ f, v, me, isNew, done }: { f: Flow; v?: Invited; me?: Ac
         k: "stop",
         body: (
           <Say y={430} title={t("This account is inactive")}>
-            <Lines>{t("{mail} can't sign in or send and receive messages any more.\nIf you think that's a mistake, write to us.", { mail: f.mail.trim() })}</Lines>
+            <Parts text={t("{mail} can't sign in or send and receive messages any more.\nIf you think that's a mistake, write to us.", { mail: "{mail}" })} of={{ mail: <b>{f.mail.trim()}</b> }} />
           </Say>
         ),
         full: true,
@@ -342,6 +343,7 @@ export function Phone({ f, v, me, isNew, done }: { f: Flow; v?: Invited; me?: Ac
           <Head title={t("Sign in with email")}>{t("No account yet? One is made for you.")}</Head>
           <div className="pw-at" style={at(262)}>
             <label className={`well focus-ring is-field ${bad ? "is-bad" : ""}`}>
+              <I of={Mail} size={20} />
               <input data-first autoFocus type="email" inputMode="email" autoComplete="email" enterKeyHint="send" placeholder={t("Email")} aria-label={t("Email")} value={f.mail} onChange={(e) => f.set({ mail: e.target.value, err: undefined })} onKeyDown={(e) => e.key === "Enter" && void f.send()} />
             </label>
             <MailHint f={f} />
@@ -374,14 +376,7 @@ export function Phone({ f, v, me, isNew, done }: { f: Flow; v?: Invited; me?: Ac
       <div className="pw-col" style={{ height: h + BAR, transform: `translateX(-50%) scale(${k}) translateY(-${BAR}px)` }}>
         <div className="pw-all" style={{ transform: `translateY(${lift}px)` }}>
           <div className="pw-stage" aria-hidden="true">
-            {p.spot.lap && (
-              <div className={`pw-lap ${sent ? "is-on" : "is-off"}`} data-theme="light" style={{ transform: `translate(${p.spot.lap[0] + SIDE}px, ${p.spot.lap[1]}px)` }}>
-                <div className="pw-lid">
-                  <div className="pw-scr" />
-                </div>
-                <i className="pw-deck" />
-              </div>
-            )}
+            {p.spot.lap && <Laptop x={p.spot.lap[0] + SIDE} y={p.spot.lap[1]} />}
             <Cast aim={() => aim}>
               <div className="pw-stills">
                 <Stills {...flat} />
@@ -401,6 +396,7 @@ export function Phone({ f, v, me, isNew, done }: { f: Flow; v?: Invited; me?: Ac
         {main && (
           <Key cls={`is-lg pw-main ${p.main ? "" : "is-off"}`} style={{ "--up": p.alt ? "42px" : "0px" } as React.CSSProperties} busy={p.main?.busy} disabled={!p.main || p.main.off} onPointerDown={(e) => e.preventDefault()} onClick={p.main?.go}>
             <Swap k={main.name} cls="pw-lab">
+              {p.main?.busy && <i className="pw-spin" />}
               <span>{main.name}</span>
             </Swap>
           </Key>

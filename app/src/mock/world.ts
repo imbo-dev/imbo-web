@@ -373,6 +373,8 @@ export function build() {
     /** Computers that can't be reached. */
     lost: [] as string[],
     signed: true,
+    /** No computer is connected yet. */
+    bare: false,
     account: { ...ref("me"), email: "yuan@example.com", admin: true },
     agents, messages, chats, groups, contacts, requests,
     sections: Object.fromEntries(GROUPS.map((g) => [g.id, g.sections.map(([id, name]) => ({ id, name }))])) as Record<number, { id: number; name: string }[]>,

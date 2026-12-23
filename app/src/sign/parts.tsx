@@ -23,7 +23,7 @@ export const Mark = ({ cls = "", over }: { cls?: string; over?: boolean }) => (
 
 /** A sentence with something of its own in the places called `{name}`. */
 export function Parts({ text, of }: { text: string; of: Record<string, ReactNode> }) {
-  return text.split(/(\{\w+\})/).map((x, i) => <span key={i}>{x[0] === "{" ? of[x.slice(1, -1)] : x}</span>)
+  return text.split(/(\{\w+\})/).map((x, i) => <span key={i}>{x[0] === "{" ? of[x.slice(1, -1)] : <Lines>{x}</Lines>}</span>)
 }
 export const Lines = ({ children }: { children: string }) => children.split("\n").flatMap((l, i) => (i ? [<br key={i} />, l] : [l]))
 

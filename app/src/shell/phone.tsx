@@ -142,7 +142,9 @@ function Root({ s, u, dev, at, under }: View & { at: Place; under: boolean }) {
   const tab: Record<Place["tab"], () => ReactNode> = {
     sessions: () => (
       <>
-        <Head title={t("Sessions")}>{dataOf(s.agents)?.length !== 0 && <Find />}</Head>
+        <Head title={t("Sessions")}>
+          <Find />
+        </Head>
         <div className="pscroll" key="s">
           <Listed l={s.agents} again={() => retry("agents")}>
             {dataOf(s.agents)?.length ? <Directory s={s} u={u} dev={dev} /> : <NoSessions s={s} />}

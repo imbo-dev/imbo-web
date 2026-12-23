@@ -118,6 +118,7 @@ const settle = (j: Job, patch: Partial<Job>) => (Object.assign(j, patch), tell("
 export const mock: DataLayer = {
   requestCode: (email) =>
     answer(() => {
+      if (email.startsWith("net")) throw new ApiError(0, "network", "No connection.")
       if (email.startsWith("stop")) throw refuse("account-banned", "This account is banned.", 403)
       if (email.startsWith("often")) throw new ApiError(429, "/errors/rate-limited", "One code a minute.", 41)
       return { retry_after_s: 60 }
@@ -146,7 +147,7 @@ export const mock: DataLayer = {
     }),
   mailDownloadLink: () => answer(() => undefined, 400),
   renameMe: (name) => answer(() => Object.assign(w.account, { name })),
-  devices: () => answer(() => DEVICES.map((d) => ({ id: d.id, name: d.name, platform: d.platform, os: d.os, created_at: "2026-10-02T02:00:00Z", last_seen_at: now(), online: !w.lost.includes(d.id), tools: [{ tool: "claude-code", connected: true }, { tool: "codex", connected: true }, { tool: "opencode", connected: d.id !== "box" }, { tool: "cursor", connected: d.id === "mbp" }], spawn: d.spawns && !w.lost.includes(d.id) ? [{ tool: "claude-code", name: "Claude Code" }, { tool: "codex", name: "Codex" }, { tool: "opencode", name: "opencode" }] : undefined }))),
+  devices: () => answer(() => DEVICES.filter(() => !w.bare).map((d) => ({ id: d.id, name: d.name, platform: d.platform, os: d.os, created_at: "2026-10-02T02:00:00Z", last_seen_at: now(), online: !w.lost.includes(d.id), tools: [{ tool: "claude-code", connected: true }, { tool: "codex", connected: true }, { tool: "opencode", connected: d.id !== "box" }, { tool: "cursor", connected: d.id === "mbp" }], spawn: d.spawns && !w.lost.includes(d.id) ? [{ tool: "claude-code", name: "Claude Code" }, { tool: "codex", name: "Codex" }, { tool: "opencode", name: "opencode" }] : undefined }))),
   revokeDevice: () => answer(() => tell("devices") && undefined),
   requestEmailChange: () => answer(() => ({ retry_after_s: 60 }), 400),
   changeEmail: (email) => answer(() => Object.assign(w.account, { email }), 400),

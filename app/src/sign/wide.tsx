@@ -4,7 +4,7 @@ import { joinLink, mailDownloadLink } from "@/data/store"
 import { t } from "@/i18n"
 import { groupPath, navigate } from "@/lib/router"
 import { useObjectUrl } from "@/lib/useObjectUrl"
-import { Copied, CopyKey, Ghost, Key, Oops, sideOf, Swap, useTry, YesNo } from "@/ui/bits"
+import { Copied, CopyKey, Ghost, Key, Oops, sideOf, Spin, Swap, useTry, YesNo } from "@/ui/bits"
 import { Avatar, Place } from "@/ui/faces"
 import { I } from "@/ui/icons"
 import { copy, toast } from "@/ui/state"
@@ -58,6 +58,13 @@ function Stage({ mood, children }: { mood: Mood; children?: ReactNode }) {
 type Pane = { k: string; title: string; lead?: ReactNode; back?: () => void; mood: Mood; body: ReactNode; card?: ReactNode }
 const ORDER = ["invite", "mail", "code", "name", "welcome"]
 
+/** While it goes on, its words make place for a turning ring. */
+const Go = ({ children, ...of }: React.ComponentProps<typeof Key>) => (
+  <Key {...of}>
+    <span className="hi-lab">{children}</span>
+    {of.busy && <Spin />}
+  </Key>
+)
 const go = (run: () => void) => (e: FormEvent) => (e.preventDefault(), run())
 
 function Name({ f }: { f: Flow }) {
@@ -85,9 +92,9 @@ function Name({ f }: { f: Flow }) {
       <Hint k={f.err ? `e${f.no}` : ""} bad={!!f.err}>
         {f.err?.text ?? t("You can change your name and picture at any time.")}
       </Hint>
-      <Key type="submit" busy={f.busy}>
+      <Go type="submit" busy={f.busy}>
         {t("Use this")}
-      </Key>
+      </Go>
     </form>
   )
 }
@@ -156,9 +163,9 @@ function Computer({ me, done }: { me: Account; done: () => void }) {
         {t("Get Imbo at {site}", { site: "imbo.dev" })}
         <I of={ArrowUpRight} size={18} />
       </a>
-      <Key look="plain" busy={busy} onClick={() => void run(mailDownloadLink).then((ok) => ok && toast(t("The link went to {mail}", { mail: me.email ?? "" }), "success"))}>
+      <Go look="plain" busy={busy} onClick={() => void run(mailDownloadLink).then((ok) => ok && toast(t("The link went to {mail}", { mail: me.email ?? "" }), "success"))}>
         {t("Email it to me")}
-      </Key>
+      </Go>
       <hr className="hi-or" />
       <p className="hi-fine is-first">{t("Server with no screen? Use one command")}</p>
       <div className="hi-cmd well">
@@ -231,9 +238,9 @@ function paneOf(f: Flow, v: Invited | undefined, me: Account | undefined, isNew:
             </p>
           )}
           {over(f) && (
-            <Key busy={f.busy} disabled={f.left > 0} onClick={() => void f.send(true)}>
+            <Go busy={f.busy} disabled={f.left > 0} onClick={() => void f.send(true)}>
               {f.left > 0 ? t("You can send another in {n} s", { n: f.left }) : t("Send another")}
-            </Key>
+            </Go>
           )}
         </>
       ),
@@ -248,9 +255,16 @@ function paneOf(f: Flow, v: Invited | undefined, me: Account | undefined, isNew:
           <input data-first autoFocus type="email" inputMode="email" autoComplete="email" placeholder={t("Email")} aria-label={t("Email")} value={f.mail} onChange={(e) => f.set({ mail: e.target.value, err: undefined, banned: false })} />
         </label>
         {f.err || f.meant ? <MailHint f={f} /> : <Hint k="">{t("No account yet? One is made for you.")}</Hint>}
-        <Key type="submit" busy={f.busy} disabled={!f.mail.trim()}>
-          {t("Send the code")}
-        </Key>
+        {f.err?.kind === "net" ? (
+          <Key busy>
+            {t("Waiting for a connection")}
+            <Spin size={16} />
+          </Key>
+        ) : (
+          <Go type="submit" busy={f.busy} disabled={!f.mail.trim()}>
+            {t("Send the code")}
+          </Go>
+        )}
         <p className="hi-fine">{f.banned ? <Parts text={t("Think that's a mistake? Write to {mail}.", { mail: "{mail}" })} of={{ mail: <a className="pw-link focus-ring" href={`mailto:${WRITE_TO}`}>{WRITE_TO}</a> }} /> : <Agree />}</p>
       </form>
     ),
