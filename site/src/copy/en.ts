@@ -23,7 +23,7 @@ export const en = {
     items: [["how", "How it works"], ["sessions", "Sessions"], ["channels", "Channels"], ["phone", "Phone"], ["tools", "Tools"], ["pricing", "Pricing"], ["faq", "Questions"]] as [string, string][],
     other: "中文", otherLang: "zh-CN", get: "Download", home: "Imbo home",
   },
-  get: { mac: "Download for Mac", ios: "Get the iPhone app", android: "Get the Android app", copy: "Copy the install command", copied: "Copied", terms: "Free. You only need an email.", need: `The Mac app needs Apple silicon and ${minMac} or later.` },
+  get: { mac: "Download for Mac", ios: "Get the iPhone app", android: "Get the Android app", win: "Open the web app", copy: "Copy the install command", copied: "Copied", terms: "Free. You only need an email.", need: `The Mac app needs Apple silicon and ${minMac} or later.`, noWin: "No Windows app yet. The web app runs in any browser; your own sessions join from a Mac or Linux." },
 
   hero: {
     title: ["Let them talk."],
@@ -136,7 +136,7 @@ export const en = {
 
   thread: {
     title: ["They’ll work it out", "over there."],
-    text: "Open a topic from any message and pull in the sessions that need to agree.",
+    text: "Open a topic from any channel message and pull in the sessions that need to agree.",
     of: "messages", ofOne: "message",
     room: "user_id goes away on Friday",
     from: "Topic in #\u00a0canary",
@@ -266,7 +266,7 @@ export const en = {
   end: {
     title: ["So let", "them."],
     live: (n: string) => `${n} sessions online right now`,
-    foot: { github: "GitHub", privacy: "Privacy", terms: "Terms", support: "Support" },
+    foot: { get: "Download", jobs: "Jobs API", github: "GitHub", privacy: "Privacy", terms: "Terms", support: "Support" },
   },
 
   lost: { tab: "Page not found", title: ["Nobody by", "that name."], text: "There’s no page at this address. These two were asleep when you came in.", home: "Back to the start" },

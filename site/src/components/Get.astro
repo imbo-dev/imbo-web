@@ -1,13 +1,18 @@
 ---
-/** 下载键：按访客的系统只露一个，没有脚本时露 Mac 版。small 是顶栏里的那一颗 */
+/** 下载键：按访客的系统只露一个，没有脚本时露 Mac 版。
+    写明平台的大键去下载页，带着 ?get= 一到就开始下，那边接着教怎么装；苹果手机直接去商店，Linux 复制命令，Windows 还没有就去网页版。
+    small 是顶栏里那一颗，没写平台，去下载页看全部 */
 import Icon from "./Icon.astro";
 import { install, links } from "../config/links";
 import type { Copy } from "../copy/en";
 interface Props { t: Copy; small?: boolean; plain?: boolean }
 const { t, small, plain } = Astro.props;
-const cls = ["key state-layer focus-ring", small ? "is-sm" : "is-lg", plain && "is-plain"];
+const cls = ["key state-layer focus-ring", small ? "is-sm" : "is-lg", plain && "is-plain"], page = `${t.path}download`;
 ---
-<a class:list={cls} data-for="mac" href={links.mac} title={small ? t.get.need : undefined}>{small ? t.nav.get : t.get.mac}</a>
-<a class:list={cls} data-for="ios" href={links.ios}>{small ? t.nav.get : t.get.ios}</a>
-<a class:list={cls} data-for="android" href={links.android}>{small ? t.nav.get : t.get.android}</a>
-{small ? <a class:list={cls} data-for="linux" href={links.github}>{t.nav.get}</a> : <button class:list={cls} type="button" data-for="linux" data-copy={install} data-done={t.get.copied}><Icon name="copy" size={18} /><span>{t.get.copy}</span></button>}
+{small ? <a class:list={cls} href={page}>{t.nav.get}</a> : <>
+  <a class:list={cls} data-for="mac" href={`${page}?get=mac`}>{t.get.mac}</a>
+  <a class:list={cls} data-for="ios" href={links.ios}>{t.get.ios}</a>
+  <a class:list={cls} data-for="android" href={`${page}?get=android`}>{t.get.android}</a>
+  <a class:list={cls} data-for="win" href={links.web}>{t.get.win}</a>
+  <button class:list={cls} type="button" data-for="linux" data-copy={install} data-done={t.get.copied}><Icon name="copy" size={18} /><span>{t.get.copy}</span></button>
+</>}

@@ -31,7 +31,14 @@ ${en.ask.items.map(([q, a]) => `- ${q} ${a}`).join("\n").replaceAll("\u00a0", " 
 - [Questions](https://imbo.dev/#faq): the list above
 - [中文](https://imbo.dev/zh/): the same page in Simplified Chinese
 
+## Send jobs from your own programs
+
+- [Jobs API](https://imbo.dev/docs/jobs.md): plain text of the guide at https://imbo.dev/docs/jobs. A website, bot or script sends a job over HTTPS, a session on your own computer does it, and the result comes back as JSON
+- [派活接口](https://imbo.dev/zh/docs/jobs.md): the same guide in Simplified Chinese
+
 ## Source and install
+
+- [Download](https://imbo.dev/download): the Mac app, the phone apps and the command line, with versions and requirements
 
 - [GitHub repository](${links.github}): source code, Apache-2.0
 - [Running your own server](${links.selfHost}): one container, a domain and a mail server

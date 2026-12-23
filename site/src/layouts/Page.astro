@@ -15,9 +15,9 @@ interface Props {
   share?: string;
   /** 另一种语言的同一页；没有就不写 */
   alternates?: { en: string; zh: string };
-  jsonld?: object; noindex?: boolean; contentLang?: string; bare?: boolean;
+  jsonld?: object; noindex?: boolean; contentLang?: string; bare?: boolean; noGet?: boolean;
 }
-const { t, title, share = title, description, path, alternates, jsonld, noindex, contentLang, bare } = Astro.props;
+const { t, title, share = title, description, path, alternates, jsonld, noindex, contentLang, bare, noGet } = Astro.props;
 const origin = "https://imbo.dev";
 const url = origin + path;
 const og = `${origin}/og-${t.lang === "en" ? "en" : "zh"}.png`;
@@ -53,7 +53,7 @@ const og = `${origin}/og-${t.lang === "en" ? "en" : "zh"}.png`;
         const r = document.documentElement, m = matchMedia("(prefers-color-scheme: dark)"), f = () => { r.dataset.theme = m.matches ? "dark" : "light"; };
         f(); m.addEventListener("change", f);
         const p = (navigator.userAgentData?.platform || navigator.platform || "") + navigator.userAgent, touch = navigator.maxTouchPoints > 1;
-        r.dataset.os = /Android/i.test(p) ? "android" : /iPhone|iPad|iPod/.test(p) || (/Mac/.test(p) && touch) ? "ios" : /Linux|X11/i.test(p) ? "linux" : "mac";
+        r.dataset.os = /Android/i.test(p) ? "android" : /iPhone|iPad|iPod/.test(p) || (/Mac/.test(p) && touch) ? "ios" : /Linux|X11/i.test(p) ? "linux" : /Win/.test(p) ? "win" : "mac";
         // 刷新和后退会回到原来的位置，那时先排好版，不然各节的高度一变，人就落到别处去了
         if (!location.hash && performance.getEntriesByType("navigation")[0]?.type === "navigate") r.dataset.lazy = "";
         if (!matchMedia("(prefers-reduced-motion: reduce)").matches) r.dataset.play = "";
@@ -65,7 +65,7 @@ const og = `${origin}/og-${t.lang === "en" ? "en" : "zh"}.png`;
   <body>
     <!--email_off-->
     <a class="skip key" href="#main">{t.skip}</a>
-    <Header t={t} bare={bare} other={alternates ? (t.lang === "en" ? alternates.zh : alternates.en) : undefined} />
+    <Header t={t} bare={bare} noGet={noGet} other={alternates ? (t.lang === "en" ? alternates.zh : alternates.en) : undefined} />
     <slot />
     <script>import "../top";</script>
     <!--/email_off-->

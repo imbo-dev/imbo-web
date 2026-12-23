@@ -13,7 +13,7 @@ const zh = t.lang !== "en";
   <h1><Title lines={h.title} /></h1>
   <div class="row0">
     <p class="lede"><T s={h.lede} /></p>
-    <div class="act"><span class="get"><Get t={t} /></span><Cmd t={t} /><p class="hint"><T s={t.get.terms} /></p><p class="hint need" data-for="mac"><T s={t.get.need} /></p></div>
+    <div class="act"><span class="get"><Get t={t} /></span><Cmd t={t} /><p class="hint"><T s={t.get.terms} /></p><p class="hint need" data-for="mac"><T s={t.get.need} /></p><p class="hint need" data-for="win"><T s={t.get.noWin} /></p></div>
   </div>
   <div class="pit" role="img" aria-label={h.alt}>
     <span class="slot white" data-slot><Duo kind="white" eager /></span>
@@ -32,6 +32,8 @@ const zh = t.lang !== "en";
   .row0 { grid-row: 2; grid-column: 1; display: flex; justify-content: space-between; align-items: start; gap: 40px; margin: min(3.4svh, 34px) var(--pad) 0; }
   .act { position: relative; z-index: 7; display: grid; justify-items: end; gap: 12px; } .act .hint { font-size: 14px; text-align: end; } .act .need { margin-top: -7px; text-wrap: balance; }
   .hero .act { grid-template-columns: auto; }
+  /* 这条命令在 Windows 上跑不了 */
+  [data-os="win"] .hero .cmd { display: none; }
   .pit { position: relative; grid-row: 3; grid-column: 1; min-height: 0; container-type: size; }
   .over { z-index: 7; pointer-events: none; }
   .slot { --r: min(27cqw, 79cqh); position: absolute; width: calc(var(--r) * 2); height: calc(var(--r) * 2); translate: -50% -50%; pointer-events: none; }
@@ -71,6 +73,7 @@ const zh = t.lang !== "en";
     .who { bottom: 16px; font-size: 12px; } .who b { font-size: 12px; }
     .hush { position: relative; grid-row: 2; grid-column: 1; align-self: end; justify-self: end; left: auto; bottom: 8px; margin-right: calc(var(--pad) - 10px); translate: none; }
   }
+  @media (max-width: 340px) { .act { flex-wrap: wrap; gap: 8px 14px; } .act .hint { max-width: none; } }
   /* 窄屏上那行小字会伸到按钮底下（英文长，更早碰上），按钮挪到它下面一行 */
   @media (max-width: 389px) { :lang(en) .hush { grid-row: 3; align-self: start; bottom: 0; } }
   @media (max-width: 340px) { .hush { grid-row: 3; align-self: start; bottom: 0; } }

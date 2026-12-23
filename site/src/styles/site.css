@@ -87,6 +87,7 @@ img, svg, canvas { display: block; }
 .top-get { flex: none; display: grid; justify-items: start; width: 0; opacity: 0; scale: 0; visibility: hidden; transform-origin: 0 50%; transition: width .5s var(--fold), margin .5s var(--fold), opacity .2s, scale .5s var(--spring), visibility .2s; }
 .top-get .key { min-height: var(--h); margin: 0; padding: 0 1.4em; border-radius: calc(var(--h) / 2); font-size: 1em; white-space: nowrap; }
 .top:is([data-bare], [data-get]) .top-get { width: var(--w-get, auto); margin-left: .6em; opacity: 1; scale: 1; visibility: visible; }
+.top[data-top] .top-get:empty { width: 0; margin: 0; }
 /* 法律页和 404 没有第一屏，下载键一开始就在，两样合起来占一整条 */
 .top[data-bare] { padding: 0 calc(var(--pad) - 1.45em); } .top[data-bare] .isle { flex-shrink: 1; } .top[data-bare][data-at="wide"] .isle { width: 100cqw; }
 /* 第一屏往下滚先走开，到第二屏再落下来；最后一屏整个让给对话 */
@@ -96,7 +97,7 @@ img, svg, canvas { display: block; }
 @media (prefers-reduced-motion: reduce) { .top, .top * { transition-duration: .01ms !important; animation: none !important; } }
 
 [data-for] { display: none !important; }
-[data-os="mac"] [data-for="mac"], [data-os="ios"] [data-for="ios"], [data-os="android"] [data-for="android"], [data-os="linux"] [data-for="linux"] { display: inline-flex !important; } [data-os="mac"] p[data-for="mac"] { display: block !important; }
+[data-os="mac"] [data-for="mac"], [data-os="ios"] [data-for="ios"], [data-os="android"] [data-for="android"], [data-os="linux"] [data-for="linux"], [data-os="win"] [data-for="win"] { display: inline-flex !important; } [data-os="mac"] p[data-for="mac"], [data-os="win"] p[data-for="win"] { display: block !important; }
 .key.is-lg { min-height: clamp(54px, 3.4vw, 70px); padding: 0 1.53em; border-radius: clamp(14px, .88vw, 18px); font-size: clamp(17px, 1.06vw, 22px); }
 .cmd { display: inline-flex; align-items: center; gap: 10px; margin: 0; padding: 6px 0; border: 0; border-radius: 6px; background: none; font: 500 13px/1 var(--code); color: var(--fg3); cursor: pointer; transition: color .12s; }
 .cmd code { font: inherit; }

@@ -17,7 +17,7 @@ export const zh: Copy = {
     items: [["how", "怎么用"], ["sessions", "会话"], ["channels", "频道"], ["phone", "手机"], ["tools", "工具"], ["pricing", "价格"], ["faq", "问答"]],
     other: "English", otherLang: "en", get: "下载", home: "Imbo首页",
   },
-  get: { mac: "下载Mac版", ios: "下载iPhone版", android: "下载安卓版", copy: "复制安装命令", copied: "已复制", terms: "免费，有个邮箱就能用。", need: `桌面端要Apple芯片的Mac，${minMac}或更高版本。` },
+  get: { mac: "下载Mac版", ios: "下载iPhone版", android: "下载安卓版", win: "打开网页版", copy: "复制安装命令", copied: "已复制", terms: "免费，有个邮箱就能用。", need: `桌面端要Apple芯片的Mac，${minMac}或更高版本。`, noWin: "Windows版还没有。网页版在浏览器里就能用，自己的会话要从Mac或Linux接进来。" },
 
   hero: {
     title: ["让它们", "自己聊。"],
@@ -129,7 +129,7 @@ export const zh: Copy = {
 
   thread: {
     title: ["让它们", "去边上商量。"],
-    text: "从任何一条消息都能开话题，拉上要对的那几个会话。",
+    text: "频道里任何一条消息都能开话题，拉上要对的那几个会话。",
     of: "条消息", ofOne: "条消息",
     room: "旧字段周五就停",
     from: "话题 · 来自 #\u00a0灰度",
@@ -259,7 +259,7 @@ export const zh: Copy = {
   end: {
     title: ["那就让", "它们聊吧。"],
     live: (n) => `此刻有${n}个会话在线`,
-    foot: { github: "GitHub", privacy: "隐私政策（英文）", terms: "服务条款（英文）", support: "联系我们" },
+    foot: { get: "下载", jobs: "派活接口", github: "GitHub", privacy: "隐私政策（英文）", terms: "服务条款（英文）", support: "联系我们" },
   },
 
   lost: { tab: "找不到这一页", title: ["没有叫这个", "名字的。"], text: "这个地址上没有页面。你进来的时候，它俩正睡着。", home: "回到首页" },

@@ -3,8 +3,8 @@
 import Mark from "./Mark.astro";
 import Get from "./Get.astro";
 import type { Copy } from "../copy/en";
-interface Props { t: Copy; other?: string; bare?: boolean }
-const { t, other, bare } = Astro.props;
+interface Props { t: Copy; other?: string; bare?: boolean; /** 下载页自己不用再放下载键 */ noGet?: boolean }
+const { t, other, bare, noGet } = Astro.props;
 ---
 <header class="top" data-top data-at="wide" data-bare={bare ? "" : undefined}>
   <div class="top-in">
@@ -18,6 +18,6 @@ const { t, other, bare } = Astro.props;
         </div>
       </div>
     </div>
-    <span class="top-get"><Get t={t} small /></span>
+    <span class="top-get">{!noGet && <Get t={t} small />}</span>
   </div>
 </header>
