@@ -101,7 +101,7 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; scrollba
 /* 名单里的小记号 */
 .unread.is-dot { min-width: 10px; width: 10px; height: 10px; padding: 0; } .wide .row.is-pinned:not([aria-current]) { background: var(--semantic-color-surface-background); }
 .g-top-l { flex: 1; min-width: 0; } .g-top-l > .g-name { width: 100%; }
-[data-theme="light"] .on-dark, [data-theme="dark"] .on-light { display: none; }
+
 .pal.is-on { background: var(--semantic-color-surface-selected); } .palette:not(.is-page) .pal-list { max-height: min(480px, calc(100vh - 180px)); overflow-y: auto; scrollbar-width: none; }
 .palette.is-page { position: absolute; inset: 0; z-index: 70; width: auto; display: flex; flex-direction: column; border-radius: 0; box-shadow: none; background: var(--semantic-color-surface-raised); --face: var(--semantic-color-surface-raised); padding-top: env(safe-area-inset-top); } .palette.is-page .well { flex: 1; height: 40px; min-height: 40px; margin-right: 10px; padding: 0 12px; } .palette.is-page input { font-size: 16px; } .palette.is-page .pscroll { padding: 8px 10px calc(24px + var(--low)); }
 

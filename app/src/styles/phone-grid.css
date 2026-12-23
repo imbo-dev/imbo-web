@@ -27,7 +27,7 @@
 
 /* 表单和卡片 */
 .phone .well { padding-inline: 12px; } .phone .mode { min-height: 64px; padding: 0 16px !important; } .phone .mode.is-low { min-height: 56px; } .phone .modes { gap: 8px; } .phone .g-top, .phone .g-new { gap: 16px; } .phone .field { min-height: 56px; } .phone .make { gap: 20px; } .phone .pgx.on-p .is-make > div { gap: 20px; } .phone .pgx .own-id { padding: 0 2px 0 16px; } .phone .ask { margin: 0 0 16px; padding: 16px; } .phone .ask-h { gap: 12px; } .phone .set-c > .ask { margin: 0 8px 16px; } .phone .folk .ask { margin: 0 8px 12px; } .phone .rows > .ask { margin: 4px 10px 12px; } .phone .set-c > h4 { margin: 20px 8px 4px; } .phone .set-c > h4:first-child { margin-top: 4px; } .phone .set-cat h4 { padding: 12px 8px 4px; } .phone .card-p h4 { margin: 20px 0 4px; }
-.phone :is(.line, .field, .halt, .askbell, .hit-ask, .g-top, .shot-l) > .key { margin-block: 0; } .phone .notice > svg:first-child { margin-bottom: 0; } .phone .pickbar { padding: 12px; } .phone .askbell { padding-right: 5px; } .phone :is(.askbell, .offline) { gap: 8px; } .phone .viewer header { padding-right: 10px; } .phone .viewer .ghost svg { width: 24px; height: 24px; } .phone .viewer .v-body { padding-inline: 20px; }
+.phone :is(.line, .field, .halt, .hit-ask, .g-top) > .key { margin-block: 0; } .phone .notice > svg:first-child { margin-bottom: 0; } .phone .pickbar { padding: 12px; } .phone .offline { gap: 8px; } .phone .viewer header { padding-right: 10px; } .phone .viewer .ghost svg { width: 24px; height: 24px; } .phone .viewer .v-body { padding-inline: 20px; }
 /* 按钮和输入框，高和圆角成对：整宽的和底下那排 52 / 14，其余 44 / 12，塞在顶栏、一格资料和输入框里的 36 / 9 */
 .phone .key:not(.is-lg) { border-radius: 12px; } .phone footer > .key:not(.is-sm) { min-height: 52px; border-radius: 14px; } .phone :is(.ph, .field, .is-free, .inv-l .well) > .key.is-sm { height: 36px; min-height: 36px; border-radius: 9px; } .phone .ptabs > .key { border-radius: 50%; }
 .phone .well { border-radius: 12px; } .phone :is(.finder, .dirs, .faces-t) .well, .phone .pr-cmd { min-height: 44px; padding-block: 6px; }
@@ -35,5 +35,5 @@
 .phone .sheet :is(.finder-l, .gives, .sheet-s) { padding-block: 8px 24px; mask-image: linear-gradient(transparent, #000 10px, #000 calc(100% - 32px), transparent); } .phone .sheet .gives { margin: -8px -8px 0; }
 /* 展开收起：先慢后快再慢，展开得多时下面的行看得出是被推下去的；里面的内容跟着高度露出来 */
 /* 说明文字折行：两行差不多长，不留一两个字在下面；只在标点和空格后面换行，一句太长放不下时才从中间断 */
-.phone :is(.mem-none, .pr-new p, .notice span, .notice p, .due span, .line-t small, .mode small, .make footer small span, .set-end small, .field small, .gets li) { text-wrap: balance; }
+.phone :is(.mem-none, .pr-new p, .notice span, .notice p, .line-t small, .mode small, .make footer small span, .set-end small, .field small, .gets li) { text-wrap: balance; }
 .phone :is(.mem-none, .pr-new p, .pr-res dd, .halt small, .hit small, .mode small, .field small, .gets li, .pr-none p, .pw p, .pw-empty p) { word-break: keep-all; overflow-wrap: anywhere; }

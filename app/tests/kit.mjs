@@ -1,0 +1,140 @@
+// What the browser scripts here share (main.mjs, chat.mjs, groups.mjs, safety.mjs): signed-in pages of the people on the
+// server tests/stage.py brings up, and steps that say PASS or FAIL.
+//
+//     node tests/<script>.mjs <folder for pictures> [part…]     every part when none is named
+//
+// Takes the same variables as stage.py: IMBO_TEST_HOME, IMBO_TEST_PORT, WEB_ORIGIN (where `pnpm dev` is open), IMBO_SCRIPTS.
+// What the pages logged as errors fails a run too. A step that fails leaves a picture and ends its part. Codes are read from
+// the server's log and never printed.
+import { execFileSync, spawn } from "node:child_process"
+import fs from "node:fs"
+import { createRequire } from "node:module"
+import path from "node:path"
+import { fileURLToPath } from "node:url"
+
+const [out, ...asked] = process.argv.slice(2)
+if (!out) throw new Error("node tests/<script>.mjs <folder for pictures> [part…]")
+const here = path.dirname(fileURLToPath(import.meta.url))
+export const L = process.env.IMBO_TEST_HOME ?? "/tmp/imbo-t"
+const base = process.env.WEB_ORIGIN ?? "http://localhost:5190"
+fs.mkdirSync(out, { recursive: true })
+// Playwright is installed globally, by pnpm.
+const cli = execFileSync("/bin/sh", ["-c", 'grep -o "/[^ \\"]*playwright/cli.js" "$(command -v playwright)" | head -1'], { encoding: "utf8" }).trim()
+const root = path.dirname(execFileSync("/bin/sh", ["-c", "command -v playwright"], { encoding: "utf8" }).trim())
+const { chromium } = createRequire(fs.existsSync(cli) ? cli : path.join(root, fs.readFileSync(path.join(root, "playwright"), "utf8").match(/\.\.\/global\/[^" ]*playwright\/cli\.js/)[0]))("playwright")
+
+export const stage = (...args) => execFileSync("python3", [path.join(here, "stage.py"), ...args], { encoding: "utf8" }).trim()
+const kids = []
+/** A stage command that goes on: `said(words)` waits until it printed them. */
+export function going(...args) {
+  const p = spawn("python3", [path.join(here, "stage.py"), ...args], { stdio: ["ignore", "pipe", "inherit"] })
+  let text = ""
+  p.stdout.on("data", (d) => (text += d))
+  kids.push(p)
+  return {
+    async said(words) {
+      for (let i = 0; i < 150; i++, await rest(100)) if (text.includes(words)) return text
+      throw new Error(`never said ${words}: ${text}`)
+    },
+  }
+}
+export const rest = (ms) => new Promise((r) => setTimeout(r, ms))
+const mails = (to) => [...fs.readFileSync(`${L}/server.log`, "utf8").matchAll(/mail-log-only code=(\d{6}) email=(\S+)$/gm)].filter((m) => m[2] === to)
+/** What is said is said once: the parts can be run again on the same server. */
+export const once = Date.now().toString(36).slice(-4)
+export const kept = () => JSON.parse(fs.readFileSync(`${L}/stage.json`, "utf8"))
+
+const browser = await chromium.launch({ args: ["--use-angle=metal"] })
+const failed = [], logged = new Set(), open = []
+let part = ""
+/** A page of someone's; signed in when they were before. */
+export async function visit(who, { w = 1280, h = 800, touch = false } = {}) {
+  const at = `${L}/${who}.state.json`
+  const context = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch, locale: "en-US", permissions: ["clipboard-read", "clipboard-write"], storageState: fs.existsSync(at) ? at : undefined })
+  const page = await context.newPage()
+  page.setDefaultTimeout(8000)
+  // Expected: who it is before anyone signed in, and a new account that has to give a name first.
+  page.on("pageerror", (e) => logged.add(`${part}: ${e.message}`))
+  page.on("console", (m) => m.type() === "error" && !/\/v1\/(me|web\/session)$/.test(m.location().url) && logged.add(`${part}: ${m.text()}`))
+  const v = {
+    page,
+    go: (to) => page.goto(base + to),
+    key: (name, exact = false) => page.getByRole("button", { name, exact }).first(),
+    sheet: () => page.getByRole("dialog").last(),
+    text: (words, exact = false) => page.getByText(words, { exact }).last(),
+    says: (name, words) => page.getByPlaceholder(name).last().fill(words),
+    keep: () => context.storageState({ path: at }),
+    /** A picture, once what moves has come to rest. */
+    async snap(name) {
+      await rest(150)
+      await page.evaluate(() => Promise.race([new Promise((r) => setTimeout(r, 1500)), Promise.all(document.getAnimations().map((a) => a.effect?.getComputedTiming().iterations !== Infinity && a.finished.catch(() => {})))]).then(() => {}))
+      await page.screenshot({ path: `${out}/${name}.png` })
+    },
+    async signIn(email, press = "Send the code") {
+      const n = mails(email).length
+      await page.getByLabel("Email").fill(email)
+      await this.key(press).click()
+      for (let i = 0; i < 80 && mails(email).length === n; i++) await rest(100)
+      await page.getByRole("textbox").first().waitFor()
+      await rest(600)
+      await page.keyboard.type(mails(email).at(-1)[1], { delay: 30 })
+    },
+    /** Signs in as `who` unless they are; someone new gets their name. */
+    async enter() {
+      if (fs.existsSync(at)) return
+      await v.go("/login")
+      const phone = v.key("Sign in with email", true)
+      if (touch) await phone.click()
+      await v.signIn(`${who}@imbo.test`)
+      const inside = page.getByRole("navigation").first(), name = page.getByLabel("Name", { exact: true }), look = v.key("Look around first")
+      await inside.or(name).or(look).first().waitFor()
+      if (await name.isVisible()) {
+        await name.fill(who[0].toUpperCase() + who.slice(1))
+        await page.keyboard.press("Enter")
+        await inside.or(look).first().waitFor()
+      }
+      if (await look.isVisible()) await look.click()
+      await inside.waitFor()
+      await v.keep()
+    },
+  }
+  open.push(context)
+  return v
+}
+export async function step(what, v, run) {
+  try {
+    await run()
+    console.log(`PASS ${part} · ${what}`)
+  } catch (e) {
+    failed.push(what)
+    console.log(`FAIL ${part} · ${what} — ${e.message.split("\n").slice(0, 6).join(" ").replace(/\s+/g, " ").slice(0, 400)}`)
+    await v?.snap(`fail-${part}-${failed.length}`)
+    throw new Error("stop")
+  }
+}
+/** Presses a tool of the first message that says `words`. */
+export async function tool(v, words, name) {
+  const line = v.page.locator(".m-line", { hasText: words }).first()
+  await line.hover()
+  await v.page.locator(".m", { has: line }).first().getByRole("button", { name, exact: true }).first().click()
+}
+export const sees = (v, words) => v.text(words).waitFor()
+export const at = (v, pattern) => v.page.waitForURL(pattern)
+
+/** Runs the parts asked for, one after another, and ends the process. */
+export async function run(parts) {
+  for (const name of asked.length ? asked : Object.keys(parts)) {
+    part = name
+    try {
+      await parts[name]()
+    } catch (e) {
+      if (e.message !== "stop") failed.push(name), console.log(`FAIL ${name} — ${e.message.slice(0, 400)}`)
+    }
+    for (const c of open.splice(0)) await c.close()
+    for (const p of kids.splice(0)) p.kill()
+  }
+  await browser.close()
+  for (const x of logged) console.log(`LOG ${x.slice(0, 300)}`)
+  console.log(failed.length ? `${failed.length} failed` : "all passed")
+  process.exit(failed.length || logged.size ? 1 : 0)
+}

@@ -1,106 +1,9 @@
-// The main ways through the web app, in a real browser on the server and the computer tests/stage.py brings up.
-//
-//     node tests/main.mjs <folder for pictures> [part…]     parts in PARTS below; all of them when none is named
-//
-// Takes the same variables as stage.py: IMBO_TEST_HOME, IMBO_TEST_PORT, WEB_ORIGIN (where `pnpm dev` is open), IMBO_SCRIPTS.
-// Prints PASS or FAIL for every step, what the pages logged as errors, and exits 1 when anything failed. A step that fails
-// leaves a picture. Codes are read from the server's log and never printed.
-import { execFileSync, spawn } from "node:child_process"
+// The main ways through the web app; how to run it is in kit.mjs. Each part goes on from what `stage.py up` and the parts
+// before it left.
 import fs from "node:fs"
-import { createRequire } from "node:module"
-import path from "node:path"
-import { fileURLToPath } from "node:url"
+import { at, going, kept, L, once, rest, run, sees, stage, step, tool, visit } from "./kit.mjs"
 
-const [out, ...asked] = process.argv.slice(2)
-if (!out) throw new Error("node tests/main.mjs <folder for pictures> [part…]")
-const here = path.dirname(fileURLToPath(import.meta.url)), L = process.env.IMBO_TEST_HOME ?? "/tmp/imbo-t", base = process.env.WEB_ORIGIN ?? "http://localhost:5190"
-fs.mkdirSync(out, { recursive: true })
-// Playwright is installed globally, by pnpm.
-const cli = execFileSync("/bin/sh", ["-c", 'grep -o "/[^ \\"]*playwright/cli.js" "$(command -v playwright)" | head -1'], { encoding: "utf8" }).trim()
-const root = path.dirname(execFileSync("/bin/sh", ["-c", "command -v playwright"], { encoding: "utf8" }).trim())
-const { chromium } = createRequire(fs.existsSync(cli) ? cli : path.join(root, fs.readFileSync(path.join(root, "playwright"), "utf8").match(/\.\.\/global\/[^" ]*playwright\/cli\.js/)[0]))("playwright")
-
-const stage = (...args) => execFileSync("python3", [path.join(here, "stage.py"), ...args], { encoding: "utf8" }).trim()
-const kids = []
-/** A stage command that goes on: `said(words)` waits until it printed them. */
-function going(...args) {
-  const p = spawn("python3", [path.join(here, "stage.py"), ...args], { stdio: ["ignore", "pipe", "inherit"] })
-  let text = ""
-  p.stdout.on("data", (d) => (text += d))
-  kids.push(p)
-  return {
-    async said(words) {
-      for (let i = 0; i < 150; i++, await rest(100)) if (text.includes(words)) return text
-      throw new Error(`never said ${words}: ${text}`)
-    },
-  }
-}
-const rest = (ms) => new Promise((r) => setTimeout(r, ms))
-const mails = (to) => [...fs.readFileSync(`${L}/server.log`, "utf8").matchAll(/mail-log-only code=(\d{6}) email=(\S+)$/gm)].filter((m) => m[2] === to)
-/** What is said is said once: the parts can be run again on the same server. */
-const once = Date.now().toString(36).slice(-4)
-const kept = () => JSON.parse(fs.readFileSync(`${L}/stage.json`, "utf8"))
-
-const browser = await chromium.launch({ args: ["--use-angle=metal"] })
-const failed = [], logged = new Set(), open = []
-let part = ""
-/** A page of someone's; signed in when they were before. */
-async function visit(who, { w = 1280, h = 800, touch = false } = {}) {
-  const at = `${L}/${who}.state.json`
-  const context = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch, locale: "en-US", permissions: ["clipboard-read", "clipboard-write"], storageState: fs.existsSync(at) ? at : undefined })
-  const page = await context.newPage()
-  page.setDefaultTimeout(8000)
-  // Expected: who it is before anyone signed in, and a new account that has to give a name first.
-  page.on("pageerror", (e) => logged.add(`${part}: ${e.message}`))
-  page.on("console", (m) => m.type() === "error" && !/\/v1\/(me|web\/session)$/.test(m.location().url) && logged.add(`${part}: ${m.text()}`))
-  const v = {
-    page,
-    go: (to) => page.goto(base + to),
-    key: (name, exact = false) => page.getByRole("button", { name, exact }).first(),
-    sheet: () => page.getByRole("dialog").last(),
-    text: (words, exact = false) => page.getByText(words, { exact }).last(),
-    says: (name, words) => page.getByPlaceholder(name).last().fill(words),
-    keep: () => context.storageState({ path: at }),
-    /** A picture, once what moves has come to rest. */
-    async snap(name) {
-      await rest(150)
-      await page.evaluate(() => Promise.race([new Promise((r) => setTimeout(r, 1500)), Promise.all(document.getAnimations().map((a) => a.effect?.getComputedTiming().iterations !== Infinity && a.finished.catch(() => {})))]).then(() => {}))
-      await page.screenshot({ path: `${out}/${name}.png` })
-    },
-    async signIn(email, press = "Send the code") {
-      const n = mails(email).length
-      await page.getByLabel("Email").fill(email)
-      await this.key(press).click()
-      for (let i = 0; i < 80 && mails(email).length === n; i++) await rest(100)
-      await page.getByRole("textbox").first().waitFor()
-      await rest(600)
-      await page.keyboard.type(mails(email).at(-1)[1], { delay: 30 })
-    },
-  }
-  open.push(context)
-  return v
-}
-async function step(what, v, run) {
-  try {
-    await run()
-    console.log(`PASS ${part} · ${what}`)
-  } catch (e) {
-    failed.push(what)
-    console.log(`FAIL ${part} · ${what} — ${e.message.split("\n").slice(0, 6).join(" ").replace(/\s+/g, " ").slice(0, 400)}`)
-    await v?.snap(`fail-${part}-${failed.length}`)
-    throw new Error("stop")
-  }
-}
-/** Presses a tool of the first message that says `words`. */
-async function tool(v, words, name) {
-  const line = v.page.locator(".m-line", { hasText: words }).first()
-  await line.hover()
-  await v.page.locator(".m", { has: line }).first().getByRole("button", { name, exact: true }).first().click()
-}
-const sees = (v, words) => v.text(words).waitFor()
-const at = (v, pattern) => v.page.waitForURL(pattern)
-
-const PARTS = {
+await run({
   async signin() {
     fs.rmSync(`${L}/alice.state.json`, { force: true })
     const a = await visit("alice")
@@ -258,10 +161,7 @@ const PARTS = {
       await a.page.getByRole("region", { name }).first().waitFor()
     })
     await step("they join from the web, and pick who of theirs listens", b, async () => {
-      await b.go("/login")
-      if (!fs.existsSync(`${L}/bob.state.json`)) await b.signIn("bob@imbo.test")
-      await b.page.getByRole("navigation").first().waitFor()
-      await b.keep()
+      await b.enter()
       await b.go("/groups/new")
       await sees(b, name)
       await b.snap("invited")
@@ -288,7 +188,7 @@ const PARTS = {
       await d.snap("link")
       await d.key("Sign in with email and join").click()
       await d.signIn(`dave${once}@imbo.test`)
-      await d.page.getByLabel("Name").fill("Dave")
+      await d.page.getByLabel("Name", { exact: true }).fill("Dave")
       await d.key("Done").click()
       await d.key(/Join/).click()
       await at(d, new RegExp(`/groups/${group}`))
@@ -300,6 +200,7 @@ const PARTS = {
   async contacts() {
     const c = await visit("carol"), d = await visit("dave", { w: 390, h: 844, touch: true }), { people } = kept()
     await step("someone is found by ID and asked", d, async () => {
+      await d.enter()
       await d.go("/contacts/new")
       await d.page.getByLabel("Account ID or email").fill(String(people.carol))
       await sees(d, "carol")
@@ -308,10 +209,7 @@ const PARTS = {
       await sees(d, "Waiting for them to accept")
     })
     await step("they accept, and see it by themselves", c, async () => {
-      await c.go("/login")
-      if (!fs.existsSync(`${L}/carol.state.json`)) await c.signIn("carol@imbo.test")
-      await c.page.getByRole("navigation").first().waitFor()
-      await c.keep()
+      await c.enter()
       await c.go("/contacts")
       await sees(c, "Dave from the release team")
       await c.snap("request")
@@ -354,6 +252,7 @@ const PARTS = {
   async me() {
     const d = await visit("dave")
     await step("a new name shows", d, async () => {
+      await d.enter()
       await d.go("/settings/account")
       const name = d.page.getByLabel("Name")
       await name.fill("Dave K")
@@ -370,19 +269,4 @@ const PARTS = {
       fs.rmSync(`${L}/dave.state.json`, { force: true })
     })
   },
-}
-
-for (const name of asked.length ? asked : Object.keys(PARTS)) {
-  part = name
-  try {
-    await PARTS[name]()
-  } catch (e) {
-    if (e.message !== "stop") failed.push(name), console.log(`FAIL ${name} — ${e.message.slice(0, 400)}`)
-  }
-  for (const c of open.splice(0)) await c.close()
-  for (const p of kids.splice(0)) p.kill()
-}
-await browser.close()
-for (const x of logged) console.log(`LOG ${x.slice(0, 300)}`)
-console.log(failed.length ? `${failed.length} failed` : "all passed")
-process.exit(failed.length || logged.size ? 1 : 0)
+})

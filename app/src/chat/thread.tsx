@@ -91,10 +91,12 @@ function itemsOf(s: State, key: ThreadKey, th: Loaded, asks: Asked[], outbox: Ou
 export function fit(box: HTMLElement, again = false) {
   if (again) for (const el of box.querySelectorAll<HTMLElement>(".m-line > .bubble[data-w]")) (el.style.width = ""), delete el.dataset.w
   const all = [...box.querySelectorAll<HTMLElement>(".m-line > .bubble:not([data-w])")]
+  // A page that is still coming in may be drawn smaller than it is.
+  const k = box.getBoundingClientRect().width / box.offsetWidth || 1
   const range = document.createRange()
   const wide = all.map((el) => {
     if (el.querySelector(".code, .t-scroll, .more")) return 0
-    const b = el.getBoundingClientRect(), k = b.width / el.offsetWidth || 1
+    const b = el.getBoundingClientRect()
     let right = 0
     for (const x of el.querySelectorAll("p, li, h1, h2, h3, .who > *, .quote > *, .likes, time")) {
       if (x.matches(".is-in-line")) continue
@@ -103,7 +105,8 @@ export function fit(box: HTMLElement, again = false) {
         for (const r of range.getClientRects()) right = Math.max(right, r.right)
       } else right = Math.max(right, x.matches("time") ? 0 : x.getBoundingClientRect().right)
     }
-    return right ? Math.ceil((right - b.left) / k + parseFloat(getComputedStyle(el).paddingRight)) + 1 : 0
+    // 0.05: a whole number stays the same one however it was rounded on the way here.
+    return right ? Math.ceil((right - b.left) / k + parseFloat(getComputedStyle(el).paddingRight) - 0.05) + 1 : 0
   })
   all.forEach((el, i) => {
     el.dataset.w = ""

@@ -24,6 +24,6 @@
 .v-none { display: grid; justify-items: center; gap: 8px; } .v-none .file { width: 56px; height: 64px; margin-bottom: 8px; } .v-none span { color: var(--semantic-color-text-secondary); }
 .v-go { position: absolute; top: 50%; display: grid; place-items: center; width: 44px; height: 44px; margin-top: -22px !important; border-radius: 50%; background: var(--semantic-color-surface-raised) !important; box-shadow: 0 0 0 .5px var(--semantic-color-border-strong); } .v-go.is-l { left: 20px; } .v-go.is-r { right: 20px; }
 .pressed { display: grid; margin: 0 0 8px; padding: 12px 14px; border-radius: var(--semantic-radius-lg); background: var(--semantic-color-surface-background); line-height: 1.5; } .pressed b { font-size: var(--t-sub); color: var(--semantic-color-text-tertiary); } .pressed span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t-body); } .act.is-low { height: 54px; } .act.is-low b { font-weight: 400; } .act.is-low .act-i { width: 36px; height: 36px; background: none; }
-.pop-w.is-nod { padding-bottom: 10px; }
+
 .phone .ph .key.is-sm { width: auto; min-height: 36px; padding: 0 14px; }
 .ses-t .prev.is-ask { color: var(--semantic-color-text-link); }

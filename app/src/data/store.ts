@@ -937,7 +937,7 @@ export const onStarted = (l: (key: ThreadKey, conversation: number) => void) => 
  * number cut in two.
  */
 export function titleFrom(text: string) {
-  const all = text.trim(), first = all.split(/[，。？！\n]|[,.?!](?=\s|$)/)[0].trim() || all
+  const all = text.trim(), first = all.split(/[，。？！；\n]|[,.?!](?=\s|$)/)[0].trim() || all
   let wide = 0, name = ""
   for (const ch of first) {
     if ((wide += /[\x20-\u024f]/.test(ch) ? 1 : 2) > 32) return (/\w$/.test(name) && /\w/.test(ch) && name.replace(/\s+\S*$/, "")) || name
