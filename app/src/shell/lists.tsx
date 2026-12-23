@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { Bell, BellOff, ChevronRight, CircleMinus, Folder, MessageSquareDot, MessageSquareText, Pin, PinOff, Plus, Unplug } from "lucide-react"
 import type { Conversation, MyAgent } from "@/data/contract"
-import { conversationTitle, chatsShown, cutOff, dataOf, isMe, markChatRead, nowOf, questionsTotal, removeChat, setChatPrefs, silenced, waitsForMe, type State } from "@/data/store"
+import { conversationTitle, chatsShown, cutOff, dataOf, folderOf, isMe, markChatRead, nowOf, openingsShown, questionsTotal, removeChat, setChatPrefs, silenced, titleFrom, waitsForMe, type Opening, type State } from "@/data/store"
 import { t } from "@/i18n"
 import { shortWhen, since } from "@/lib/format"
 import { chatPath, navigate, sessionPath, setPath } from "@/lib/router"
@@ -120,16 +120,34 @@ function weightOf(s: State, a: MyAgent) {
   return now === "busy" || now === "opening" || ((now === "idle" || now === "unknown") && Date.now() - Date.parse(lastOf(a) ?? "") < 60_000) ? 1 : 0
 }
 
-type Spot = { key: string; folder: string; project?: { key: string; name: string }; computer: string; device: string | null; sessions: MyAgent[] }
+type Spot = { key: string; folder: string; project?: { key: string; name: string }; computer: string; device: string | null; sessions: MyAgent[]; openings: Opening[] }
 /** The folders my sessions were opened in, one on each computer, in the order their first session comes. */
 function spotsOf(agents: MyAgent[]) {
   const all = new Map<string, Spot>()
   for (const a of agents) {
     const key = `${a.device_id}/${a.project?.key ?? ""}`, was = all.get(key)
     if (was) was.sessions.push(a)
-    else all.set(key, { key, folder: a.project?.name ?? t("No folder"), project: a.project ?? undefined, computer: a.device_name ?? t("Other computer"), device: a.device_id, sessions: [a] })
+    else all.set(key, { key, folder: a.project?.name ?? t("No folder"), project: a.project ?? undefined, computer: a.device_name ?? t("Other computer"), device: a.device_id, sessions: [a], openings: [] })
   }
   return [...all.values()]
+}
+
+/** The folders with the sessions that aren't open yet, each on top of the folder it opens in. */
+function withOpenings(s: State, spots: Spot[], openings: Opening[]) {
+  for (const o of openings) {
+    const folder = folderOf(s, o), was = spots.find((p) => p.device === o.device && (o.project ? p.project?.key === o.project : p.project?.name === folder))
+    if (was) was.openings.push(o)
+    else
+      spots.unshift({
+        key: `${o.device}/new/${o.folder ?? o.project ?? ""}`,
+        folder: folder ?? t("No folder"),
+        computer: dataOf(s.devices)?.find((d) => d.id === o.device)?.name ?? t("Other computer"),
+        device: o.device,
+        sessions: [],
+        openings: [o],
+      })
+  }
+  return spots
 }
 
 /**
@@ -174,6 +192,22 @@ function Session({ s, a, dev, on }: { s: State; a: MyAgent; dev: Dev; on: boolea
   )
 }
 
+/** A session that isn't open yet, or didn't open: what was said to it is on its page. */
+function Unopened({ s, o, dev, on }: { s: State; o: Opening; dev: Dev; on: boolean }) {
+  const { id, state } = o.spawn!, computer = dataOf(s.devices)?.find((d) => d.id === o.device)?.name ?? t("that computer")
+  const line = state === "asking" ? t("Waiting for an OK on {on}", { on: computer }) : state === "failed" ? t("Didn't open") : undefined
+  return (
+    <B cls={`ses ${on ? "is-on" : ""} ${line ? "has-prev" : ""}`} data-grow={line ? "prev" : ""} data-flip={id} aria-current={on ? "page" : undefined} onClick={() => navigate(sessionPath(id))}>
+      <Tile of={{ id }} tool={o.tool} size={dev === "p" ? 40 : 28} busy={!line} off={state === "failed"} />
+      <span className="ses-t">
+        {titleFrom(o.body) || t("A new session")}
+        {line && <span className={`prev ${state === "failed" ? "is-warn" : "is-ask"}`}>{line}</span>}
+      </span>
+      {!line && <small>{t("Opening")}</small>}
+    </B>
+  )
+}
+
 /** A program that hands my sessions work has stopped for my OK. */
 function Knock({ s }: { s: State }) {
   const n = questionsTotal(s), [first] = s.programs.filter((p) => p.questions > 0)
@@ -195,7 +229,9 @@ export function Directory({ s, u, dev, at }: { s: State; u: Ui; dev: Dev; at?: s
   const newest = useMemo(() => all.reduce((to, a) => (a.last_message_at && a.last_message_at > to ? a.last_message_at : to), ""), [all])
   const { weights, order } = useKept(s, all, `${view} ${newest}`)
   const place = new Map(order.map((id, i) => [id, i]))
-  const shown = spotsOf(all.filter((a) => view === "all" || (view === "wait" ? weights[a.id] === 2 : working(s, a) || weights[a.id] === 1)).sort((a, b) => place.get(a.id)! - place.get(b.id)!))
+  const unopened = openingsShown(s).filter((o) => view === "all" || (view === "busy" && o.spawn!.state === "starting"))
+  const spots = spotsOf(all.filter((a) => view === "all" || (view === "wait" ? weights[a.id] === 2 : working(s, a) || weights[a.id] === 1)).sort((a, b) => place.get(a.id)! - place.get(b.id)!))
+  const shown = withOpenings(s, spots, unopened)
   const box = useRef<HTMLDivElement>(null)
   // Come from the finder, the row that is open is in sight.
   useLayoutEffect(() => {
@@ -212,7 +248,7 @@ export function Directory({ s, u, dev, at }: { s: State; u: Ui; dev: Dev; at?: s
         value={view}
         pick={(filter) => setUi({ filter })}
         options={[
-          ["all", t("All"), all.length],
+          ["all", t("All"), all.length + openingsShown(s).length],
           ["wait", t("Waiting|tab"), all.filter((a) => waitsForMe(s, a)).length],
           ["busy", t("Busy"), all.filter((a) => nowOf(s, a) === "busy").length],
         ]}
@@ -241,6 +277,9 @@ export function Directory({ s, u, dev, at }: { s: State; u: Ui; dev: Dev; at?: s
                   <I of={Plus} size={15} />
                 </Ghost>
               </header>
+              {p.openings.map((o) => (
+                <Unopened key={o.spawn!.id} s={s} o={o} dev={dev} on={at === o.spawn!.id} />
+              ))}
               {lively.map(line)}
               {rest.length > 0 && (
                 <>

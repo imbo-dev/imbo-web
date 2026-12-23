@@ -56,20 +56,19 @@ const TALK = () =>
     [t("When does staging go out\ntomorrow?"), t("At ten. I'll watch it")],
   ] as const
 const BEATS = [900, 1500, 2600, 700]
-function useTalk(on: boolean) {
-  const [n, setN] = useState(0)
+function useTalk(on: boolean, from: 0 | 1) {
+  const [n, setN] = useState<number>(from)
   useEffect(() => {
     if (!on) return
-    const id = setTimeout(() => setN(n + 1), n ? BEATS[(n - 1) % 4] : 700)
+    const id = setTimeout(() => setN(n + 1), n ? BEATS[(n - 1) % 4] : 1700)
     return () => clearTimeout(id)
   }, [n, on])
   return n
 }
 
-type Pose = [x: number, y: number, wide: number, face?: "look" | "up" | "done" | "shut" | "online", show?: number]
+type Pose = [x: number, y: number, wide: number, face?: "look" | "up" | "online" | Face, show?: number]
 type Spot = { w: Pose; k: Pose; say?: [x: number, y: number, unit: number, dots?: 0 | 1]; lap?: [x: number, y: number] }
-const FACE: Partial<Record<string, Face>> = { done: "smile", shut: "sleep" }
-const ball = ([x, y, d, pose = "look", show = 1]: Pose, hop: number, no: number, side = 0): Ball => ({ x: x + side, y, r: d / 2, show, hop, no, face: FACE[pose] ?? "open", look: pose === "look" ? "other" : pose === "up" ? { x: x + side + d / 6, y: y - d * 0.55 } : undefined })
+const ball = ([x, y, d, pose = "look", show = 1]: Pose, hop: number, no: number, side = 0): Ball => ({ x: x + side, y, r: d / 2, show, hop, no, face: pose === "look" || pose === "up" || pose === "online" ? "open" : pose, look: pose === "look" ? "other" : pose === "up" ? { x: x + side + d / 6, y: y - d * 0.55 } : undefined })
 const aimOf = ({ w, k, say }: Spot, f: Flow, side: number): Aim => ({ w: ball(w, f.hop, f.no, side), k: ball(k, f.good ? f.hop : 0, f.no, side), b: say && { x: say[0] + side, y: say[1], unit: say[2], dots: say[3] ?? 1 } })
 /** The middle of a digit's box. */
 const cell = (i: number) => 52.5 + 57 * i
@@ -90,9 +89,9 @@ function Hi({ n }: { n: number }) {
     <>
       <div className="pw-talk">
         {n > 0 && k < 3 && (
-          <span key={a} className="bubble is-own is-tail pw-say is-a">
-            {a}
-          </span>
+          <div key={a} className="pw-room">
+            <span className="bubble is-own is-tail pw-say is-a">{a}</span>
+          </div>
         )}
         {k === 1 && (
           <span key="dots" className="pw-say is-b is-dots">
@@ -144,7 +143,7 @@ function Name({ f }: { f: Flow }) {
   )
 }
 /** The account ID, its digits rolling in. */
-const Card = ({ me }: { me: Account }) => (
+const Card = ({ me, copied }: { me: Account; copied: () => void }) => (
   <>
     <Head title={t("Here's your account ID", { name: me.name })}>{t("Anyone you give it to can add you.")}</Head>
     <div className="pw-at pw-id" style={at(316)}>
@@ -164,7 +163,7 @@ const Card = ({ me }: { me: Account }) => (
           </span>
         ))}
       </p>
-      <B onClick={() => copy("me", String(me.id))}>
+      <B onClick={() => void copy("me", String(me.id)).then((ok) => ok && copied())}>
         <Copied k="me" text={t("Copy")} />
       </B>
     </div>
@@ -267,8 +266,7 @@ function inviteOf(v: Invited, me?: Account): Pane {
       spot: { w: [82, 228, 76], k: [308, 228, 76] },
       main: me ? undefined : { name: t("Sign in with email and join"), go: () => navigate(`/login?next=${encodeURIComponent(location.pathname)}`) },
     }
-  const shut: Spot = { w: [128, 282, 124, "shut"], k: [262, 282, 124, "shut"] }
-  if (v.state === "lost") return { k: "lost", body: <Say y={384} title={t("No connection")}>{v.why}</Say>, spot: shut, main: { name: t("Try again"), go: v.again } }
+  if (v.state === "lost") return { k: "lost", body: <Say y={384} title={t("No connection")}>{v.why}</Say>, spot: { w: [128, 282, 124], k: [262, 282, 124, "cut"] }, main: { name: t("Try again"), go: v.again } }
   if (v.state === "wait") return { k: "wait", body: null, spot: { w: [128, 282, 124], k: [262, 282, 124] } }
   return {
     k: "over",
@@ -277,24 +275,24 @@ function inviteOf(v: Invited, me?: Account): Pane {
         <Lines>{t("It may be more than 7 days old, or was taken back.\nAsk for a new one.")}</Lines>
       </Say>
     ),
-    spot: shut,
+    spot: { w: [128, 282, 124, "sorry"], k: [262, 282, 124, "sorry"] },
     main: { name: me ? t("Go to the App") : t("Sign in with email"), go: () => navigate(me ? "/" : "/login", { replace: true }) },
   }
 }
 
-export function Phone({ f, v, me, isNew, done }: { f: Flow; v?: Invited; me?: Account; isNew: boolean; done: () => void }) {
-  const [card, setCard] = useState(true), [sent, setSent] = useState(false), [server, setServer] = useState(false), [hidden, setHidden] = useState(false)
-  const first = !v && !me && f.step === "hi", talk = useTalk(first), fromInvite = new URLSearchParams(location.search).get("next")?.startsWith("/i/")
+export function Phone({ f, v, me, isNew, bye, done }: { f: Flow; v?: Invited; me?: Account; isNew: boolean; bye: boolean; done: () => void }) {
+  const [card, setCard] = useState(true), [winks, setWinks] = useState(0), [sent, setSent] = useState(false), [server, setServer] = useState(false), [hidden, setHidden] = useState(false)
+  const first = !v && !me && f.step === "hi", talk = useTalk(first && !bye, bye ? 1 : 0), fromInvite = new URLSearchParams(location.search).get("next")?.startsWith("/i/")
   const p = ((): Pane => {
     if (v) return inviteOf(v, me)
     if (me && isNew)
       return card
-        ? { k: "card", body: <Card me={me} />, full: true, spot: { w: [126, 253, 126, "done"], k: [264, 253, 126, "done"] }, main: { name: t("Connect a computer"), go: () => setCard(false) } }
+        ? { k: "card", body: <Card me={me} copied={() => setWinks(winks + 1)} />, full: true, spot: { w: [126, 253, 126, winks ? "wink" : "smile"], k: [264, 253, 126, "smile"] }, main: { name: t("Connect a computer"), go: () => setCard(false) } }
         : {
             k: "comp",
             full: true,
             body: <Computer me={me} sent={sent} send={() => (setSent(true), void attempt(mailDownloadLink).then((ok) => ok || setSent(false)))} server={() => setServer(true)} />,
-            spot: { lap: [226, 196], w: [64, 242, 84, sent ? "up" : "look"], k: [226, 200, 82, "shut"], say: sent ? [66, 166, 0.7] : undefined },
+            spot: { lap: [226, 196], w: [64, 242, 84, sent ? "up" : "look"], k: [226, 200, 82, "sleep"], say: sent ? [66, 166, 0.7] : undefined },
             back: () => setCard(true),
             main: { name: t("Look around first"), go: done },
           }
@@ -307,16 +305,17 @@ export function Phone({ f, v, me, isNew, done }: { f: Flow; v?: Invited; me?: Ac
           </Say>
         ),
         full: true,
-        spot: { w: [128, 300, 124, "shut"], k: [262, 300, 124, "shut"] },
+        spot: { w: [128, 300, 124, "sorry"], k: [262, 300, 124, "sorry"] },
         back: () => f.go("mail", { mail: "" }),
         main: { name: t("Write to us"), go: () => void (location.href = `mailto:${WRITE_TO}`) },
         alt: { name: t("Use another email"), go: () => f.go("mail", { mail: "" }) },
       }
     if (f.step === "hi") {
-      const glad = talk && (talk - 1) % 4 === 2 ? "done" : "look"
-      return { k: "hi", body: <Hi n={talk} />, full: true, spot: { w: [92, 292, 236, glad], k: [302, 428, 236, glad] }, main: { name: t("Sign in with email"), go: () => f.go("mail") } }
+      const n = bye ? 0 : talk, face = bye ? "bye" : n && (n - 1) % 4 === 2 ? "smile" : "look"
+      return { k: "hi", body: <Hi n={n} />, full: true, spot: { w: [92, 292, 236, n || bye ? face : "hello"], k: [302, 428, 236, face] }, main: { name: t("Sign in with email"), go: () => f.go("mail") } }
     }
-    const bad = f.err && f.err.kind !== "net", face = f.good ? "done" : over(f) ? "shut" : "look"
+    // Something wrong with what is filled in; without a connection it is the one at the other end that is cut off.
+    const bad = f.err && f.err.kind !== "net", cut = f.err && !bad
     if (f.step === "code")
       return {
         k: "code",
@@ -331,11 +330,11 @@ export function Phone({ f, v, me, isNew, done }: { f: Flow; v?: Invited; me?: Ac
             </div>
           </>
         ),
-        spot: { w: [f.good ? 290 : cell(Math.min(f.code.length, 4)), 239, 46, bad ? "shut" : face], k: [cell(5), 239, 46, bad ? "shut" : face], say: f.good ? [317, 178, 0.8, 0] : undefined },
+        spot: { w: [f.good ? 290 : cell(Math.min(f.code.length, 4)), 239, 46, f.good ? "smile" : bad ? "oops" : "look"], k: [cell(5), 239, 46, f.good ? "smile" : bad ? "oops" : cut ? "cut" : "look"], say: f.good ? [317, 178, 0.8, 0] : undefined },
         back: () => f.go("mail", { code: "" }),
         main: over(f) ? { name: f.left > 0 ? t("You can send another in {n} s", { n: f.left }) : t("Send another"), off: f.left > 0, busy: f.busy, go: () => void f.send(true) } : undefined,
       }
-    if (f.step === "name") return { k: "name", body: <Name f={f} />, spot: { w: [195, 216, 108, "online", hidden ? 0 : 1], k: [322, 265, 74, f.face || f.good ? "done" : "look"] }, main: { name: t("Done"), go: () => void f.named(), off: !f.name.trim(), busy: f.busy } }
+    if (f.step === "name") return { k: "name", body: <Name f={f} />, spot: { w: [195, 216, 108, "online", hidden ? 0 : 1], k: [322, 265, 74, f.good ? "smile" : f.face ? "shy" : "look"] }, main: { name: t("Done"), go: () => void f.named(), off: !f.name.trim(), busy: f.busy } }
     return {
       k: "mail",
       body: (
@@ -350,11 +349,16 @@ export function Phone({ f, v, me, isNew, done }: { f: Flow; v?: Invited; me?: Ac
           </div>
         </>
       ),
-      spot: { w: [70, 224, 76, f.err ? "shut" : "look"], k: [320, 224, 76, f.err ? "shut" : "look"] },
+      spot: { w: [70, 224, 76, bad ? "oops" : "look"], k: [320, 224, 76, cut ? "cut" : "look"] },
       back: () => (fromInvite ? goUp(new URLSearchParams(location.search).get("next")!) : f.go("hi")),
       main: { name: f.err?.kind === "net" ? t("Waiting for a connection") : t("Send the code"), go: () => void f.send(), off: !f.mail.trim(), busy: f.busy },
     }
   })()
+  useEffect(() => {
+    if (!winks) return
+    const id = setTimeout(() => setWinks(0), 2000)
+    return () => clearTimeout(id)
+  }, [winks])
   // The white one walks to where the picture is, and the picture lies over it.
   useEffect(() => {
     const id = setTimeout(() => setHidden(f.step === "name"), f.step === "name" ? 460 : 0)

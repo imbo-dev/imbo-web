@@ -9,6 +9,7 @@ import { navigate, personPath, setPath } from "@/lib/router"
 import { NameField, Picture } from "@/people/parts"
 import { Programs, ProgramsHead, programsTitle } from "@/programs/programs"
 import { PALETTE_KEYS } from "@/shell/palette"
+import { bye } from "@/sign/bye"
 import { SITE, WRITE_TO } from "@/sign/parts"
 import { B, Bones, CopyKey, Failed, Key, onArrows, Switch, Tabs } from "@/ui/bits"
 import { Avatar, Place } from "@/ui/faces"
@@ -27,7 +28,8 @@ function Account({ s }: View) {
   const names = blocks && (blocks.map((b) => b.account.name).join(t(", ")) || t("None|yet"))
   const out = async () => {
     setBusy(true)
-    await attempt(signOut)
+    bye.on = true
+    if (!(await attempt(signOut))) bye.on = false
     setBusy(false)
   }
   return (

@@ -7,7 +7,7 @@ import { isHere, stayOf, subjectOf, type Found, type Subject } from "@/chat/subj
 import { Talk } from "@/chat/talk"
 import { Viewer } from "@/chat/viewer"
 import type { Group } from "@/data/contract"
-import { callsOf, chatsShown, cutOff, dataOf, groupOf, iRun, newsOf, nowOf, pendingTotal, questionsTotal, refreshList, retry, retryChannels, waitingTotal, type State } from "@/data/store"
+import { callsOf, chatsShown, cutOff, dataOf, folderOf, groupOf, iRun, newsOf, nowOf, pendingTotal, questionsTotal, refreshList, retry, retryChannels, waitingTotal, type State } from "@/data/store"
 import { InvitePage } from "@/group/invite"
 import { NewGroup } from "@/group/new"
 import { GroupSet } from "@/group/set"
@@ -24,7 +24,7 @@ import { F, I } from "@/ui/icons"
 import type { View } from "@/ui/props"
 import { openSheet, setUi, type Sheet } from "@/ui/state"
 import { groupLine, Listed } from "./desk"
-import { NoGroups, NoOne, NoSessions } from "./empty"
+import { NoChats, NoGroups, NoSessions } from "./empty"
 import { ChatRows, Directory } from "./lists"
 import { Palette } from "./palette"
 import { SHEETS } from "./sheets"
@@ -178,7 +178,7 @@ function Root({ s, u, dev, at, under }: View & { at: Place; under: boolean }) {
         </Head>
         <div className="pscroll" key="c">
           <Listed l={s.conversations} again={() => retry("conversations")}>
-            {chatsShown(s).length ? <ChatRows s={s} dev={dev} /> : <NoOne />}
+            {chatsShown(s).length ? <ChatRows s={s} dev={dev} /> : <NoChats s={s} />}
           </Listed>
         </div>
       </>
@@ -248,13 +248,13 @@ function ChatPage({ s, u, dev, sub }: View & { sub: Subject }) {
         ) : x ? (
           <Tile of={x} tool={x.tool} size={32} busy={nowOf(s, x) === "busy"} off={!x.online && !cutOff(s, x)} />
         ) : sub.opening ? (
-          <Tile of={{ id: key }} tool={sub.opening.tool} size={32} />
+          <Tile of={{ id: sub.opening.spawn!.id }} tool={sub.opening.tool} size={32} />
         ) : (
           c && <TalkFace s={s} c={c} size={32} />
         )}
         <span className="bar-t">
           <b>{sub.name}</b>
-          {c && kind !== "s" ? <Whom s={s} u={u} sub={sub} dev={dev} /> : <small>{[x?.project?.name ?? sub.opening?.folder?.split(/[\\/]/).at(-1), x?.device_name].filter(Boolean).join(" · ") || sub.sub}</small>}
+          {c && kind !== "s" ? <Whom s={s} u={u} sub={sub} dev={dev} /> : <small>{[x?.project?.name ?? (sub.opening && folderOf(s, sub.opening)), x?.device_name].filter(Boolean).join(" · ") || sub.sub}</small>}
         </span>
         {open ? (
           <WrapKey s={s} u={u} dev={dev} sub={sub} />

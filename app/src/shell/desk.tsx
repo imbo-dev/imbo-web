@@ -225,7 +225,7 @@ const Id = ({ s, sub }: { s: State; sub: Subject }) => (
     ) : sub.x ? (
       <Tile of={sub.x} tool={sub.x.tool} size={32} busy={nowOf(s, sub.x) === "busy"} off={!sub.x.online && !cutOff(s, sub.x)} />
     ) : sub.opening ? (
-      <Tile of={{ id: sub.key }} tool={sub.opening.tool} size={32} />
+      <Tile of={{ id: sub.opening.spawn!.id }} tool={sub.opening.tool} size={32} />
     ) : (
       <TalkFace s={s} c={sub.c!} size={32} />
     )}

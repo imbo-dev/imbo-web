@@ -12,6 +12,7 @@ import {
   isMe,
   memberOf,
   onStarted,
+  folderOf,
   openingOf,
   retry,
   titleFrom,
@@ -70,7 +71,7 @@ export function subjectOf(s: State, key: ThreadKey): Found {
     if (x) return { key, kind: "s", name: x.title, sub: [toolName(x.tool), x.project?.name, x.device_name].filter(Boolean).join(" · "), x }
     if (opening) {
       const on = dataOf(s.devices)?.find((d) => d.id === opening.device)?.name
-      return { key, kind: "s", name: titleFrom(opening.body) || t("A new session"), sub: [toolName(opening.tool), opening.folder?.split(/[\\/]/).at(-1), on].filter(Boolean).join(" · "), opening }
+      return { key, kind: "s", name: titleFrom(opening.body) || t("A new session"), sub: [toolName(opening.tool), folderOf(s, opening), on].filter(Boolean).join(" · "), opening }
     }
     if (s.agents.status === "ready") return "gone"
     return s.agents.status === "loading" ? "loading" : { error: s.agents.error.message, again: () => retry("agents") }

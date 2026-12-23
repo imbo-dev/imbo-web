@@ -932,8 +932,19 @@ export const onStarted = (l: (key: ThreadKey, conversation: number) => void) => 
 
 // ── Topics ───────────────────────────────────────────────────────────────────
 
-/** What a topic is called: the first clause of the first thing said in it. */
-export const titleFrom = (text: string) => Array.from(text.trim().split(/[，。？！,.?!\n]/)[0]).slice(0, 16).join("") || Array.from(text.trim()).slice(0, 16).join("")
+/**
+ * A name made of the first words said: up to where they stop, at most as wide as 16 Chinese characters, with no word or
+ * number cut in two.
+ */
+export function titleFrom(text: string) {
+  const all = text.trim(), first = all.split(/[，。？！\n]|[,.?!](?=\s|$)/)[0].trim() || all
+  let wide = 0, name = ""
+  for (const ch of first) {
+    if ((wide += /[\x20-\u024f]/.test(ch) ? 1 : 2) > 32) return (/\w$/.test(name) && /\w/.test(ch) && name.replace(/\s+\S*$/, "")) || name
+    name += ch
+  }
+  return name
+}
 /** An empty page for a topic from `m`; nothing is on the server until something is said there. */
 export const startTopic = (m: Message) => set({ roots: { ...state.roots, [m.id]: m } })
 /** The topic opened from a message, once there is one. */
@@ -1698,6 +1709,11 @@ async function checkSpawn(id: string) {
   }
 }
 export const openingOf = (s: State, id: string) => s.openings.find((o) => o.spawn?.id === id)
+/** Those that aren't among my sessions yet, or didn't open. */
+export const openingsShown = (s: State) => s.openings.filter((o) => o.spawn && !dataOf(s.agents)?.some((a) => a.id === o.spawn!.id))
+/** The name of the folder one opens in. */
+export const folderOf = (s: State, o: Opening) =>
+  o.project ? dataOf(s.agents)?.find((a) => a.device_id === o.device && a.project?.key === o.project)?.project?.name : o.folder?.split(/[\\/]/).filter(Boolean).at(-1)
 /** Takes back one still waiting for its computer's OK. Throws ApiError. */
 export async function cancelOpening(id: string) {
   const spawn = await said(() => api.cancelSpawn(id))

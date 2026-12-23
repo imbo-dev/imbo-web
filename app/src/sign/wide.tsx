@@ -8,17 +8,11 @@ import { Copied, CopyKey, Ghost, Key, Oops, sideOf, Spin, Swap, useTry, YesNo } 
 import { Avatar, Place } from "@/ui/faces"
 import { I } from "@/ui/icons"
 import { copy, toast } from "@/ui/state"
-import { Cast, type Aim } from "./cast"
+import { Cast, Stills, type Aim, type Face } from "./cast"
 import type { Flow } from "./flow"
 import { Agree, Another, CodeHint, Codes, COMMAND, Hint, Lines, MailHint, Mark, over, Parts, SITE, WRITE_TO } from "./parts"
 import type { Invited } from "./sign"
 import type { Account } from "@/data/contract"
-import doneDark from "@/brand/scenes/done-dark.webp"
-import done from "@/brand/scenes/done.webp"
-import emptyDark from "@/brand/scenes/empty-dark.webp"
-import empty from "@/brand/scenes/empty.webp"
-import offlineDark from "@/brand/scenes/offline-dark.webp"
-import offline from "@/brand/scenes/offline.webp"
 
 // Signing in on a wide window (prototype/screens/d-welcome*.js): on the left one thing at a time, its title, what is
 // said about it and what is filled in each on a line of their own that never moves; on the right the two characters, and
@@ -26,11 +20,11 @@ import offline from "@/brand/scenes/offline.webp"
 
 /** The stage is laid out 724 wide and 760 tall and drawn smaller where there is less. */
 const TALL = 760
-const SPOT = { wide: { y: 408, r: 110, gap: 178 }, lift: { y: 316, r: 110, gap: 178 } }
-type Mood = { white?: "smile" | "sleep"; ink?: "smile" | "sleep" | "ghost"; say?: "w" | "k"; card?: boolean; look?: "field" | "card"; hop?: number; no?: number }
+const SPOT = { wide: { y: 408, r: 110, gap: 178 }, lift: { y: 316, r: 110, gap: 178 }, bye: { y: 408, r: 110, gap: 196 } }
+type Mood = { white?: Face; ink?: Face; say?: "w" | "k"; card?: boolean; look?: "field" | "card"; hop?: number; no?: number }
 const scaleOf = (w: number, h: number) => Math.min(1.2, w / 660, h / 640)
 function pair(m: Mood, w: number, h: number): Aim {
-  const k = scaleOf(w, h), { y, r, gap } = m.card ? SPOT.lift : SPOT.wide, x = w / 2, top = h / 2 - (TALL / 2) * k
+  const k = scaleOf(w, h), { y, r, gap } = m.card ? SPOT.lift : m.white === "bye" ? SPOT.bye : SPOT.wide, x = w / 2, top = h / 2 - (TALL / 2) * k
   const look = m.look === "field" ? { x: -200, y: top + 304 * k } : m.look === "card" ? { x, y: top + 596 * k } : undefined
   const at = (side: number) => ({ x: x + side * gap * k, y: top + y * k, r: r * k, look, hop: m.hop, no: m.no })
   return {
@@ -40,14 +34,11 @@ function pair(m: Mood, w: number, h: number): Aim {
   }
 }
 function Stage({ mood, children }: { mood: Mood; children?: ReactNode }) {
-  const pic = mood.ink === "sleep" ? [offline, offlineDark] : mood.ink === "smile" ? [done, doneDark] : [empty, emptyDark]
   return (
     <section className={`hi-stage ${mood.card ? "has-card" : ""}`} aria-hidden={children ? undefined : "true"}>
       <Cast aim={(w, h) => pair(mood, w, h)}>
-        <div className="hi-still">
-          {pic.map((src, i) => (
-            <img key={i} className={i ? "is-d" : "is-l"} src={src} alt="" />
-          ))}
+        <div className="hi-stills">
+          <Stills {...pair(mood, 660, 640)} />
         </div>
       </Cast>
       {children}
@@ -196,13 +187,13 @@ const IdCard = ({ me }: { me: Account }) => (
   </div>
 )
 
-function paneOf(f: Flow, v: Invited | undefined, me: Account | undefined, isNew: boolean, done: () => void): Pane {
+function paneOf(f: Flow, v: Invited | undefined, me: Account | undefined, isNew: boolean, bye: boolean, done: () => void): Pane {
   if (v)
     return {
       k: `invite/${v.state}/${!!me}`,
       title: v.state === "over" ? t("This invite no longer works") : v.state === "lost" ? t("No connection") : v.state === "here" ? t("{name} invites you to “{group}”", { name: v.link.by.name, group: v.link.group.name }) : "",
       lead: v.state === "over" ? <Lines>{t("It may be more than 7 days old, or was taken back.\nAsk for a new one.")}</Lines> : v.state === "lost" ? v.why : v.state === "here" ? v.about : undefined,
-      mood: v.state === "over" || v.state === "lost" ? { white: "sleep", ink: "sleep" } : { card: v.state === "here", look: v.state === "here" ? "card" : undefined },
+      mood: v.state === "over" ? { white: "sorry", ink: "sorry" } : v.state === "lost" ? { ink: "cut" } : { card: v.state === "here", look: v.state === "here" ? "card" : undefined },
       body: <Join v={v} me={me} />,
       card:
         v.state === "here" ? (
@@ -214,7 +205,7 @@ function paneOf(f: Flow, v: Invited | undefined, me: Account | undefined, isNew:
     }
   if (me && isNew) return { k: "welcome", title: t("Connect your computer"), lead: <Lines>{t("Your sessions run on your computer.\nConnect it and use them from anywhere.")}</Lines>, mood: { card: true, white: "smile", ink: "smile" }, body: <Computer me={me} done={done} />, card: <IdCard me={me} /> }
   const glad: Mood = f.good ? { white: "smile", ink: "smile" } : {}
-  if (f.step === "name") return { k: "name", title: t("How people know it's you"), mood: { ...glad, card: true, look: f.good ? undefined : "card", hop: f.hop, no: f.no }, body: <Name f={f} />, card: <Seen f={f} /> }
+  if (f.step === "name") return { k: "name", title: t("How people know it's you"), mood: { white: f.good ? "hello" : undefined, ink: glad.ink, card: true, look: f.good ? undefined : "card", hop: f.hop, no: f.no }, body: <Name f={f} />, card: <Seen f={f} /> }
   if (f.step === "code")
     return {
       k: "code",
@@ -227,7 +218,7 @@ function paneOf(f: Flow, v: Invited | undefined, me: Account | undefined, isNew:
         </>
       ),
       back: () => f.go("mail", { code: "" }),
-      mood: { ...glad, ink: glad.ink ?? (over(f) ? "sleep" : undefined), say: f.good || over(f) ? undefined : "k", look: f.code && !f.good ? "field" : undefined, hop: f.good ? 1 : 0, no: f.no },
+      mood: { ...glad, ink: glad.ink ?? (f.err && (f.err.kind === "net" ? "cut" : "oops")), say: f.good || f.err ? undefined : "k", look: f.code && !f.good ? "field" : undefined, hop: f.good ? 1 : 0, no: f.no },
       body: (
         <>
           <Codes f={f} cls="hi-codes" />
@@ -245,10 +236,11 @@ function paneOf(f: Flow, v: Invited | undefined, me: Account | undefined, isNew:
         </>
       ),
     }
+  const mail: Mood = bye ? { white: "bye", ink: "bye" } : f.err?.kind === "net" ? { ink: "cut" } : f.banned ? { ink: "sorry" } : f.err ? { white: "oops" } : f.mail ? { say: "w", look: "field" } : {}
   return {
     k: "mail",
     title: t("Let your agent talk\nto other people's"),
-    mood: { ink: f.err?.kind === "net" ? "ghost" : f.banned ? "sleep" : undefined, say: f.mail && !f.err ? "w" : undefined, look: f.mail && !f.err ? "field" : undefined, no: f.no },
+    mood: { ...mail, no: f.no },
     body: (
       <form noValidate onSubmit={go(() => void f.send())}>
         <label className={`well focus-ring is-field ${f.err && f.err.kind !== "net" ? "is-err" : ""}`}>
@@ -271,8 +263,8 @@ function paneOf(f: Flow, v: Invited | undefined, me: Account | undefined, isNew:
   }
 }
 
-export function Wide({ f, v, me, isNew, done }: { f: Flow; v?: Invited; me?: Account; isNew: boolean; done: () => void }) {
-  const p = paneOf(f, v, me, isNew, done), box = useRef<HTMLElement>(null)
+export function Wide({ f, v, me, isNew, bye, done }: { f: Flow; v?: Invited; me?: Account; isNew: boolean; bye: boolean; done: () => void }) {
+  const p = paneOf(f, v, me, isNew, bye, done), box = useRef<HTMLElement>(null)
   // Another step: what is filled in there gets the cursor.
   useEffect(() => box.current?.querySelector<HTMLInputElement>(".hi-b > :last-child [data-first]")?.focus(), [p.k])
   return (

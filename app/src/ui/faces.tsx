@@ -1,4 +1,4 @@
-import { Hash, Terminal } from "lucide-react"
+import { Hash, MessagesSquare, Terminal } from "lucide-react"
 import names from "@/brand/avatars/names.json"
 import type { Conversation, Someone } from "@/data/contract"
 import { conversationTitle, isMe, photoOf, type State } from "@/data/store"
@@ -144,7 +144,14 @@ export function TalkFace({ s, c, size = 40 }: { s: State; c: Conversation; size?
     return <Avatar name={c.peer.name} src={c.peer.avatar_url} size={size} online={online ?? false} />
   }
   const held = c.sessions ?? []
-  if (!held.length) return <Avatar name={conversationTitle(c)} size={size} />
+  if (!held.length)
+    return c.kind === "direct" ? (
+      <Avatar name={conversationTitle(c)} size={size} />
+    ) : (
+      <span className="ch-face" style={size$(size)}>
+        <I of={MessagesSquare} size={18} />
+      </span>
+    )
   return (
     <span className="tile is-group" style={size$(size)}>
       {held.slice(0, 4).map((x) => (

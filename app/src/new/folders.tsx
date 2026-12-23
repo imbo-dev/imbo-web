@@ -39,7 +39,12 @@ export function Browse({ on, from, count, onPick }: { on: Device; from?: string;
     setWait("short")
     const ask = () =>
       foldersOn(on.id, word ? { find: word } : at === HOME ? {} : { path: at })
-        .then((list) => live && list && setNow({ word, list }), (e) => live && setNow({ word, error: whyNot(e, on.name) }))
+        .then((list) => live && list && setNow({ word, list }), (e) => {
+          if (!live) return
+          // A folder that was used can be in one that isn't shown.
+          if (!word && from && at === from && at !== HOME) return setAt(HOME)
+          setNow({ word, error: whyNot(e, on.name) })
+        })
         .finally(() => live && (clearTimeout(slow), setWait("")))
     const timer = setTimeout(ask, word ? SETTLE : 0), slow = setTimeout(() => setWait("long"), SLOW)
     return () => {

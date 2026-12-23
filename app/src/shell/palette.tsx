@@ -5,6 +5,7 @@ import { chatsShown, conversationTitle, dataOf, nowOf, type State } from "@/data
 import { t } from "@/i18n"
 import { toolName } from "@/lib/format"
 import { chatPath, navigate, personPath, sessionPath, talkPath } from "@/lib/router"
+import { Head } from "@/sign/cast"
 import { B } from "@/ui/bits"
 import { Avatar, TalkFace, Tile } from "@/ui/faces"
 import { useTrap } from "@/ui/frame"
@@ -112,7 +113,12 @@ export function Palette({ s, q, dev }: { s: State; q: string; dev: Dev }) {
     <div className="pal-list" id="pal-list" role="listbox" aria-label={t("Jump to")}>
       {!words && hits.length > 0 && <h4>{t("Recent")}</h4>}
       {rows.slice(0, hits.length).map(row)}
-      {words && !hits.length && <p className="mem-none">{t("No session, person or channel named “{word}”.", { word: q.trim() })}</p>}
+      {words && !hits.length && (
+        <div className="no-hit is-in">
+          <Head who="w" face="lost" size={60} />
+          <p className="mem-none">{t("No session, person or channel named “{word}”.", { word: q.trim() })}</p>
+        </div>
+      )}
       <h4>{t("Actions")}</h4>
       {rows.slice(hits.length).map((r, n) => row(r, n + hits.length))}
     </div>

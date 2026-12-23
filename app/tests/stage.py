@@ -14,6 +14,7 @@ Reads IMBO_TEST_HOME (short, /tmp/…), IMBO_TEST_PORT, WEB_ORIGIN (where the pa
 scripts folder of the imbo repo, beside this one's repo when unset). Nothing outside IMBO_TEST_HOME is touched.
 """
 
+import glob
 import http.client
 import importlib.util
 import json
@@ -126,7 +127,7 @@ def reply(title, *words):
     k = json.load(open(KEPT))
     alice = app("alice")
     a = next(a for a in do("GET", "/v1/agents", alice)["agents"] if a["id"] == k["agents"][title])
-    print(json.dumps(a), send(computer("alice"), "me", " ".join(words), actor=a["session_id"]))
+    print(json.dumps(a), send(computer("alice"), str(k["people"]["alice"]), " ".join(words), actor=a["session_id"]))
 
 
 def api(who, method, path, body=None):
@@ -136,34 +137,47 @@ def api(who, method, path, body=None):
 
 def ask(*command):
     """A session's tool asks before it runs a command; says what it was told, or that nobody answered in 10 minutes."""
-    x = A.Session("Checkout rewrite", "shop")
+    x = A.Session("Release checks", "web")
     h = x.ask(command=" ".join(command) or "pnpm test", description="Run the tests")
     print("asked", flush=True)
     print(A.said(h, 600), flush=True)
 
 
 def job(*task):
-    """A program of alice's hands over a job; her computer is played by this until the job is over."""
+    """A program hands over a job to a second computer of alice's, played by this until the job is over."""
     J.P = P
-    pc = J.Computer("alice", api=2)
+    home = f"{L}/mini"
+    if not os.path.exists(home):
+        s, b, _ = P.sign_in("alice@imbo.test", "/v1/auth/verify", {"device_name": "Mac mini", "platform": "macos", "client_version": "2.0.0"}, False)
+        assert s == 200, (s, b)
+        os.makedirs(home)
+        open(f"{home}/credentials", "w").write(f'token = "{b["token"]}"\n')
+    pc = J.Computer("mini", api=2)
+    alice = app("alice")
+    for p in do("GET", "/v1/programs", alice)["programs"]:
+        do("DELETE", f"/v1/programs/{p['id']}", alice)
     id, key, secret = J.add(pc, "Error watcher")
-    s, b, _ = J.start(key, " ".join(task) or "Checkout answers 502 since 14:20. Find out why.")
-    j = b["job"]["id"]
-    assert pc.got("job", j), "no order"
-    actor = pc.open(j)
-    pc.report(j, actor, "ask", summary="Roll back the last release?", options=["Roll back", "Wait"])
+    j, actor = J.begin(pc, key, task=" ".join(task) or "Checkout answers 502 since 14:20. Find out why.")
+    s, b, _ = pc.report(j, actor, "ask", "production", question="The error came with release 421. Roll back to 420?", command="fly deploy --image shop:420")
+    assert s == 200, (s, b)
     print(json.dumps({"program": id, "job": j}), flush=True)
     for _ in range(600):
-        f = pc.got("answer", j, 1)
+        f = pc.got("job_answer", j, 1)
         if f:
             print(json.dumps(f), flush=True)
-            print(pc.report(j, actor, "done", summary="Rolled back. Checkout answers again."), flush=True)
+            print(pc.report(j, actor, "done", result="Rolled back to 420.", note="Checkout answers again."), flush=True)
             return
 
 
 if __name__ == "__main__":
     what, *more = sys.argv[1:]
     if what == "down":
+        # The sessions its computer opened go on without it.
+        for f in glob.glob(f"{L}/h/.claude/sessions/*.json"):
+            try:
+                os.kill(json.load(open(f))["pid"], 15)
+            except ProcessLookupError:
+                pass
         subprocess.run(["sh", P.ENV, "down"], check=True)
     else:
         globals()[what](*more)

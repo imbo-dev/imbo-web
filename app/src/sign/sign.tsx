@@ -5,6 +5,7 @@ import { link, welcomed } from "@/data/store"
 import { t } from "@/i18n"
 import { groupPath, navigate } from "@/lib/router"
 import type { View } from "@/ui/props"
+import { bye } from "./bye"
 import { useFlow } from "./flow"
 import { Phone } from "./phone"
 import { Wide } from "./wide"
@@ -36,12 +37,19 @@ function useInvite(code: string | undefined, signedIn: boolean): Invited | undef
 export function Sign({ s, dev, next, code }: View & { next: string; code?: string }) {
   const me = s.account ?? undefined, v = useInvite(code, !!me)
   // Straight from an invite the first page of a phone is passed over: the invite was that.
-  const f = useFlow(dev === "p" && !next.startsWith("/i/") ? "hi" : "mail")
+  const f = useFlow(dev === "p" && !code && !next.startsWith("/i/") ? "hi" : "mail")
   // Someone who came by an invite goes back to that, a computer can wait.
   const invited = next.startsWith("/i/"), fresh = s.isNew && !code
   useEffect(() => {
     if (fresh && invited) welcomed()
   }, [fresh, invited])
-  const of = { f, v, me, isNew: fresh, done: welcomed }
+  // Just signed out: they wave, until something is typed.
+  const [waves, setWaves] = useState(bye.on), typed = !!f.mail
+  useEffect(() => {
+    bye.on = false
+    const id = setTimeout(() => setWaves(false), typed ? 0 : 2600)
+    return () => clearTimeout(id)
+  }, [typed])
+  const of = { f, v, me, isNew: fresh, bye: waves, done: welcomed }
   return dev === "p" ? <Phone {...of} /> : <Wide {...of} />
 }

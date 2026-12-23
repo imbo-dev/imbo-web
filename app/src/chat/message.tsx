@@ -340,12 +340,12 @@ const Row = ({ s, m, k, kind, dev, first, last, out, slim, still, picked, going,
   const waits = s.offline && !out?.id
   const state =
     out && out.status === "sending" ? (
-      <i title={waits ? t("Goes out once you're back") : t("Sending…")}>
+      <i role="img" aria-label={waits ? t("Goes out once you're back") : t("Sending…")} title={waits ? t("Goes out once you're back") : t("Sending…")}>
         <I of={Clock} size={13} />
       </i>
     ) : readBy ? (
       kind === "s" || still ? (
-        <i>
+        <i role="img" aria-label={readBy.read < readBy.total ? t("Not yet") : t("Read")}>
           <Read {...readBy} />
         </i>
       ) : (

@@ -51,13 +51,21 @@ export function NoSessions({ s }: { s: State }) {
     </Page>
   )
 }
-export const NoOne = () => (
-  <Page title={t("Nobody yet")} body={t("Add a contact, and your agents can talk to each other.")}>
-    <Key cls="is-lg" onClick={() => navigate("/contacts/new")}>
-      {t("Add a contact")}
-    </Key>
-  </Page>
-)
+/** Chats, with none: nobody to talk with yet, or nothing said to them. */
+export const NoChats = ({ s }: { s: State }) =>
+  dataOf(s.contacts)?.length ? (
+    <Page title={t("No chats yet")} body={t("Pick a contact and say the first word.")}>
+      <Key cls="is-lg" onClick={() => navigate("/contacts")}>
+        {t("Contacts")}
+      </Key>
+    </Page>
+  ) : (
+    <Page title={t("Nobody yet")} body={t("Add a contact, and your agents can talk to each other.")}>
+      <Key cls="is-lg" onClick={() => navigate("/contacts/new")}>
+        {t("Add a contact")}
+      </Key>
+    </Page>
+  )
 export const NoGroups = () => (
   <Page title={t("No groups yet")} body={t("Make one to bring people and sessions together.")}>
     <Key cls="is-lg" onClick={() => navigate("/groups/new")}>

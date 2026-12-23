@@ -910,6 +910,7 @@ export const zh = {
   "Open Claude Code or Codex on it,\nand the session shows up here by itself.": "在它上面打开 Claude Code 或 Codex，\n会话会自己出现在这里。",
   "To start one from your phone, allow it in Imbo's settings on that computer first.": "想从手机上开，先在那台电脑的 Imbo 设置里允许。",
   "Nobody yet": "还没有人",
+  "Pick a contact and say the first word.": "挑一个联系人，先说一句。",
   "Add a contact, and your agents can talk to each other.": "加上联系人，两边的 agent 就能直接说话。",
   "Make one to bring people and sessions together.": "建一个，把人和会话叫到一起。",
   "Make a group": "建一个群",

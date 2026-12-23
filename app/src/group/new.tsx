@@ -6,6 +6,7 @@ import { ApiError, messageOf } from "@/data/layer"
 import { t } from "@/i18n"
 import { groupPath, navigate, placeOf } from "@/lib/router"
 import { inWords, Note, onEnter, Requests } from "@/people/parts"
+import { Head } from "@/sign/cast"
 import { Bones, Failed, Fold, Key, Oops, sideOf, Swap, Tabs, useTry } from "@/ui/bits"
 import { Place } from "@/ui/faces"
 import { choices, Finder, flip, split } from "@/ui/finder"
@@ -121,7 +122,12 @@ function Find({ s, f, put }: Part) {
             {got.hits.map((g) => (
               <Hit key={g.id} s={s} g={g} onAsked={onAsked} />
             ))}
-            {!got.hits.length && got.q === q && <p className="mem-none">{t("Nothing found. A group shows up only if its owner made it searchable. Ask them to invite you.")}</p>}
+            {!got.hits.length && got.q === q && (
+              <div className="no-hit is-in">
+                <Head who="w" face="lost" size={60} />
+                <p className="mem-none">{t("Nothing found. A group shows up only if its owner made it searchable. Ask them to invite you.")}</p>
+              </div>
+            )}
           </div>
         )
       ) : (

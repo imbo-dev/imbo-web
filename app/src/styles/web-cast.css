@@ -1,0 +1,13 @@
+/* 两个角色的静态图：画出来以前先顶着，没有显卡就一直是它。--x、--y 是圆心，--r 是半径，--u 是一个单位多长。
+   一张图里白左墨右，各在自己那半格正中，半格的边长是 4 个半径，留出道具、气泡和影子的地方 */
+.still { position: absolute; left: 0; top: 0; width: calc(var(--r) * 4 * var(--u, 1px)); aspect-ratio: 1; overflow: hidden; transform: translate(-50%, -50%) translate(calc(var(--x) * var(--u, 1px)), calc(var(--y) * var(--u, 1px))); transition: transform .56s var(--semantic-motion-easing-move), width .56s var(--semantic-motion-easing-move), opacity .3s; }
+.still img { position: absolute; left: 0; top: 0; width: 200%; } .still.is-k img { left: -100%; }
+/* 宽屏登录：和画布同一个比例，舞台按 660 × 640 摆，最多放大到 1.2 倍 */
+.hi-stills { --u: min(1.2px, 100cqw / 660, 100cqh / 640); position: absolute; left: calc(50% - 330 * var(--u)); top: calc(50% - 320 * var(--u)); }
+
+/* 小地方单独放一只 */
+.cast-head { position: relative; flex: none; overflow: hidden; }
+.no-hit { display: flex; align-items: center; gap: 12px; padding: 8px 0; } .palette .no-hit { padding-inline: 8px; } .no-hit > .mem-none { padding: 0; }
+.lose-w { display: flex; align-items: center; gap: 12px; } .lose-w > .lose { flex: 1; min-width: 0; } .lose b { white-space: nowrap; }
+
+@media (prefers-reduced-motion: reduce) { .still { transition-duration: 1ms; } }

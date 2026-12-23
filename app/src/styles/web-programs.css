@@ -8,7 +8,7 @@
 .set-c .swap .mem-none { padding: 12px 8px; } .pr-more, .pr-all { justify-self: start; margin: 8px 8px 0; } .pr-all { font-size: var(--t-body); } .set-c .bones { padding: 0 8px; }
 
 /* 一件活的话、结果和材料是别人写的，多长都有：折行，材料超过一屏自己滚 */
-:is(.job .halt, .pr-off) > span, .pr-ask p, .pr-ask header b, .pr-q { min-width: 0; overflow-wrap: anywhere; } :is(.job .halt, .pr-off) > span { flex: 1; } .pr-ask header b { flex: 1; } .pr-ask header small { flex: none; } .pr-ask p, .pr-q p { white-space: pre-line; }
+:is(.job .halt, .pr-off) > span, .pr-ask p, .pr-ask header b, .pr-q { min-width: 0; overflow-wrap: anywhere; } :is(.job .halt, .pr-off) > span:not([class]) { flex: 1; } .pr-ask header b { flex: 1; } .pr-ask header small { flex: none; } .pr-ask p, .pr-q p { white-space: pre-line; }
 .pr-text { overflow-wrap: anywhere; } .pr-text > * + * { margin-top: 8px; } .pr-text p { white-space: pre-line; } .pr-text :is(h1, h2, h3) { font-size: 1em; font-weight: 600; } .pr-text :is(ol, ul):not(.todo) { display: grid; gap: 4px; padding-left: 20px; } .pr-text li > :is(ol, ul) { margin-top: 4px; }
 .pr-text :is(p, li) code { padding: 1px 5px; border-radius: 5px; background: color-mix(in srgb, var(--semantic-color-text-primary) 7%, transparent); font: 400 var(--t-code) var(--semantic-typography-code-font-family); } .pr-text a { color: var(--semantic-color-text-link); text-decoration: underline; text-underline-offset: 2px; }
 .pr-text blockquote { margin: 0; padding-left: 10px; border-left: 2.5px solid color-mix(in srgb, currentColor 22%, transparent); } .pr-text hr { width: 100%; border: 0; border-top: 1px solid var(--semantic-color-border-subtle); }

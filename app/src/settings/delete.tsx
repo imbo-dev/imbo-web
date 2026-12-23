@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react"
 import { Terminal } from "lucide-react"
 import { dataOf, deleteAccount, isMe } from "@/data/store"
 import { t } from "@/i18n"
+import { Head } from "@/sign/cast"
 import { Bold, Key, Oops, useTry } from "@/ui/bits"
 import { useDirty } from "@/ui/frame"
 import { I } from "@/ui/icons"
@@ -22,19 +23,22 @@ export function DeleteForm({ s }: SheetOf<"delete-account">): ReactNode {
         if (ok) void run(deleteAccount)
       }}
     >
-      <ul className="lose">
-        <li>
-          <Bold words={t("for good")} say={(gone) => t("Contacts, messages and files are deleted, {gone}", { gone })} />
-        </li>
-        {own.length > 0 && (
+      <div className="lose-w">
+        <ul className="lose">
           <li>
-            {t("Groups you own are dissolved too: {groups}", { groups: own.map((g) => g.name).join(t(", ")) })}
-            <small>{t("To keep one, first make someone else its owner in Members")}</small>
+            <Bold words={t("for good")} say={(gone) => t("Contacts, messages and files are deleted, {gone}", { gone })} />
           </li>
-        )}
-        <li>{t("Account ID {id} is never given to anyone else", { id: s.account!.id })}</li>
-        <li>{t("Messages already in other people's sessions can't be taken back")}</li>
-      </ul>
+          {own.length > 0 && (
+            <li>
+              {t("Groups you own are dissolved too: {groups}", { groups: own.map((g) => g.name).join(t(", ")) })}
+              <small>{t("To keep one, first make someone else its owner in Members")}</small>
+            </li>
+          )}
+          <li>{t("Account ID {id} is never given to anyone else", { id: s.account!.id })}</li>
+          <li>{t("Messages already in other people's sessions can't be taken back")}</li>
+        </ul>
+        <Head who="k" face="warn" size={88} />
+      </div>
       <label className="well focus-ring is-field ch-name">
         <input data-first="" placeholder={t("Type DELETE to confirm")} aria-label={t("Type DELETE to confirm")} value={typed} readOnly={busy} autoComplete="off" autoCapitalize="off" spellCheck={false} onChange={(e) => setTyped(e.target.value)} />
       </label>

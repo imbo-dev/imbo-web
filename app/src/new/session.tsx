@@ -115,6 +115,8 @@ export function SessionForm({ s, dev, sheet }: SheetOf<"new-session">) {
   const picked = made.spot === undefined || (made.on && !asked) ? (usual ?? null) : made.spot
   const spot = picked && full(picked)
   const spots = [...often, ...(made.on === id && made.extra ? [made.extra] : []), ...(spot ? [spot] : [])].map(full).filter((x, i, all) => all.findIndex((y) => same(x, y)) === i)
+  // Two of the same name go by the folder they are in, too.
+  const labelOf = (x: Spot) => (x.path && spots.filter((y) => y.name === x.name).length > 1 ? x.path.split("/").slice(-2).join("/") : x.name)
   const tools = on?.spawn ?? [], tool = tools.find((x) => x.tool === made.tool) ?? tools[0]
 
   const change = (x: Partial<Made>) => (clear(), put(x))
@@ -200,7 +202,7 @@ export function SessionForm({ s, dev, sheet }: SheetOf<"new-session">) {
             <span>{t("Folder")}</span>
             <div>
               <div className="chips" role="radiogroup" aria-label={t("Folder")} onKeyDown={onArrows}>
-                {spots.map((x) => chip(x.key ?? x.path!, !!spot && same(x, spot), <I of={FolderIcon} size={16} />, x.name, () => pick(x), x.path ?? x.name))}
+                {spots.map((x) => chip(x.key ?? x.path!, !!spot && same(x, spot), <I of={FolderIcon} size={16} />, labelOf(x), () => pick(x), x.path ?? x.name))}
                 {chip("none", !spot, <I of={FolderX} size={16} />, t("None"), () => pick(null))}
                 <B cls="chip is-more" aria-expanded={look.on} onClick={() => setLook({ on: !look.on, n: look.n + Number(!look.on) })}>
                   {t("Other")}

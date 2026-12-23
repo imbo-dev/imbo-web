@@ -314,7 +314,6 @@ export function Composer({ s, u, sub, dev, listed }: { s: State; u: Ui; sub: Sub
       rows={1}
       value={text}
       placeholder={kind === "g" ? t("Message # {name}", { name: sub.name }) : t("Message {name}", { name: sub.name })}
-      aria-label={t("the messages")}
       enterKeyHint={byTouch() ? "enter" : "send"}
       role={names.length ? "combobox" : undefined}
       aria-expanded={names.length ? rows.length > 0 : undefined}

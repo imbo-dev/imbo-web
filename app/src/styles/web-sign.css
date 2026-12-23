@@ -10,9 +10,6 @@
 .hi-pane { width: clamp(476px, 40vw, 640px); overflow: hidden auto; scrollbar-width: none; }
 .hi-frame { position: absolute; left: 50%; top: max(-64px, calc(50% - 380px)); width: 476px; height: 760px; margin-left: -238px; }
 .hi-stage { container-type: size; }
-/* 图和画布用同一个比例：舞台按 660 × 640 摆，最多放大到 1.2 倍 */
-.hi-still { --w: min(884px, 111.6cqw, 115cqh); position: absolute; left: 50%; top: 50%; width: var(--w); translate: -50% 0; margin-top: calc(var(--w) * -.351); } .hi-still img { display: block; width: 100%; } .has-card .hi-still { margin-top: calc(var(--w) * -.476); }
-[data-theme="light"] .hi-still .is-d, [data-theme="dark"] .hi-still .is-l { display: none; }
 .hi-prev { top: calc(50% + min(182px, 23cqw, 23.7cqh)); } .hi-prev > div > span:last-child { min-width: 0; } .hi-prev b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .hi-prev .bubble { max-width: 100%; box-sizing: border-box; overflow-wrap: anywhere; }
 .hi-prev.is-place { display: flex; align-items: center; justify-content: center; gap: 16px; width: max-content; max-width: 328px; translate: -50% 0; margin-left: 0; } .hi-prev.is-place b { font-size: var(--t-title); }
 .hi-id { display: flex; align-items: center; gap: 4px; font-size: var(--t-title); font-weight: 600; letter-spacing: .02em; }
@@ -49,3 +46,5 @@
 /* 还没有内容的那几页 */
 .pw-empty { display: grid; justify-items: center; padding: 8px 28px 0; text-align: center; } .pw-empty .pw-stage { position: relative; inset: auto; width: 326px; height: 214px; overflow: visible; } .pw-empty.is-low { padding-top: 56px; } .pw-empty.is-low .pw-stage { height: 176px; } .pw-empty .pw-stills { inset: 0; } .pw-empty h2 { font-size: var(--t-title); font-weight: 700; line-height: 1.4; } .pw-empty p { text-wrap: balance; margin: 6px 0 22px; font-size: var(--t-body); line-height: 1.6; color: var(--semantic-color-text-secondary); } .pw-empty > small { font-size: var(--t-sub); line-height: 1.6; } .pw-empty .pw-alt { margin-top: 8px; }
 @media (prefers-reduced-motion: reduce) { .pw *, .pw-empty * { animation-duration: 1ms !important; animation-delay: 0s !important; transition-duration: 1ms !important; } }
+/* 白的说的话从 170 起，长了就往左让，右边总留 20 */
+.pw-room { position: absolute; left: 0; right: 20px; top: 116px; display: flex; } .pw-room::before { content: ""; flex: 0 1 170px; } .pw-room > .pw-say { position: relative; left: 0; top: 0; flex: none; }
