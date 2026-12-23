@@ -48,7 +48,7 @@
 .key.is-busy { opacity: .6; cursor: progress; }
 .oops { margin: 0; font-size: var(--t-sub); line-height: 1.6; color: var(--semantic-color-feedback-error); } .make > .oops { margin-top: -4px; }
 .mem-none.is-failed { display: grid; justify-items: start; gap: 8px; } .scroll [aria-current="page"] { scroll-margin-block: 8px 32px; } .seat { position: relative; } .seat-stage { position: absolute; left: 50%; top: 50%; width: 400px; height: 200px; margin: -100px 0 0 -200px; } .nothing p { max-width: 360px; white-space: pre-line; text-wrap: balance; }
-.scroll > .mem-none.is-failed { padding: 8px 10px; } .mem-none.is-failed.is-mid { justify-items: center; margin: auto; text-align: center; } .is-mid > .is-failed { justify-items: center; }
+.scroll > .mem-none.is-failed { padding: 8px 10px; } .mem-none.is-failed.is-mid { justify-items: center; margin: auto; text-align: center; } .is-mid > .is-failed { justify-items: center; } .pscroll:has(> .is-mid) { display: grid; }
 .older { display: grid; place-items: center; min-height: 32px; margin-bottom: 8px; color: var(--semantic-color-icon-muted); font-size: var(--t-sub); }
 .toast { position: absolute; z-index: 95; left: 50%; top: 20px; display: flex; align-items: center; gap: 12px; max-width: min(420px, calc(100% - 40px)); padding: 10px 14px; translate: -50% 0; line-height: 1.5; } .phone .toast { top: calc(env(safe-area-inset-top) + 64px); width: max-content; }
 
