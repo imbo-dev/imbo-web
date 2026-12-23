@@ -39,6 +39,7 @@ A, P, J, L, until = W.A, W.P, W.J, W.L, W.until
 P.ORIGIN = os.environ.get("WEB_ORIGIN", "http://localhost:5190")
 KEPT = f"{L}/stage.json"
 GRACE = "77777777-aaaa-bbbb-cccc-00000000000"
+DRAFT = "The bank answers after 31 seconds. We wait 40 from Monday on."
 
 
 def do(method, path, who, body=None, actor=None):
@@ -73,11 +74,26 @@ def fake(who, n, title):
     return until(lambda: next((a["id"] for a in do("GET", "/v1/agents", t)["agents"] if a["title"] == title), None), 15), GRACE + str(n)
 
 
+def recorded():
+    """The files a real Claude Code writes its sessions down in; a draft is only asked of one that has its file."""
+    for f in glob.glob(f"{L}/h/.claude/sessions/*.json"):
+        v = json.load(open(f))
+        at = f"{L}/h/.claude/projects/{v['name']}"
+        os.makedirs(at, exist_ok=True)
+        with open(f"{at}/{v['sessionId']}.jsonl", "w") as o:
+            o.write(json.dumps({"type": "summary", "cwd": f"{os.path.realpath(L)}/h/code/{v['name']}", "sessionId": v["sessionId"]}) + "\n")
+
+
 def up():
     os.environ["IMBO_ADMIN_EMAILS"] = "alice@imbo.test"
     begin = P.up
     P.up = lambda contacts, **env: begin(contacts, IMBO_ADMIN_EMAILS="alice@imbo.test", **env)
     alice = W.begin(True)
+    # Set up with Claude Code, as `imbo setup` leaves it. Its Claude Code also writes what came of a topic, when it is started for that alone.
+    with open(f"{L}/h/bin/claude", "a") as f:
+        f.write(f"else:\n    sys.stdin.read()\n    time.sleep(2)\n    print(json.dumps({{'is_error': False, 'api_error_status': None, 'result': {DRAFT!r}}}))\n")
+    open(f"{L}/alice/state/tools", "w").write("claude-code\n")
+    W.restart()
     bob, carol = app("bob"), app("carol")
     device = W.computer(alice)["id"]
     ids = {}
@@ -90,6 +106,7 @@ def up():
         assert v["state"] == "started", v
         do("PUT", f"/v1/agents/{v['id']}/title", alice, {"title": title})
         ids[title] = v["id"]
+    recorded()
     theirs, at = fake("bob", 1, "Payments API")
     g = do("POST", "/v1/groups", alice, {"name": "Release team", "sessions": [ids["Checkout rewrite"], ids["Release notes"]]})["group"]
     people = {n: P.ids()[n] for n in ("alice", "bob", "carol")}

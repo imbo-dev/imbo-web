@@ -39,6 +39,11 @@ export function going(...args) {
   }
 }
 export const rest = (ms) => new Promise((r) => setTimeout(r, ms))
+/** Waits until `look` gives something true. */
+export async function until(what, look, ms = 8000) {
+  for (const end = Date.now() + ms; Date.now() < end; await rest(100)) if (await look()) return
+  throw new Error(`never: ${what}`)
+}
 const mails = (to) => [...fs.readFileSync(`${L}/server.log`, "utf8").matchAll(/mail-log-only code=(\d{6}) email=(\S+)$/gm)].filter((m) => m[2] === to)
 const fromLog = (email) => {
   const n = mails(email).length

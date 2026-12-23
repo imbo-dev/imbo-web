@@ -1,5 +1,5 @@
 import { startPick } from "@/chat/message"
-import { attach, dataOf, forwardTo, getState, keepDraft, replyTo, send, showDraft, subscribe, type ThreadKey } from "@/data/store"
+import { attach, dataOf, forwardTo, getState, openDraft, replyTo, send, subscribe, type ThreadKey } from "@/data/store"
 import { hear } from "@/data/online"
 import { openSheet, setUi, toggleMenu } from "@/ui/state"
 import { ASKS, at, PEOPLE, ref, TOPIC, type World } from "./world"
@@ -76,7 +76,7 @@ const SCENES: Record<string, Scene> = {
   stuck: { path: "/sessions/cert", after: () => setUi({ info: true }) },
   ask: { path: "/sessions/coupon", before: asks("a1") },
   long: { path: "/sessions/p95" },
-  at: { path: CANARY, after: () => (keepDraft(canary, "@"), showDraft(canary)) },
+  at: { path: CANARY, before: () => keepLater(canary, "@") },
   compose: {
     path: CANARY,
     before: () => keepLater(canary, "@billing 先恢复回调，数据在附件里。"),
@@ -86,7 +86,7 @@ const SCENES: Record<string, Scene> = {
   doc: { path: CANARY, after: (w) => setUi({ view: { files: message(w, 1).files, i: 0 } }) },
   offline: { path: "/sessions/refund", after: (w) => ((w.net = "busy"), send("a:refund", "refund", "顺便把上周的也对一遍。"), void setTimeout(() => ((w.net = "down"), hear(false), send("a:refund", "refund", "按银行时间补记。")), 500)) },
   topic: { path: `${CANARY}/143`, before: topic },
-  wrap: { path: `${CANARY}/143`, before: topic, after: () => setUi({ wrap: { id: 143, text: "" } }) },
+  wrap: { path: `${CANARY}/143`, before: topic, after: () => (setUi({ wrap: { id: 143, text: "" } }), void openDraft(143)) },
   "topic-done": { path: `${CANARY}/143`, before: closed },
   sessions: { path: "/sessions/lcp" },
   "session-info": { path: "/sessions/checkout", after: () => setUi({ info: true, ending: "checkout" }) },

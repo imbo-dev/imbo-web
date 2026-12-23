@@ -197,17 +197,33 @@ function keep(patch: Kept) {
   }
 }
 
+const forgetters = new Set<() => void>()
+/** What a part of the page has in memory of who is signed in goes as they sign out, or as somebody else signs in. */
+export const onForget = (f: () => void) => void forgetters.add(f)
+/** Who was signed in last while the page lives. */
+let who: string | undefined
+/** Takes what was kept of accounts out of this browser and of the page; `but`: not of this one. */
+function forget(but?: string) {
+  let others = !!who && who !== but
+  try {
+    for (const key of Object.keys(localStorage))
+      if (key.startsWith("imbo.kept.") && key !== `imbo.kept.${but}`) {
+        localStorage.removeItem(key)
+        others = true
+      }
+  } catch {
+    // Nothing was kept.
+  }
+  if (others) forgetters.forEach((f) => f())
+  who = but
+}
+
 /** Out of the account. Ended by the server because it wasn't used, the same person most likely signs in again and finds what they were writing. */
-function end(forget: boolean) {
+function end(gone: boolean) {
   stopPolling()
   drafts.clear()
-  if (forget)
-    try {
-      localStorage.removeItem(keptKey())
-    } catch {
-      // Nothing was kept.
-    }
   set(fresh(null))
+  if (gone) forget()
 }
 /** The sign-in ended (expired, or ended elsewhere): back to the sign-in page, which returns here after. */
 function expired(e: unknown) {
@@ -1020,6 +1036,7 @@ export async function leaveConversation(id: number) {
   if (!(await act(() => api.leaveConversation(id)))) return false
   const { [id]: _, ...details } = state.details
   set({ details })
+  dropDrafts([id])
   await (group ? loadChannels(group) : load("conversations", true))
   return true
 }
@@ -1189,6 +1206,8 @@ export function keepDraft(key: ThreadKey, text: string) {
   else drafts.delete(key)
   keep({ drafts: Object.fromEntries(drafts) })
 }
+/** What was being written in chats I am out of. */
+const dropDrafts = (ids: number[]) => ids.forEach((id) => drafts.has(`c:${id}`) && (keepDraft(`c:${id}`, ""), showDraft(`c:${id}`)))
 /** Hands the chat list a thread's draft as its box goes away; spaces alone aren't a draft. */
 export function showDraft(key: ThreadKey) {
   const text = drafts.get(key)?.trim() ? drafts.get(key) : undefined
@@ -1340,7 +1359,10 @@ document.addEventListener("visibilitychange", () => {
 
 /** Signed in: loads everything the page shows. */
 function begin(account: Account, isNew = false) {
+  forget(String(account.id))
   set(fresh(account, isNew))
+  // Its mark, so that whoever signs in after it is known to be somebody else.
+  keep({})
   const { group, folded = [], removed = {}, drafts: written = {} } = kept()
   drafts.clear()
   for (const [key, text] of Object.entries(written)) drafts.set(key as ThreadKey, text)
@@ -1877,8 +1899,9 @@ export async function removeGroupAvatar(id: number) {
 
 /** The group is gone for me (left or dissolved): it leaves the group list. */
 async function groupGone(id: number) {
-  const { [id]: _, ...channels } = state.channels
-  const groups = dataOf(state.groups)
+  const { [id]: was, ...channels } = state.channels
+  const groups = dataOf(state.groups), { channels: left = [], topics = [] } = (was && dataOf(was)) ?? {}
+  dropDrafts([...left, ...topics].map((c) => c.id))
   set({ channels, ...(groups && { groups: ready(groups.filter((g) => g.id !== id)) }) })
   await load("groups", true)
 }
@@ -2085,6 +2108,8 @@ export function fetchCover(f: FileRef): Promise<Blob> {
   }
   return p
 }
+
+onForget(() => [fetched, inFlight, covers].forEach((m) => m.clear()))
 
 /** API-062 to API-070, for the admin pages: what they show stays in the pages. A 401 signs out here too. */
 async function asked<T>(call: () => Promise<T>) {

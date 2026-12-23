@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react"
-import { Check, ChevronDown, CircleCheck, LogOut, Plus, SquareTerminal } from "lucide-react"
+import { Check, ChevronDown, CircleCheck, LogOut, Plus, RotateCcw, SquareTerminal } from "lucide-react"
 import type { Conversation, TopicDraft } from "@/data/contract"
-import { askDraft, conversationTitle, dataOf, dropDraft, iRun, isMe, nameOf, nowOf, openDraft, pullIn, reopen, retry, takeOut, wrapUp, type State } from "@/data/store"
+import { askDraft, conversationTitle, dataOf, dropDraft, iRun, isMe, nameOf, nowOf, onForget, openDraft, pullIn, reopen, retry, takeOut, wrapUp, type State } from "@/data/store"
 import type { Subject } from "@/chat/subject"
 import { t } from "@/i18n"
 import { toolName } from "@/lib/format"
@@ -157,10 +157,20 @@ const write = (id: number, text: string) => {
 }
 const away = (id: number) => getUi().wrap?.id === id && setUi({ wrap: null })
 
-/** In the header of a topic: wraps it up. */
+/** Whether the header of a topic has one of the keys below: only for who may, and not in an archived channel. */
+export const mayWrap = (s: State, sub: Subject) => sub.c!.id > 0 && !sub.channel?.archived && mayEnd(s, sub)
+
+/** In the header of a topic: wraps it up, or opens it again. */
 export function WrapKey({ s, u, dev, sub }: View & { sub: Subject }) {
-  const c = sub.c!, on = u.wrap?.id === c.id
-  if (c.id < 0 || c.state === "closed" || sub.channel?.archived || !mayEnd(s, sub)) return null
+  const c = sub.c!, on = u.wrap?.id === c.id, [busy, setBusy] = useState(false)
+  if (!mayWrap(s, sub)) return null
+  if (c.state === "closed")
+    return (
+      <Key look="plain" sm busy={busy} onClick={() => (setBusy(true), void attempt(() => reopen(c.id)).then(() => setBusy(false)))}>
+        {dev === "d" && <I of={RotateCcw} size={15} />}
+        {t("Reopen")}
+      </Key>
+    )
   return (
     <Key look="plain" sm aria-expanded={on} onClick={() => (on ? away(c.id) : (write(c.id, kept.get(c.id) ?? ""), void openDraft(c.id)))}>
       {dev === "d" && <I of={Check} size={15} />}
@@ -192,6 +202,7 @@ const CANNOT = { offline: "Offline", outdated: "Imbo there needs an update", too
 
 /** Drafts that went into the box once. */
 const used = new Set<string>()
+onForget(() => (kept.clear(), used.clear()))
 const TALL = 200
 
 /** What came of it: written by me, or drafted by a session of mine that is in it, and sent by me either way. */
@@ -246,8 +257,7 @@ function Wrap({ s, u, dev, sub, text }: View & { sub: Subject; text: string }) {
         </>
       ) : (
         <span className="is-warn" title={draft.detail}>
-          {failed(draft)}
-          {draft.detail && ` ${draft.detail}`}
+          {draft.detail ? t("{who}: {text}", { who: failed(draft).replace(/[.。]$/, ""), text: draft.detail }) : failed(draft)}
         </span>
       )
     ) : (
@@ -320,28 +330,20 @@ function Wrap({ s, u, dev, sub, text }: View & { sub: Subject; text: string }) {
 }
 
 /** What came of it, once it is over. */
-function Ended({ c, can }: { c: Conversation; can: boolean }) {
-  const [busy, setBusy] = useState(false)
-  return (
-    <div className="t-done notice is-success">
-      <I of={CircleCheck} size={18} />
-      <span>
-        <b>{t("Wrapped up")}</b>
-        <Text body={c.closed?.body ?? ""} />
-      </span>
-      {can && (
-        <Key look="plain" sm busy={busy} onClick={() => (setBusy(true), void attempt(() => reopen(c.id)).then(() => setBusy(false)))}>
-          {t("Reopen")}
-        </Key>
-      )}
-    </div>
-  )
-}
+const Ended = ({ c }: { c: Conversation }) => (
+  <div className="t-done notice is-success">
+    <I of={CircleCheck} size={18} />
+    <span>
+      <b>{t("Wrapped up")}</b>
+      <Text body={c.closed?.body ?? ""} />
+    </span>
+  </div>
+)
 
 /** What stands in place of the box: what came of it while that is written, or once it is wrapped up. */
 export function topicDock(x: View & { sub: Subject }): { k: string; node: ReactNode } | undefined {
-  const { s, u, sub } = x, c = sub.c
+  const { u, sub } = x, c = sub.c
   if (c?.kind !== "topic" || c.id < 0) return undefined
-  if (c.state === "closed") return { k: "done", node: <Ended c={c} can={mayEnd(s, sub)} /> }
+  if (c.state === "closed") return { k: "done", node: <Ended c={c} /> }
   return u.wrap?.id === c.id ? { k: "wrap", node: <Wrap {...x} text={u.wrap.text} /> } : undefined
 }

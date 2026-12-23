@@ -1,7 +1,7 @@
 // The main ways through the web app; how to run it is in kit.mjs. Each part goes on from what `stage.py up` and the parts
 // before it left.
 import fs from "node:fs"
-import { at, going, kept, L, once, rest, run, sees, stage, step, tool, visit } from "./kit.mjs"
+import { at, going, kept, L, once, rest, run, sees, stage, step, tool, until, visit } from "./kit.mjs"
 
 await run({
   async signin() {
@@ -115,7 +115,7 @@ await run({
       await side.getByRole("combobox").fill("All four over 500. The bank gives up on us.")
       await a.page.keyboard.press("Enter")
       await side.getByRole("log").getByText("All four over 500.").waitFor()
-      await a.page.getByRole("button", { name: /^All four over 500 1 message/ }).waitFor()
+      await a.page.getByRole("button", { name: /^All four over 500 1 message/ }).last().waitFor()
       await a.snap("topic")
     })
     await step("wrapped up, what came of it is in the channel", a, async () => {
@@ -124,6 +124,35 @@ await run({
       await a.key("Send to # payments").click()
       await a.page.getByRole("log", { name: "Messages with payments" }).getByText(`We wait 40 seconds from now on (${once}).`).waitFor()
       await a.snap("wrapped")
+    })
+  },
+
+  async draft() {
+    const a = await visit("alice"), { group, channel, agents } = kept(), said = "The bank answers after 31 seconds. We wait 40 from Monday on."
+    const message = Number(stage("say", "alice", "channel", `How long do we wait for the bank (${once})?`))
+    const topic = JSON.parse(stage("api", "alice", "POST", "/v1/topics", JSON.stringify({ message, title: `The bank (${once})`, body: "Thirty seconds now. It needs one more.", client_msg_id: `t-${once}`, sessions: [agents["Checkout rewrite"]] }))).conversation.id
+    const box = a.page.getByLabel("What came of it"), full = () => until("the draft in the box", async () => (await box.inputValue()) === said)
+    await step("one of my sessions writes what came of a topic, into the box", a, async () => {
+      await a.go(`/groups/${group}/${channel}/${topic}`)
+      await a.key("Wrap up").click()
+      await a.key("Ask “Checkout rewrite” to draft").click()
+      await sees(a, "“Checkout rewrite” is writing with Claude Code")
+      await a.snap("draft-writing")
+      await full()
+      await sees(a, "Drafted by “Checkout rewrite” with Claude Code, from 1 message")
+      await a.snap("draft-written")
+    })
+    await step("what I wrote stays when it writes again, and it can be told to stop", a, async () => {
+      await box.fill("My own words.")
+      await a.key("Rewrite", true).click()
+      await a.key("Stop").click()
+      await a.key("Ask “Checkout rewrite” to draft").click()
+      await a.key("Use the draft").click()
+      await full()
+    })
+    await step("sent, it is in the channel in my name", a, async () => {
+      await a.key("Send to # payments").click()
+      await a.page.getByRole("log", { name: "Messages with payments" }).getByText(said).last().waitFor()
     })
   },
 
@@ -251,9 +280,15 @@ await run({
   },
 
   async me() {
-    const d = await visit("dave")
-    await step("a new name shows", d, async () => {
+    const d = await visit("dave"), kept = () => d.page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("imbo.kept.")))
+    await step("what somebody else left in this browser goes as I sign in", d, async () => {
+      await d.go("/login")
+      await d.page.evaluate(() => localStorage.setItem("imbo.kept.1", JSON.stringify({ drafts: { "c:1": "Not for dave." } })))
       await d.enter()
+      const left = await kept()
+      if (left.length !== 1 || left[0] === "imbo.kept.1") throw new Error(`Kept: ${left}`)
+    })
+    await step("a new name shows", d, async () => {
       await d.go("/settings/account")
       const name = d.page.getByLabel("Name")
       await name.fill("Dave K")
@@ -265,6 +300,7 @@ await run({
       await d.page.getByLabel("Email").waitFor()
       await rest(700)
       await d.snap("bye")
+      if ((await kept()).length || !/\/login$/.test(d.page.url())) throw new Error(`Kept: ${await kept()}, at ${d.page.url()}`)
       await d.go("/sessions")
       await d.page.getByLabel("Email").waitFor()
       fs.rmSync(`${L}/dave.state.json`, { force: true })

@@ -4,7 +4,7 @@
 import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
-import { at, expects, kept, once, rest, run, sees, stage, step, tool, visit } from "./kit.mjs"
+import { at, expects, kept, once, rest, run, sees, stage, step, tool, until, visit } from "./kit.mjs"
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "imbo-chat-"))
 process.on("exit", () => fs.rmSync(dir, { recursive: true, force: true }))
@@ -26,11 +26,6 @@ const picture = async (v, colour) =>
     "base64",
   )
 
-/** Waits until `look` gives something true. */
-async function until(what, look, ms = 8000) {
-  for (const end = Date.now() + ms; Date.now() < end; await rest(100)) if (await look()) return
-  throw new Error(`never: ${what}`)
-}
 const must = (ok, what) => {
   if (!ok) throw new Error(`not so: ${what}`)
 }

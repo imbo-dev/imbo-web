@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react"
 import { Terminal } from "lucide-react"
 import { dataOf, deleteAccount, isMe } from "@/data/store"
 import { t } from "@/i18n"
+import { navigate } from "@/lib/router"
 import { Head } from "@/sign/cast"
 import { Bold, Key, Oops, useTry } from "@/ui/bits"
 import { useDirty } from "@/ui/frame"
@@ -20,7 +21,7 @@ export function DeleteForm({ s }: SheetOf<"delete-account">): ReactNode {
       className="make"
       onSubmit={(e) => {
         e.preventDefault()
-        if (ok) void run(deleteAccount)
+        if (ok) void run(async () => (await deleteAccount(), navigate("/login", { replace: true })))
       }}
     >
       <div className="lose-w">

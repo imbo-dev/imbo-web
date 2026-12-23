@@ -2,11 +2,10 @@ import { useState, type ReactNode } from "react"
 import { ArrowUpRight, Mail, Server, Smartphone, SquareTerminal } from "lucide-react"
 import type { Device } from "@/data/contract"
 import { ApiError } from "@/data/layer"
-import { dataOf, mailDownloadLink, nowOf, retry, setAtOnce, signOutComputer, type State } from "@/data/store"
+import { dataOf, mailDownloadLink, nowOf, retry, signOutComputer, type State } from "@/data/store"
 import { t } from "@/i18n"
 import { shortWhen, toolName } from "@/lib/format"
 import { useSecondsUntil } from "@/lib/useSecondsUntil"
-import { Step } from "@/programs/parts"
 import { COMMAND, Lines, SITE } from "@/sign/parts"
 import { Bones, CopyKey, Failed, Key, Oops, Slot, useTry } from "@/ui/bits"
 import { Line, Sure } from "@/ui/frame"
@@ -22,7 +21,7 @@ function Computer({ s, d }: { s: State; d: Device }) {
   const [asking, setAsking] = useState(false), { error, busy, run } = useTry()
   const on = d.online ?? true, system = SYSTEMS[d.platform.split("-")[0]] ?? d.platform
   const open = (dataOf(s.agents) ?? []).filter((a) => a.device_id === d.id && a.online), m = open.filter((a) => nowOf(s, a) === "busy").length
-  const once = s.programs.map((p) => p.computer).find((c) => c?.id === d.id)?.at_once, tools = d.tools?.filter((x) => x.connected).map((x) => toolName(x.tool))
+  const tools = d.tools?.filter((x) => x.connected).map((x) => toolName(x.tool))
   const how = on ? `${d.os ?? system} · ${m ? (open.length === 1 ? t("1 session, {m} busy", { m }) : t("{n} sessions, {m} busy", { n: open.length, m })) : open.length === 1 ? t("1 session open") : t("{n} sessions open", { n: open.length })}` : d.last_seen_at ? t("Not connected, last online {at}", { at: shortWhen(d.last_seen_at) }) : t("Offline")
   const remove = () =>
     run(async () => {
@@ -44,11 +43,6 @@ function Computer({ s, d }: { s: State; d: Device }) {
       <div className="sub-l">
         {on && <Line low name={t("Allow new sessions from your phone")} sub={d.spawn ? t("On. Change it at that computer.") : t("Off. Change it at that computer.")} />}
         {tools && <Line low name={t("Connected coding tools")} sub={tools.join(t(", ")) || t("None|yet")} />}
-        {once !== undefined && (
-          <Line low name={t("Jobs from programs at once")}>
-            <Step n={once} max={10} less={t("One less")} more={t("One more")} save={(n) => setAtOnce(d.id, n)} />
-          </Line>
-        )}
       </div>
     </section>
   )

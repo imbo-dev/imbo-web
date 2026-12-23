@@ -37,8 +37,8 @@ function useNear(ref: React.RefObject<HTMLElement | null>, off: boolean) {
   return near
 }
 
-/** `now`: fetched without waiting to be scrolled to. */
-function Shot({ f, onOpen, now }: { f: FileRef; onOpen?: () => void; now?: boolean }) {
+/** `now`: fetched without waiting to be scrolled to. `named`: with its name below, when it is the only one. */
+function Shot({ f, onOpen, now, named }: { f: FileRef; onOpen?: () => void; now?: boolean; named?: boolean }) {
   const dev = useDev(), ref = useRef<HTMLButtonElement>(null)
   const video = mediaOf(f) === "video", big = !video && f.size > PICTURE_SHOWN_BYTES, has = !big && (!video || !!f.cover)
   const [blob, setBlob] = useState(() => (video ? undefined : fetchedFile(f)))
@@ -53,14 +53,17 @@ function Shot({ f, onOpen, now }: { f: FileRef; onOpen?: () => void; now?: boole
   }, [near, f.id])
   const url = useObjectUrl(blob)
   return (
-    <button ref={ref} type="button" className="shot focus-ring" style={{ width: w, aspectRatio: `${w} / ${h}` }} aria-label={video ? t("Play {name}", { name: f.name }) : f.name} title={f.name} onClick={onOpen}>
-      {url && <img src={url} alt="" draggable={false} />}
-      {video && (
-        <span className="play">
-          <I of={Play} size={22} fill="currentColor" />
-        </span>
-      )}
-      {(big || video) && <time>{fileSize(f.size)}</time>}
+    <button ref={ref} type="button" className="shot focus-ring" style={{ width: w }} aria-label={video ? t("Play {name}", { name: f.name }) : f.name} title={f.name} onClick={onOpen}>
+      <span className="pic" style={{ aspectRatio: `${w} / ${h}` }}>
+        {url && <img src={url} alt="" draggable={false} />}
+        {video && (
+          <span className="play">
+            <I of={Play} size={22} fill="currentColor" />
+          </span>
+        )}
+        {(big || video) && <time>{fileSize(f.size)}</time>}
+      </span>
+      {named && <small>{f.name}</small>}
     </button>
   )
 }
@@ -106,7 +109,7 @@ export function Files({ files, still: shown }: { files: FileRef[]; still?: boole
       {shots.length > 0 && (
         <div className={`shots ${shots.length > 1 ? "is-many" : ""}`}>
           {shots.map((f) => (
-            <Shot key={f.id} f={f} now={still} onOpen={still ? undefined : () => view(f)} />
+            <Shot key={f.id} f={f} now={still} named={shots.length === 1} onOpen={still ? undefined : () => view(f)} />
           ))}
         </div>
       )}

@@ -96,7 +96,10 @@ function Mine({ s }: { s: State }) {
 
 /** Under a group's name: who is in it, and how many of the sessions there are online. */
 export function groupLine(s: State, g: Group) {
-  const n = dataOf(s.channels[g.id] ?? { status: "loading" })?.sessions.filter((x) => x.online).length
+  const there = dataOf(s.channels[g.id] ?? { status: "loading" })?.sessions
+  // Of mine, also those in the group that listen in none of its channels: they are in the list beside a channel too.
+  const mine = dataOf(s.agents)?.filter((a) => a.online && g.my_sessions.some((x) => x.id === a.id)) ?? []
+  const n = there && new Set([...there.filter((x) => x.online), ...mine].map((x) => x.id)).size
   const people = g.members.length === 1 ? t("1 person") : t("{n} people", { n: g.members.length })
   return n === undefined ? people : `${people} · ${n === 1 ? t("1 session online") : t("{n} sessions online", { n })}`
 }

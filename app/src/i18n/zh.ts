@@ -1056,7 +1056,6 @@ export const zh = {
   "On. Change it at that computer.": "开着，要到那台电脑上改",
   "Off. Change it at that computer.": "关着，要到那台电脑上改",
   "Connected coding tools": "接上的编程工具",
-  "Jobs from programs at once": "程序派的活，同时做几件",
   "Send yourself the download link": "把下载链接发给自己",
   "Again in {n} s": "{n} 秒后能再发",
   "Get the phone app": "装手机 App",

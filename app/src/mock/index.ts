@@ -90,6 +90,14 @@ const inGroup = (id: number): Channels => {
 }
 let made = 200
 const drafts = new Map<number, TopicDraft["draft"]>()
+/** My sessions in a topic, the last to have said something there first, as the server has them. */
+const drafters = (id: number) => {
+  const said = (x: { id: string }) => w.messages.findLastIndex((m) => m.conversation.id === id && m.from.agent?.id === x.id)
+  return (chat(id).sessions ?? [])
+    .filter((x) => x.account_id === ME.id)
+    .sort((a, b) => said(b) - said(a))
+    .map((x) => ({ ...w.slim(x), cannot: x.tool === "cursor" ? ("tool" as const) : undefined }))
+}
 const spawns = new Map<string, Spawn>()
 const recordOf = (ids: number[]): Forward => {
   const all = ids.map((id) => w.messages.find((m) => m.id === id)!), from = all[0].conversation
@@ -200,16 +208,16 @@ export const mock: DataLayer = {
       if (root?.topic) root.topic.state = "closed"
       return { conversation: c, message_id: m.id }
     }, 400),
-  topicDraft: (id) => answer(() => ({ draft: drafts.get(id), sessions: (chat(id).sessions ?? []).filter((x) => x.account_id === ME.id).map((x) => ({ ...w.slim(x), cannot: x.tool === "cursor" ? ("tool" as const) : undefined })) })),
+  topicDraft: (id) => answer(() => ({ draft: drafts.get(id), sessions: drafters(id) })),
   draftTopic: (id, session) =>
     answer(() => {
-      const mineIn = (chat(id).sessions ?? []).filter((x) => x.account_id === ME.id), by = mineIn.find((x) => x.id === session) ?? mineIn[0]
-      drafts.set(id, { id: crypto.randomUUID(), state: "writing", session: w.slim(by), read: 5, left_out: 0, newer: 0, body: "" })
+      const all = drafters(id), by = all.find((x) => x.id === session) ?? all[0]
+      drafts.set(id, { id: crypto.randomUUID(), state: "writing", session: by, read: 5, left_out: 0, newer: 0, body: "" })
       setTimeout(() => {
         const d = drafts.get(id)
         if (d?.state === "writing") drafts.set(id, { ...d, state: "ready", body: "旧字段 `user_id` 留到 12 月 30 日再停。网页端 3 处已经换完；iOS 还有 2 处，要等审核。" }), tell("drafts", id)
       }, 1800)
-      return { draft: drafts.get(id), sessions: mineIn.map((x) => ({ ...w.slim(x), cannot: x.tool === "cursor" ? ("tool" as const) : undefined })) }
+      return { draft: drafts.get(id), sessions: all }
     }, 200),
   dropDraft: (id) => answer(() => void drafts.delete(id)),
   reopenTopic: (id) => answer(() => { const root = w.messages.find((x) => x.id === chat(id).root); if (root?.topic) root.topic.state = "open"; return Object.assign(chat(id), { state: "open", closed: undefined }) }, 200),

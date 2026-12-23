@@ -29,7 +29,8 @@ function Account({ s, dev }: View) {
   const out = async () => {
     setBusy(true)
     bye.on = true
-    if (!(await attempt(signOut))) bye.on = false
+    if (await attempt(signOut)) navigate("/login", { replace: true })
+    else bye.on = false
     setBusy(false)
   }
   return (

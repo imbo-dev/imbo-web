@@ -1,7 +1,7 @@
 import { useEffect, type ReactNode } from "react"
 import { ChevronLeft, ChevronRight, Ellipsis, Hash, MessageSquare, Plus, Search as Glass, SquareTerminal, User, UserPlus, Users } from "lucide-react"
 import { Channels } from "@/channel/channels"
-import { topicDock, TopicHead, WrapKey } from "@/channel/topic"
+import { mayWrap, topicDock, TopicHead, WrapKey } from "@/channel/topic"
 import { Whom } from "@/chat/composer"
 import { isHere, stayOf, subjectOf, type Found, type Subject } from "@/chat/subject"
 import { Talk } from "@/chat/talk"
@@ -231,7 +231,7 @@ const Plain = ({ title, bare, children }: { title: string; bare?: boolean; child
 const more = ({ c, x }: Subject) => (x ? openSheet({ name: "session-menu", agent: x.id }) : c?.kind === "direct" ? navigate(`${location.pathname}/who`) : c && openSheet({ name: "channel-menu", id: c.id }))
 
 function ChatPage({ s, u, dev, sub }: View & { sub: Subject }) {
-  const { c, x, kind, key } = sub, topic = kind === "t", open = topic && c?.state === "open"
+  const { c, x, kind, key } = sub, topic = kind === "t", keyed = topic && (c?.state === "open" || mayWrap(s, sub))
   return (
     <section className="page" aria-label={sub.name}>
       <header className="ph is-chat">
@@ -251,7 +251,7 @@ function ChatPage({ s, u, dev, sub }: View & { sub: Subject }) {
           <b>{sub.name}</b>
           {c && kind !== "s" ? <Whom s={s} u={u} sub={sub} dev={dev} /> : <small>{[x?.project?.name ?? (sub.opening && folderOf(s, sub.opening)), x?.device_name].filter(Boolean).join(" · ") || sub.sub}</small>}
         </span>
-        {open ? (
+        {keyed ? (
           <WrapKey s={s} u={u} dev={dev} sub={sub} />
         ) : (
           !sub.opening &&

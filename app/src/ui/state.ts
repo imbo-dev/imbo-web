@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react"
 import type { FileRef, Message } from "@/data/contract"
 import { messageOf } from "@/data/layer"
-import type { ThreadKey } from "@/data/store"
+import { onForget, type ThreadKey } from "@/data/store"
 import { goUp, groupPath, placeOf } from "@/lib/router"
 
 // How the page itself stands: what is unfolded, which menu or dialog is open, what is being picked. It is one object, as
@@ -120,6 +120,7 @@ let ui: Ui = {
 }
 const listeners = new Set<() => void>()
 export const getUi = () => ui
+onForget(() => setUi({ last: {}, named: {}, long: {}, seek: null, pick: null, wrap: null, view: null, palette: null, copied: null }))
 export const useUi = () => useSyncExternalStore((l) => (listeners.add(l), () => void listeners.delete(l)), getUi)
 export function setUi(change: Partial<Ui> | ((u: Ui) => Partial<Ui>)) {
   const patch = typeof change === "function" ? change(ui) : change

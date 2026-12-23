@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react"
 import { Check, ChevronRight, CircleAlert, CircleCheck, TriangleAlert, X } from "lucide-react"
+import { onForget } from "@/data/store"
 import { t } from "@/i18n"
 import { B, Ghost, Key, nudge, Swap, useHeight } from "./bits"
 import { I } from "./icons"
@@ -273,6 +274,7 @@ export const Split = <K extends string>({ label, head, name, at, parts, pick, on
 
 /** What a page that was left half filled in had in it, for the next time it opens; until it is sent. */
 const left = new Map<string, unknown>()
+onForget(() => left.clear())
 /** Fills in some of it before that page opens. */
 export const fillIn = (key: string, change: object) => void left.set(key, { ...(left.get(key) as object | undefined), ...change })
 export function useKept<T>(key: string, first: T): [T, (change: Partial<T>) => void, () => void] {

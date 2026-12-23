@@ -332,7 +332,7 @@ export function build() {
       chats.push({
         id, kind: "channel", to: `#${g.id}/${id}`, unread, at: named, read_up_to: unread ? (others.at(-unread - 1)?.id ?? 0) : (all.at(-1)?.id ?? 0), notify: key === "g:callback" ? "none" : i ? "mentions" : "all", group: g.id,
         name: i ? name : undefined, about, section, main: i === 0, archived: false, last: all.at(-1),
-        listening: held(g).filter((x) => sess(x).online && !quiet.includes(x.split(/:(.*)/s)[1])).map((x) => sess(x).id),
+        listening: held(g).filter((x) => !quiet.includes(x.split(/:(.*)/s)[1])).map((x) => sess(x).id),
       })
     })
   }
