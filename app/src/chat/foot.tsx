@@ -52,8 +52,11 @@ export const Typing = ({ children }: { children?: ReactNode }) => (
 
 const lastSeen = (at: string) => (sameDay(at, new Date().toISOString()) ? clock(at) : shortWhen(at))
 
-/** After the last message of a session: the dots and what it's doing; or that it can't go on, and why. */
-export function Working({ s, x }: { s: State; x: MyAgent }) {
+/** It isn't open, which is nothing out of the ordinary; not that its computer can't be reached. */
+export const closed = (s: State, x: MyAgent) => nowOf(s, x) === "off" && x.wake?.state !== "failed" && (!!x.wakeable || !cutOff(s, x))
+
+/** After the last message of a session: the dots and what it's doing; or that it can't go on, and why. `bare`: there is none, and that it's closed is said in the middle. */
+export function Working({ s, x, bare }: { s: State; x: MyAgent; bare: boolean }) {
   const now = nowOf(s, x), on = x.device_name ?? t("its computer")
   if (now === "busy" || now === "opening") return <Typing key="works">{now === "opening" ? t("Opening on {on}", { on }) : doingOf(s, x)}</Typing>
   if (now === "stuck")
@@ -69,8 +72,8 @@ export function Working({ s, x }: { s: State; x: MyAgent }) {
         {[x.wake.detail, t("What you say now is kept, and it gets it once it's open again.")].filter(Boolean).join(" ")}
       </Told>
     )
-  if (x.wakeable || !cutOff(s, x))
-    return (
+  if (closed(s, x))
+    return bare ? null : (
       <Told key="closed" tone="plain" icon={Laptop} title={t("It's closed")}>
         {x.wakeable ? t("Message it and it opens on that computer.") : t("Messages wait until it's open again.")}
       </Told>

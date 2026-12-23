@@ -416,6 +416,8 @@ export const zh = {
   "Couldn't open it on {on}": "{on}上没打开",
   "What you say now is kept, and it gets it once it's open again.": "现在说的话会留着，它再打开时就会收到。",
   "It's closed": "它关着",
+  "It's closed. Message it and it opens on that computer.": "它关着。给它发一句，就会在那台电脑上打开。",
+  "It's closed. Messages wait until it's open again.": "它关着。消息先留着，再打开时它会看到。",
   "Message it and it opens on that computer.": "给它发一句，就会在那台电脑上打开。",
   "Messages wait until it's open again.": "消息先留着，再打开时它会看到。",
   "{on} can't be reached": "{on}连不上",

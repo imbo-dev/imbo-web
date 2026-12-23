@@ -7,7 +7,7 @@ import { Key, Slot, Swap, useHeight } from "@/ui/bits"
 import { I } from "@/ui/icons"
 import { attempt, setUi, toast, type Dev, type Ui } from "@/ui/state"
 import { addFiles, Composer } from "./composer"
-import { Working } from "./foot"
+import { closed, Working } from "./foot"
 import { PickBar, SeekBar } from "./pick"
 import { shutOf, type Shut, type Subject } from "./subject"
 import { shows, Thread } from "./thread"
@@ -82,9 +82,13 @@ function useDrop(on: boolean, take: (files: File[]) => void) {
   }
 }
 
-/** Said where nothing was said yet; a session that isn't open has that said at its foot. */
-const emptyOf = (sub: Subject) =>
-  sub.kind === "s" ? sub.x?.online === false ? undefined : t("You haven't talked with it yet. If it's busy, it sees your message once this turn is done.") : sub.kind === "p" ? t("Nothing said yet. What you say goes to {name}.", { name: sub.name }) : t("Nothing said here yet.")
+/** Said where nothing was said yet; a closed session says so here, one whose computer can't be reached says that at its foot. */
+function emptyOf(s: State, { kind, name, x }: Subject) {
+  if (kind === "p") return t("Nothing said yet. What you say goes to {name}.", { name })
+  if (kind !== "s") return t("Nothing said here yet.")
+  if (x?.online !== false) return t("You haven't talked with it yet. If it's busy, it sees your message once this turn is done.")
+  if (closed(s, x)) return x.wakeable ? t("It's closed. Message it and it opens on that computer.") : t("It's closed. Messages wait until it's open again.")
+}
 
 /**
  * `head`: over what is said; `dock`: what stands at the foot in place of the box, `k` telling one from another. `listed`:
@@ -121,7 +125,7 @@ export function Talk({ s, u, sub, dev, head, dock, listed, branches, slim }: { s
         </>
       )}
       {head}
-      <Thread s={s} u={u} sub={sub} dev={dev} slim={slim} says={says} branches={branches} empty={emptyOf(sub)} foot={opening ? <OpeningFoot s={s} o={opening} dev={dev} /> : sub.x ? <Working s={s} x={sub.x} /> : undefined} />
+      <Thread s={s} u={u} sub={sub} dev={dev} slim={slim} says={says} branches={branches} empty={emptyOf(s, sub)} foot={(bare) => (opening ? <OpeningFoot s={s} o={opening} dev={dev} /> : sub.x && <Working s={s} x={sub.x} bare={bare} />)} />
       {at && (phone ? <Dock k={at.k}>{at.node}</Dock> : <div key={at.k}>{at.node}</div>)}
       {drop.over && (
         <div className="drop">

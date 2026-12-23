@@ -124,7 +124,7 @@ const SOON = 900
 const ENOUGH = 12
 const LIT_MS = 1400
 
-export function Thread({ s, u, sub, dev, slim, says, branches, empty, foot }: { s: State; u: Ui; sub: Subject; dev: Dev; slim?: boolean; says: boolean; branches?: boolean; empty?: string; foot?: ReactNode }) {
+export function Thread({ s, u, sub, dev, slim, says, branches, empty, foot }: { s: State; u: Ui; sub: Subject; dev: Dev; slim?: boolean; says: boolean; branches?: boolean; empty?: string; foot: (bare: boolean) => ReactNode }) {
   const { key } = sub
   const session = sub.kind === "s" ? key.slice(2) : undefined
   // One still being opened has nothing on the server yet.
@@ -335,7 +335,7 @@ export function Thread({ s, u, sub, dev, slim, says, branches, empty, foot }: { 
     return m && whoOf(s, m)
   }
   const opens = (m: Message) => !!branches && m.conversation.kind === "channel" && m.id !== root?.id && (!!m.topic || !conversationOf(s, m.conversation.id)?.archived)
-  const x = sub.x
+  const x = sub.x, bare = !items.length && !thread?.hasMore
   return (
     <div className="t-box">
       <div className="thread" ref={box} onScroll={onScroll} role="log" aria-label={t("Messages with {name}", { name: sub.name })} tabIndex={-1}>
@@ -351,7 +351,7 @@ export function Thread({ s, u, sub, dev, slim, says, branches, empty, foot }: { 
               )}
             </div>
           )}
-          {!items.length && !thread?.hasMore && !asleep && empty && <div className="hush">{empty}</div>}
+          {bare && !asleep && empty && <div className="hush">{empty}</div>}
           {items.map((i) => {
             switch (i.type) {
               case "day":
@@ -406,7 +406,7 @@ export function Thread({ s, u, sub, dev, slim, says, branches, empty, foot }: { 
               />
             )
           })}
-          {foot}
+          {foot(bare)}
         </div>
       </div>
       {far && (

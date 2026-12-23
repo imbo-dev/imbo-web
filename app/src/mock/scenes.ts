@@ -40,6 +40,8 @@ const did = (id: string, online = false) => (w: World) => {
   const { session: x, program } = w.jobs.find((j) => j.id === id)!, p = w.programs.find((p) => p.id === program.id)!
   w.agents.push({ ...w.agents[0], id: x!.agent_id, session_id: x!.agent_id, short_id: id, title: x!.title, tool: p.tool, online, state: undefined, doing: undefined, wakeable: true, unread: 0, last: undefined, device_id: p.computer!.id, device_name: p.computer!.name })
 }
+/** Closed; saying something to it opens it. */
+const shut = (id: string) => (w: World) => void Object.assign(w.agents.find((x) => x.id === id)!, { online: false, state: undefined, wakeable: true })
 const lose = (id: string) => (w: World) => {
   w.lost.push(id)
   for (const a of w.agents) if (a.device_id === id) Object.assign(a, { online: false, state: undefined, doing: undefined, wakeable: false })
@@ -115,7 +117,8 @@ const SCENES: Record<string, Scene> = {
   "topic-done": { path: `${CANARY}/143`, before: closed },
   sessions: { path: "/sessions/lcp" },
   // One that can't be woken; on a phone, one that opens once something is said to it.
-  closed: { path: innerWidth < 700 ? "/sessions/launch" : "/sessions/survey", before: (w) => void Object.assign(w.agents.find((x) => x.id === "launch")!, { online: false, wakeable: true }) },
+  closed: { path: innerWidth < 700 ? "/sessions/launch" : "/sessions/survey", before: shut("launch") },
+  "closed-new": { path: "/sessions/alert" },
   "session-info": { path: "/sessions/checkout", after: () => setUi({ info: true, ending: "checkout" }) },
   new: { path: CANARY, after: () => openSheet({ name: "new-session", device: "mini", project: { key: "mini:~/work/pay-gateway", name: "pay-gateway" } }) },
   "new-shut": { path: CANARY, after: () => openSheet({ name: "new-session", device: "box" }) },
