@@ -342,7 +342,7 @@ await run({
       await sends(a, `The original (${once})`)
       await a.page.reload()
       const shot = msg(a, `The original (${once})`).getByRole("button", { name })
-      await shot.getByText("11.0 MB").waitFor()
+      await shot.getByText("11 MB").waitFor()
       await rest(600)
       must((await shot.locator("img").count()) === 0, "not fetched unasked")
       await shot.click()
@@ -486,13 +486,13 @@ await run({
       await stored(a, `can you look (${once})?`).locator(".at", { hasText: "@bob" }).waitFor()
       await a.snap("mention")
     })
-    await step("with one person there is nobody to name", a, async () => {
+    await step("with one person, only their sessions that are online can be named", a, async () => {
       stage("say", "bob", "alice", `Looking (${once})`)
       await chat(a, "bob")
       await box(a).click()
       await a.page.keyboard.type("@")
-      await rest(300)
-      must((await box(a).inputValue()) === "@" && (await names.count()) === 0, "only the @")
+      await names.waitFor()
+      await until("bob's one session", async () => (await all.count()) === 1)
     })
   },
 
@@ -725,45 +725,6 @@ await run({
       await it.click()
       await line.getByText("2 new messages").waitFor()
       await isRead()
-    })
-  },
-
-  // Two minutes: a page is 50 messages, and a chat takes 30 a minute.
-  async past() {
-    const a = await visit("alice", { h: 500 })
-    await a.enter()
-    // Every fifth one folds, which is known only once it is laid out.
-    const some = (from) => Array.from({ length: 28 }, (_, i) => stage("say", "carol", "alice", lines(`Past ${from + i}`, (from + i) % 5 ? 3 : 24)))
-    some(1)
-    await chat(a, "carol")
-    await msg(a, `Past 28 (${once})`).waitFor()
-    await leave(a)
-    await rest(61_000)
-    some(29)
-    await step("it opens on the line over what is unread, and stays on it", a, async () => {
-      await chat(a, "carol")
-      const line = a.page.locator(".news")
-      await line.getByText("28 new messages").waitFor()
-      await rest(1000)
-      const over = await line.evaluate((el) => el.getBoundingClientRect().top - el.closest(".thread").getBoundingClientRect().top)
-      must(over >= 0 && over < 40, `it is at the top: ${over}`)
-    })
-    await step("older ones come in over what is read, which stays where it is", a, async () => {
-      const moved = await log(a).evaluate(async (el) => {
-        const drawn = () => new Promise((f) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(f))))
-        const rows = () => [...el.querySelectorAll("[data-msg]")], top = (x) => x.getBoundingClientRect().top - el.getBoundingClientRect().top
-        const was = rows().length, off = []
-        for (let i = 0; i < 200 && el.scrollTop > 0; i++) {
-          const row = rows().find((x) => top(x) + x.offsetHeight > 0), at = top(row)
-          for (let n = 0; n < 4; n++) await drawn()
-          const by = top(el.querySelector(`[data-msg="${row.dataset.msg}"]`)) - at
-          if (Math.abs(by) > 1) off.push(Math.round(by))
-          el.scrollTop -= 120
-        }
-        return { more: rows().length - was, off }
-      })
-      must(moved.more > 0, "older ones came in")
-      must(!moved.off.length, `nothing moved: ${moved.off}`)
     })
   },
 
@@ -1083,6 +1044,45 @@ await run({
       await p.sheet().getByRole("button", { name: /^(Un)?[Mm]ute$/ }).waitFor()
       await p.page.keyboard.press("Escape")
       await p.sheet().waitFor({ state: "detached" })
+    })
+  },
+
+  // Two minutes: a page is 50 messages, and a chat takes 30 a minute. Last: for a while nothing more can be said there.
+  async past() {
+    const a = await visit("alice", { h: 500 })
+    await a.enter()
+    // Every fifth one folds, which is known only once it is laid out.
+    const some = (from) => Array.from({ length: 28 }, (_, i) => stage("say", "carol", "alice", lines(`Past ${from + i}`, (from + i) % 5 ? 3 : 24)))
+    some(1)
+    await chat(a, "carol")
+    await msg(a, `Past 28 (${once})`).waitFor()
+    await leave(a)
+    await rest(61_000)
+    some(29)
+    await step("it opens on the line over what is unread, and stays on it", a, async () => {
+      await chat(a, "carol")
+      const line = a.page.locator(".news")
+      await line.getByText("28 new messages").waitFor()
+      await rest(1000)
+      const over = await line.evaluate((el) => el.getBoundingClientRect().top - el.closest(".thread").getBoundingClientRect().top)
+      must(over >= 0 && over < 40, `it is at the top: ${over}`)
+    })
+    await step("older ones come in over what is read, which stays where it is", a, async () => {
+      const moved = await log(a).evaluate(async (el) => {
+        const drawn = () => new Promise((f) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(f))))
+        const rows = () => [...el.querySelectorAll("[data-msg]")], top = (x) => x.getBoundingClientRect().top - el.getBoundingClientRect().top
+        const was = rows().length, off = []
+        for (let i = 0; i < 200 && el.scrollTop > 0; i++) {
+          const row = rows().find((x) => top(x) + x.offsetHeight > 0), at = top(row)
+          for (let n = 0; n < 4; n++) await drawn()
+          const by = top(el.querySelector(`[data-msg="${row.dataset.msg}"]`)) - at
+          if (Math.abs(by) > 1) off.push(Math.round(by))
+          el.scrollTop -= 120
+        }
+        return { more: rows().length - was, off }
+      })
+      must(moved.more > 0, "older ones came in")
+      must(!moved.off.length, `nothing moved: ${moved.off}`)
     })
   },
 })

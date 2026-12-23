@@ -161,7 +161,7 @@ const THREADS: Record<string, Line[]> = {
     { n: 85, from: "zhou:灰度发布", t: "09:00", b: ["本周值班：周一、周二周牧，周三阿原，周四陈一诺，周五林晚。"] },
     { n: 86, from: "chen", t: "13:20", at: ["me"], b: ["@阿原 周四的班能和你换一下吗？我那天下午在外面。"] },
   ],
-  "g:callback": [{ n: 95, from: "lin:billing", t: "昨天 16:20", b: ["沙箱的回调从 16:05 开始验签失败，一共 26 条。"], topic: "t:keys" }],
+  "g:callback": [{ n: 95, from: "lin:billing", t: "昨天 16:20", b: ["沙箱的回调从 16:05 开始验签失败，一共 26 条。"], topic: "t:keys" }, { n: 99, from: "me", t: "昨天 16:45", b: ["两边密钥对齐，重跑 26 条全过"], closes: "t:keys" }],
   "t:keys": [
     { n: 97, from: "my:sandbox", t: "昨天 16:24", b: ["我这边下午换过密钥，你们用的还是旧的。新的已经放进配置中心。"], read: [1, 1] },
     { n: 98, from: "lin:billing", t: "昨天 16:41", b: ["换上了，26 条重跑全过。"] },
@@ -299,6 +299,7 @@ export function build() {
       receipts: l.read && { read: l.read[0], total: l.read[1] },
       quote: undefined,
       mentions: (l.at ?? []).map(one),
+      closes: TOPICS.filter((x) => x.key === l.closes).map(({ id, title }) => ({ id, title }))[0],
       event: typeof l.event === "string" ? { kind: l.event, accounts: [], sessions: [] } : l.event && { sessions: [], by: { account: PEOPLE[who].id, name: PEOPLE[who].name }, ...l.event, accounts: (l.event.accounts ?? []).map((w) => ({ account: PEOPLE[w].id, name: PEOPLE[w].name })) },
     } satisfies Message
   })
@@ -329,7 +330,7 @@ export function build() {
     g.channels.forEach(([key, id, name, section, about, unread, named, quiet = []], i) => {
       const all = messages.filter((m) => m.conversation.id === id), others = all.filter((m) => m.from.account_id !== ME.id)
       chats.push({
-        id, kind: "channel", to: `#${g.id}/${id}`, unread, at: named, read_up_to: unread ? (others.at(-unread - 1)?.id ?? 0) : (all.at(-1)?.id ?? 0), notify: key === "g:callback" ? "none" : i ? "mentions" : "all", group: g.id,
+        id, kind: "channel", to: `#${g.id}/${id}`, unread, at: named, read_up_to: unread ? (others.at(-unread - 1)?.id ?? 0) : (all.at(-1)?.id ?? 0), notify: key === "g:callback" ? "none" : "mentions", group: g.id,
         name: i ? name : undefined, about, section, main: i === 0, archived: false, last: all.at(-1),
         listening: held(g).filter((x) => !quiet.includes(x.split(/:(.*)/s)[1])).map((x) => sess(x).id),
       })

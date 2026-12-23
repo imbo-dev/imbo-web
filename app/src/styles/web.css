@@ -140,7 +140,7 @@
 .comp textarea::placeholder { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* 窄到 320（老的小手机，或把宽屏放大到 400%） */
-.mob { --bw: min(292px, 100vw - 68px); } .mob .m.is-pick { --bw: min(292px, 100vw - 104px); } .phone .set-c { grid-template-columns: minmax(0, 1fr); } .phone :is(.field, .seekbar) .well { min-width: 0; } .mob .m.is-pick .m-body { grid-template-columns: minmax(0, 1fr); }
+.mob { --bw: min(292px, 100vw - 68px); } .mob .m.is-pick { --bw: min(292px, 100vw - 98px); } .phone .set-c { grid-template-columns: minmax(0, 1fr); } .phone :is(.field, .seekbar) .well { min-width: 0; } .mob .m.is-pick .m-body { grid-template-columns: minmax(0, 1fr); }
 @media (max-width: 359px) { .phone .skin { flex: 1; min-width: 0; } .phone .skin-p { width: 100%; } .phone .tabs.is-flat, .phone .g-top { flex-wrap: wrap; } .phone .pickbar > .key svg, .phone .pickbar > .key .done-i { display: none; } }
 /* 英文比中文宽的地方（原型的 en.css） */
 .wide:lang(en) :is(.make-row, .info dl) { grid-template-columns: 76px minmax(0, 1fr); }
@@ -154,3 +154,5 @@
 /* One card at a time: a dialog opened from another stands in its place, over the same dimmed page. */
 .scrim:has(+ .scrim) > .modal { visibility: hidden; } .scrim + .scrim { background: none; }
 .bones.is-bar { display: flex; align-items: center; gap: 10px; padding: 0; } .bones.is-bar i { width: 32px; height: 32px; } .bones.is-bar span { flex: none; width: 140px; }
+/* Its messages are being measured: the boxes to pick with are in their place. */
+.is-fitting .m.is-pick :is(.tick, .tools) { animation: none; }

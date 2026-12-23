@@ -96,9 +96,10 @@ export function fit(box: HTMLElement, again = false) {
   const k = box.getBoundingClientRect().width / box.offsetWidth || 1
   const its = all.flatMap((el) => {
     if (el.querySelector(".code, .t-scroll, .more")) return []
-    // Who says it and what it answers stay as wide as they are.
+    // Who says it and what it answers stay as wide as they are; the latter's lines fill the bubble, so it is their words.
     const left = el.getBoundingClientRect().left, pad = parseFloat(getComputedStyle(el).paddingRight), max = el.offsetWidth
-    const kept = [...el.querySelectorAll(".who > *, .quote > *")].map((x) => Math.ceil((x.getBoundingClientRect().right - left) / k + pad))
+    const words = document.createRange()
+    const kept = [...el.querySelectorAll(".who > *, .quote > *")].map((x) => (words.selectNodeContents(x), Math.ceil(((x.matches(".who > *") ? x : words).getBoundingClientRect().right - left) / k + pad)))
     return [{ el, max, tall: el.offsetHeight, hi: max, lo: Math.max(72, ...kept) }]
   })
   for (const el of all) el.dataset.w = ""
@@ -152,7 +153,7 @@ export function Thread({ s, u, sub, dev, slim, says, branches, empty, foot }: { 
   if (known === undefined && thread) setKnown(newest)
 
   /** It stands at its end; or else on a message at its top, and where that was, for what comes in or changes over it. */
-  const at = useRef({ end: true, top: 0, on: undefined as { id?: string; at: number } | undefined, first: undefined as number | undefined, high: 0, wide: 0, placed: undefined as number | undefined })
+  const at = useRef({ end: true, top: 0, on: undefined as { id?: string; at: number } | undefined, first: undefined as number | undefined, high: 0, wide: 0, picking: false, placed: undefined as number | undefined })
   const pin = () => {
     const el = box.current!, rows = el.querySelectorAll<HTMLElement>("[data-msg]")
     let lo = 0, hi = rows.length
@@ -171,12 +172,19 @@ export function Thread({ s, u, sub, dev, slim, says, branches, empty, foot }: { 
     pin()
   }
   const ready = !!thread
-  const first = messages?.[0]?.id
+  const first = messages?.[0]?.id, picking = u.pick?.key === key
   useLayoutEffect(() => {
     const el = box.current
     if (!el || !ready) return
-    fit(el)
     const was = at.current
+    if (was.picking === picking) fit(el)
+    else {
+      // The boxes to pick with leave less room: fitted to what is left once they are in, before they start to come.
+      was.picking = picking
+      el.classList.add("is-fitting")
+      fit(el, true)
+      el.classList.remove("is-fitting")
+    }
     if (was.first !== undefined && first !== undefined && first < was.first) hold()
     was.first = first
   })

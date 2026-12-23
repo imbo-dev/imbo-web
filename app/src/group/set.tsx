@@ -261,7 +261,7 @@ function Row({ s, u, g, m, dev, up, asks, onAsk }: Props & { m: Folk; up: boolea
   const online = dataOf(s.channels[g.id] ?? LOADING)?.sessions.some((x) => x.account_id === m.id && x.online)
   const list = m.sessions.map((x) => x.title), more = list.length - NAMED, all = list.join(t(", "))
   const tags = [owner ? t("Owner") : m.role === "admin" && t("Admin"), !m.active && t("Inactive"), isBlocked(s, m.id) && t("Blocked")]
-  const face = <Person s={s} id={m.id} name={m.name} size={36} online={me || !!online} />
+  const face = <Person s={s} id={m.id} name={m.name} size={36} online={!me && !!online} />
   const title = (
     <>
       <span title={name}>{name}</span>

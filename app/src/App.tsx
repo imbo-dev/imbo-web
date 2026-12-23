@@ -101,11 +101,11 @@ export function App() {
     if ((at.tab === "sessions" || at.tab === "chats") && at.key) last[at.tab] = path
     setUi({ last })
   }, [path, s.account])
-  // A chat no list has, such as a topic that was wrapped up, is asked for by itself.
+  // A chat no list has, such as a topic that was wrapped up, is asked for by itself; so is one that has just left them.
+  const at = placeOf(path), unlisted = [at?.key, at?.topic].filter((key) => key?.startsWith("c:") && subjectOf(s, key) === "loading").join()
   useEffect(() => {
-    const at = placeOf(path)
-    if (s.account) for (const key of [at?.key, at?.topic]) if (key?.startsWith("c:")) void chatHere(Number(key.slice(2)))
-  }, [path, s.account?.id])
+    if (s.account && unlisted) for (const key of unlisted.split(",")) void chatHere(Number(key.slice(2)))
+  }, [unlisted, s.account?.id])
   useEffect(() => void (document.title = title), [title])
   // A file dropped where nothing takes it would open in place of the page.
   useEffect(() => {

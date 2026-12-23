@@ -35,10 +35,10 @@ const jobAsks = (w: World) => {
   Object.assign(j.content, { question: "修好了，9 条测试都过。要现在发到线上吗？", command: "pnpm deploy --prod pay-gateway@2.3.2" })
   j.questions = [{ n: 1, about: "production", asked_at: at("14:06"), content: { text: "修好了，9 条测试都过。要现在发到线上吗？", command: "pnpm deploy --prod pay-gateway@2.3.2" } }]
 }
-/** The session that did a job, closed since: my list still has it. */
-const did = (id: string) => (w: World) => {
+/** The session a job is with: my list has it, closed since or not. */
+const did = (id: string, online = false) => (w: World) => {
   const { session: x, program } = w.jobs.find((j) => j.id === id)!, p = w.programs.find((p) => p.id === program.id)!
-  w.agents.push({ ...w.agents[0], id: x!.agent_id, session_id: x!.agent_id, short_id: id, title: x!.title, tool: p.tool, online: false, state: undefined, doing: undefined, wakeable: true, unread: 0, last: undefined, device_id: p.computer!.id, device_name: p.computer!.name })
+  w.agents.push({ ...w.agents[0], id: x!.agent_id, session_id: x!.agent_id, short_id: id, title: x!.title, tool: p.tool, online, state: undefined, doing: undefined, wakeable: true, unread: 0, last: undefined, device_id: p.computer!.id, device_name: p.computer!.name })
 }
 const lose = (id: string) => (w: World) => {
   w.lost.push(id)
@@ -47,9 +47,11 @@ const lose = (id: string) => (w: World) => {
 }
 /** As under the pointer. */
 const showTools = (id: number) => void document.head.append(Object.assign(document.createElement("style"), { textContent: `[data-msg="${id}"] .tools { opacity: 1 !important; }` }))
-/** Selects these words in the sheet to select in. */
+/** Selects these words in the sheet to select in, once it is there. */
 function select(words: string) {
-  const all = document.createTreeWalker(document.querySelector(".part-t")!, NodeFilter.SHOW_TEXT)
+  const el = document.querySelector(".part-t")
+  if (!el) return void requestAnimationFrame(() => select(words))
+  const all = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
   for (let n; (n = all.nextNode() as Text | null); ) {
     const i = n.data.indexOf(words)
     if (i >= 0) getSelection()!.setBaseAndExtent(n, i, n, i + words.length)
@@ -160,17 +162,17 @@ const SCENES: Record<string, Scene> = {
   "prog-ask": { path: set("programs"), before: jobAsks },
   "prog-one": { path: set("programs", "mon") },
   "prog-off": { path: set("programs", "night-00000002") },
-  "prog-job": { path: set("programs", "mon", "j1"), before: jobAsks },
+  "prog-job": { path: set("programs", "mon", "j1"), before: (w) => (did("j1", true)(w), jobAsks(w)) },
   "prog-done": { path: set("programs", "mon", "j2"), before: did("j2") },
   "prog-late": { path: set("programs", "mon", "j4"), before: did("j4") },
-  "prog-lost": { path: set("programs", "mon", "j1"), before: (w) => (lose("mini")(w), void (w.jobs.find((j) => j.id === "j1")!.computer_online = false)) },
+  "prog-lost": { path: set("programs", "mon", "j1"), before: (w) => (did("j1")(w), lose("mini")(w), void (w.jobs.find((j) => j.id === "j1")!.computer_online = false)) },
   "prog-none": { path: set("programs"), before: (w) => ((w.programs = []), void (w.jobs = [])) },
   "prog-knock": { path: innerWidth < 700 ? "/sessions" : "/sessions/checkout", before: jobAsks },
   delete: { path: set("account"), after: () => openSheet({ name: "delete-account" }) },
   mail: { path: set("account"), after: () => openSheet({ name: "email" }) },
   lost: { path: "/sessions/refund", before: lose("mini") },
   loading: { path: "/sessions/refund", before: (w) => void (w.slow = true) },
-  pick: { path: CANARY, after: (w) => (startPick(canary), setUi({ pick: { key: canary, ids: [8, 9, 10].map(w.nr) } })) },
+  pick: { path: CANARY, after: (w) => (startPick(canary), setUi({ pick: { key: canary, ids: (innerWidth < 700 ? [7, 8, 9] : [8, 9, 10]).map(w.nr) } })) },
   "image-card": { path: CANARY, after: (w) => openSheet({ name: "image", key: canary, ids: [7, 8, 9].map(w.nr) }) },
   forward: { path: CANARY, after: (w) => openSheet({ name: "forward", key: canary, ids: [7, 8, 9].map(w.nr) }) },
   forwarded: { path: "/chats/131", after: passOn },
@@ -193,7 +195,7 @@ const SCENES: Record<string, Scene> = {
   session: { path: "/sessions/refund" },
   press: { path: CANARY, after: (w) => openSheet({ name: "message", key: canary, message: message(w, 8) }) },
   part: { path: CANARY, after: (w) => openSheet({ name: "part", key: canary, message: message(w, 8) }) },
-  "part-on": { path: CANARY, after: (w) => (openSheet({ name: "part", key: canary, message: message(w, 8) }), void setTimeout(() => select("错误率没变"), 800)) },
+  "part-on": { path: CANARY, after: (w) => (openSheet({ name: "part", key: canary, message: message(w, 8) }), select("错误率没变")) },
   plus: { path: "/sessions", after: () => openSheet({ name: "plus" }) },
   contacts: { path: "/contacts" },
   me: { path: "/settings" },

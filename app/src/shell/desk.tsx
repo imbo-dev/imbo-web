@@ -455,9 +455,13 @@ function Main({ s, u, dev, at }: View & { at: Place }) {
         </Page>
       ) : at.tab === "people" ? (
         <People s={s} u={u} dev={dev} at={at} />
+      ) : at.tab === "groups" && !g && dataOf(s.groups) ? (
+        <section className="chat">
+          <p className="mem-none is-failed is-mid">{t("This group is gone, or you're no longer in it.")}</p>
+        </section>
       ) : !found ? (
         at.tab === "groups" ? (
-          <section className="chat">{!g && dataOf(s.groups) && <p className="mem-none is-failed is-mid">{t("This group is gone, or you're no longer in it.")}</p>}</section>
+          <section className="chat" />
         ) : (
           <Nothing s={s} at={at.tab === "chats" ? "chats" : "sessions"} />
         )

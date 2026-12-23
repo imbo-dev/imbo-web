@@ -263,8 +263,7 @@ await run({
     const a = await visit("alice"), { group, channel, agents } = kept()
     await step("two messages go to a session with a line", a, async () => {
       await a.go(`/groups/${group}/${channel}`)
-      await tool(a, "Refunds over 500 fail", "More")
-      await a.key("Select several").click()
+      await tool(a, "Refunds over 500 fail", "Select several")
       await a.page.locator(".m-line", { hasText: "Which refunds failed" }).last().click()
       await a.key("Forward").click()
       await a.sheet().getByRole("checkbox", { name: /^Release notes/ }).first().click()
@@ -353,6 +352,8 @@ await run({
   },
 
   async me() {
+    // Another part may have signed them in.
+    fs.rmSync(`${L}/dave.state.json`, { force: true })
     const d = await visit("dave"), kept = () => d.page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("imbo.kept.")))
     await step("what somebody else left in this browser goes as I sign in", d, async () => {
       await d.go("/login")

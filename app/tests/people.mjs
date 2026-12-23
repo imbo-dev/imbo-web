@@ -104,7 +104,10 @@ await run({
       await field(e, "Add a note").fill(`I read a lot (${once})`)
       await press(e, "Send request").click()
       await sees(e, "Requested")
+      await box.fill("")
+      await sees(e, "1 person · Owner alice")
       await e.snap("find-asked")
+      await box.fill(String(g.id))
     })
     await step("its owner is told by itself, and lets them in", a, async () => {
       await press(a, "Close").click()
