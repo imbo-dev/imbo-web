@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react"
 import { Ban, ChevronRight, Eye } from "lucide-react"
-import { block, contactOf, dataOf, isBlocked, isMe, memberOf, openShare, removeContact, requestContact, retry, retryShare, unblock, type State } from "@/data/store"
+import { block, contactOf, dataOf, isBlocked, isMe, memberOf, openShare, peerOf, removeContact, requestContact, retry, retryShare, unblock, type State } from "@/data/store"
 import { t } from "@/i18n"
 import { chatPath, goUp, groupPath, navigate, parentOf, useQuery } from "@/lib/router"
 import { B, Bones, Failed, Fold, Key, Oops, Slot, useTry } from "@/ui/bits"
@@ -128,13 +128,13 @@ function Sessions({ title, all, none }: { title: string; all: Session[]; none?: 
 /** Someone's page: a contact, or someone in one of my groups. */
 export function PersonPage({ s, u, dev, id }: View & { id: number }): ReactNode {
   const c = contactOf(s, id), m = memberOf(s, id), asks = s.requests.find((r) => r.kind === "contact" && r.from.id === id), sent = s.sentRequests.find((r) => r.to.id === id)
-  const who = c ?? m ?? asks?.from ?? sent?.to ?? dataOf(s.blocks)?.find((b) => b.account.id === id)?.account
+  const who = c ?? m ?? asks?.from ?? sent?.to ?? dataOf(s.blocks)?.find((b) => b.account.id === id)?.account ?? peerOf(s, id)?.peer
   const mine = !!c, what = useQuery().get("ask")
   useEffect(() => {
     if (mine) void openShare(id)
   }, [id, mine])
   if (!who || isMe(s, id)) {
-    const late = [s.contacts, s.groups].find((l) => l.status !== "ready")
+    const late = [s.contacts, s.groups, s.conversations].find((l) => l.status !== "ready")
     if (late?.status === "loading") return <Bones n={5} kind="list" />
     if (late?.status === "error")
       return (
@@ -143,6 +143,7 @@ export function PersonPage({ s, u, dev, id }: View & { id: number }): ReactNode 
           again={() => {
             void retry("contacts")
             void retry("groups")
+            void retry("conversations")
           }}
         />
       )

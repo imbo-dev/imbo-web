@@ -1,15 +1,15 @@
 import { useEffect, useRef, useState, type ReactNode } from "react"
-import { ChevronLeft, ChevronRight, Download, Play, X } from "lucide-react"
+import { ChevronLeft, ChevronRight, Download, Play, Share, X } from "lucide-react"
 import type { FileRef } from "@/data/contract"
 import { messageOf } from "@/data/layer"
-import { fetchedFile, fetchFile, fileUrl, mediaOf, PICTURE_SHOWN_BYTES, previewOf } from "@/data/store"
+import { fetchedFile, fetchFile, fileUrl, mediaOf, PICTURE_SHOWN_BYTES, previewOf, typeOf } from "@/data/store"
 import { t } from "@/i18n"
 import { fileSize } from "@/lib/format"
 import { useObjectUrl } from "@/lib/useObjectUrl"
 import { FileArt, Ghost, Key } from "@/ui/bits"
 import { useTrap } from "@/ui/frame"
 import { I } from "@/ui/icons"
-import { setUi, type Dev, type Ui } from "@/ui/state"
+import { setUi, toast, type Dev, type Ui } from "@/ui/state"
 import { Code, Text } from "@/ui/text"
 
 // Looking at a message's files, one after another, over the whole window: pictures, videos, documents the browser can
@@ -20,6 +20,16 @@ const step = (d: number) => setUi((u) => (u.view && u.view.files[u.view.i + d] ?
 
 /** What it shows as; none for what only another program opens. */
 const showsAs = (f: FileRef) => mediaOf(f) ?? previewOf(f)
+
+/** As a file for the phone's own sheet of apps; without its bytes, to see whether that takes such a file. */
+const asFile = (f: FileRef, blob?: Blob) => new File(blob ? [blob] : [], f.name, { type: typeOf(f) })
+async function share(f: FileRef) {
+  try {
+    await navigator.share({ files: [asFile(f, fetchedFile(f) ?? (await fetchFile(f)))] })
+  } catch (e) {
+    if ((e as Error).name !== "AbortError") toast(t("Couldn't share it. Save it, then send the file."))
+  }
+}
 
 type Got = { kind: "wait" } | { kind: "fetch"; share: number } | { kind: "here"; blob: Blob } | { kind: "error"; why: string }
 /** Fetched while it is looked at; going on to another stops it. A big picture and a video wait to be asked for. */
@@ -212,6 +222,11 @@ export function Viewer({ dev, view: v }: { dev: Dev; view: NonNullable<Ui["view"
           <b title={f.name}>{f.name}</b>
           <small>{[fileSize(f.size), n > 1 && `${v.i + 1} / ${n}`].filter(Boolean).join(" · ")}</small>
         </span>
+        {dev === "p" && navigator.canShare?.({ files: [asFile(f)] }) && (
+          <Ghost label={t("Share…")} onClick={() => void share(f)}>
+            <I of={Share} size={18} />
+          </Ghost>
+        )}
         <a className="ghost state-layer focus-ring" href={fileUrl(f)} download={f.name} aria-label={t("Download")} title={t("Download")}>
           <I of={Download} size={18} />
         </a>

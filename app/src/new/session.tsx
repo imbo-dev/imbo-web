@@ -157,7 +157,10 @@ export function SessionForm({ s, dev, sheet }: SheetOf<"new-session">) {
     ) : s.devices.status === "error" ? (
       <Failed why={s.devices.error.message} again={() => retry("devices")} />
     ) : !devices.length ? (
-      <p className="mem-none">{t("Open Claude Code or Codex on a computer with Imbo, and the session shows up here.")}</p>
+      <div className="mem-none">
+        <p>{t("Connect one, and its sessions are here.")}</p>
+        <Key onClick={() => (closeSheet(), navigate("/settings/computers"))}>{t("Connect a computer")}</Key>
+      </div>
     ) : (
       <div className="make" {...dropsOn(KEY)}>
         <First s={s} k={KEY} text={made.text} rows={3} place={t("What should it do?")} busy={busy} onText={(text) => change({ text })} onGo={go} had={made.had} onHad={(had) => change({ had })} />

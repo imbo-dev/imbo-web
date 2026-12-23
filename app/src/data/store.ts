@@ -991,6 +991,10 @@ export async function pullIn(id: number, accounts: number[], sessions: string[])
   set({ details: { ...state.details, [id]: ready(c) } })
   await (c.group ? loadChannels(c.group) : load("conversations", true))
 }
+/** One of my sessions out of a topic or a huddle. Throws ApiError when refused. */
+export async function takeOut(id: number, session: string) {
+  if (await act(() => api.listen(id, session, false))) putChat(id, { sessions: conversationOf(state, id)?.sessions?.filter((x) => x.id !== session) })
+}
 /** Out of a topic or a huddle, with my sessions. Throws ApiError when refused; true once I'm out. */
 export async function leaveConversation(id: number) {
   const group = groupIdOf(id)
@@ -2093,7 +2097,7 @@ const TYPES: Record<string, string> = {
   m4v: "video/mp4",
   webm: "video/webm",
 }
-const typeOf = (f: FileRef) => TYPES[/\.([^./]+)$/.exec(f.name)?.[1].toLowerCase() ?? ""]
+export const typeOf = (f: FileRef) => TYPES[/\.([^./]+)$/.exec(f.name)?.[1].toLowerCase() ?? ""]
 /** A picture the page shows or a video it plays, by the file's extension; an expired file is neither. */
 export function mediaOf(f: FileRef): "image" | "video" | undefined {
   return fileExpired(f) ? undefined : mediaKind(f.name)
@@ -2215,6 +2219,8 @@ export const conversationWith = (s: State, accountId: number) =>
 export const contactOf = (s: State, accountId: number) => dataOf(s.contacts)?.find((p) => p.id === accountId)
 /** Someone in one of my groups, by account ID. */
 export const memberOf = (s: State, accountId: number) => dataOf(s.groups)?.flatMap((g) => g.members).find((m) => m.id === accountId)
+/** Who my chat with this account is with; they may be no contact of mine any more. */
+export const peerOf = (s: State, accountId: number) => dataOf(s.conversations)?.find((c) => c.kind === "direct" && c.peer?.id === accountId)
 /** An account's name, from wherever this page last saw it. */
 export const nameOf = (s: State, accountId: number) =>
   contactOf(s, accountId)?.name ??

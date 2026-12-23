@@ -23,7 +23,7 @@ function Computer({ s, d }: { s: State; d: Device }) {
   const on = d.online ?? true, system = SYSTEMS[d.platform.split("-")[0]] ?? d.platform
   const open = (dataOf(s.agents) ?? []).filter((a) => a.device_id === d.id && a.online), m = open.filter((a) => nowOf(s, a) === "busy").length
   const once = s.programs.map((p) => p.computer).find((c) => c?.id === d.id)?.at_once, tools = d.tools?.filter((x) => x.connected).map((x) => toolName(x.tool))
-  const how = on ? `${d.os ?? system} · ${open.length === 1 ? t("1 session, {m} busy", { m }) : t("{n} sessions, {m} busy", { n: open.length, m })}` : d.last_seen_at ? t("Not connected, last online {at}", { at: shortWhen(d.last_seen_at) }) : t("Offline")
+  const how = on ? `${d.os ?? system} · ${m ? (open.length === 1 ? t("1 session, {m} busy", { m }) : t("{n} sessions, {m} busy", { n: open.length, m })) : open.length === 1 ? t("1 session open") : t("{n} sessions open", { n: open.length })}` : d.last_seen_at ? t("Not connected, last online {at}", { at: shortWhen(d.last_seen_at) }) : t("Offline")
   const remove = () =>
     run(async () => {
       if (await signOutComputer(d.id)) toast(t("{name} signed out", { name: d.name }), "success")
@@ -104,7 +104,7 @@ export function Computers({ s, dev }: View): ReactNode {
         {first ? <Lines>{t("Your sessions run on your computer.\nConnect it and use them from anywhere.")}</Lines> : t("Install Imbo on another computer, sign in with the same account, and it shows up here.")}
       </p>
       {s.account?.email && <MailLink mail={s.account.email} />}
-      <Line icon={<I of={Server} size={18} />} name={t("Install on a server")} sub={t("On the server, run this line, then enter your email and the code.")} />
+      <Line icon={<I of={Server} size={18} />} name={t("Install on a server")} sub={t("On the server, run this line, then enter your email and the code.").replace("\n", "")} />
       <div className="pr-new">
         <div className="well is-field pr-cmd">
           <I of={SquareTerminal} size={17} />

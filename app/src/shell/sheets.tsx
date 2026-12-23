@@ -3,7 +3,7 @@ import { SendTo } from "@/chat/composer"
 import { MessageSheet } from "@/chat/held"
 import { isHere, subjectOf } from "@/chat/subject"
 import { ChannelForm, SectionForm } from "@/channel/forms"
-import { Hears, Join } from "@/channel/hears"
+import { Hears, Join, Mate } from "@/channel/hears"
 import { ChannelMenu } from "@/channel/menu"
 import { conversationOf, conversationTitle, dataOf, nameOf } from "@/data/store"
 import { ForwardForm } from "@/forward/form"
@@ -40,7 +40,7 @@ const named = (x: View, id: number) => {
 const titleOf = (x: View, agent: string) => dataOf(x.s.agents)?.find((a) => a.id === agent)?.title ?? ""
 
 /** Those of a phone alone: a wide window has a menu or a column in their place. */
-export const ON_PHONES: readonly Name[] = ["plus", "chat", "message", "channel-menu", "session-menu", "hears", "send-to"]
+export const ON_PHONES: readonly Name[] = ["plus", "chat", "message", "channel-menu", "session-menu", "hears", "mate", "send-to"]
 
 export const SHEETS: { [N in Name]: Form<N> } = {
   plus: { title: () => t("New"), Body: Plus, bare: true },
@@ -69,6 +69,7 @@ export const SHEETS: { [N in Name]: Form<N> } = {
   "session-menu": { title: (x) => titleOf(x, x.sheet.agent), Body: ({ sheet, ...x }) => <SessionMenu {...x} id={sheet.agent} /> },
   hears: { title: (x) => named(x, x.sheet.id), Body: Hears },
   join: { title: () => t("Who to bring in"), Body: Join },
+  mate: { title: (x) => titleOf(x, x.sheet.session), Body: Mate },
   "send-to": {
     title: () => t("To"),
     Body: ({ s, sheet }) => {

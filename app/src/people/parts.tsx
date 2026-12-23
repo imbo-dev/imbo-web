@@ -1,9 +1,9 @@
 import { useRef, useState, type KeyboardEvent, type ReactNode } from "react"
 import { ApiError } from "@/data/layer"
-import { acceptRequest, declineRequest, PICTURE_TYPES } from "@/data/store"
+import { acceptRequest, dataOf, declineRequest, getState, PICTURE_TYPES } from "@/data/store"
 import type { Request } from "@/data/contract"
 import { t } from "@/i18n"
-import { groupPath, navigate } from "@/lib/router"
+import { groupPath, groupSetPath, navigate } from "@/lib/router"
 import { B, Key, onArrows, Oops, Spin, useTry, YesNo } from "@/ui/bits"
 import { Avatar, Place } from "@/ui/faces"
 import { attempt } from "@/ui/state"
@@ -144,14 +144,20 @@ function Asks({ r }: { r: Request }) {
   const yes = () =>
     go(async () => {
       const got = await acceptRequest(r)
-      if (r.kind === "group" && got?.group) navigate(groupPath(got.group.id))
+      if (r.kind !== "group" || !got?.group) return
+      navigate(groupPath(got.group.id))
+      // None of mine hears anything there until I pick which.
+      if (dataOf(getState().agents)?.length) navigate(groupSetPath(got.group.id, "sessions"))
     })
   return (
     <div className="ask notice" data-flip={`ask:${r.id}`}>
       <div className="ask-h">
         {r.kind === "group" ? <Place name={name} src={group?.avatar_url} size={size} /> : <Avatar name={name} src={from.avatar_url} size={size} />}
         <span>
-          <b title={name}>{name}</b>
+          <span className="ask-n">
+            <b title={name}>{name}</b>
+            <small className="num">{r.kind === "group" ? group?.id : from.id}</small>
+          </span>
           <small>{r.kind === "group" ? (r.member_count === undefined ? t("{name} invited you", { name: from.name }) : r.member_count === 1 ? t("{name} invited you · 1 person", { name: from.name }) : t("{name} invited you · {n} people", { name: from.name, n: r.member_count })) : r.kind === "contact" ? t("Wants to add you as a contact") : t("Wants to join")}</small>
         </span>
       </div>

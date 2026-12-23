@@ -19,6 +19,8 @@ button.mem { width: calc(100% + 16px); box-sizing: border-box; margin-inline: -8
 .t-list { min-width: 0; max-height: 112px; overflow-y: auto; scrollbar-width: none; }
 .t-p { max-width: 100%; } .t-p > :is(.tile, .avatar) { flex: none; } .t-p > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .t-add { flex: none; }
+button.t-p { padding: 0 6px !important; border-radius: var(--semantic-radius-sm); } .wide .t-list > .has-menu { display: flex; min-width: 0; max-width: calc(100% + 12px); margin: 0 -6px; }
+.is-phone > .t-own { display: grid; border-radius: 10px; }
 .t-who.is-phone { overflow-x: auto; scrollbar-width: none; } .t-who.is-phone > * { flex: none; } .t-who.is-phone > .t-add { position: sticky; right: 0; box-shadow: 0 0 0 8px var(--face); }
 
 /* 收尾：名字长了省略的是名字，按键不出框 */

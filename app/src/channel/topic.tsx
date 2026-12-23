@@ -1,15 +1,15 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react"
-import { Check, ChevronDown, CircleCheck, Plus } from "lucide-react"
+import { Check, ChevronDown, CircleCheck, LogOut, Plus, SquareTerminal } from "lucide-react"
 import type { Conversation, TopicDraft } from "@/data/contract"
-import { askDraft, conversationTitle, dataOf, dropDraft, iRun, isMe, nameOf, nowOf, openDraft, pullIn, reopen, retry, wrapUp, type State } from "@/data/store"
+import { askDraft, conversationTitle, dataOf, dropDraft, iRun, isMe, nameOf, nowOf, openDraft, pullIn, reopen, retry, takeOut, wrapUp, type State } from "@/data/store"
 import type { Subject } from "@/chat/subject"
 import { t } from "@/i18n"
 import { toolName } from "@/lib/format"
-import { goUp, parentOf } from "@/lib/router"
+import { goUp, navigate, parentOf, sessionPath } from "@/lib/router"
 import { B, Bones, Failed, Key, Oops, useTry } from "@/ui/bits"
 import { Member, Tile } from "@/ui/faces"
 import { choices, Finder, split } from "@/ui/finder"
-import { Menu } from "@/ui/frame"
+import { Item, Menu } from "@/ui/frame"
 import { I } from "@/ui/icons"
 import { Text } from "@/ui/text"
 import type { View } from "@/ui/props"
@@ -51,14 +51,22 @@ export function Bring({ s, dev, c }: { s: State; dev: Dev; c: Conversation }) {
   )
 }
 
+/** What can be done with a session of mine that is in it. */
+export const mateActs = (c: Conversation, session: string) => [
+  { key: "go", icon: <I of={SquareTerminal} size={18} />, name: t("Go to this session"), run: () => navigate(sessionPath(session)) },
+  { key: "out", icon: <I of={LogOut} size={18} />, name: c.kind === "topic" ? t("Take it out of the topic") : t("Take it out of the huddle"), run: () => void attempt(() => takeOut(c.id, session)), red: true },
+]
+
 /** Over what is said in a topic or a huddle: who is in it, and the key that brings in more. */
 export function TopicHead({ s, u, dev, sub }: View & { sub: Subject }) {
   const c = sub.c!, name = `bring:${c.id}`, label = t("Bring in people or sessions"), mine = dataOf(s.agents) ?? []
+  // The list scrolls, so what a name opens hangs from the bar around it, under that name.
+  const [spot, setSpot] = useState({ left: 0, top: 0 })
   const all = [
-    ...(c.people ?? []).map((x) => ({ key: `p:${x.id}`, says: x.name, busy: false, of: { account: x.id, name: isMe(s, x.id) ? t("Me") : x.name, avatar_url: x.avatar_url } })),
+    ...(c.people ?? []).map((x) => ({ key: `p:${x.id}`, says: x.name, label: isMe(s, x.id) ? t("Me") : x.name, busy: false, own: undefined, of: { account: x.id, name: x.name, avatar_url: x.avatar_url } })),
     ...(c.sessions ?? []).map((x) => {
       const own = mine.find((a) => a.id === x.id), whose = isMe(s, x.account_id) ? undefined : nameOf(s, x.account_id)
-      return { key: x.id, says: whose ? `${x.title} · ${whose}` : x.title, busy: !!own && nowOf(s, own) === "busy", of: { session: x.id, name: x.title, avatar: x.avatar, tool: x.tool } }
+      return { key: x.id, says: whose ? `${x.title} · ${whose}` : x.title, label: x.title, busy: !!own && nowOf(s, own) === "busy", own: own?.id, of: { session: x.id, name: x.title, avatar: x.avatar, tool: x.tool } }
     }),
   ]
   const can = c.id > 0 && c.state !== "closed" && !sub.channel?.archived
@@ -66,9 +74,15 @@ export function TopicHead({ s, u, dev, sub }: View & { sub: Subject }) {
   if (dev === "p")
     return (
       <div className="t-who is-phone" role="group" aria-label={all.map((x) => x.says).join(t(", "))}>
-        {all.map((x) => (
-          <Member key={x.key} s={s} of={x.of} size={30} busy={x.busy} />
-        ))}
+        {all.map((x) =>
+          can && x.own ? (
+            <B key={x.key} cls="t-own" aria-label={x.says} onClick={() => openSheet({ name: "mate", id: c.id, session: x.own! })}>
+              <Member s={s} of={x.of} size={30} busy={x.busy} />
+            </B>
+          ) : (
+            <Member key={x.key} s={s} of={x.of} size={30} busy={x.busy} />
+          ),
+        )}
         {can && (
           <B cls="t-add" aria-label={label} onClick={() => openSheet({ name: "join", id: c.id })}>
             <I of={Plus} size={18} />
@@ -79,12 +93,33 @@ export function TopicHead({ s, u, dev, sub }: View & { sub: Subject }) {
   return (
     <div className="t-who" data-grow={all.length}>
       <div className="t-list">
-        {all.map((x) => (
-          <span key={x.key} className="t-p" title={x.says}>
-            <Member s={s} of={x.of} size={24} />
-            <span>{x.of.name}</span>
-          </span>
-        ))}
+        {all.map((x) => {
+          const who = (
+            <>
+              <Member s={s} of={x.of} size={24} />
+              <span>{x.label}</span>
+            </>
+          )
+          if (!can || !x.own)
+            return (
+              <span key={x.key} className="t-p" title={x.says}>
+                {who}
+              </span>
+            )
+          const menu = `mate:${c.id}:${x.own}`
+          return (
+            <span key={x.key} className="has-menu">
+              <button type="button" className="t-p state-layer focus-ring" title={x.says} aria-expanded={u.menu?.name === menu} onClick={(e) => (setSpot({ left: e.currentTarget.offsetLeft, top: e.currentTarget.offsetTop - e.currentTarget.closest(".t-list")!.scrollTop + 32 }), toggleMenu(menu))}>
+                {who}
+              </button>
+              <Menu name={menu} label={x.says} style={spot}>
+                {mateActs(c, x.own).map(({ key, run, ...a }) => (
+                  <Item key={key} {...a} onClick={run} />
+                ))}
+              </Menu>
+            </span>
+          )
+        })}
       </div>
       {can && (
         <span className="has-menu">

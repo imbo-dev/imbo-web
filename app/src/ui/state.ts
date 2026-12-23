@@ -31,6 +31,7 @@ export type Sheet =
   | { name: "session-menu"; agent: string }
   | { name: "hears"; id: number }
   | { name: "join"; id: number }
+  | { name: "mate"; id: number; session: string }
   | { name: "send-to"; key: ThreadKey }
 
 export type Ui = {

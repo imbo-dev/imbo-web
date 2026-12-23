@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react"
-import { ChevronDown, ChevronUp, Forward, Image, Search, X } from "lucide-react"
+import { ChevronDown, ChevronUp, Forward, Image, RotateCcw, Search, X } from "lucide-react"
 import type { Message } from "@/data/contract"
 import { dataOf, isMe, searchChat, type State, type ThreadKey } from "@/data/store"
 import { t } from "@/i18n"
@@ -79,6 +79,7 @@ export function SeekBar({ s, u, sub, keep }: { s: State; u: Ui; sub: Subject; ke
   kept.current = keep
   /** The words the hits are for, whether there are more than came, and whether asking failed. */
   const [found, setFound] = useState<{ words: string; more: boolean; failed?: boolean }>()
+  const [tries, setTries] = useState(0)
   useEffect(() => box.current?.focus(), [])
   useEffect(() => {
     if (!words || long || id === undefined) return
@@ -98,10 +99,10 @@ export function SeekBar({ s, u, sub, keep }: { s: State; u: Ui; sub: Subject; ke
       on = false
       clearTimeout(timer)
     }
-  }, [words, long, id])
+  }, [words, long, id, tries])
   const shown = words && !long ? hits : [], i = at === undefined ? -1 : shown.indexOf(at)
   const move = (by: number) => shown.length && setUi((x) => ({ seek: x.seek && { ...x.seek, at: shown[(i + by + shown.length) % shown.length] } }))
-  const count = !words ? "" : long ? t("Too long") : !found ? "" : found.failed ? t("Couldn't search") : shown.length ? `${i + 1} / ${shown.length}${found.more ? "+" : ""}` : found.words === words ? t("Not found") : ""
+  const count = !words ? "" : long ? t("Too long") : !found ? "" : found.failed ? "" : shown.length ? `${i + 1} / ${shown.length}${found.more ? "+" : ""}` : found.words === words ? t("Not found") : ""
   return (
     <div className="seekbar is-in" role="search">
       <label className="well focus-ring is-field">
@@ -121,6 +122,12 @@ export function SeekBar({ s, u, sub, keep }: { s: State; u: Ui; sub: Subject; ke
           }}
         />
         <small role="status">{count}</small>
+        {words && !long && found?.failed && (
+          <button type="button" className="retry focus-ring" title={t("Try again")} onClick={() => (setFound(undefined), setTries(tries + 1))}>
+            <I of={RotateCcw} size={14} w={2} />
+            {t("Couldn't search")}
+          </button>
+        )}
       </label>
       <Ghost label={t("The one before")} disabled={!shown.length} onClick={() => move(-1)}>
         <I of={ChevronUp} size={18} />

@@ -10,7 +10,7 @@ import { isHere, stayOf, subjectOf, type Found, type Subject } from "@/chat/subj
 import { Talk } from "@/chat/talk"
 import { Viewer } from "@/chat/viewer"
 import type { Group } from "@/data/contract"
-import { callsOf, contactOf, conversationOf, cutOff, dataOf, groupOf, iRun, newsOf, nowOf, pendingTotal, photoOf, questionsTotal, refreshList, retry, retryChannels, waitingTotal, type Load, type State } from "@/data/store"
+import { callsOf, conversationOf, cutOff, dataOf, groupOf, iRun, isMe, newsOf, nowOf, pendingTotal, photoOf, questionsTotal, refreshList, retry, retryChannels, waitingTotal, type Load, type State } from "@/data/store"
 import { InvitePage } from "@/group/invite"
 import { GroupMenu } from "@/group/menu"
 import { NewGroup } from "@/group/new"
@@ -243,7 +243,7 @@ function MoreMenu({ s, u, dev, sub }: View & { sub: Subject }) {
   if (!c || c.id < 0) return null
   return c.kind === "direct" ? (
     <>
-      {c.peer && contactOf(s, c.peer.id) && <Item icon={<I of={Users} size={18} />} name={t("View profile")} onClick={() => navigate(personPath(c.peer!.id))} />}
+      {c.peer && !isMe(s, c.peer.id) && <Item icon={<I of={Users} size={18} />} name={t("View profile")} onClick={() => navigate(personPath(c.peer!.id))} />}
       {chatActs(c).map((a) => (
         <Item key={a.key} icon={<I of={a.icon} size={18} />} name={a.name} red={a.red} onClick={a.run} />
       ))}

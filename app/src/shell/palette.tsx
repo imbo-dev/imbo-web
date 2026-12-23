@@ -13,7 +13,8 @@ import { openSheet, setUi, type Dev } from "@/ui/state"
 
 export const PALETTE_KEYS = /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘K" : "Ctrl K"
 
-type Hit = { id: string; name: string; sub: string; face: ReactNode; go: () => void; at: string }
+/** `also`: found by this too, without showing it. */
+type Hit = { id: string; name: string; sub: string; also?: string; face: ReactNode; go: () => void; at: string }
 const MOST = 8
 const RECENT = 6
 
@@ -22,7 +23,7 @@ function all(s: State): Hit[] {
   const chats = chatsShown(s), talked = new Set(chats.map((c) => c.peer?.id))
   const online = (id: number) => !!dataOf(s.contacts)?.find((p) => p.id === id)?.sessions.some((x) => x.online)
   return [
-    ...(dataOf(s.agents) ?? []).map((a) => ({ id: `a:${a.id}`, name: a.title, sub: [a.project?.name, a.device_name, a.project ? undefined : toolName(a.tool)].filter(Boolean).join(" · "), face: <Tile of={a} tool={a.tool} size={28} busy={nowOf(s, a) === "busy"} off={!a.online} />, go: () => navigate(sessionPath(a.id)), at: a.last_message_at ?? a.state_at ?? "" })),
+    ...(dataOf(s.agents) ?? []).map((a) => ({ id: `a:${a.id}`, name: a.title, sub: [a.project?.name, a.device_name, a.project ? undefined : toolName(a.tool)].filter(Boolean).join(" · "), also: toolName(a.tool), face: <Tile of={a} tool={a.tool} size={28} busy={nowOf(s, a) === "busy"} off={!a.online} />, go: () => navigate(sessionPath(a.id)), at: a.last_message_at ?? a.state_at ?? "" })),
     ...(dataOf(s.groups) ?? []).flatMap((g) => {
       const inside = dataOf(s.channels[g.id] ?? { status: "loading" })
       return [...(inside?.channels.filter((c) => !c.archived) ?? []), ...(inside?.topics.filter((c) => c.state === "open") ?? [])].map((c) => ({
@@ -50,7 +51,7 @@ export function Palette({ s, q, dev }: { s: State; q: string; dev: Dev }) {
   // eslint-disable-next-line react-hooks/exhaustive-deps -- these are all it is made of
   const every = useMemo(() => all(s), [s.agents, s.groups, s.channels, s.conversations, s.contacts])
   const words = q.trim().toLowerCase()
-  const hits = words ? every.filter((h) => `${h.name} ${h.sub}`.toLowerCase().includes(words)).sort((a, b) => Number(b.name.toLowerCase().startsWith(words)) - Number(a.name.toLowerCase().startsWith(words))).slice(0, MOST) : every.filter((h) => h.at).sort((a, b) => b.at.localeCompare(a.at)).slice(0, RECENT)
+  const hits = words ? every.filter((h) => `${h.name} ${h.sub} ${h.also ?? ""}`.toLowerCase().includes(words)).sort((a, b) => Number(b.name.toLowerCase().startsWith(words)) - Number(a.name.toLowerCase().startsWith(words))).slice(0, MOST) : every.filter((h) => h.at).sort((a, b) => b.at.localeCompare(a.at)).slice(0, RECENT)
   const spot = words ? dataOf(s.agents)?.find((a) => a.project?.name.toLowerCase().includes(words)) : undefined
   const rows: { id: string; name: string; sub?: string; face: ReactNode; go: () => void }[] = [
     ...hits,

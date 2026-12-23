@@ -29,7 +29,12 @@ export const admin: DataLayer["admin"] = {
     const l = reports.filter((r) => status === "all" || r.status === "open")
     return { reports: l.slice((n - 1) * 50, n * 50), total: l.length }
   },
-  report: async (id) => (await wait(), structuredClone(reports.find((r) => r.id === id)!)),
+  report: async (id) => {
+    await wait()
+    const r = reports.find((r) => r.id === id)
+    if (!r) throw new ApiError(404, "/errors/report-not-found", `No report with ID ${id}.`)
+    return structuredClone(r)
+  },
   resolve: async (id, action) => {
     await wait(400)
     const r = reports.find((x) => x.id === id)!

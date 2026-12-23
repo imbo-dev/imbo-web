@@ -17,8 +17,9 @@ export function eventOf(s: State, m: Message): { icon: LucideIcon; text: string 
       return { icon: Hash, text: t("This group has channels now. What was said before is in General") }
     case "joined":
       return e.accounts.some(mine) ? { icon: Users, text: t("You joined the group") } : { icon: UserPlus, text: t("{who} joined the group", { who }) }
+    // A session taken out by whoever's it is; with someone who left, theirs go without saying.
     case "left":
-      return { icon: UserMinus, text: m.conversation.kind === "channel" ? t("{who} left the group", { who }) : t("{who} left", { who }) }
+      return { icon: UserMinus, text: !e.accounts.length && sessions ? t("{who} left", { who: sessions }) : m.conversation.kind === "channel" ? t("{who} left the group", { who }) : t("{who} left", { who }) }
     case "removed":
       return { icon: UserMinus, text: sessions ? t("{who} isn't here any more", { who: sessions }) : t("{who} was taken out of the group", { who }) }
     case "created":

@@ -17,7 +17,7 @@ import { closeMenu, closeSheet, getUi, setUi, shutSet, themeOf, useDev, useUi, t
 /** Where the links of Imbo 1.x go now. */
 const MOVED: [RegExp, string][] = [
   [/^\/account\/blocks$/, "/settings/blocked"],
-  [/^\/account$/, "/settings"],
+  [/^\/account\/?$/, "/settings"],
   [/^\/contacts\/(\d+)\/chat$/, "/chats/p$1"],
   [/^\/register$/, "/login"],
 ]
@@ -39,13 +39,13 @@ function leftIn(s: State, u: Ui, at: "sessions" | "chats") {
 /** Where this address should be instead: a page that needs signing in, an old link, a chat that lives somewhere else. */
 function aim(s: State, u: Ui, dev: Dev, path: string, search: string): string | undefined {
   const old = MOVED.find(([from]) => from.test(path))
-  if (old) return path.replace(...old)
+  if (old) return path.replace(...old) + (old[1] === "/login" ? search : "")
   const here = path + search
   // An invite says who it is from before anyone signs in.
   if (!s.account) return path === "/login" || path.startsWith("/i/") ? undefined : path === "/" ? "/login" : `/login?next=${encodeURIComponent(here)}`
   if (s.isNew) return path === "/welcome" ? undefined : `/welcome?next=${encodeURIComponent(path === "/login" ? nextPage(search) : here)}`
-  if (path === "/login") return nextPage(search)
-  if (/^\/(welcome|i|admin)(\/|$)/.test(path)) return undefined
+  if (path === "/login" || path === "/welcome") return nextPage(search)
+  if (/^\/(i|admin)(\/|$)/.test(path)) return undefined
   const at = placeOf(path)
   if (path === "/" || !at) return dev === "p" ? "/sessions" : (u.last.main ?? "/sessions")
   if (at.key || at.set || at.page || at.person !== undefined) {
@@ -123,6 +123,20 @@ export function App() {
     if (s.account) for (const key of [at?.key, at?.topic]) if (key?.startsWith("c:")) void chatHere(Number(key.slice(2)))
   }, [path, s.account?.id])
   useEffect(() => void (document.title = title), [title])
+  // A file dropped where nothing takes it would open in place of the page.
+  useEffect(() => {
+    const stop = (e: DragEvent) => {
+      if (e.defaultPrevented || !e.dataTransfer?.types.includes("Files")) return
+      e.preventDefault()
+      e.dataTransfer.dropEffect = "none"
+    }
+    addEventListener("dragover", stop)
+    addEventListener("drop", stop)
+    return () => {
+      removeEventListener("dragover", stop)
+      removeEventListener("drop", stop)
+    }
+  }, [])
   // The other layout has its own menus.
   useEffect(() => {
     const { menu, sheet } = getUi()
@@ -146,7 +160,7 @@ export function App() {
     const onKey = (e: KeyboardEvent) => {
       if (e.isComposing || e.keyCode === 229 || e.defaultPrevented) return
       const now = getUi()
-      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "k" && getState().account && !now.sheet && !now.view) {
+      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "k" && getState().account && placeOf(location.pathname) && !now.sheet && !now.view) {
         e.preventDefault()
         setUi({ palette: now.palette === null ? "" : null, menu: null })
       } else if (e.key === "Escape" && escape(now, placeOf(location.pathname))) e.preventDefault()

@@ -136,11 +136,13 @@ export function ImageForm({ s, u, dev, sheet }: SheetOf<"image">) {
         <Switch on={hide} label={t("Hide names and pictures")} onClick={() => setHide(!hide)} />
       </Line>
       <footer>
-        {error && (
+        {error ? (
           <small className="oops" role="alert">
             <I of={CircleAlert} size={15} />
             <span>{error}</span>
           </small>
+        ) : (
+          <small>{t("Made in this browser, never uploaded.")}</small>
         )}
         {error && !file ? (
           <Key look="plain" onClick={() => setTries(tries + 1)}>

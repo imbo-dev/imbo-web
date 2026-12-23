@@ -124,3 +124,11 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; scrollba
 
 /* 减少动态时所有进出都直接到位 */
 @media (prefers-reduced-motion: reduce) { .is-in, .is-pop, .side, .viewer, .scrim, .modal { animation-duration: 1ms !important; } .spin svg { animation-duration: 2.4s; } }
+
+/* 消息旁那排键：键盘走到时也露出来；没有鼠标的平板点一下这条消息就出来 */
+.tools:has(:focus-visible) { opacity: 1; pointer-events: auto; } @media (hover: none) { .wide .m-line { cursor: pointer; } }
+/* 申请的人叫什么、编号多少，一行里 */
+.ask-h > span { min-width: 0; } .ask-h .ask-n { display: flex; align-items: baseline; gap: 6px; } .ask-n > b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ask-n > small { flex: none; }
+.seekbar .retry { flex: none; margin: 0 !important; } .seekbar .retry + *, .seekbar small:empty { display: none; }
+/* 顶栏里头像的间距留在外圈，在线的点才贴着头像 */
+.with-dot > .avatar { margin: 0 !important; } .bar .with-dot { margin-right: 8px; }

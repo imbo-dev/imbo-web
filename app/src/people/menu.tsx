@@ -1,8 +1,9 @@
 import type { ReactNode } from "react"
-import { Ban, Flag, UserMinus, type LucideIcon } from "lucide-react"
-import { contactOf, dataOf, isBlocked, nameOf, unblock } from "@/data/store"
+import { Ban, Flag, Search, UserMinus, type LucideIcon } from "lucide-react"
+import { seek } from "@/chat/pick"
+import { contactOf, dataOf, isBlocked, nameOf, peerOf, unblock } from "@/data/store"
 import { t } from "@/i18n"
-import { navigate } from "@/lib/router"
+import { chatPath, goUp, navigate } from "@/lib/router"
 import { B, Copied } from "@/ui/bits"
 import { Item } from "@/ui/frame"
 import { I } from "@/ui/icons"
@@ -19,7 +20,9 @@ export function PersonMenu({ s, dev, id }: View & { id: number }): ReactNode {
   const name = nameOf(s, id) ?? String(id), blocked = isBlocked(s, id), icon = (of: LucideIcon) => <I of={of} size={18} />, key = `person:${id}`
   // Someone who isn't a contact is reported from a group we share.
   const group = contactOf(s, id) ? undefined : dataOf(s.groups)?.find((g) => g.members.some((m) => m.id === id))?.id
+  const chat = dev === "p" ? peerOf(s, id)?.id : undefined
   const acts: Does[] = [
+    ...(chat === undefined ? [] : [{ key: "seek", icon: icon(Search), name: t("Search here"), run: () => (goUp(chatPath(`c:${chat}`)), seek(`c:${chat}`)) }]),
     { key: "id", icon: <Copied k={key} size={18} />, name: t("Copy their account ID"), run: () => void copy(key, String(id)), stays: true },
     { key: "block", icon: icon(Ban), name: blocked ? t("Unblock") : t("Block…"), run: () => (blocked ? void attempt(() => unblock(id)) : askOn("block")) },
     { key: "report", icon: icon(Flag), name: t("Report…"), run: () => openSheet({ name: "report", account: id, person: name, group }) },
