@@ -56,7 +56,7 @@ export default function doc(root: HTMLElement): void {
     if (r?.height) pane.scrollTop += Math.min(0, r.top - p.top - 60) + Math.max(0, r.bottom - p.bottom + 14);
   }
   function look(): void {
-    if (performance.now() < held) return; // 刚从目录点过来：短的一节停在页首时，下一节也已经进来了，先以点的为准
+    if (performance.now() < held) return; // 刚从链接过来：短的一节停在页首时，下一节也已经进来了，先以点的为准
     const s = (end && secs.at(-1)) || secs.findLast((x) => inside.has(x));
     if (s) mark(s.dataset.sec!); else if (secs[0]!.getBoundingClientRect().top > 0) mark(""); // 正好落在两节之间的空里，不改
   }
@@ -66,7 +66,9 @@ export default function doc(root: HTMLElement): void {
   new IntersectionObserver((list) => { end = list.at(-1)!.intersectionRatio >= 0.9; look(); }, { threshold: 0.9 }).observe($("[data-end]"));
   /** 窄屏上目录折在正文上面，去哪一节之前先收起来，一下收完，不然落点会跟着往上跑 */
   function shut(): void { if (wide.matches) return; fold.dataset.snap = ""; fold.open = false; requestAnimationFrame(() => requestAnimationFrame(() => delete fold.dataset.snap)); }
-  toc.addEventListener("click", (e) => { const a = (e.target as Element).closest("a"); if (!a) return; shut(); held = performance.now() + 400; mark(a.hash.slice(1)); });
+  const arrive = (hash: string) => { if (!hash) return; held = performance.now() + 400; mark(hash.slice(1)); };
+  toc.addEventListener("click", (e) => { const a = (e.target as Element).closest("a"); if (!a) return; shut(); arrive(a.hash); });
+  arrive(location.hash); addEventListener("hashchange", () => arrive(location.hash)); // 正文里的链接，和从别处直接到某一节
   wide.addEventListener("change", () => { fold.open = wide.matches; });
 
   /* 在本页里找 */

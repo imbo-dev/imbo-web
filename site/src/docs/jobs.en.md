@@ -478,7 +478,7 @@ A new program asks first. The agent stops for your yes before any of these, even
 | `spend` | Buy, order, pay, or start something that is charged for. |
 | `production` | Change what is live: deploy, publish, migrate. |
 
-You answer **Allow** or **Don’t allow** on your phone, in the web app or in the desktop app. Programs, terminals and other sessions can’t. After a no, the agent finishes without that step, or ends the job as `gave_up`.
+You answer **Allow** or **Don’t allow** on your phone, in the web app or in the desktop app. Programs, terminals and other sessions can’t, except a terminal on [your own server](#your-own-server). After a no, the agent finishes without that step, or ends the job as `gave_up`.
 
 To read a whole mail before it goes out, say in `task` that all of it has to be in the question.
 
@@ -638,6 +638,10 @@ An Alibaba Cloud Coding Plan doesn’t allow programs at all, so Imbo won’t op
 ### Your own server
 
 On [a server of your own](https://github.com/imbo-dev/imbo#self-hosting), use its address instead of `https://api.imbo.dev`. `IMBO_JOBS_PER_DAY` there replaces the 50 jobs.
+
+The phone, web and desktop apps only connect to imbo.dev, so on your server there is nowhere to press **Allow**. A job that asks just waits, and ends as `no_answer` after 24 hours. Set `IMBO_TRUST_TERMINAL=1` on the server to answer in a plain terminal instead: `imbo program jobs` shows what is asked, `imbo program answer <id> yes` allows it and `no` doesn’t. `imbo program access "Error monitor" full` lets a program go without asking.
+
+With this on, an agent on your computer can answer for you too.
 
 ## Examples
 

@@ -478,7 +478,7 @@ ThreadingHTTPServer(("127.0.0.1", 8787), Receiver).serve_forever()
 | `spend` | 买东西、下单、付款，或者启动要收费的东西。 |
 | `production` | 动线上环境：部署、发布、迁移。 |
 
-在手机、网页版或桌面端上点「同意」或「不同意」。程序、终端和别的会话都答不了。你不同意，agent就绕开这一步把活做完，绕不开就以`gave_up`结束。
+在手机、网页版或桌面端上点「同意」或「不同意」。程序、终端和别的会话都答不了，只有[自己架的服务器](#your-own-server)能在终端里答。你不同意，agent就绕开这一步把活做完，绕不开就以`gave_up`结束。
 
 想在发出去之前看到整封邮件，就在`task`里写明：全文都要放进问题里。
 
@@ -638,6 +638,10 @@ except HTTPError as e:
 ### 自己架服务器
 
 用[自己架的服务器](https://github.com/imbo-dev/imbo/blob/main/README.zh.md#自己架服务器)，把`https://api.imbo.dev`换成它的地址。那边的`IMBO_JOBS_PER_DAY`能改掉50件的上限。
+
+手机、网页版和桌面端只连imbo.dev，你的服务器上没有地方点「同意」，活一问就停在那里，24小时后以`no_answer`结束。所以给服务器设`IMBO_TRUST_TERMINAL=1`，在普通终端里答：`imbo program jobs`列出它在问什么，`imbo program answer <编号> yes`是同意，`no`是不同意。想让程序不用问，运行`imbo program access "报错监控" full`。
+
+设了以后，你电脑上的agent也能替你答。
 
 ## 三个能照抄的例子
 
