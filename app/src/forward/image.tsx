@@ -1,4 +1,163 @@
-import type { ReactNode } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
+import { CircleAlert, Copy, Download, Hash, Share } from "lucide-react"
+import dark from "@/brand/logo/imbo-wordmark-dark.svg"
+import light from "@/brand/logo/imbo-wordmark-light.svg"
+import { pickedIn, unpick } from "@/chat/pick"
+import { isHere, subjectOf, type Subject } from "@/chat/subject"
+import type { Message } from "@/data/contract"
+import type { State } from "@/data/store"
+import { t } from "@/i18n"
+import { dateLabel, longDate, sameDay } from "@/lib/format"
+import { Done, Key, Switch } from "@/ui/bits"
+import { TalkFace, Tile } from "@/ui/faces"
+import { Line } from "@/ui/frame"
+import { I } from "@/ui/icons"
 import type { SheetOf } from "@/ui/props"
+import { closeSheet, copy, getUi, themeOf } from "@/ui/state"
+import { Reel } from "./reel"
 
-export const ImageForm = (_: SheetOf<"image">): ReactNode => null
+// Messages picked in a chat as one picture (prototype/parts/9-states.js): what is looked at is the picture itself, drawn
+// in this browser and sent nowhere.
+
+/** The most of a message that is in the picture. */
+const LONG = 2000
+/** What a canvas holds: iOS draws nothing over the first, and no browser anything longer than the second. */
+const AREA = 16_777_216
+const SIDE = 16_384
+const LINGER = 900
+
+/** A long message by its start, with how much isn't there. */
+function short(body: string) {
+  const all = Array.from(body)
+  if (all.length <= LONG) return body
+  const start = all.slice(0, LONG).join("")
+  return `${start}…${(start.match(/^\s*```/gm)?.length ?? 0) % 2 ? "\n```" : ""}\n\n*${t("{n} more characters not shown", { n: all.length - LONG })}*`
+}
+/** Nobody's name or picture is in what this gives, but for what was written out in the words themselves. */
+function hidden(m: Message): Message {
+  const veil = (words: string) => m.mentions.reduce((all, x) => (x.name ? all.replaceAll(`@${x.name}`, t("@someone")) : all), words).replace(/(^|[^\w.+-])@[^\s，。：,.:;；]+/g, (_, before) => before + t("@someone"))
+  return {
+    ...m,
+    from: { ...m.from, name: " ", agent: m.from.agent && { ...m.from.agent, title: t("A session") } },
+    to: m.to && { ...m.to, title: "" },
+    body: veil(m.body),
+    mentions: [],
+    quote: m.quote && { ...m.quote, from_name: m.quote.from_name && "……", preview: m.quote.preview && veil(m.quote.preview), text: m.quote.text && veil(m.quote.text) },
+  }
+}
+const nobody = (s: State): State => ({ ...s, account: { ...s.account!, avatar_url: undefined }, contacts: { status: "ready", data: [] }, conversations: { status: "ready", data: [] }, groups: { status: "ready", data: [] } })
+
+/** Three pixels to one, fewer when it would be more than a canvas holds. One that can't be read back isn't a picture. */
+async function draw(card: HTMLElement) {
+  const { domToBlob } = await import("modern-screenshot")
+  const { offsetWidth: width, offsetHeight: height } = card
+  const blob = await domToBlob(card, { width, height, scale: Math.min(3, Math.sqrt(AREA / (width * height)), SIDE / height), type: "image/png", maximumCanvasSize: SIDE })
+  await createImageBitmap(blob).then((b) => b.close())
+  const now = new Date(), at = `${now.toLocaleDateString("sv")} ${now.toLocaleTimeString("sv").replaceAll(":", ".")}`
+  return new File([blob], `Imbo ${at}.png`, { type: "image/png" })
+}
+const canShare = () => !!navigator.canShare?.({ files: [new File([""], "a.png", { type: "image/png" })] })
+const canCopy = () => typeof ClipboardItem !== "undefined" && !!navigator.clipboard?.write
+
+function Head({ s, sub, hide, list }: { s: State; sub: Subject; hide: boolean; list: Message[] }) {
+  const { kind, c, x, name } = sub, [a, b] = [list[0].created_at, list.at(-1)!.created_at]
+  return (
+    <header>
+      {kind === "g" ? (
+        <span className="hash">
+          <I of={Hash} size={18} />
+        </span>
+      ) : (
+        !hide && (c ? <TalkFace s={s} c={c} size={26} /> : x && <Tile of={x} tool={x.tool} size={26} />)
+      )}
+      <b>{hide && kind !== "g" ? t("A conversation") : name}</b>
+      <small>{sameDay(a, b) ? dateLabel(a) : t("{from} to {to}", { from: longDate(a), to: longDate(b) })}</small>
+    </header>
+  )
+}
+
+export function ImageForm({ s, u, dev, sheet }: SheetOf<"image">) {
+  const { key, ids } = sheet, found = subjectOf(s, key), sub = isHere(found) ? found : undefined
+  const [hide, setHide] = useState(false), [tries, setTries] = useState(0)
+  const [file, setFile] = useState<File>(), [error, setError] = useState<string>(), [done, setDone] = useState<"save" | "copy" | "share">()
+  const card = useRef<HTMLDivElement>(null), theme = themeOf(u)
+  // The messages as they were picked: what happens to them while the sheet is open doesn't change the picture.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const list = useMemo(() => (sub ? pickedIn(s, key, ids, sub.c?.root === undefined ? undefined : s.roots[sub.c.root]) : []).map((m) => ({ ...m, body: short(m.body) })), [key, ids])
+  const shown = useMemo(() => (hide ? list.map(hidden) : list), [list, hide])
+  // It is made before it is asked for: a browser only lets it be shared or copied right after the press.
+  useEffect(() => {
+    if (!card.current) return
+    let live = true
+    setFile(undefined)
+    setError(undefined)
+    draw(card.current).then((f) => live && setFile(f), () => live && setError(t("The image couldn't be made. Pick fewer messages and try again.")))
+    return () => void (live = false)
+  }, [shown, theme, dev, tries])
+  if (!sub || !list.length) return null
+
+  const end = (how: NonNullable<typeof done>) => {
+    setDone(how)
+    setTimeout(() => {
+      if (getUi().sheet === sheet) closeSheet()
+      unpick()
+    }, LINGER)
+  }
+  const save = () => {
+    const url = URL.createObjectURL(file!)
+    Object.assign(document.createElement("a"), { href: url, download: file!.name }).click()
+    setTimeout(() => URL.revokeObjectURL(url), 60_000)
+    end("save")
+  }
+  const put = async () => ((await copy("image", file!)) ? end("copy") : setError(t("Couldn't copy it")))
+  const share = () => navigator.share({ files: [file!] }).then(() => end("share"), (e: Error) => e.name !== "AbortError" && setError(t("Couldn't share it. Save it, then send the file.")))
+  const shares = dev === "p" && canShare(), busy = !file && !error
+  return (
+    <div className="make">
+      <div className="shotbox">
+        <div ref={card} className={`shotcard ${hide ? "is-anon" : ""}`}>
+          <Head s={s} sub={sub} hide={hide} list={list} />
+          <Reel s={hide ? nobody(s) : s} dev={dev} k={key} kind={sub.kind} list={shown} />
+          <footer>
+            <img className="is-l" src={light} alt="IMBO" />
+            <img className="is-d" src={dark} alt="IMBO" />
+          </footer>
+        </div>
+      </div>
+      <Line low name={t("Hide names and pictures")}>
+        <Switch on={hide} label={t("Hide names and pictures")} onClick={() => setHide(!hide)} />
+      </Line>
+      <footer>
+        {error && (
+          <small className="oops" role="alert">
+            <I of={CircleAlert} size={15} />
+            <span>{error}</span>
+          </small>
+        )}
+        {error && !file ? (
+          <Key look="plain" onClick={() => setTries(tries + 1)}>
+            {t("Try again")}
+          </Key>
+        ) : (
+          <>
+            <Key look="plain" busy={busy} onClick={save}>
+              <Done on={done === "save"} icon={<I of={Download} size={16} />} text={t("Save to Downloads")} done={t("Saved")} />
+            </Key>
+            {shares ? (
+              <Key look="send" busy={busy} onClick={() => void share()}>
+                <I of={Share} size={16} />
+                {t("Share…")}
+              </Key>
+            ) : (
+              canCopy() && (
+                <Key look="send" busy={busy} onClick={() => void put()}>
+                  <Done on={done === "copy"} icon={<I of={Copy} size={16} />} text={t("Copy image")} done={t("Copied")} />
+                </Key>
+              )
+            )}
+          </>
+        )}
+      </footer>
+    </div>
+  )
+}

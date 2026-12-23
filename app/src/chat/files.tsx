@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from "react"
+import { useContext, useEffect, useRef, useState } from "react"
 import { Download, Play } from "lucide-react"
 import type { FileRef } from "@/data/contract"
 import { fetchCover, fetchFile, fetchedFile, fileExpired, mediaOf, PICTURE_SHOWN_BYTES } from "@/data/store"
+import { Into } from "@/forward/said"
 import { t } from "@/i18n"
 import { fileSize } from "@/lib/format"
 import { kindOf } from "@/lib/file-kind"
@@ -87,8 +88,9 @@ export function FileCard({ f, onOpen }: { f: FileRef; onOpen?: () => void }) {
   )
 }
 
-/** `still`: in a picture to share, every file by its name. */
-export function Files({ files, still }: { files: FileRef[]; still?: boolean }) {
+/** `still`: in a picture to share, every file by its name. In a record that is open they can be opened. */
+export function Files({ files, still: shown }: { files: FileRef[]; still?: boolean }) {
+  const still = !useContext(Into) && shown
   const open = files.filter((f) => !fileExpired(f))
   const view = (f: FileRef) => setUi({ view: { files: open, i: open.indexOf(f) } })
   const shots = still ? [] : files.filter(mediaOf), rest = still ? files : files.filter((f) => !mediaOf(f))

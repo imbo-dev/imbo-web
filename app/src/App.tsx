@@ -2,12 +2,11 @@ import { useEffect } from "react"
 import { AdminPage } from "@/admin/admin"
 import { unpick } from "@/chat/pick"
 import { isHere, subjectOf } from "@/chat/subject"
-import { boot, conversationOf, dataOf, getState, onStarted, useStore, type State } from "@/data/store"
+import { boot, chatHere, conversationOf, dataOf, getState, onStarted, useStore, type State } from "@/data/store"
 import { useLanguage } from "@/i18n"
-import { navigate, parentOf, placeOf, talkPath, usePath, type Place } from "@/lib/router"
+import { groupPath, navigate, parentOf, placeOf, talkPath, usePath, type Place } from "@/lib/router"
 import { Desk } from "@/shell/desk"
 import { Mobile } from "@/shell/phone"
-import { JoinPage } from "@/sign/join"
 import { Sign } from "@/sign/sign"
 import { Failed } from "@/ui/bits"
 import { Toast } from "@/ui/frame"
@@ -41,7 +40,8 @@ function aim(s: State, u: Ui, dev: Dev, path: string, search: string): string | 
   const old = MOVED.find(([from]) => from.test(path))
   if (old) return path.replace(...old)
   const here = path + search
-  if (!s.account) return path === "/login" ? undefined : path === "/" ? "/login" : `/login?next=${encodeURIComponent(here)}`
+  // An invite says who it is from before anyone signs in.
+  if (!s.account) return path === "/login" || path.startsWith("/i/") ? undefined : path === "/" ? "/login" : `/login?next=${encodeURIComponent(here)}`
   if (s.isNew) return path === "/welcome" ? undefined : `/welcome?next=${encodeURIComponent(path === "/login" ? nextPage(search) : here)}`
   if (path === "/login") return nextPage(search)
   if (/^\/(welcome|i|admin)(\/|$)/.test(path)) return undefined
@@ -86,9 +86,10 @@ function escape(u: Ui, at: Place | undefined) {
 function Home({ s, u, dev, path }: { s: State; u: Ui; dev: Dev; path: string }) {
   const at = placeOf(path)!, before = u.last.main ? placeOf(u.last.main) : undefined
   if (dev === "p") return <Mobile s={s} u={u} dev={dev} path={path} />
+  if (!at.set) return <Desk s={s} u={u} dev={dev} at={at} />
   // Settings lie over what was open; a group's over that group.
-  if (at.set) return <Desk s={s} u={u} dev={dev} over={at} at={before && (at.tab === "me" || before.group === at.group) ? before : at.tab === "me" ? { tab: "sessions" } : { tab: "groups", group: at.group }} />
-  return <Desk s={s} u={u} dev={dev} at={at} />
+  const mine = at.tab === "me", behind = before && (mine || before.group === at.group) ? before : placeOf(mine ? (leftIn(s, u, "sessions") ?? "/sessions") : (u.last[at.group!] ?? groupPath(at.group!)))!
+  return <Desk s={s} u={u} dev={dev} over={at} at={behind} />
 }
 
 function titleOf(s: State, path: string) {
@@ -115,6 +116,11 @@ export function App() {
     if ((at.tab === "sessions" || at.tab === "chats") && at.key) last[at.tab] = path
     setUi({ last })
   }, [path, s.account])
+  // A chat no list has, such as a topic that was wrapped up, is asked for by itself.
+  useEffect(() => {
+    const at = placeOf(path)
+    if (s.account) for (const key of [at?.key, at?.topic]) if (key?.startsWith("c:")) void chatHere(Number(key.slice(2)))
+  }, [path, s.account?.id])
   useEffect(() => void (document.title = title), [title])
   useEffect(() => {
     document.documentElement.dataset.theme = theme
@@ -142,7 +148,7 @@ export function App() {
     return () => removeEventListener("keydown", onKey)
   }, [])
 
-  const first = path.split("/")[1], page = !known ? "wait" : !s.account || s.isNew ? "sign" : first === "admin" ? "admin" : first === "i" ? "join" : "home"
+  const first = path.split("/")[1], page = !known ? "wait" : !s.account || s.isNew || first === "i" ? "sign" : first === "admin" ? "admin" : "home"
   return (
     <Ground key={lang} dev={dev} theme={theme} size={u.size} still={page}>
       {!known ? (
@@ -152,11 +158,9 @@ export function App() {
           </div>
         )
       ) : page === "sign" ? (
-        <Sign s={s} u={u} dev={dev} welcome={!!s.account} next={nextPage(search)} />
+        <Sign s={s} u={u} dev={dev} next={nextPage(search)} code={first === "i" ? decodeURIComponent(path.split("/")[2] ?? "") : undefined} />
       ) : page === "admin" ? (
         <AdminPage s={s} u={u} dev={dev} at={path.split("/")[2]} />
-      ) : page === "join" ? (
-        <JoinPage s={s} u={u} dev={dev} code={decodeURIComponent(path.split("/")[2] ?? "")} />
       ) : (
         <Home s={s} u={u} dev={dev} path={path} />
       )}

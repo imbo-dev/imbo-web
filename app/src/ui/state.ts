@@ -17,9 +17,11 @@ export type Sheet =
   | { name: "section"; group: number; id?: number }
   | { name: "face"; agent: string }
   | { name: "rename"; agent: string }
-  | { name: "image" | "forward"; key: ThreadKey; ids: number[] }
+  | { name: "image"; key: ThreadKey; ids: number[] }
+  | { name: "forward"; key: ThreadKey; ids: number[] }
   | { name: "record"; message: Message }
   | { name: "report"; account: number; person: string; group?: number }
+  | { name: "share"; account: number }
   | { name: "email" }
   | { name: "delete-account" }
   // On a phone only.

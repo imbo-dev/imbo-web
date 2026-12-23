@@ -1,1 +1,36 @@
 /* 网页自己加的：群、联系人、设置 */
+
+/* 设置的一栏：名字、邮箱、一串人名再长也只占一行；没存上的原因写在下面 */
+.field > b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .field > .key { flex: none; } .set-c > .oops, .g-mine .oops { margin: 0 8px 10px; }
+.set-c > .mem-q { margin: 0 8px 8px; } .phone .rows > .mem-q { margin: 4px 10px 8px; } .make > .mem-q { margin: 0; }
+.g-mine { display: grid; gap: 8px; padding: 0 8px 16px; } .g-mine > div:last-child { display: flex; align-items: center; gap: 12px; } .g-mine > div:last-child > small { flex: 1; font-size: var(--t-sub); color: var(--semantic-color-text-tertiary); }
+
+/* 成员：名字长了省略的是名字，身份一直看得到 */
+.folk .line-t > b { display: flex; align-items: center; } .folk .line-t > b > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; } .folk .role { flex: none; } .folk .line-t small { overflow-wrap: anywhere; }
+
+/* 频道：左边的点拖着换位置，拿着的那一行跟着手，别的让开 */
+.set-cat > h4 { display: flex; align-items: center; gap: 4px; } .set-cat > h4 > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .set-cat > h4 > .ghost { margin-block: -4px; } .set-cat > h4:not(:first-child) { margin-top: 8px; }
+button.grip { flex: none; margin: 0 -12px 0 -6px; padding: 12px 6px !important; border-radius: var(--semantic-radius-sm); cursor: grab; touch-action: none; } .phone button.grip { padding-block: 16px !important; }
+.hash-b { flex: 1; min-width: 0; align-self: stretch; display: flex; align-items: center; gap: 12px; margin: 0 -8px 0 -6px; padding: 0 8px 0 6px !important; border-radius: var(--semantic-radius-md); font-size: inherit; } .hash-b > :is(svg, small) { flex: none; } .hash-b > svg { color: var(--semantic-color-icon-muted); } .wide .hash-b > svg:first-child { width: 20px; height: 20px; margin-right: -4px; }
+.phone .hash-b > small { font-size: var(--t-sub); } .phone .hash-b > svg:first-child { width: 20px; height: 20px; } .phone .hash-b > svg:last-child { width: 18px; height: 18px; margin-right: -6px; }
+.is-moving { user-select: none; -webkit-user-select: none; } .is-moving .grip { cursor: grabbing; } .is-moving > :not(.is-held) { transition: transform .2s cubic-bezier(.2, .8, .2, 1); } .is-moving > .is-held { position: relative; z-index: 1; background: var(--semantic-color-surface-selected); }
+@media (prefers-reduced-motion: reduce) { .is-moving > :not(.is-held) { transition: none; } }
+
+/* 找群和邀请链接 */
+.hit-end { text-align: right; } .hit .folds .oops { margin: 0 0 12px 60px; } .phone .hit .folds .oops { margin-left: 0; }
+.inv-l p { gap: 12px; } .inv-l p > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .inv-l p > .link { flex: none; } .inv-l .ask { margin: 0; }
+.is-add + .folds .hit-ask { margin: 4px 0 8px 48px; } .is-add + .folds .oops { margin: 0 0 8px 48px; } .phone .is-add + .folds :is(.hit-ask, .oops) { margin-left: 0; }
+
+/* 个人页：名字再长折行；能看到的写得多了，收到四行 */
+.card-p { grid-template-columns: minmax(0, 1fr); } .card-p h3 { max-width: 100%; text-align: center; overflow-wrap: anywhere; } .card-p > :is(.folds, .slot, .ask, .halt) { justify-self: stretch; } .card-p > .mem-none { text-align: center; }
+.card-p .hit-ask { margin: 0 0 8px; } .card-p .folds .oops { margin-bottom: 8px; } .card-p section > .link { margin-top: 4px; font-size: var(--t-body); } .card-p .bones { padding: 0; } .card-p .line-t b > span { white-space: nowrap; }
+[data-share] .line-t > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; overflow-wrap: anywhere; }
+
+/* 给谁看：没有折叠箭头的行，图标和有箭头的对齐 */
+.give-n b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .give-n > :is(svg, small) { flex: none; } .give-n > small { max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } span.give-n > svg { margin-left: 23px; } .phone span.give-n > svg { margin-left: 24px; }
+
+/* 设置：电脑、换邮箱、删除账号、手机上的「我」 */
+.comp-c .ask { margin: 4px 8px 8px 56px; } .phone .comp-c .ask { margin-left: 8px; } a.line { color: inherit; text-decoration: none; }
+.mail-more { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; } .mail-more .link { font-size: var(--t-body); } .mail-more .link:disabled { color: var(--semantic-color-text-tertiary) !important; text-decoration: none; }
+.lose small { display: block; color: var(--semantic-color-text-secondary); } .lose li { overflow-wrap: anywhere; }
+.me-card span:not(.avatar) { min-width: 0; } .me-card b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

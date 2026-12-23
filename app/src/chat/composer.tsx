@@ -49,14 +49,14 @@ const byTouch = () => matchMedia("(pointer: coarse)").matches
  * that lists them (`listed`), unless some are named. In a direct chat it opens the places it can go to.
  */
 export function Whom({ s, u, sub, dev, listed }: { s: State; u: Ui; sub: Subject; dev: Dev; listed?: boolean }) {
-  const { c, key } = sub, name = `to:${key}`, only = u.named[key]
+  const { c, key } = sub, name = `to:${key}`, only = u.named[key], cls = dev === "p" ? "to-sub focus-ring" : "to state-layer focus-ring"
   if (!c) return null
   if (c.kind === "direct") {
     if (!c.peer) return null
     const x = chosenSession(s, c), peer = c.peer.name
     return (
       <span className="has-menu">
-        <button type="button" className="to state-layer focus-ring" aria-expanded={u.menu?.name === name} onClick={() => (dev === "p" ? setUi({ sheet: { name: "send-to", key } }) : toggleMenu(name))}>
+        <button type="button" className={cls} aria-expanded={u.menu?.name === name} onClick={() => (dev === "p" ? setUi({ sheet: { name: "send-to", key } }) : toggleMenu(name))}>
           <span>
             {x ? (
               <Bold words={x.title} say={(to) => (x.online ? t("Message {to}", { to }) : t("To {to}, once it's back online", { to }))} />
@@ -76,10 +76,10 @@ export function Whom({ s, u, sub, dev, listed }: { s: State; u: Ui; sub: Subject
   }
   if (listed && !only) return null
   // A topic from a list doesn't say yet who is in it.
-  if (c.kind !== "channel" && c.id > 0 && !c.sessions && s.details[c.id]?.status !== "ready") return <span className="to" />
+  if (c.kind !== "channel" && c.id > 0 && !c.sessions && s.details[c.id]?.status !== "ready") return <span className={cls} />
   const n = heldIn(s, c).filter((x) => x.online).length
   return (
-    <button type="button" className="to state-layer focus-ring" onClick={() => (dev === "p" ? setUi({ sheet: { name: c.kind === "channel" ? "hears" : "join", id: c.id } }) : setUi({ members: true, side: "who" }))}>
+    <button type="button" className={cls} onClick={() => (dev === "p" ? setUi({ sheet: { name: c.kind === "channel" ? "hears" : "join", id: c.id } }) : setUi({ members: true, side: "who" }))}>
       <span>
         {only ? (
           <Bold words={only} say={(who) => t("Only {who} gets it", { who })} />

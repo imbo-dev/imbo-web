@@ -9,7 +9,7 @@ import { useObjectUrl } from "@/lib/useObjectUrl"
 import { FileArt, Ghost, Key } from "@/ui/bits"
 import { useTrap } from "@/ui/frame"
 import { I } from "@/ui/icons"
-import { setUi, useUi, type Dev } from "@/ui/state"
+import { setUi, type Dev, type Ui } from "@/ui/state"
 import { Code, Text } from "@/ui/text"
 
 // Looking at a message's files, one after another, over the whole window: pictures, videos, documents the browser can
@@ -175,9 +175,9 @@ function Slide({ f, far, opened }: { f: FileRef; far: { current: boolean }; open
   return <iframe className="v-page is-pop" src={url} title={f.name} sandbox={as === "page" ? "" : undefined} />
 }
 
-export function Viewer({ dev }: { dev: Dev }) {
-  const v = useUi().view, ref = useRef<HTMLDivElement>(null), far = useRef(false), from = useRef<{ x: number; y: number }>(null)
-  const [first] = useState(v?.files[v.i].id)
+export function Viewer({ dev, view: v }: { dev: Dev; view: NonNullable<Ui["view"]> }) {
+  const ref = useRef<HTMLDivElement>(null), far = useRef(false), from = useRef<{ x: number; y: number }>(null)
+  const [first] = useState(v.files[v.i].id)
   useTrap(ref, false)
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
@@ -187,7 +187,6 @@ export function Viewer({ dev }: { dev: Dev }) {
     addEventListener("keydown", key)
     return () => removeEventListener("keydown", key)
   }, [])
-  if (!v) return null
   const f = v.files[v.i], n = v.files.length
   return (
     <div

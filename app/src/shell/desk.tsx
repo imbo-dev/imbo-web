@@ -10,13 +10,13 @@ import { isHere, stayOf, subjectOf, type Found, type Subject } from "@/chat/subj
 import { Talk } from "@/chat/talk"
 import { Viewer } from "@/chat/viewer"
 import type { Group } from "@/data/contract"
-import { contactOf, conversationOf, dataOf, groupOf, iRun, newsOf, pendingTotal, photoOf, questionsTotal, refreshList, retry, retryChannels, waitingTotal, type Load, type State } from "@/data/store"
+import { contactOf, conversationOf, dataOf, groupOf, iRun, newsOf, nowOf, pendingTotal, photoOf, questionsTotal, refreshList, retry, retryChannels, waitingTotal, type Load, type State } from "@/data/store"
 import { InvitePage } from "@/group/invite"
 import { GroupMenu } from "@/group/menu"
 import { NewGroup } from "@/group/new"
 import { GroupSet } from "@/group/set"
 import { t } from "@/i18n"
-import { goUp, groupPath, navigate, parentOf, personPath, setPath, type Place } from "@/lib/router"
+import { goUp, groupPath, navigate, placeOf, parentOf, personPath, setPath, type Place } from "@/lib/router"
 import { AddContact } from "@/people/add"
 import { ContactRows } from "@/people/contacts"
 import { PersonMenu } from "@/people/menu"
@@ -39,7 +39,7 @@ import { SHEETS } from "./sheets"
 // and each group; the list of what is in that place; the chat; and beside it who listens, a topic, or the session.
 
 /** A list that isn't there yet, or couldn't be fetched. */
-const Listed = ({ l, again, children }: { l: Load<unknown>; again: () => void; children: ReactNode }) => (l.status === "loading" ? <Bones kind="list" /> : l.status === "error" ? <Failed why={l.error.message} again={again} /> : children)
+export const Listed = ({ l, again, children }: { l: Load<unknown>; again: () => void; children: ReactNode }) => (l.status === "loading" ? <Bones kind="list" /> : l.status === "error" ? <Failed why={l.error.message} again={again} /> : children)
 
 // ── The rail ─────────────────────────────────────────────────────────────────
 
@@ -85,7 +85,7 @@ function Mine({ s }: { s: State }) {
         <Avatar name={me.name} src={photoOf(s, me.id)} size={32} />
         <span>
           <b>{me.name}</b>
-          <small>{n === 1 ? t("1 session online") : n ? t("{n} session online", { n }) : t("No sessions online")}</small>
+          <small>{n === 1 ? t("1 session online") : n ? t("{n} sessions online", { n }) : t("No sessions online")}</small>
         </span>
       </B>
       <Ghost label={t("Settings")} onClick={() => navigate(setPath())}>
@@ -98,8 +98,8 @@ function Mine({ s }: { s: State }) {
 /** Under a group's name: who is in it, and how many of the sessions there are online. */
 export function groupLine(s: State, g: Group) {
   const n = dataOf(s.channels[g.id] ?? { status: "loading" })?.sessions.filter((x) => x.online).length
-  const people = g.members.length === 1 ? t("1 person") : t("{n} person", { n: g.members.length })
-  return n === undefined ? people : `${people} · ${n === 1 ? t("1 session online") : t("{n} session online", { n })}`
+  const people = g.members.length === 1 ? t("1 person") : t("{n} people", { n: g.members.length })
+  return n === undefined ? people : `${people} · ${n === 1 ? t("1 session online") : t("{n} sessions online", { n })}`
 }
 
 function Column({ s, u, dev, at }: View & { at: Place }) {
@@ -185,7 +185,7 @@ function Column({ s, u, dev, at }: View & { at: Place }) {
               <I of={Plus} size={16} w={2.25} />
             </Key>
             <Menu name="plus" label={t("New")} style={{ right: 0, top: 36 }}>
-              <Item icon={<I of={MessagesSquare} size={18} />} name={t("Quick group")} onClick={() => openSheet({ name: "temp" })} />
+              <Item icon={<I of={MessagesSquare} size={18} />} name={t("Start a huddle")} onClick={() => openSheet({ name: "temp" })} />
               <Item icon={<I of={UserPlus} size={18} />} name={t("Add a contact")} onClick={() => navigate("/contacts/new")} />
             </Menu>
           </span>
@@ -221,7 +221,7 @@ const Id = ({ s, sub }: { s: State; sub: Subject }) => (
         <I of={Hash} size={20} />
       </span>
     ) : sub.x ? (
-      <Tile of={sub.x} tool={sub.x.tool} size={32} off={!sub.x.online} />
+      <Tile of={sub.x} tool={sub.x.tool} size={32} busy={nowOf(s, sub.x) === "busy"} off={!sub.x.online} />
     ) : sub.opening ? (
       <Tile of={{ id: sub.key }} tool={sub.opening.tool} size={32} />
     ) : (
@@ -329,24 +329,32 @@ function Side({ s, u, dev, sub }: View & { sub: Subject }) {
   )
 }
 
-/** In place of a chat: it is on its way, isn't there, or couldn't be fetched. */
+/** In place of a chat, or of a topic beside its channel: it is on its way, isn't there, or couldn't be fetched. */
 const Missing = ({ found }: { found: Exclude<Found, Subject> }) => (
+  <div className="t-box">{found === "loading" ? <Bones n={5} kind="talk" /> : <div className="mem-none is-failed is-mid">{found === "gone" ? <p>{t("This chat isn't here, or you're no longer in it.")}</p> : <Failed why={found.error} again={found.again} />}</div>}</div>
+)
+const NoChat = ({ found }: { found: Exclude<Found, Subject> }) => (
   <section className="chat">
     <header className="bar">
       <Ghost cls="back-l" label={t("Back to the list")} onClick={() => setUi({ list: true })}>
         <I of={ChevronLeft} size={20} />
       </Ghost>
     </header>
-    {found === "loading" ? (
-      <div className="t-box">
-        <Bones n={5} kind="talk" />
-      </div>
-    ) : (
-      <div className="t-box">
-        <div className="mem-none is-failed is-mid">{found === "gone" ? <p>{t("This chat isn't here, or you're no longer in it.")}</p> : <Failed why={found.error} again={found.again} />}</div>
-      </div>
-    )}
+    <Missing found={found} />
   </section>
+)
+const NoTopic = ({ found }: { found: Exclude<Found, Subject> }) => (
+  <aside className="side is-topic" aria-label={t("Topic")}>
+    <header className="bar">
+      <span className="bar-t">
+        <b>{t("Topic")}</b>
+      </span>
+      <Ghost label={t("Close")} onClick={() => navigate(parentOf(location.pathname))}>
+        <I of={X} size={18} />
+      </Ghost>
+    </header>
+    <Missing found={found} />
+  </aside>
 )
 
 // ── Pages of their own ───────────────────────────────────────────────────────
@@ -428,7 +436,7 @@ function Main({ s, u, dev, at }: View & { at: Place }) {
     )
   const g = at.group === undefined ? undefined : groupOf(s, at.group)
   const found = at.key && subjectOf(s, at.key), sub = found && isHere(found) ? found : undefined
-  const beside = at.topic && subjectOf(s, at.topic), topic = beside && isHere(beside) ? beside : undefined
+  const beside = at.topic && subjectOf(s, at.topic)
   return (
     <>
       <Column s={s} u={u} dev={dev} at={at} />
@@ -445,11 +453,11 @@ function Main({ s, u, dev, at }: View & { at: Place }) {
           <Nothing s={s} at={at.tab === "chats" ? "chats" : "sessions"} />
         )
       ) : !sub ? (
-        <Missing found={found as Exclude<Found, Subject>} />
+        <NoChat found={found as Exclude<Found, Subject>} />
       ) : (
         <>
-          <Chat s={s} u={u} dev={dev} sub={sub} topic={!!topic} />
-          {topic ? <Topic s={s} u={u} dev={dev} sub={topic} /> : sub.kind === "g" ? u.members && <Side s={s} u={u} dev={dev} sub={sub} /> : sub.x && u.info && <Info s={s} u={u} dev={dev} x={sub.x} />}
+          <Chat s={s} u={u} dev={dev} sub={sub} topic={!!beside} />
+          {beside ? isHere(beside) ? <Topic s={s} u={u} dev={dev} sub={beside} /> : <NoTopic found={beside} /> : sub.kind === "g" ? u.members && <Side s={s} u={u} dev={dev} sub={sub} /> : sub.x && u.info && <Info s={s} u={u} dev={dev} x={sub.x} />}
         </>
       )}
     </>
@@ -480,8 +488,8 @@ function Dialog({ s, u, dev, sheet }: View & { sheet: Sheet }) {
 }
 
 /** `at`: the place that is open; `over`: settings open over it. */
-export function Desk({ s, u, dev, at, over }: View & { at: Place; over?: Place }) {
-  const band = useBand(), first = firstIn(s, at)
+export function Desk({ s, u, dev, at: asked, over }: View & { at: Place; over?: Place }) {
+  const band = useBand(), first = firstIn(s, asked), at = (over && first && placeOf(first)) || asked
   useEffect(() => {
     if (first && !over) navigate(first, { replace: true })
   }, [first, over])
@@ -493,10 +501,10 @@ export function Desk({ s, u, dev, at, over }: View & { at: Place; over?: Place }
       <Rail s={s} u={u} at={at} />
       <Main s={s} u={u} dev={dev} at={at} />
       <RowMenu s={s} u={u} />
-      {u.palette !== null && <Palette s={s} q={u.palette} />}
+      {u.palette !== null && <Palette s={s} q={u.palette} dev={dev} />}
       {over && (over.tab === "me" ? <Settings s={s} u={u} dev={dev} part={over.set!} /> : g && <GroupSet s={s} u={u} dev={dev} g={g} part={over.set!} />)}
       {u.sheet && <Dialog s={s} u={u} dev={dev} sheet={u.sheet} />}
-      {u.view && <Viewer dev={dev} />}
+      {u.view && <Viewer dev={dev} view={u.view} />}
     </div>
   )
 }

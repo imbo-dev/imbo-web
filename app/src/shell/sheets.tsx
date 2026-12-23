@@ -5,15 +5,17 @@ import { isHere, subjectOf } from "@/chat/subject"
 import { ChannelForm, SectionForm } from "@/channel/forms"
 import { Hears, Join } from "@/channel/hears"
 import { ChannelMenu } from "@/channel/menu"
-import { conversationOf, conversationTitle, dataOf } from "@/data/store"
+import { conversationOf, conversationTitle, dataOf, nameOf } from "@/data/store"
 import { ForwardForm } from "@/forward/form"
 import { ImageForm } from "@/forward/image"
 import { RecordView } from "@/forward/record"
+import { whence } from "@/forward/said"
 import { t } from "@/i18n"
 import { Plus } from "@/new/plus"
 import { SessionForm } from "@/new/session"
 import { TempForm } from "@/new/temp"
 import { ReportForm } from "@/people/report"
+import { ShareForm } from "@/people/share"
 import { FaceForm } from "@/session/face"
 import { SessionMenu } from "@/session/menu"
 import { RenameForm } from "@/session/rename"
@@ -39,16 +41,17 @@ const titleOf = (x: View, agent: string) => dataOf(x.s.agents)?.find((a) => a.id
 
 export const SHEETS: { [N in Name]: Form<N> } = {
   plus: { title: () => t("New"), Body: Plus, bare: true },
-  "new-session": { title: () => t("New session"), Body: SessionForm },
-  temp: { title: () => t("Quick group"), Body: TempForm },
+  "new-session": { title: () => t("New session"), Body: SessionForm, bare: true },
+  temp: { title: () => t("Start a huddle"), Body: TempForm },
   channel: { title: ({ sheet }) => (sheet.id === undefined ? t("Add a channel") : t("Edit channel")), Body: ChannelForm },
   section: { title: ({ sheet }) => (sheet.id === undefined ? t("Add a section") : t("Rename section")), Body: SectionForm },
   face: { title: () => t("Change picture"), Body: FaceForm, cls: "is-faces" },
   rename: { title: () => t("Rename"), Body: RenameForm },
   image: { title: () => t("As image"), Body: ImageForm, cls: "is-shot" },
   forward: { title: () => t("Forward to"), Body: ForwardForm, cls: "is-fwd" },
-  record: { title: () => t("Chat history"), Body: RecordView, cls: "is-rec" },
+  record: { title: ({ sheet }) => whence(sheet.message.forward!.source), Body: RecordView, cls: "is-rec" },
   report: { title: ({ sheet }) => t("Report {name}", { name: sheet.person }), Body: ReportForm },
+  share: { title: ({ s, sheet }) => t("What {name} can see", { name: nameOf(s, sheet.account) ?? "" }), Body: ShareForm },
   email: { title: () => t("Change email"), Body: EmailForm },
   "delete-account": { title: () => t("Delete account"), Body: DeleteForm },
   chat: {

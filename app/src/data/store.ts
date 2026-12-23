@@ -82,6 +82,8 @@ export type State = {
   jobsToday: { per_day: number; today: number }
   /** Goes up when something about programs or their jobs changed: what shows them asks again. */
   jobsAt: number
+  /** Why the programs didn't come, until they do. */
+  programsWhy?: string
   /** Everyone I blocked (API-060). */
   blocks: Load<Block[]>
   /** The sessions being opened from here, and those that didn't open, with what was said to them first. */
@@ -265,12 +267,13 @@ async function loadAsks() {
     expired(e)
   }
 }
-async function loadPrograms() {
+export async function loadPrograms() {
+  if (state.programsWhy) set({ programsWhy: undefined })
   try {
     const { programs, per_day, today } = await api.programs()
     set({ programs, jobsToday: { per_day, today }, jobsAt: state.jobsAt + 1 })
   } catch (e) {
-    expired(e)
+    if (!expired(e) && !state.jobsAt) set({ programsWhy: messageOf(e) })
   }
 }
 /**
@@ -1349,9 +1352,10 @@ export async function boot() {
 
 export const requestCode = (email: string) => api.requestCode(email)
 
-/** API-028. Throws ApiError, `/errors/name-required` for a new email without a name. */
-export async function verify(email: string, code: string, name?: string) {
+/** API-028. Throws ApiError, `/errors/name-required` for a new email without a name. `before`: waited for before the App opens. */
+export async function verify(email: string, code: string, name?: string, before?: () => Promise<void>) {
   const r = await api.signIn(email, code, name)
+  await before?.()
   begin(r.account, r.new_account)
 }
 export const link = (code: string) => api.link(code)
@@ -1494,6 +1498,17 @@ export async function markChatRead(id: number) {
   if (!c?.last) return
   turn("conversations")
   if (await act(() => api.markConversationRead(id, c.last!.id))) putRead(id)
+}
+
+/** The same for a session of mine that isn't open: what it said last is only in its own thread. Throws ApiError. */
+export async function markSessionRead(id: string) {
+  await act(async () => {
+    const last = (await fetchPage(`a:${id}`, {})).messages.at(-1)
+    if (last) await api.markRead(id, last.id)
+    const agents = dataOf(state.agents)
+    if (agents) set({ agents: ready(agents.map((a) => (a.id === id ? { ...a, unread: 0 } : a))) })
+    load("agents", true)
+  })
 }
 
 // A chat taken off the list (FLOW-CHAT-PREFS) is kept in this browser alone, per account: the server and the account's

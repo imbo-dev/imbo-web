@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react"
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { Bell, BellOff, ChevronRight, CircleMinus, Folder, MessageSquareDot, MessageSquareText, Pin, PinOff, Plus, Unplug } from "lucide-react"
 import type { Conversation, MyAgent } from "@/data/contract"
 import { conversationTitle, chatsShown, dataOf, isMe, markChatRead, nowOf, questionsTotal, removeChat, setChatPrefs, silenced, waitsForMe, type State } from "@/data/store"
@@ -10,6 +10,7 @@ import { gist } from "@/chat/message"
 import { B, Fold, Ghost, sideOf, Swap, Tabs } from "@/ui/bits"
 import { AppTile, TalkFace, Tile } from "@/ui/faces"
 import { glide } from "@/ui/glide"
+import { useHold } from "@/ui/hold"
 import { I } from "@/ui/icons"
 import { attempt, openSheet, setUi, toast, toggleMenu, type Dev, type Ui } from "@/ui/state"
 
@@ -19,14 +20,7 @@ import { attempt, openSheet, setUi, toast, toggleMenu, type Dev, type Ui } from 
 type RowProps = { id: string; on?: boolean; face: ReactNode; title: string; time?: string; prev: ReactNode; right?: ReactNode; cls?: string; onClick?: () => void; onMore?: (at: { x: number; y: number }) => void }
 /** A name with what it says under it. `onMore`: what a right click, or a finger that stays, opens. */
 export const Row = ({ id, on, face, title, time, prev, right, cls = "", onClick, onMore }: RowProps) => (
-  <button
-    type="button"
-    className={`row state-layer focus-ring ${on ? "is-on" : ""} ${cls}`}
-    data-flip={id}
-    aria-current={on ? "page" : undefined}
-    onClick={onClick}
-    onContextMenu={onMore && ((e) => onMore(pointOf(e)))}
-  >
+  <button type="button" className={`row state-layer focus-ring ${on ? "is-on" : ""} ${cls}`} data-flip={id} aria-current={on ? "page" : undefined} {...useHold(onClick, onMore)}>
     {face}
     <span className="row-main">
       <span className="row-line">
@@ -40,13 +34,6 @@ export const Row = ({ id, on, face, title, time, prev, right, cls = "", onClick,
     </span>
   </button>
 )
-/** Where a menu asked for on a row goes: by the pointer, or under the row when it was asked for by a key. */
-function pointOf(e: MouseEvent<HTMLElement>) {
-  e.preventDefault()
-  const b = e.currentTarget.getBoundingClientRect()
-  return e.clientX || e.clientY ? { x: e.clientX, y: e.clientY } : { x: b.left + 24, y: b.bottom }
-}
-
 // ── Chats ────────────────────────────────────────────────────────────────────
 
 /** What can be done with a chat from the list, for me only (FLOW-CHAT-PREFS). */

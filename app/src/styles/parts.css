@@ -4,7 +4,7 @@
 .wide, .phone { --t-micro: var(--semantic-typography-micro-font-size); --t-sub: var(--semantic-typography-caption-font-size); --t-body: var(--semantic-typography-body-font-size); --t-head: var(--semantic-typography-heading3-font-size); --t-title: var(--semantic-typography-heading2-font-size); --t-big: var(--semantic-typography-heading1-font-size); --t-code: var(--semantic-typography-code-font-size); font-size: var(--t-body); }
 .phone { --t-sub: var(--semantic-typography-caption-large-font-size); --t-body: var(--semantic-typography-body-large-font-size); }
 :is(.wide, .phone) .key { font-size: var(--t-body); }
-:where(.wide, .phone) button { margin: 0; color: inherit; cursor: default; }
+:where(.wide, .phone) button { margin: 0; color: inherit; font: inherit; cursor: default; }
 :is(.wide, .phone) button:not(.key):not(.well) { padding: 0; border: 0; background: none; text-align: inherit; }
 :is(.wide, .phone) :is(h1, h2, h3, h4, p, ol, ul, dl, dd, figure) { margin: 0; padding: 0; }
 :is(.wide, .phone) b { font-weight: 600; }

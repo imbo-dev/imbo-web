@@ -1,5 +1,225 @@
-import type { ReactNode } from "react"
+import { useEffect, useState, type ReactNode } from "react"
+import { Hash, Search } from "lucide-react"
+import type { GroupHit } from "@/data/contract"
+import { applyToGroup, createGroup, dataOf, getState, groupOf, nameOf, retry, searchGroups, type State } from "@/data/store"
+import { ApiError, messageOf } from "@/data/layer"
+import { t } from "@/i18n"
+import { groupPath, navigate, placeOf } from "@/lib/router"
+import { inWords, Note, onEnter, Requests } from "@/people/parts"
+import { Bones, Failed, Fold, Key, Oops, sideOf, Swap, Tabs, useTry } from "@/ui/bits"
+import { Place } from "@/ui/faces"
+import { choices, Finder, flip, split } from "@/ui/finder"
+import { useKept } from "@/ui/frame"
+import { I } from "@/ui/icons"
 import type { View } from "@/ui/props"
+import { toast } from "@/ui/state"
+import { badGroupName } from "./names"
+
+// Finding a group or making one (prototype/parts/9-pages.js).
+
+const FIRST = { tab: "find" as "find" | "make", find: "", name: "", pick: [] as string[] }
+type Kept = typeof FIRST
+type Part = { s: State; f: Kept; put: (change: Partial<Kept>) => void }
+
+/** A group that was found: open it when I'm in it, else ask to join. */
+function Hit({ s, g, onAsked }: { s: State; g: GroupHit; onAsked: (g: GroupHit) => void }) {
+  const [open, setOpen] = useState(false), [note, setNote] = useState("")
+  const { error, busy, run } = useTry()
+  const end = g.joined || groupOf(s, g.id) ? "in" : g.applied ? "wait" : open ? "" : "ask"
+  const n = g.member_count === 1 ? t("1 person") : t("{n} people", { n: g.member_count })
+  const ask = () =>
+    run(async () => {
+      try {
+        await inWords(
+          () => applyToGroup(g.id, note.trim() || undefined),
+          (e) =>
+            e.type === "/errors/not-found"
+              ? t("{group} can't be found any more. Its owner may have stopped letting people find it.", { group: g.name })
+              : e.type === "/errors/rate-limited"
+                ? t("You've asked to join 20 groups today. Try again tomorrow.")
+                : undefined,
+        )
+      } catch (e) {
+        // Asked from somewhere else meanwhile.
+        if (!(e instanceof ApiError && e.type === "/errors/request-pending")) throw e
+      }
+      setOpen(false)
+      onAsked({ ...g, applied: true })
+    })
+  return (
+    <div className="hit is-in">
+      <div className="line">
+        <Place name={g.name} src={g.avatar_url} size={48} />
+        <span className="line-t">
+          <b title={g.name}>{g.name}</b>
+          <small>{`${n} · ${t("Owner {name}", { name: g.owner.name })}`}</small>
+        </span>
+        <Swap k={end} cls="hit-end">
+          {end === "in" ? (
+            <Key look="plain" sm onClick={() => navigate(groupPath(g.id))}>
+              {t("Open it")}
+            </Key>
+          ) : end === "wait" ? (
+            <small className="okay">{t("Waiting for the owner")}</small>
+          ) : (
+            end === "ask" && (
+              <Key look="plain" sm onClick={() => setOpen(true)}>
+                {t("Ask to join")}
+              </Key>
+            )
+          )}
+        </Swap>
+      </div>
+      <Fold open={open}>
+        <Note label={t("Add a note")} place={t("Say who you are (optional)")} text={note} onText={setNote} go={t("Send the request")} busy={busy} onGo={() => void ask()} />
+        <Oops>{error}</Oops>
+      </Fold>
+    </div>
+  )
+}
+
+function Find({ s, f, put }: Part) {
+  const q = f.find.trim()
+  const [asked, askedPut] = useKept("groups-asked", { list: [] as GroupHit[] })
+  const [got, setGot] = useState<{ q: string; hits?: GroupHit[]; error?: string }>(), [again, setAgain] = useState(0)
+  useEffect(() => {
+    if (!q) return
+    let on = true
+    const id = setTimeout(() => {
+      searchGroups(q).then(
+        (hits) => on && setGot({ q, hits }),
+        (e) => on && setGot({ q, error: messageOf(e) }),
+      )
+    }, 250)
+    return () => {
+      on = false
+      clearTimeout(id)
+    }
+  }, [q, again])
+  const onAsked = (g: GroupHit) => {
+    askedPut({ list: [g, ...asked.list.filter((x) => x.id !== g.id)] })
+    setGot((x) => x && { ...x, hits: x.hits?.map((y) => (y.id === g.id ? g : y)) })
+  }
+  const invited = s.requests.filter((r) => r.kind === "group"), wait = asked.list.filter((g) => !groupOf(s, g.id))
+  return (
+    <>
+      <label className="well focus-ring is-field ch-name">
+        <I of={Search} size={18} />
+        <input placeholder={t("A group's name or ID")} aria-label={t("A group's name or ID")} value={f.find} autoComplete="off" spellCheck={false} onChange={(e) => put({ find: e.target.value })} />
+      </label>
+      {q ? (
+        got?.error && got.q === q ? (
+          <Failed
+            why={got.error}
+            again={() => {
+              setGot(undefined)
+              setAgain(again + 1)
+            }}
+          />
+        ) : !got?.hits ? (
+          <Bones n={3} kind="list" />
+        ) : (
+          <div className="g-hits">
+            {got.hits.map((g) => (
+              <Hit key={g.id} s={s} g={g} onAsked={onAsked} />
+            ))}
+            {!got.hits.length && got.q === q && <p className="mem-none">{t("Nothing found. A group shows up only if its owner made it searchable. Ask them to invite you.")}</p>}
+          </div>
+        )
+      ) : (
+        <>
+          <p className="mem-none">{t("Type part of a name, or the whole group ID.")}</p>
+          {invited.length > 0 && (
+            <div>
+              <h4>{t("You're invited to")}</h4>
+              <Requests all={invited} />
+            </div>
+          )}
+          {wait.length > 0 && (
+            <div className="g-hits">
+              <h4>{t("Waiting for the owner")}</h4>
+              {wait.map((g) => (
+                <Hit key={g.id} s={s} g={g} onAsked={onAsked} />
+              ))}
+            </div>
+          )}
+        </>
+      )}
+    </>
+  )
+}
+
+function Make({ s, f, put, drop }: Part & { drop: () => void }) {
+  const { error, busy, run, clear } = useTry()
+  const name = f.name.trim(), wrong = name ? badGroupName(name) : undefined, { sessions, accounts } = split(f.pick)
+  const all = choices(s, { only: ["people", "mine"] }), late = [s.contacts, s.agents].some((l) => l.status === "loading"), lost = s.contacts.status === "error" ? s.contacts.error : undefined
+  const go = () => {
+    if (!name || wrong) return
+    void run(async () => {
+      const made = await createGroup(name, sessions, accounts.map((id) => ({ id, name: nameOf(s, id) ?? String(id) })))
+      if (!made) return
+      drop()
+      if (made.refused.length) toast(made.refused.join(" "), "warning")
+      const g = dataOf(getState().groups)?.find((g) => g.main === made.chat)
+      if (g && placeOf(location.pathname)?.page === "new-group") navigate(groupPath(g.id), { replace: true })
+    })
+  }
+  return (
+    <>
+      <div className="g-new">
+        <Place name={name || t("Groups")} size={56} />
+        <label className="well focus-ring is-field ch-name">
+          <input
+            placeholder={t("Group name")}
+            aria-label={t("Group name")}
+            value={f.name}
+            readOnly={busy}
+            autoComplete="off"
+            onChange={(e) => {
+              clear()
+              put({ name: e.target.value })
+            }}
+            onKeyDown={onEnter(go)}
+          />
+        </label>
+      </div>
+      <Oops>{wrong}</Oops>
+      <div>
+        <h4>{t("Who")}</h4>
+        {late ? <Bones n={4} kind="list" /> : lost ? <Failed why={lost.message} again={() => retry("contacts")} /> : <Finder groups={all} picked={f.pick} onPick={(id) => put({ pick: flip(f.pick, id) })} place={t("Search sessions or people")} none={t("No contacts or sessions yet. You can bring them in later.")} />}
+      </div>
+      <Oops>{error}</Oops>
+      <footer>
+        <small>
+          <I of={Hash} size={15} />
+          <span>{sessions.length ? t("Comes with a General channel. Sessions you add get the group's messages and can reply") : t("Comes with a General channel. No session listens until you turn it on.")}</span>
+        </small>
+        <Key look="send" busy={busy} disabled={!name || !!wrong} onClick={go}>
+          {t("Make the group")}
+        </Key>
+      </footer>
+    </>
+  )
+}
 
 /** To find a group or make one: a page of its own. */
-export const NewGroup = (_: View): ReactNode => null
+export function NewGroup({ s }: View): ReactNode {
+  const [f, put, drop] = useKept("new-group", FIRST)
+  return (
+    <div className="make">
+      <Tabs
+        cls="is-flat"
+        label={t("Find or make a group")}
+        value={f.tab}
+        pick={(tab) => put({ tab })}
+        options={[
+          ["find", t("Find a group")],
+          ["make", t("Make the group")],
+        ]}
+      />
+      <Swap k={f.tab} how={sideOf("find", "make")} cls="is-make">
+        {f.tab === "find" ? <Find s={s} f={f} put={put} /> : <Make s={s} f={f} put={put} drop={drop} />}
+      </Swap>
+    </div>
+  )
+}

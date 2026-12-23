@@ -7,6 +7,7 @@ import { eventOf } from "@/lib/events"
 import { clock, sameDay, shortWhen, toolName } from "@/lib/format"
 import { doingOf } from "@/lib/session-line"
 import { I } from "@/ui/icons"
+import { Text } from "@/ui/text"
 
 // What stands between messages, or after the last one: what happened, how a topic ended, what the session is doing and
 // what keeps it from going on.
@@ -34,7 +35,7 @@ export function EventLine({ s, m }: { s: State; m: Message }) {
 /** In a channel, what came of a topic. */
 export const EndCard = ({ m }: { m: Message }) => (
   <Told icon={CircleCheck} tone="success" cls="end" title={t("{title}, wrapped up", { title: m.closes?.title || t("Topic") })}>
-    {m.body}
+    <Text body={m.body} />
   </Told>
 )
 

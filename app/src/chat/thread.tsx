@@ -84,8 +84,9 @@ function itemsOf(s: State, key: ThreadKey, th: Loaded, asks: Asked[], outbox: Ou
 }
 
 /**
- * Bubbles as narrow as their lines: a browser makes one that wraps as wide as it may get. What stands in it is read for
- * all of them first and written after, so a long chat is laid out once. Not those with code, a table or folded text.
+ * Bubbles as narrow as their lines, with no word left alone on the last one: a browser makes one that wraps as wide as it
+ * may get. Its lines are balanced (web.css) until its width is known, then run as usual at that width. What stands in it is
+ * read for all of them first and written after, so a long chat is laid out twice. Not those with code, a table or folded text.
  */
 function fit(box: HTMLElement, again = false) {
   if (again) for (const el of box.querySelectorAll<HTMLElement>(".m-line > .bubble[data-w]")) (el.style.width = ""), delete el.dataset.w

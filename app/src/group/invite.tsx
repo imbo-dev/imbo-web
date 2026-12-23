@@ -1,5 +1,171 @@
-import type { ReactNode } from "react"
-import type { Group } from "@/data/contract"
+import { useEffect, useState, type ReactNode } from "react"
+import { Eye, Link } from "lucide-react"
+import type { Group, GroupLink } from "@/data/contract"
+import { messageOf } from "@/data/layer"
+import { createGroupLink, groupLinks, invite, isMe, nameOf, retry, revokeGroupLink, type State } from "@/data/store"
+import { t } from "@/i18n"
+import { daysUntil } from "@/lib/format"
+import { goUp, parentOf, placeOf } from "@/lib/router"
+import { Note } from "@/people/parts"
+import { B, Bones, Copied, CopyKey, Failed, Fold, Key, Oops, Slot, useTry } from "@/ui/bits"
+import { choices, Finder, flip, split } from "@/ui/finder"
+import { Sure, useKept } from "@/ui/frame"
+import { I } from "@/ui/icons"
 import type { View } from "@/ui/props"
+import { copy, toast } from "@/ui/state"
 
-export const InvitePage = (_: View & { g: Group }): ReactNode => null
+// Bringing people into a group (prototype/parts/9-pages.js): contacts by an invitation, anyone else by a link.
+
+function OneLink({ s, g, l, onGone }: { s: State; g: Group; l: GroupLink; onGone: () => void }) {
+  const [asking, setAsking] = useState(false), { error, busy, run } = useTry()
+  const left = daysUntil(l.expires_at), by = l.by && !isMe(s, l.by.id) ? l.by.name : undefined
+  const line = [
+    left === 1 ? t("1 day left") : t("{n} days left", { n: left }),
+    l.joined > 0 && (l.joined === 1 ? t("1 person joined") : t("{n} people joined", { n: l.joined })),
+    by && t("made by {name}", { name: by }),
+    l.note,
+  ]
+    .filter(Boolean)
+    .join(" · ")
+  return (
+    <div className="inv-l">
+      <div className="well is-field">
+        <I of={Link} size={17} />
+        <span className="num" title={l.url}>
+          {l.url.replace(/^https?:\/\//, "")}
+        </span>
+        <Key look="plain" sm onClick={() => void copy(l, l.url).then((ok) => ok || toast(t("Couldn't copy it")))}>
+          <Copied k={l} size={15} text={t("Copy")} done={t("Done")} />
+        </Key>
+      </div>
+      <p>
+        <span title={line}>{line}</span>
+        <button type="button" className="link is-no focus-ring" aria-expanded={asking} onClick={() => setAsking(!asking)}>
+          {t("Revoke")}
+        </button>
+      </p>
+      <Slot on={asking}>
+        <Sure yes={t("Revoke")} busy={busy} onYes={() => void run(() => revokeGroupLink(g.id, l.id)).then((ok) => ok && onGone())} onNo={() => setAsking(false)}>
+          <p>{t("Revoke this link? No one can join with it any more. People who already joined stay.")}</p>
+          <Oops>{error}</Oops>
+        </Sure>
+      </Slot>
+    </div>
+  )
+}
+
+/** The links into this group: mine, and for those who run it everyone's. */
+function Links({ s, g }: { s: State; g: Group }) {
+  const [links, setLinks] = useState<GroupLink[]>(), [lost, setLost] = useState<string>(), [again, setAgain] = useState(0)
+  const [open, setOpen] = useState(false), [note, setNote] = useState(""), { error, busy, run } = useTry()
+  useEffect(() => {
+    let on = true
+    groupLinks(g.id).then(
+      (l) => on && setLinks(l),
+      (e) => on && setLost(messageOf(e)),
+    )
+    return () => void (on = false)
+  }, [g.id, again])
+  if (lost && !links)
+    return (
+      <Failed
+        why={lost}
+        again={() => {
+          setLost(undefined)
+          setAgain(again + 1)
+        }}
+      />
+    )
+  if (!links) return <Bones n={1} kind="list" />
+  const make = () =>
+    run(async () => {
+      const made = await createGroupLink(g.id, note.trim() || undefined)
+      if (!made) return
+      setLinks([made, ...links])
+      setNote("")
+      setOpen(false)
+    })
+  return (
+    <>
+      {links.map((l) => (
+        <OneLink key={l.id} s={s} g={g} l={l} onGone={() => setLinks((all) => all?.filter((x) => x.id !== l.id))} />
+      ))}
+      <div>
+        <B cls="line is-add" data-mklink="" aria-expanded={open} onClick={() => setOpen(!open)}>
+          <span className="act-i">
+            <I of={Link} size={18} />
+          </span>
+          <span className="line-t">
+            <b>{links.length ? t("Make another invite link") : t("Make an invite link")}</b>
+            <small>{t("Good for 7 days. Anyone with it can join. Turn it off at any time.")}</small>
+          </span>
+        </B>
+        <Fold open={open}>
+          <Note label={t("Note on the link")} place={t("Who it's for (optional)")} text={note} onText={setNote} go={t("Make link")} busy={busy} onGo={() => void make()} />
+          <Oops>{error}</Oops>
+        </Fold>
+      </div>
+      {g.discoverable && !links.length && (
+        <div className="own-id">
+          <span>{t("Not a contact? Give them the group ID to search for.")}</span>
+          <b className="num">{g.id}</b>
+          <CopyKey label={t("Copy group ID")} text={String(g.id)} />
+        </div>
+      )}
+    </>
+  )
+}
+
+export function InvitePage({ s, g }: View & { g: Group }): ReactNode {
+  const [f, put] = useKept(`invite:${g.id}`, { pick: [] as string[], sent: [] as string[] })
+  const { error, busy, run, clear } = useTry(), [refused, setRefused] = useState<string>()
+  const [title, all] = choices(s, { only: ["people"], skip: g.members.map((m) => `p:${m.id}`) })[0] ?? ["", []]
+  const rows = all.map((x) => (f.sent.includes(x.id) ? { ...x, off: t("Waiting for them to accept") } : x)).sort((a, b) => Number(!!a.off) - Number(!!b.off))
+  const picked = f.pick.filter((id) => rows.some((x) => x.id === id && !x.off)), n = picked.length
+  const go = () =>
+    run(async () => {
+      const no: string[] = [], sent: string[] = []
+      for (const id of split(picked).accounts) {
+        const why = await invite(g.id, [{ id, name: nameOf(s, id) ?? String(id) }])
+        if (why.length) no.push(...why)
+        else sent.push(`p:${id}`)
+      }
+      if (sent.length) toast(sent.length === 1 ? t("Invitation sent to {name}", { name: nameOf(s, split(sent).accounts[0]) ?? "" }) : t("Invitations sent to {n} people", { n: sent.length }), "success")
+      put({ pick: picked.filter((id) => !sent.includes(id)), sent: [...f.sent, ...sent] })
+      setRefused(no.join(" "))
+      if (!no.length && placeOf(location.pathname)?.page === "invite") goUp(parentOf(location.pathname))
+    })
+  return (
+    <div className="make">
+      {s.contacts.status === "loading" ? (
+        <Bones n={5} kind="list" />
+      ) : s.contacts.status === "error" ? (
+        <Failed why={s.contacts.error.message} again={() => retry("contacts")} />
+      ) : rows.length ? (
+        <Finder
+          groups={[[title, rows]]}
+          picked={picked}
+          onPick={(id) => {
+            clear()
+            setRefused(undefined)
+            put({ pick: flip(picked, id) })
+          }}
+          place={t("Find a contact")}
+        />
+      ) : (
+        <p className="mem-none">{s.contacts.data.length ? t("Your contacts are all in this group.") : t("You have no contacts yet. Send a link instead.")}</p>
+      )}
+      <Oops>{error ?? refused}</Oops>
+      <Links key={g.id} s={s} g={g} />
+      <footer>
+        <small>
+          <I of={Eye} size={15} />
+          <span>{t("They join once they accept, and can read earlier messages")}</span>
+        </small>
+        <Key look="send" busy={busy} disabled={!n} onClick={() => void go()}>
+          {n === 0 ? t("Invite") : n === 1 ? t("Invite 1 person") : t("Invite {n} people", { n })}
+        </Key>
+      </footer>
+    </div>
+  )
+}

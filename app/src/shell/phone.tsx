@@ -1,6 +1,389 @@
+import { useEffect, type ReactNode } from "react"
+import { ChevronLeft, ChevronRight, Ellipsis, Hash, MessageSquare, Plus, Search as Glass, SquareTerminal, User, UserPlus, Users } from "lucide-react"
+import { Channels } from "@/channel/channels"
+import { topicDock, TopicHead, WrapKey } from "@/channel/topic"
+import { Whom } from "@/chat/composer"
+import { isHere, stayOf, subjectOf, type Found, type Subject } from "@/chat/subject"
+import { Talk } from "@/chat/talk"
+import { Viewer } from "@/chat/viewer"
+import type { Group } from "@/data/contract"
+import { chatsShown, dataOf, groupOf, iRun, newsOf, nowOf, pendingTotal, questionsTotal, refreshList, retry, retryChannels, waitingTotal, type State } from "@/data/store"
+import { InvitePage } from "@/group/invite"
+import { NewGroup } from "@/group/new"
+import { GroupSet, groupSetTitle } from "@/group/set"
+import { t } from "@/i18n"
+import { goUp, groupPath, groupSetPath, navigate, parentOf, placeOf, type Place } from "@/lib/router"
+import { AddContact } from "@/people/add"
+import { ContactRows } from "@/people/contacts"
+import { PersonPage } from "@/people/person"
+import { Settings, settingsTitle } from "@/settings/set"
+import { B, Bones, Failed, Ghost, layer, sideOf, Stay, Swap, useStay } from "@/ui/bits"
+import { Place as Badge, TalkFace, Tile } from "@/ui/faces"
+import { BottomSheet } from "@/ui/frame"
+import { F, I } from "@/ui/icons"
 import type { View } from "@/ui/props"
+import { openSheet, setUi, type Sheet } from "@/ui/state"
+import { groupLine, Listed } from "./desk"
+import { NoGroups, NoOne, NoSessions } from "./empty"
+import { ChatRows, Directory } from "./lists"
+import { Palette } from "./palette"
+import { SHEETS } from "./sheets"
 
-/** The app on a phone. */
-export function Mobile(_: View & { path: string }) {
-  return null
+// The app on a phone (prototype/screens/p-main.js): four tabs at the bottom with the key that starts something between
+// them, pages pushed over them from the right, and sheets from the bottom. What is pushed comes from the address: a page
+// and every one it is under (`parentOf`).
+
+const Head = ({ title, children }: { title: string; children?: ReactNode }) => (
+  <header className="ph">
+    <h1>{title}</h1>
+    {children}
+  </header>
+)
+const find = () => setUi({ palette: "" })
+const Find = () => (
+  <Ghost label={t("Search")} onClick={find}>
+    <I of={Glass} size={24} />
+  </Ghost>
+)
+const Back = () => (
+  <B cls="back" aria-label={t("Back")} onClick={() => goUp(parentOf(location.pathname))}>
+    <I of={ChevronLeft} size={26} />
+  </B>
+)
+
+// ── The tabs ─────────────────────────────────────────────────────────────────
+
+type TabId = "sessions" | "groups" | "chats" | "me"
+const tabOf = (at: Place): TabId => (at.tab === "people" ? "chats" : at.tab)
+
+function Tabs({ s, now, group }: { s: State; now: TabId; group?: number }) {
+  const all: [TabId, string, ReactNode, ReactNode, number, string][] = [
+    ["sessions", t("Sessions"), <I of={SquareTerminal} size={24} />, <F name="terminal" size={24} />, waitingTotal(s), "/sessions"],
+    ["groups", t("Channels"), <I of={Hash} size={24} />, <I of={Hash} size={24} w={2.75} />, dataOf(s.groups)?.reduce((n, g) => n + newsOf(s, g).count, 0) ?? 0, group === undefined ? "/groups" : groupPath(group)],
+    ["chats", t("Chats"), <I of={MessageSquare} size={24} />, <F name="message-square" size={24} />, pendingTotal(s) + s.requests.length, "/chats"],
+    ["me", t("Me"), <I of={User} size={24} />, <F name="user" size={24} />, questionsTotal(s), "/settings"],
+  ]
+  const at = all.findIndex(([id]) => id === now)
+  const tab = ([id, name, line, solid, n, to]: (typeof all)[number]) => (
+    <button key={id} type="button" className="focus-ring" aria-current={now === id ? "page" : undefined} aria-label={n ? t("{name}, {n} unread", { name, n }) : name} onClick={() => navigate(to)}>
+      <span key={now === id ? "on" : "off"}>
+        {now === id ? solid : line}
+        {n > 0 && <em className="unread">{n}</em>}
+      </span>
+      {name}
+    </button>
+  )
+  return (
+    <div className="ptabs">
+      <nav aria-label={t("Go to")} style={{ "--at": at, "--past": at > 1 ? 1 : 0 } as React.CSSProperties}>
+        <i />
+        {all.slice(0, 2).map(tab)}
+        <button type="button" className="key is-send focus-ring" aria-label={t("New")} onClick={() => openSheet({ name: "plus" })}>
+          <I of={Plus} size={26} w={2.25} />
+        </button>
+        {all.slice(2).map(tab)}
+      </nav>
+    </div>
+  )
 }
+
+/** My groups down the left, the channels of one of them beside it. */
+function Groups({ s, u, dev, g, all }: View & { g: Group; all: Group[] }) {
+  return (
+    <div className="pg">
+      <nav className="prail" aria-label={t("Groups")}>
+        {all.map((x) => {
+          const news = newsOf(s, x)
+          return (
+            <button key={x.id} type="button" className={`rail-g focus-ring ${news.any && !news.count ? "is-new" : ""}`} aria-label={news.count ? t("{name}, {n} unread", { name: x.name, n: news.count }) : x.name} aria-current={x.id === g.id ? "page" : undefined} onClick={() => navigate(groupPath(x.id), { replace: true })}>
+              <Badge name={x.name} src={x.avatar_url} size={48} />
+              {news.count > 0 && <em className="unread">{news.count}</em>}
+            </button>
+          )
+        })}
+        <B cls="rail-add" aria-label={t("Add a group")} onClick={() => navigate("/groups/new")}>
+          <I of={Plus} size={22} />
+        </B>
+      </nav>
+      <section className="pg-c" aria-label={g.name}>
+        <Swap k={String(g.id)} how={sideOf(...all.map((x) => String(x.id)))} cls="is-full">
+          <header>
+            <B cls="g-name" onClick={() => navigate(groupSetPath(g.id))}>
+              <span className="bar-t">
+                <b>{g.name}</b>
+                <small>{groupLine(s, g)}</small>
+              </span>
+              <I of={ChevronRight} size={18} />
+            </B>
+            {iRun(s, g) && (
+              <B cls="back" aria-label={t("Add a channel")} onClick={() => openSheet({ name: "channel", group: g.id })}>
+                <I of={Plus} size={24} />
+              </B>
+            )}
+          </header>
+          <div className="pscroll">
+            <Listed l={s.channels[g.id] ?? { status: "loading" }} again={() => retryChannels(g.id)}>
+              <Channels s={s} u={u} dev={dev} g={g} />
+            </Listed>
+          </div>
+        </Swap>
+      </section>
+    </div>
+  )
+}
+
+/** Another tab goes to that side; from the chats to the contacts is one step in, as pages are. */
+const between = (a: string, b: string) => (a === "chats" && b === "people" ? "push" : a === "people" && b === "chats" ? "pop" : sideOf("sessions", "groups", "chats", "people", "me")(a, b))
+
+function Root({ s, u, dev, at, under }: View & { at: Place; under: boolean }) {
+  const groups = dataOf(s.groups), left = Number(u.last.group)
+  const g = groups?.find((x) => x.id === at.group) ?? (at.group === undefined ? groups?.find((x) => x.id === left) : undefined) ?? groups?.[0]
+  const inGroups = at.tab === "groups" && !!g
+  const tab: Record<Place["tab"], () => ReactNode> = {
+    sessions: () => (
+      <>
+        <Head title={t("Sessions")}>{dataOf(s.agents)?.length !== 0 && <Find />}</Head>
+        <div className="pscroll" key="s">
+          <Listed l={s.agents} again={() => retry("agents")}>
+            {dataOf(s.agents)?.length ? <Directory s={s} u={u} dev={dev} /> : <NoSessions s={s} />}
+          </Listed>
+        </div>
+      </>
+    ),
+    groups: () =>
+      g ? (
+        <Groups s={s} u={u} dev={dev} g={g} all={groups!} />
+      ) : (
+        <>
+          <Head title={t("Channels")} />
+          <div className="pscroll">
+            <Listed l={s.groups} again={() => retry("groups")}>
+              <NoGroups />
+            </Listed>
+          </div>
+        </>
+      ),
+    chats: () => (
+      <>
+        <Head title={t("Chats")}>
+          <span className="has-n">
+            <Ghost label={t("Contacts")} onClick={() => navigate("/contacts")}>
+              <I of={Users} size={24} />
+            </Ghost>
+            {s.requests.length > 0 && <em className="unread">{s.requests.length}</em>}
+          </span>
+          <Find />
+        </Head>
+        <div className="pscroll" key="c">
+          <Listed l={s.conversations} again={() => retry("conversations")}>
+            {chatsShown(s).length ? <ChatRows s={s} dev={dev} /> : <NoOne />}
+          </Listed>
+        </div>
+      </>
+    ),
+    people: () => (
+      <>
+        <header className="ph is-sub">
+          <Back />
+          <h1>{t("Contacts")}</h1>
+          <Ghost label={t("Add a contact")} onClick={() => navigate("/contacts/new")}>
+            <I of={UserPlus} size={24} />
+          </Ghost>
+        </header>
+        <div className="pscroll" key="k">
+          <Listed l={s.contacts} again={() => retry("contacts")}>
+            <ContactRows s={s} u={u} dev={dev} />
+          </Listed>
+        </div>
+      </>
+    ),
+    me: () => (
+      <>
+        <Head title={t("Me")} />
+        <div className="pscroll me">
+          <Settings s={s} u={u} dev={dev} part={[]} />
+        </div>
+      </>
+    ),
+  }
+  return (
+    <div className={`root ${under ? "is-under" : ""} ${inGroups ? "is-groups" : ""}`} inert={under}>
+      <Swap k={at.tab} how={between} cls="is-full">
+        {tab[at.tab]()}
+      </Swap>
+      <Tabs s={s} now={tabOf(at)} group={g?.id} />
+    </div>
+  )
+}
+
+// ── Pages ────────────────────────────────────────────────────────────────────
+
+/** A page with a name and what is on it. */
+const Plain = ({ title, children }: { title: string; children: ReactNode }) => (
+  <section className="page" aria-label={title || undefined}>
+    <header className="ph is-chat is-plain">
+      <Back />
+      <span className="bar-t">
+        <b>{title}</b>
+      </span>
+    </header>
+    <div className="pscroll">{children}</div>
+  </section>
+)
+
+const more = ({ c, x }: Subject) => (x ? openSheet({ name: "session-menu", agent: x.id }) : c?.kind === "direct" ? navigate(`${location.pathname}/who`) : c && openSheet({ name: "channel-menu", id: c.id }))
+
+function ChatPage({ s, u, dev, sub }: View & { sub: Subject }) {
+  const { c, x, kind, key } = sub, topic = kind === "t", open = topic && c?.state === "open"
+  return (
+    <section className="page" aria-label={sub.name}>
+      <header className="ph is-chat">
+        <Back />
+        {kind === "g" ? (
+          <span className="hash">
+            <I of={Hash} size={24} />
+          </span>
+        ) : x ? (
+          <Tile of={x} tool={x.tool} size={32} busy={nowOf(s, x) === "busy"} off={!x.online} />
+        ) : sub.opening ? (
+          <Tile of={{ id: key }} tool={sub.opening.tool} size={32} />
+        ) : (
+          !topic && c && <TalkFace s={s} c={c} size={32} />
+        )}
+        <span className="bar-t">
+          <b>{sub.name}</b>
+          {c && kind !== "s" ? <Whom s={s} u={u} sub={sub} dev={dev} /> : <small>{sub.sub}</small>}
+        </span>
+        {open ? (
+          <WrapKey s={s} u={u} dev={dev} sub={sub} />
+        ) : (
+          !sub.opening &&
+          (x || (c && c.id > 0)) && (
+            <B cls="back" aria-label={c?.kind === "direct" ? t("View profile") : t("More")} onClick={() => more(sub)}>
+              <I of={Ellipsis} size={24} />
+            </B>
+          )
+        )}
+      </header>
+      <Talk key={stayOf(key)} s={s} u={u} sub={sub} dev={dev} branches={kind === "g"} head={topic || kind === "h" ? <TopicHead s={s} u={u} dev={dev} sub={sub} /> : undefined} dock={topic ? topicDock({ s, u, dev, sub }) : undefined} />
+    </section>
+  )
+}
+const Missing = ({ found }: { found: Exclude<Found, Subject> }) => (
+  <Plain title="">
+    {found === "loading" ? <Bones n={5} kind="talk" /> : <div className="mem-none is-failed is-mid">{found === "gone" ? <p>{t("This chat isn't here, or you're no longer in it.")}</p> : <Failed why={found.error} again={found.again} />}</div>}
+  </Plain>
+)
+
+function Page({ s, u, dev, at }: View & { at: Place }) {
+  const x = { s, u, dev }, g = at.group === undefined ? undefined : groupOf(s, at.group)
+  if (at.page === "new-group")
+    return (
+      <Plain title={t("Add a group")}>
+        <div className="pgx on-p">
+          <NewGroup {...x} />
+        </div>
+      </Plain>
+    )
+  if (at.page === "new-contact")
+    return (
+      <Plain title={t("Add a contact")}>
+        <div className="pgx on-p">
+          <AddContact {...x} />
+        </div>
+      </Plain>
+    )
+  if (at.person !== undefined)
+    return (
+      <Plain title="">
+        <PersonPage {...x} id={at.person} />
+      </Plain>
+    )
+  if (at.tab === "me")
+    return (
+      <Plain title={settingsTitle(s, at.set!)}>
+        <Settings {...x} part={at.set!} />
+      </Plain>
+    )
+  if (at.page === "invite" || at.set)
+    return !g ? (
+      <Plain title="">
+        <Listed l={s.groups} again={() => retry("groups")}>
+          <p className="mem-none">{t("This group is gone, or you're no longer in it.")}</p>
+        </Listed>
+      </Plain>
+    ) : at.set ? (
+      <Plain title={groupSetTitle(s, g, at.set)}>
+        <GroupSet {...x} g={g} part={at.set} />
+      </Plain>
+    ) : (
+      <Plain title={t("Invite people")}>
+        <div className="pgx on-p">
+          <InvitePage {...x} g={g} />
+        </div>
+      </Plain>
+    )
+  const found = subjectOf(s, (at.topic ?? at.key)!)
+  if (!isHere(found)) return <Missing found={found} />
+  if (!at.who) return <ChatPage {...x} sub={found} />
+  const peer = found.c?.peer?.id
+  return <Plain title="">{peer !== undefined && <PersonPage {...x} id={peer} />}</Plain>
+}
+
+/** The tab an address is in, and the pages over it, the lowest first. */
+export function stackOf(path: string) {
+  const over: { path: string; at: Place }[] = []
+  for (let p = path; ; p = parentOf(p)) {
+    const at = placeOf(p)!
+    if (!(at.key || at.page || at.person !== undefined || at.set?.length || (at.tab === "groups" && at.set))) return { root: at, over }
+    over.unshift({ path: p, at })
+  }
+}
+
+function PhoneSheet({ s, u, dev, sheet }: View & { sheet: Sheet }) {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- each form takes its own sheet, and this one is the one it is named by
+  const { title, Body, bare } = SHEETS[sheet.name] as any, x = { s, u, dev, sheet }
+  return (
+    <BottomSheet k={sheet.name} title={bare ? undefined : title(x)}>
+      <Body {...x} />
+    </BottomSheet>
+  )
+}
+
+// The browser slid its own picture of the page away already, as Safari does when it is swiped back: no second slide.
+addEventListener(
+  "popstate",
+  (e) => {
+    if (!(e as PopStateEvent & { hasUAVisualTransition?: boolean }).hasUAVisualTransition) return
+    const { classList } = document.documentElement
+    classList.add("is-slid")
+    setTimeout(() => classList.remove("is-slid"), 500)
+  },
+  true,
+)
+
+export function Mobile({ s, u, dev, path }: View & { path: string }) {
+  const { root, over } = stackOf(path), x = { s, u, dev }
+  const pages = useStay(
+    over.map(({ path, at }, i) => ({ key: keyOf(path, at), cls: i < over.length - 1 ? "is-under" : "is-top", node: <Page {...x} at={at} /> })),
+    480,
+  )
+  useEffect(() => void (root.tab === "sessions" ? (refreshList("agents"), refreshList("devices")) : root.tab === "groups" ? refreshList("groups") : root.tab === "me" ? refreshList("devices") : refreshList("contacts")), [root.tab, root.group])
+  return (
+    <div className="mob">
+      <Root {...x} at={root} under={over.length > 0} />
+      {pages.map(layer)}
+      <Stay on={u.palette !== null} ms={480}>
+        <section className="page" aria-label={t("Jump to")}>
+          <Palette s={s} q={u.palette ?? ""} dev={dev} />
+        </section>
+      </Stay>
+      <Stay on={!!u.sheet}>{u.sheet && <PhoneSheet {...x} sheet={u.sheet} />}</Stay>
+      <Stay on={!!u.view} ms={240}>
+        {u.view && <Viewer dev={dev} view={u.view} />}
+      </Stay>
+    </div>
+  )
+}
+/** The page stays the same one when the first message gives a chat its number. */
+const keyOf = (path: string, at: Place) => ((at.topic ?? at.key) && !at.set && !at.who ? `${at.tab}/${stayOf((at.topic ?? at.key)!)}` : path)

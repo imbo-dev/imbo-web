@@ -1,1 +1,21 @@
 /* 网页自己加的：新建会话、临时群、转发 */
+
+/* 第一句话：写多了框跟着长，到六行为止。回形针在右下角 */
+.has-clip textarea { field-sizing: content; min-height: 4.8em; max-height: 9.6em; } .has-clip textarea[rows="2"] { min-height: 3.2em; } .has-clip .ghost { align-self: flex-end; margin: -4px -6px -6px 0; }
+.make .atts { margin: 0; } .make > .atts { margin-top: -6px; } .make .att b { max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* 工具多了折行；电脑、文件夹的名字再长也不出格。开不了的电脑能点，点了说为什么 */
+.tools-pick { flex-wrap: wrap; } .tools-pick small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .phone .tools-pick:has(> :nth-child(5)) { row-gap: 8px; } .phone .tools-pick:has(> :nth-child(5)) > button { flex: 0 0 25%; }
+.make .chip { max-width: 100%; box-sizing: border-box; } .make .chip > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .make .chip[aria-disabled="true"] { opacity: .55; }
+.make-why { margin: 0; padding-top: 8px; font-size: var(--t-sub); line-height: 1.6; color: var(--semantic-color-text-secondary); } .make footer code { overflow-wrap: anywhere; } .make footer small > span { min-width: 0; }
+
+/* 选文件夹：换一层时旧的先淡着，新的到了再换。层数多了折行 */
+.dirs .finder-l { transition: opacity .16s; } .dirs .finder-l[aria-busy="true"] { opacity: .5; } .dirs .bones { padding: 6px 8px; } .dirs .crumbs { flex-wrap: wrap; height: auto; min-height: 34px; } .crumbs > svg { flex: none; } .crumbs > button { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* 会话正在开、没开成 */
+.is-spawn > span { flex: 1; min-width: 0; grid-template-columns: minmax(0, 1fr); } .is-spawn .halt-w { display: flex; flex-wrap: wrap; gap: 0 8px; } .is-spawn .ask-b { flex-wrap: wrap; margin-top: 12px; }
+.is-spawn pre { margin: 8px 0 0; max-height: 240px; overflow-y: auto; padding: 8px 12px; border-radius: var(--semantic-radius-md); background: var(--semantic-color-surface-sunken); box-shadow: var(--well-shadow); font: 400 var(--t-code)/1.6 var(--semantic-typography-code-font-family); white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* 转发：来处再长也折行；聊天记录里再点进一层，上面一行写着是哪段，点它回去 */
+.fwd > b { overflow-wrap: anywhere; } .make .finder .got { max-width: 100%; box-sizing: border-box; } .shotcard > header b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .shotcard > header :is(small, span) { flex: none; }
+.rec-up { display: flex; align-items: center; gap: 4px; max-width: 100%; min-height: 36px; margin: 0 0 8px -6px; padding: 0 8px 0 4px !important; border-radius: var(--semantic-radius-md); font-weight: 600; } .rec-up svg { flex: none; } .rec-up span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .phone .rec-up { min-height: 44px; } .record .mem-none { padding: 8px; }

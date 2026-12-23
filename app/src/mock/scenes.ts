@@ -1,0 +1,170 @@
+import { startPick } from "@/chat/message"
+import { attach, dataOf, forwardTo, getState, keepDraft, replyTo, send, showDraft, subscribe, type ThreadKey } from "@/data/store"
+import { hear } from "@/data/online"
+import { openSheet, setUi, toggleMenu } from "@/ui/state"
+import { ASKS, at, PEOPLE, ref, TOPIC, type World } from "./world"
+
+// The prototype's scenes (prototype/flows/0-scenes.js) under the same names: `path` is where one is, `before` what the
+// world is like, `after` what has been done on the page once its lists are there.
+type Scene = { path: string; before?: (w: World) => void; after?: (w: World) => void }
+
+const G = "/groups/7042118", CANARY = `${G}/103`, canary: ThreadKey = "c:103"
+const message = (w: World, n: number) => w.messages.find((m) => m.id === w.nr(n))!
+const topic = (w: World) => {
+  w.chats.push(w.talk(TOPIC))
+  message(w, 5).topic = w.card(TOPIC)
+}
+const closed = (w: World) => {
+  topic(w)
+  const c = w.chats.find((x) => x.id === TOPIC.id)!, body = "旧字段 `user_id` 留到 12 月 30 日再停。网页端 3 处已经换完；iOS 还有 2 处，要等审核。", root = message(w, 5)
+  const home = w.chats.find((x) => x.id === 103)!, m = { ...message(w, 7), id: 1999, body, created_at: at("14:08"), mentions: [], receipts: undefined, quote: undefined, closes: { id: TOPIC.id, title: TOPIC.title } }
+  w.messages.push(m)
+  Object.assign(home, { last: m, read_up_to: m.id, unread: 0 })
+  Object.assign(c, { state: "closed", closed: { by: ref("me"), at: at("14:08"), message_id: m.id, body } })
+  root.topic!.state = "closed"
+}
+const asks = (id: "a1" | "a2") => (w: World) => {
+  w.asks.push({ ...ASKS[id] })
+  Object.assign(w.agents.find((a) => a.id === "coupon")!, { state: undefined, doing: undefined })
+}
+const jobAsks = (w: World) => {
+  const j = w.jobs.find((x) => x.id === "j1")!
+  Object.assign(j, { state: "waiting", question: { n: 1, about: "production", asked_at: at("14:06") }, due_at: new Date(Date.parse(at("14:06")) + 86_400_000).toISOString() })
+  Object.assign(j.content, { question: "修好了，9 条测试都过。要现在发到线上吗？", command: "pnpm deploy --prod pay-gateway@2.3.2" })
+  j.questions = [{ n: 1, about: "production", asked_at: at("14:06"), content: { text: "修好了，9 条测试都过。要现在发到线上吗？", command: "pnpm deploy --prod pay-gateway@2.3.2" } }]
+}
+const lose = (id: string) => (w: World) => {
+  w.lost.push(id)
+  for (const a of w.agents) if (a.device_id === id) Object.assign(a, { online: false, state: undefined, doing: undefined, wakeable: false })
+  for (const p of w.programs) if (p.computer?.id === id) p.computer.online = false
+}
+const passOn = (w: World) => void forwardTo([7, 8, 9].map(w.nr), "这三条你先看看", [{ to: String(PEOPLE.lin.id) }], ["fwd-1"])
+/** Sixty sessions with long names, two hundred members, eighty channels, five hundred messages. */
+const heavy = (w: World) => {
+  const names = ["修复 checkout 在 Safari 17.4 上偶发的双重提交（带重试队列与幂等键）", "Migrate the billing reconciliation job from cron to a queue with exactly-once semantics", "整理 2024—2026 年所有退款相关的客服工单并归类", "a", "🚀 发版前最后一轮回归 regression sweep for the 2.4 release candidate build"]
+  for (let i = 0; i < 40; i++) w.agents.push({ ...w.agents[i % 20], id: `h${i}`, session_id: `h${i}`, short_id: `h${String(i).padStart(3, "0")}`, title: `${names[i % 5]} ${i}`, avatar: `a${String(i * 3 + 1).padStart(3, "0")}`, unread: i % 7 ? 0 : 120, project: { key: `heavy-${i % 9}`, name: ["monorepo-with-a-really-long-directory-name", "支付网关与对账平台（第二代）", "x"][i % 3] + (i % 9) } })
+  const g = w.groups[0]
+  g.name = "跨团队的发版协调与事故响应小组（含外包、法务和客服同学）Release & Incident"
+  for (let i = 0; i < 196; i++) g.members.push({ id: 60000000 + i, name: i % 3 ? `成员 ${i}` : `Alexandria Papadopoulos-Montgomery ${i}`, active: true, role: "member", sessions: [] })
+  for (let i = 0; i < 74; i++) w.chats.push({ ...w.chats[4], id: 5000 + i, to: `#${g.id}/${5000 + i}`, name: i % 4 ? `频道 ${i}` : `incident-2026-12-${i}-checkout-latency-postmortem`, section: [undefined, 1, 2][i % 3], unread: i % 5 ? 0 : 1300, at: i % 10 ? 0 : 104, last: undefined, read_up_to: 0 })
+  const long = "这一段很长，用来看气泡在真实内容下的样子：里面有 `代码`、**重点**、一个很长的网址 https://example.com/a/really/long/path/that/should/wrap?with=a&lot=of&query=parameters&and=more ，还有 averyveryverylongidentifierwithoutanybreaksthatmusthaveitswaysomehowinsidethebubble。"
+  const c = w.chats.find((x) => x.id === 103)!, some = w.messages.filter((m) => m.conversation.id === 103)
+  for (let i = 0; i < 300; i++) w.messages.push({ ...some[i % some.length], id: 3000 + i, body: i % 3 ? some[i % some.length].body : long.repeat((i % 4) + 1), created_at: new Date(Date.parse(at("14:07")) + i).toISOString(), likes: i % 6 ? [] : Object.values(PEOPLE).map((p) => ({ id: p.id, name: p.name })), quote: undefined, topic: undefined, receipts: undefined })
+  Object.assign(c, { last: w.messages.at(-1), unread: 240, read_up_to: 3059 })
+}
+const set = (...part: string[]) => ["/settings", ...part].join("/")
+
+const SCENES: Record<string, Scene> = {
+  main: { path: CANARY },
+  daily: { path: `${G}/101` },
+  dm: { path: "/chats/131" },
+  channel: { path: CANARY, after: () => openSheet({ name: "channel", group: 7042118 }) },
+  topics: { path: `${G}/104`, after: () => setUi({ side: "topics" }) },
+  stuck: { path: "/sessions/cert", after: () => setUi({ info: true }) },
+  ask: { path: "/sessions/coupon", before: asks("a1") },
+  long: { path: "/sessions/p95" },
+  at: { path: CANARY, after: () => (keepDraft(canary, "@"), showDraft(canary)) },
+  compose: {
+    path: CANARY,
+    before: () => keepLater(canary, "@billing 先恢复回调，数据在附件里。"),
+    after: (w) => (replyTo(canary, message(w, 10)), attach(canary, [new File(["x".repeat(2150)], "灰度观察-1408.md"), new File(["x".repeat(38000)], "错误率.csv")])),
+  },
+  image: { path: CANARY, after: (w) => setUi({ view: { files: message(w, 8).files, i: 0 } }) },
+  doc: { path: CANARY, after: (w) => setUi({ view: { files: message(w, 1).files, i: 0 } }) },
+  offline: { path: "/sessions/refund", after: (w) => ((w.net = "busy"), send("a:refund", "refund", "顺便把上周的也对一遍。"), void setTimeout(() => ((w.net = "down"), hear(false), send("a:refund", "refund", "按银行时间补记。")), 500)) },
+  topic: { path: `${CANARY}/143`, before: topic },
+  "topic-done": { path: `${CANARY}/143`, before: closed },
+  sessions: { path: "/sessions/lcp" },
+  "session-info": { path: "/sessions/checkout", after: () => setUi({ info: true, ending: "checkout" }) },
+  new: { path: CANARY, after: () => openSheet({ name: "new-session", device: "mini", project: { key: "mini:~/work/pay-gateway", name: "pay-gateway" } }) },
+  pull: { path: CANARY, after: () => openSheet({ name: "temp" }) },
+  temp: { path: "/chats/141" },
+  find: { path: CANARY, after: () => setUi({ palette: "pay" }) },
+  "no-hit": { path: CANARY, after: () => setUi({ palette: "海报" }) },
+  person: { path: "/contacts" },
+  empty: { path: "/chats", before: (w) => ((w.chats = []), (w.groups = []), (w.requests = []), (w.agents = []), localStorage.removeItem("imbo.page")) },
+  "group-menu": { path: CANARY, after: () => toggleMenu("group") },
+  "group-new": { path: "/groups/new" },
+  invite: { path: "/groups/5530276/invite" },
+  set: { path: `${G}/settings` },
+  "set-folk": { path: `${G}/settings/members` },
+  "set-hash": { path: `${G}/settings/channels`, before: (w) => void w.chats.push({ ...w.chats[4], id: 107, name: "2.2 灰度", archived: true, unread: 0, at: 0 }) },
+  "hash-edit": { path: `${G}/104`, after: () => openSheet({ name: "channel", group: 7042118, id: 104 }) },
+  add: { path: "/contacts/new" },
+  share: { path: `/contacts/${PEOPLE.lin.id}` },
+  report: { path: `/contacts/${PEOPLE.sasha.id}`, after: () => openSheet({ name: "report", account: PEOPLE.sasha.id, person: "Sasha Moreau" }) },
+  blocked: { path: `/contacts/${PEOPLE.sasha.id}`, before: (w) => { w.blocks.push({ account: ref("sasha"), created_at: at("12:00") }); w.contacts.find((c) => c.id === PEOPLE.sasha.id)!.blocked = true } },
+  "set-account": { path: set("account") },
+  "set-computers": { path: set("computers") },
+  "set-alerts": { path: set("alerts") },
+  "set-look": { path: set("look") },
+  "set-keys": { path: set("keys") },
+  "set-about": { path: set("about") },
+  "set-blocked": { path: set("blocked"), before: (w) => void w.blocks.push({ account: ref("sasha"), created_at: at("12:00") }) },
+  prog: { path: set("programs") },
+  "prog-ask": { path: set("programs"), before: jobAsks },
+  "prog-one": { path: set("programs", "mon") },
+  "prog-off": { path: set("programs", "night") },
+  "prog-job": { path: set("programs", "mon", "j1"), before: jobAsks },
+  "prog-done": { path: set("programs", "mon", "j2") },
+  "prog-late": { path: set("programs", "mon", "j4") },
+  "prog-lost": { path: set("programs", "mon", "j1"), before: (w) => (lose("mini")(w), void (w.jobs.find((j) => j.id === "j1")!.computer_online = false)) },
+  "prog-none": { path: set("programs"), before: (w) => ((w.programs = []), void (w.jobs = [])) },
+  "prog-knock": { path: "/sessions/checkout", before: jobAsks },
+  delete: { path: set("account"), after: () => openSheet({ name: "delete-account" }) },
+  mail: { path: set("account"), after: () => openSheet({ name: "email" }) },
+  lost: { path: "/sessions/refund", before: lose("mini") },
+  loading: { path: "/sessions/refund", after: (w) => void (w.net = "hangs") },
+  pick: { path: CANARY, after: (w) => (startPick(canary), setUi({ pick: { key: canary, ids: [8, 9, 10].map(w.nr) } })) },
+  "image-card": { path: CANARY, after: (w) => openSheet({ name: "image", key: canary, ids: [7, 8, 9].map(w.nr) }) },
+  forward: { path: CANARY, after: (w) => openSheet({ name: "forward", key: canary, ids: [7, 8, 9].map(w.nr) }) },
+  forwarded: { path: "/chats/131", after: passOn },
+  seek: { path: CANARY, after: () => setUi({ seek: { key: canary, q: "灰度", hits: [] } }) },
+  face: { path: "/sessions/refund", after: () => openSheet({ name: "face", agent: "refund" }) },
+  heavy: { path: CANARY, before: heavy },
+  // A phone's own.
+  "p-sessions": { path: "/sessions" },
+  "p-chat": { path: CANARY },
+  "p-person": { path: `/contacts/${PEOPLE.lin.id}` },
+  "p-login": { path: "/login", before: (w) => void (w.signed = false) },
+  "p-image-card": { path: CANARY, after: (w) => openSheet({ name: "image", key: canary, ids: [7, 8, 9].map(w.nr) }) },
+  chats: { path: "/chats" },
+  group: { path: "/groups/7042118" },
+  hear: { path: CANARY, after: () => openSheet({ name: "hears", id: 103 }) },
+  session: { path: "/sessions/refund" },
+  press: { path: CANARY, after: (w) => openSheet({ name: "message", key: canary, message: message(w, 8) }) },
+  plus: { path: "/sessions", after: () => openSheet({ name: "plus" }) },
+  contacts: { path: "/contacts" },
+  me: { path: "/settings" },
+  join: { path: `${CANARY}/143`, before: topic, after: () => openSheet({ name: "join", id: 143 }) },
+  "hash-menu": { path: "/groups/7042118", after: () => openSheet({ name: "channel-menu", id: 105 }) },
+  ses: { path: "/sessions/refund", after: () => openSheet({ name: "session-menu", agent: "refund" }) },
+  "group-find": { path: "/groups/new" },
+  invites: { path: "/i/7Qk2mX4p7Qk2mX4p" },
+  "invite-old": { path: "/i/gone" },
+  invited: { path: "/i/7Qk2mX4p7Qk2mX4p", before: (w) => void (w.signed = false) },
+  login: { path: "/login", before: (w) => void (w.signed = false) },
+  reports: { path: "/admin" },
+}
+/** What was being written when the page was last closed. */
+function keepLater(key: ThreadKey, text: string) {
+  localStorage.setItem(`imbo.kept.${PEOPLE.me.id}`, JSON.stringify({ drafts: { [key]: text } }))
+}
+
+/** Into the scene the address asks for. */
+export function enter(w: World) {
+  const name = new URLSearchParams(location.search).get("scene"), it = name && (SCENES[name] ?? SCENES[name.replace(/^[dp]w?-/, "")])
+  if (!it) return
+  localStorage.removeItem(`imbo.kept.${PEOPLE.me.id}`)
+  it.before?.(w)
+  history.replaceState(null, "", it.path)
+  dispatchEvent(new PopStateEvent("popstate"))
+  if (!it.after) return
+  const ready = () => {
+    const s = getState(), at = location.pathname
+    if (!s.account || !dataOf(s.agents) || !dataOf(s.groups) || !dataOf(s.conversations) || (/^\/groups\/\d/.test(at) && s.channels[Number(at.split("/")[2])]?.status !== "ready")) return
+    off()
+    setTimeout(() => it.after!(w), 300)
+  }
+  const off = subscribe(ready)
+}

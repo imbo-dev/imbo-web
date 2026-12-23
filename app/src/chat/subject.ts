@@ -53,7 +53,7 @@ export function subOf(s: State, c: Conversation) {
   if (c.kind === "direct") {
     const p = c.peer && contactOf(s, c.peer.id)
     const n = p?.sessions.filter((x) => x.online).length ?? 0
-    return !p ? "" : n === 1 ? t("1 session online") : n ? t("{n} session online", { n }) : t("No sessions online")
+    return !p ? "" : n === 1 ? t("1 session online") : n ? t("{n} sessions online", { n }) : t("No sessions online")
   }
   if (c.kind === "channel") return c.about || (heldIn(s, c).length ? t("{n} sessions listen", { n: heldIn(s, c).length }) : t("No session listens"))
   if (c.kind === "topic") {

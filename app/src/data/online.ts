@@ -15,6 +15,7 @@ const always = () => ({ "imbo-api": "2", "accept-language": currentLang() === "z
 let heard: ((answered: boolean) => void) | undefined
 /** Told after each request whether the server answered it, whatever it said. */
 export const onHeard = (l: (answered: boolean) => void) => void (heard = l)
+export const hear = (answered: boolean) => heard?.(answered)
 
 /** A refusal's problem+json: its `type`, and the server's `detail` to show. */
 function refused(r: Response, json: unknown) {
@@ -36,7 +37,7 @@ async function call<T extends z.ZodType>(schema: T, method: string, path: string
       body: body === undefined ? undefined : raw ? body : JSON.stringify(body),
     })
   } catch {
-    heard?.(false)
+    hear(false)
     throw lost()
   }
   let json: unknown
@@ -48,7 +49,7 @@ async function call<T extends z.ZodType>(schema: T, method: string, path: string
       if (r.ok) throw lost()
     }
   // What stands in front of the server answers with these when the server itself doesn't.
-  heard?.(![502, 503, 504].includes(r.status) || c.problem.safeParse(json).success)
+  hear(![502, 503, 504].includes(r.status) || c.problem.safeParse(json).success)
   if (!r.ok) throw refused(r, json)
   const parsed = schema.safeParse(json)
   if (!parsed.success) {
