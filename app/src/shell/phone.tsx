@@ -2,7 +2,7 @@ import { useEffect, type ReactNode } from "react"
 import { ChevronLeft, ChevronRight, Ellipsis, Hash, MessageSquare, Plus, Search as Glass, SquareTerminal, User, UserPlus, Users } from "lucide-react"
 import { Channels } from "@/channel/channels"
 import { mayWrap, topicDock, TopicHead, WrapKey } from "@/channel/topic"
-import { Whom } from "@/chat/composer"
+import { ComposerBones, Whom } from "@/chat/composer"
 import { isHere, stayOf, subjectOf, type Found, type Subject } from "@/chat/subject"
 import { Talk } from "@/chat/talk"
 import { Viewer } from "@/chat/viewer"
@@ -13,7 +13,7 @@ import { goUp, groupPath, groupSetPath, navigate, parentOf, placeOf, type Place 
 import { AddContact } from "@/people/add"
 import { ContactRows } from "@/people/contacts"
 import { PersonPage } from "@/people/person"
-import { B, Bones, Failed, Ghost, layer, sideOf, Stay, Swap, useStay } from "@/ui/bits"
+import { B, BarBones, Bones, Failed, Ghost, layer, sideOf, Stay, Swap, useStay } from "@/ui/bits"
 import { Place as Badge, TalkFace, Tile } from "@/ui/faces"
 import { BottomSheet } from "@/ui/frame"
 import { F, I } from "@/ui/icons"
@@ -141,6 +141,13 @@ function Root({ s, u, dev, at, under }: View & { at: Place; under: boolean }) {
       <>
         <Head title={t("Sessions")}>{dataOf(s.agents)?.length !== 0 && <Find />}</Head>
         <div className="pscroll" key="s">
+          {s.agents.status === "loading" && (
+            <div className="bones-t">
+              {[85, 91, 75].map((w) => (
+                <i key={w} style={{ width: w }} />
+              ))}
+            </div>
+          )}
           <Listed l={s.agents} again={() => retry("agents")}>
             {dataOf(s.agents)?.length ? <Directory s={s} u={u} dev={dev} /> : <NoSessions s={s} />}
           </Listed>
@@ -272,11 +279,23 @@ function ChatPage({ s, u, dev, sub }: View & { sub: Subject }) {
     </section>
   )
 }
-const Missing = ({ found }: { found: Exclude<Found, Subject> }) => (
-  <Plain title="">
-    {found === "loading" ? <Bones n={5} kind="talk" /> : <div className="mem-none is-failed is-mid">{found === "gone" ? <p>{t("This chat isn't here, or you're no longer in it.")}</p> : <Failed why={found.error} again={found.again} />}</div>}
-  </Plain>
-)
+const Missing = ({ found }: { found: Exclude<Found, Subject> }) =>
+  found === "loading" ? (
+    <section className="page">
+      <header className="ph is-chat">
+        <Back />
+        <BarBones />
+      </header>
+      <div className="t-box">
+        <Bones n={5} kind="talk" />
+      </div>
+      <ComposerBones phone />
+    </section>
+  ) : (
+    <Plain title="">
+      <div className="mem-none is-failed is-mid">{found === "gone" ? <p>{t("This chat isn't here, or you're no longer in it.")}</p> : <Failed why={found.error} again={found.again} />}</div>
+    </Plain>
+  )
 
 function Page({ s, u, dev, at }: View & { at: Place }) {
   const x = { s, u, dev }, g = at.group === undefined ? undefined : groupOf(s, at.group)

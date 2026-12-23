@@ -3,6 +3,7 @@ import { Bell, BellOff, ChevronRight, CircleMinus, Folder, MessageSquareDot, Mes
 import type { Conversation, MyAgent } from "@/data/contract"
 import { conversationTitle, chatsShown, cutOff, dataOf, folderOf, isMe, markChatRead, nowOf, openingsShown, questionsTotal, removeChat, setChatPrefs, silenced, titleFrom, waitsForMe, type Opening, type State } from "@/data/store"
 import { t } from "@/i18n"
+import { eventOf } from "@/lib/events"
 import { shortWhen, since } from "@/lib/format"
 import { chatPath, navigate, sessionPath, setPath } from "@/lib/router"
 import { waitLine } from "@/lib/session-line"
@@ -64,8 +65,9 @@ export function chatActs(c: Conversation) {
 function ChatRow({ s, c, dev, on }: { s: State; c: Conversation; dev: Dev; on: boolean }) {
   const { last } = c, muted = silenced(c), draft = on ? undefined : s.drafted[`c:${c.id}`]?.replace(/\s+/g, " ").trim()
   // Who said it: a session by its name, me, or in a huddle someone else. What the one I talk with says is theirs.
-  const who = last && (last.from.agent?.title ?? (isMe(s, last.from.account_id) ? t("You") : c.kind !== "direct" ? last.from.name : undefined))
-  const says = last ? gist(last) : ""
+  const event = last && eventOf(s, last)
+  const who = last && !event && (last.from.agent?.title ?? (isMe(s, last.from.account_id) ? t("You") : c.kind !== "direct" ? last.from.name : undefined))
+  const says = event?.text ?? (last ? gist(last) : "")
   return (
     <Row
       id={`c:${c.id}`}
@@ -180,7 +182,7 @@ function useClock() {
 
 function Session({ s, a, dev, on }: { s: State; a: MyAgent; dev: Dev; on: boolean }) {
   const now = nowOf(s, a), line = waitLine(s, a), at = lastOf(a), cut = cutOff(s, a)
-  const when = now === "opening" ? t("Opening") : now === "off" && !cut ? t("Closed") : (cut || now === "idle") && at ? since(at) : ""
+  const when = now === "opening" ? t("Opening") : now === "off" && !cut ? t("Closed") : (cut || now === "idle") && line?.tone !== "asks" && at ? since(at) : ""
   return (
     <B cls={`ses ${on ? "is-on" : ""} ${line ? "has-prev" : ""}`} data-grow={line ? "prev" : ""} data-flip={a.id} aria-current={on ? "page" : undefined} onClick={() => navigate(sessionPath(a.id))}>
       <Tile of={a} tool={a.tool} size={dev === "p" ? 40 : 28} busy={working(s, a)} off={now === "off" && !cut} />
@@ -215,7 +217,7 @@ function Knock({ s }: { s: State }) {
   if (!first) return null
   return (
     <B cls="knock notice is-info is-in" data-flip="jobs" onClick={() => navigate(n === 1 ? setPath("programs", first.id) : setPath("programs"))}>
-      <AppTile name={first.name} src={first.avatar_url} size={22} />
+      <AppTile id={first.id} name={first.name} src={first.avatar_url} size={22} />
       <span>{n > 1 ? t("{n} things need your OK", { n }) : t("{name} needs your OK", { name: first.name })}</span>
       <I of={ChevronRight} size={15} />
     </B>

@@ -35,10 +35,25 @@ const jobAsks = (w: World) => {
   Object.assign(j.content, { question: "修好了，9 条测试都过。要现在发到线上吗？", command: "pnpm deploy --prod pay-gateway@2.3.2" })
   j.questions = [{ n: 1, about: "production", asked_at: at("14:06"), content: { text: "修好了，9 条测试都过。要现在发到线上吗？", command: "pnpm deploy --prod pay-gateway@2.3.2" } }]
 }
+/** The session that did a job, closed since: my list still has it. */
+const did = (id: string) => (w: World) => {
+  const { session: x, program } = w.jobs.find((j) => j.id === id)!, p = w.programs.find((p) => p.id === program.id)!
+  w.agents.push({ ...w.agents[0], id: x!.agent_id, session_id: x!.agent_id, short_id: id, title: x!.title, tool: p.tool, online: false, state: undefined, doing: undefined, wakeable: true, unread: 0, last: undefined, device_id: p.computer!.id, device_name: p.computer!.name })
+}
 const lose = (id: string) => (w: World) => {
   w.lost.push(id)
   for (const a of w.agents) if (a.device_id === id) Object.assign(a, { online: false, state: undefined, doing: undefined, wakeable: false })
   for (const p of w.programs) if (p.computer?.id === id) p.computer.online = false
+}
+/** As under the pointer. */
+const showTools = (id: number) => void document.head.append(Object.assign(document.createElement("style"), { textContent: `[data-msg="${id}"] .tools { opacity: 1 !important; }` }))
+/** Selects these words in the sheet to select in. */
+function select(words: string) {
+  const all = document.createTreeWalker(document.querySelector(".part-t")!, NodeFilter.SHOW_TEXT)
+  for (let n; (n = all.nextNode() as Text | null); ) {
+    const i = n.data.indexOf(words)
+    if (i >= 0) getSelection()!.setBaseAndExtent(n, i, n, i + words.length)
+  }
 }
 const passOn = (w: World) => void forwardTo([7, 8, 9].map(w.nr), "这三条你先看看", [{ to: String(PEOPLE.lin.id) }], ["fwd-1"])
 /** Sixty sessions with long names, two hundred members, eighty channels, five hundred messages. */
@@ -51,7 +66,7 @@ const heavy = (w: World) => {
   for (let i = 0; i < 74; i++) w.chats.push({ ...w.chats[4], id: 5000 + i, to: `#${g.id}/${5000 + i}`, name: i % 4 ? `频道 ${i}` : `incident-2026-12-${i}-checkout-latency-postmortem`, section: [undefined, 1, 2][i % 3], unread: i % 5 ? 0 : 1300, at: i % 10 ? 0 : 104, last: undefined, read_up_to: 0 })
   const long = "这一段很长，用来看气泡在真实内容下的样子：里面有 `代码`、**重点**、一个很长的网址 https://example.com/a/really/long/path/that/should/wrap?with=a&lot=of&query=parameters&and=more ，还有 averyveryverylongidentifierwithoutanybreaksthatmusthaveitswaysomehowinsidethebubble。"
   const c = w.chats.find((x) => x.id === 103)!, some = w.messages.filter((m) => m.conversation.id === 103)
-  for (let i = 0; i < 300; i++) w.messages.push({ ...some[i % some.length], id: 3000 + i, body: i % 3 ? some[i % some.length].body : long.repeat((i % 4) + 1), created_at: new Date(Date.parse(at("14:07")) + i).toISOString(), likes: i % 6 ? [] : Object.values(PEOPLE).map((p) => ({ id: p.id, name: p.name })), quote: undefined, topic: undefined, receipts: undefined })
+  for (let i = 0; i < 300; i++) w.messages.push({ ...some[i % some.length], id: 3000 + i, body: i % 3 ? some[i % some.length].body : long.repeat((i % 4) + 1), created_at: new Date(Date.parse(at("14:07")) + i).toISOString(), quote: undefined, topic: undefined, receipts: undefined })
   Object.assign(c, { last: w.messages.at(-1), unread: 240, read_up_to: 3059 })
 }
 const linkOf = (id: number, group: number, by: "me" | "zhou", left: number, joined: number, note?: string) => {
@@ -73,6 +88,8 @@ function fresh(w: World) {
 const SCENES: Record<string, Scene> = {
   main: { path: CANARY },
   daily: { path: `${G}/101` },
+  "dm-note": { path: "/chats/133" },
+  "p-dm-note": { path: "/chats/134" },
   dm: { path: "/chats/131" },
   channel: { path: CANARY, after: () => openSheet({ name: "channel", group: 7042118 }) },
   topics: { path: `${G}/104`, after: () => setUi({ side: "topics" }) },
@@ -90,8 +107,8 @@ const SCENES: Record<string, Scene> = {
   offline: { path: "/sessions/refund", after: (w) => ((w.net = "busy"), send("a:refund", "refund", "顺便把上周的也对一遍。"), void setTimeout(() => ((w.net = "down"), hear(false), send("a:refund", "refund", "按银行时间补记。")), 500)) },
   topic: { path: `${CANARY}/143`, before: topic },
   wrap: { path: `${CANARY}/143`, before: topic, after: () => (setUi({ wrap: { id: 143, text: "" } }), void openDraft(143)) },
-  "hover-topic": { path: `${CANARY}/143`, before: topic, after: (w) => toggleMenu(`more:${w.nr(202)}`) },
-  hover: { path: CANARY, after: (w) => toggleMenu(`more:${w.nr(10)}`) },
+  "hover-topic": { path: `${CANARY}/143`, before: topic, after: (w) => showTools(w.nr(202)) },
+  hover: { path: CANARY, after: (w) => showTools(w.nr(10)) },
   seen: { path: CANARY, after: (w) => toggleMenu(`seen:${w.nr(7)}`) },
   "topic-done": { path: `${CANARY}/143`, before: closed },
   sessions: { path: "/sessions/lcp" },
@@ -142,10 +159,10 @@ const SCENES: Record<string, Scene> = {
   prog: { path: set("programs") },
   "prog-ask": { path: set("programs"), before: jobAsks },
   "prog-one": { path: set("programs", "mon") },
-  "prog-off": { path: set("programs", "night") },
+  "prog-off": { path: set("programs", "night-00000002") },
   "prog-job": { path: set("programs", "mon", "j1"), before: jobAsks },
-  "prog-done": { path: set("programs", "mon", "j2") },
-  "prog-late": { path: set("programs", "mon", "j4") },
+  "prog-done": { path: set("programs", "mon", "j2"), before: did("j2") },
+  "prog-late": { path: set("programs", "mon", "j4"), before: did("j4") },
   "prog-lost": { path: set("programs", "mon", "j1"), before: (w) => (lose("mini")(w), void (w.jobs.find((j) => j.id === "j1")!.computer_online = false)) },
   "prog-none": { path: set("programs"), before: (w) => ((w.programs = []), void (w.jobs = [])) },
   "prog-knock": { path: innerWidth < 700 ? "/sessions" : "/sessions/checkout", before: jobAsks },
@@ -175,10 +192,12 @@ const SCENES: Record<string, Scene> = {
   hear: { path: CANARY, after: () => openSheet({ name: "hears", id: 103 }) },
   session: { path: "/sessions/refund" },
   press: { path: CANARY, after: (w) => openSheet({ name: "message", key: canary, message: message(w, 8) }) },
+  part: { path: CANARY, after: (w) => openSheet({ name: "part", key: canary, message: message(w, 8) }) },
+  "part-on": { path: CANARY, after: (w) => (openSheet({ name: "part", key: canary, message: message(w, 8) }), void setTimeout(() => select("错误率没变"), 800)) },
   plus: { path: "/sessions", after: () => openSheet({ name: "plus" }) },
   contacts: { path: "/contacts" },
   me: { path: "/settings" },
-  join: { path: `${CANARY}/143`, before: topic, after: () => openSheet({ name: "join", id: 143 }) },
+  join: { path: `${CANARY}/143`, before: topic, after: () => (innerWidth < 700 ? openSheet({ name: "join", id: 143 }) : toggleMenu("bring:143")) },
   "hash-menu": { path: "/groups/7042118", after: () => (innerWidth < 700 ? openSheet({ name: "channel-menu", id: 105 }) : toggleMenu("chan:105", { x: 118, y: 292 })) },
   ses: { path: "/sessions/refund", after: () => openSheet({ name: "session-menu", agent: "refund" }) },
   "group-find": { path: "/groups/new" },

@@ -62,7 +62,7 @@ function All({ s, dev }: { s: State; dev: Dev }) {
           key={p.id}
           cls={p.on ? "" : "is-dim"}
           flip={p.id}
-          face={<AppTile name={p.name} src={p.avatar_url} size={36} off={!p.on} />}
+          face={<AppTile id={p.id} name={p.name} src={p.avatar_url} size={36} off={!p.on} />}
           name={<span title={p.name}>{p.name}</span>}
           sub={[lastOf(p.folder), p.computer?.name ?? t("Its computer signed out")].filter(Boolean).join(" · ")}
           onClick={() => go(dev, p.id)}

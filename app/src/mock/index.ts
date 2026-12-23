@@ -61,7 +61,7 @@ const seen = new Map<string, Message>()
 function say(cid: string, m: Partial<Message> & Pick<Message, "body" | "conversation">) {
   const old = seen.get(cid)
   if (old) return old
-  const it: Message = { id: ++last, from: { account_id: ME.id, name: w.account.name, via: "web" }, created_at: now(), reply_to: String(ME.id), files: [], from_me: true, likes: [], mentions: [], ...m }
+  const it: Message = { id: ++last, from: { account_id: ME.id, name: w.account.name, via: "web" }, created_at: now(), reply_to: String(ME.id), files: [], from_me: true, mentions: [], ...m }
   seen.set(cid, it)
   w.messages.push(it)
   const c = w.chats.find((x) => x.id === m.conversation.id)
@@ -85,8 +85,7 @@ const whole = (c: Conversation) => c
 const inGroup = (id: number): Channels => {
   const all = w.chats.filter((c) => c.group === id)
   const channels = all.filter((c) => c.kind === "channel")
-  const ids = new Set(channels.flatMap((c) => c.listening ?? []))
-  return { sections: w.sections[id] ?? [], channels: [...channels.filter((c) => !c.archived), ...channels.filter((c) => c.archived)], topics: all.filter((c) => c.kind === "topic" && c.state === "open"), sessions: w.heard(id).filter((x) => ids.has(x.id)) }
+  return { sections: w.sections[id] ?? [], channels: [...channels.filter((c) => !c.archived), ...channels.filter((c) => c.archived)], topics: all.filter((c) => c.kind === "topic" && c.state === "open"), sessions: w.heard(id) }
 }
 let made = 200
 const drafts = new Map<number, TopicDraft["draft"]>()
@@ -115,8 +114,8 @@ const seenBy = (m: Message): Receipt[] => {
 const withJobs = () => w.programs.map((p) => ({ ...p, open: w.jobs.filter((j) => j.program.id === p.id && ["queued", "working", "waiting"].includes(j.state)).length, questions: w.jobs.filter((j) => j.program.id === p.id && j.state === "waiting").length }))
 const HISTORY: Record<string, { at: string; what: string; to?: string; by?: string }[]> = {
   mon: [{ at: "2026-12-20T03:00:00Z", what: "per_day", to: "20", by: "app" }, { at: "2026-12-09T03:00:00Z", what: "added", by: "工作室 Mac mini" }],
-  desk: [{ at: "2026-12-15T03:00:00Z", what: "access", to: "full", by: "app" }, { at: "2026-11-30T03:00:00Z", what: "added", by: "MacBook Pro" }],
-  night: [{ at: "2026-12-18T03:00:00Z", what: "off", by: "app" }, { at: "2026-11-18T03:00:00Z", what: "added", by: "build-box" }],
+  "desk-00000001": [{ at: "2026-12-15T03:00:00Z", what: "access", to: "full", by: "app" }, { at: "2026-11-30T03:00:00Z", what: "added", by: "MacBook Pro" }],
+  "night-00000002": [{ at: "2026-12-18T03:00:00Z", what: "off", by: "app" }, { at: "2026-11-18T03:00:00Z", what: "added", by: "build-box" }],
 }
 const theProgram = (id: string) => ({ program: withJobs().find((p) => p.id === id)!, changes: HISTORY[id] ?? [] })
 const theJob = (id: string) => w.jobs.find((j) => j.id === id)!
@@ -221,12 +220,6 @@ export const mock: DataLayer = {
     }, 200),
   dropDraft: (id) => answer(() => void drafts.delete(id)),
   reopenTopic: (id) => answer(() => { const root = w.messages.find((x) => x.id === chat(id).root); if (root?.topic) root.topic.state = "open"; return Object.assign(chat(id), { state: "open", closed: undefined }) }, 200),
-  like: (id, on) =>
-    answer(() => {
-      const m = w.messages.find((x) => x.id === id)!
-      return (m.likes = on ? [...m.likes, { id: ME.id, name: ME.name, avatar_url: ref("me").avatar_url }] : m.likes.filter((x) => x.id !== ME.id))
-    }),
-  likes: (c, after) => answer(() => w.messages.filter((m) => m.conversation.id === c && m.id > after && m.likes.length).map(({ id, likes }) => ({ id, likes }))),
   asks: () => answer(() => w.asks),
   answerAsk: (id, allow) => answer(() => (tell("asks"), Object.assign(w.asks.find((a) => a.id === id)!, { answered_at: now(), allow, by: "web" })), 200),
   programs: () => answer(() => ({ programs: withJobs(), per_day: 50, today: w.programs.reduce((n, p) => n + p.today, 0) })),
@@ -307,7 +300,12 @@ export const mock: DataLayer = {
       return g
     }, 400),
   invite: () => answer(() => undefined, 200),
-  setGroupSessions: (id, sessions) => answer(() => (group(id).my_sessions = w.agents.filter((a) => sessions.includes(a.id)).map(w.slim)) as AgentRef[]),
+  setGroupSessions: (id, sessions) =>
+    answer(() => {
+      const main = chat(group(id).main!)
+      main.listening = [...(main.listening ?? []).filter((x) => !w.agents.some((a) => a.id === x)), ...sessions]
+      return (group(id).my_sessions = w.agents.filter((a) => sessions.includes(a.id)).map(w.slim)) as AgentRef[]
+    }),
   renameGroup: (id, name) => answer(() => Object.assign(group(id), { name }), 200),
   setGroupAvatar: (id, p) => answer(() => (group(id).avatar_url = URL.createObjectURL(p)), 300),
   removeGroupAvatar: (id) => answer(() => void (group(id).avatar_url = undefined)),

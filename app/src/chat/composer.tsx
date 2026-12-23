@@ -10,8 +10,8 @@ import {
   conversationOf,
   detach,
   draftOf,
-  heldIn,
   keepDraft,
+  liveIn,
   mediaKind,
   mentionsOf,
   refreshList,
@@ -24,7 +24,7 @@ import {
   type ThreadKey,
 } from "@/data/store"
 import { ago, fileSize, toolName } from "@/lib/format"
-import { plain } from "@/lib/markdown"
+import { quoted } from "@/lib/markdown"
 import { useObjectUrl } from "@/lib/useObjectUrl"
 import { Bold, Ghost, Key } from "@/ui/bits"
 import { Avatar, Tile } from "@/ui/faces"
@@ -78,7 +78,7 @@ export function Whom({ s, u, sub, dev, listed }: { s: State; u: Ui; sub: Subject
   if (listed && !only) return null
   // A topic from a list doesn't say yet who is in it.
   if (c.kind !== "channel" && c.id > 0 && !c.sessions && s.details[c.id]?.status !== "ready") return <span className={cls} />
-  const n = heldIn(s, c).filter((x) => x.online).length
+  const n = liveIn(s, c)
   return (
     <button type="button" className={cls} onClick={() => (dev === "p" ? setUi({ sheet: { name: c.kind === "channel" ? "hears" : "join", id: c.id } }) : (setUi({ side: "who" }), showBeside("members", key)))}>
       <span>
@@ -163,7 +163,7 @@ function Above({ s, k }: { s: State; k: ThreadKey }) {
           <I of={Reply} size={15} />
           <span>
             <b>{re.from_name}</b>
-            {plain(re.text ?? re.preview ?? "")}
+            {quoted(re)}
           </span>
           <Ghost label={t("Stop replying")} onClick={() => stopReplying(k)}>
             <I of={X} size={15} />
@@ -233,19 +233,25 @@ export function Composer({ s, u, sub, dev, listed }: { s: State; u: Ui; sub: Sub
     if (group !== undefined) refreshList("groups")
   }, [group])
   // eslint-disable-next-line react-hooks/exhaustive-deps -- what it takes from the rest of the state is these
-  const names = useMemo(() => (c && c.kind !== "direct" ? mentionsOf(s, c) : []), [c, s.groups, s.channels, s.account?.id])
+  const names = useMemo(() => (c ? mentionsOf(s, c) : []), [c, s.groups, s.channels, s.contacts, s.account?.id])
   const named = useMemo(() => namedIn(text, names), [text, names])
   const only = named.filter((m) => m.kind === "session").map((m) => m.name).join(t(", ")) || undefined
   useEffect(() => {
     setUi((x) => (x.named[key] === only ? {} : { named: { ...x.named, [key]: only } }))
   }, [key, only])
+  // With one person: naming a session of theirs sends it there instead of to their inbox.
+  const theirs = c?.kind === "direct" ? contactOf(s, c.peer!.id)?.sessions.find((x) => (x.id ?? x.short_id) === named[0]?.id)?.short_id : undefined, chat = c?.id
+  useEffect(() => {
+    if (theirs && chat) chooseRecipient(chat, theirs)
+  }, [chat, theirs])
+  const offered = names.filter((m) => m.kind === "member" || m.online)
   const [caret, setCaret] = useState<number>()
   /** Escape closed the list for the @ that starts there. */
   const [shut, setShut] = useState<number>()
   const [nav, setNav] = useState({ of: "", i: 0 })
   const list = useId()
-  const typing = caret === undefined || !names.length ? undefined : typingAt(text, caret)
-  const found = typing && typing.start !== shut ? matching(names, typing.query) : []
+  const typing = caret === undefined || !offered.length ? undefined : typingAt(text, caret)
+  const found = typing && typing.start !== shut ? matching(offered, typing.query) : []
   const rows = [...found.filter((m) => m.kind === "session"), ...found.filter((m) => m.kind === "member")]
   const of = typing ? `${typing.start}:${typing.query}` : "", at = nav.of === of && nav.i < rows.length ? nav.i : 0
   const put = useRef<number>(undefined)
@@ -285,7 +291,7 @@ export function Composer({ s, u, sub, dev, listed }: { s: State; u: Ui; sub: Sub
     setHeld(false)
     // The conversation as it is now: who it goes to may have been picked since this was drawn.
     const now = c && (conversationOf(s, c.id) ?? c)
-    send(key, now ? addressOf(s, now) : "", text.trim() ? text : "", { mentions: named.length ? named.map((m) => (m.kind === "session" ? { session: m.id } : { account: m.id })) : undefined })
+    send(key, now ? addressOf(s, now) : "", text.trim() ? text : "", { mentions: named.length && c?.kind !== "direct" ? named.map((m) => (m.kind === "session" ? { session: m.id } : { account: m.id })) : undefined })
     write("", 0)
   }
   const goNow = useRef(go)
@@ -316,11 +322,11 @@ export function Composer({ s, u, sub, dev, listed }: { s: State; u: Ui; sub: Sub
       value={text}
       placeholder={kind === "g" ? t("Message # {name}", { name: sub.name }) : t("Message {name}", { name: sub.name })}
       enterKeyHint={byTouch() ? "enter" : "send"}
-      role={names.length ? "combobox" : undefined}
-      aria-expanded={names.length ? rows.length > 0 : undefined}
+      role={offered.length ? "combobox" : undefined}
+      aria-expanded={offered.length ? rows.length > 0 : undefined}
       aria-controls={rows.length ? list : undefined}
       aria-activedescendant={rows.length ? `${list}-${at}` : undefined}
-      aria-autocomplete={names.length ? "list" : undefined}
+      aria-autocomplete={offered.length ? "list" : undefined}
       onChange={(e) => {
         const next = e.target.value, whole = (e.nativeEvent as InputEvent).isComposing ? undefined : deleteWhole(text, next, names)
         setCaret(whole?.caret ?? e.target.selectionStart)
@@ -384,7 +390,7 @@ export function Composer({ s, u, sub, dev, listed }: { s: State; u: Ui; sub: Sub
           <Ghost label={t("Attach")} onClick={() => picker.current!.click()}>
             <I of={Paperclip} size={17} />
           </Ghost>
-          {names.length > 0 && (
+          {offered.length > 0 && (
             <Ghost label={t("Mention")} onClick={at1}>
               <I of={AtSign} size={17} />
             </Ghost>
@@ -397,3 +403,23 @@ export function Composer({ s, u, sub, dev, listed }: { s: State; u: Ui; sub: Sub
     </div>
   )
 }
+/** The box before it is known whom one talks with. */
+export const ComposerBones = ({ phone }: { phone?: boolean }) => (
+  <div className={`comp ${phone ? "is-phone" : ""}`} inert>
+    {phone ? (
+      <div className="comp-row">
+        <label className="well is-field">
+          <textarea rows={1} />
+        </label>
+      </div>
+    ) : (
+      <div className="well is-field">
+        <textarea rows={1} />
+        <div className="comp-bar">
+          <i />
+          <Key look="send" icon disabled />
+        </div>
+      </div>
+    )}
+  </div>
+)

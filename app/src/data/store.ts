@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react"
 import { kindOf } from "@/lib/file-kind"
+import { partOf } from "@/lib/part"
 import { shrinkPicture, videoCover } from "@/lib/picture"
 import type { Accepted, Account, AccountRef, Activity, AgentRef, Ask, Block, Change, Channels, Contact, ContactShare, Conversation, ConversationPrefs, Device, FileRef, Group, GroupHit, InReplyTo, Message, MyAgent, Program, Receipt, ReportReason, Request, SentRequest, ShareLevel, Spawn, Uploaded, TopicDraft } from "./contract"
 import { ApiError, messageOf, noAnswer, type DataLayer, type Named, type Page, type Picked, type Start } from "./layer"
@@ -256,7 +257,9 @@ async function load(key: ListKey, quiet = false) {
   try {
     const data = await fetchers[key]()
     if (seq[key] !== n) return
+    const blocks = key === "blocks" && dataOf(state.blocks)
     set({ [key]: ready(data) })
+    if (blocks && idsOf(blocks) !== idsOf(data as Block[])) regroup()
     if (key === "agents" || key === "conversations") showAll()
     if (key === "groups") missingChannels()
   } catch (e) {
@@ -396,7 +399,8 @@ async function loadDetail(id: number) {
 /** The message a topic was opened from, from its channel. One that is gone, or not mine to see, stays away. */
 async function loadRoot({ root, channel }: Pick<Conversation, "root" | "channel">) {
   if (root === undefined || channel === undefined || state.roots[root]) return
-  const put = (m?: Message) => m?.id === root && set({ roots: { ...state.roots, [root]: m } })
+  const n = seq.roots
+  const put = (m?: Message) => m?.id === root && seq.roots === n && set({ roots: { ...state.roots, [root]: m } })
   const shown = state.threads[`c:${channel}`]
   const here = shown?.status === "ready" ? shown.data.messages.find((m) => m.id === root) : undefined
   if (here) return void put(here)
@@ -641,7 +645,7 @@ async function fetchNewer(key: ThreadKey) {
 }
 
 /** What of a message still changes once it's said. */
-const marksOf = (m: Message) => JSON.stringify([m.state, m.receipts, m.topic, m.likes])
+const marksOf = (m: Message) => JSON.stringify([m.state, m.receipts, m.topic])
 /** Replaces the messages a thread shows by newer copies of the same ones, where they differ. */
 function renew(key: ThreadKey, copies: Map<number, Message>) {
   const t = state.threads[key]
@@ -658,37 +662,6 @@ async function renewTopics(key: ThreadKey) {
   if (t?.status !== "ready" || unborn(key)) return
   const p = await fetchPage(key).catch(expired)
   if (typeof p === "object") renew(key, new Map(p.messages.map((m) => [m.id, m])))
-}
-/** Someone put a 👍 on a message of an open conversation, or took it back. */
-async function renewLikes(key: ThreadKey, chat: number) {
-  const t = state.threads[key]
-  const mine = t?.status === "ready" ? t.data.messages.filter((m) => m.conversation.id === chat) : []
-  if (!mine.length) return
-  try {
-    const now = new Map((await api.likes(chat, mine[0].id - 1)).map((m) => [m.id, m.likes]))
-    const copies = mine.map((m) => ({ ...m, likes: now.get(m.id) ?? [] }))
-    renew(key, new Map(copies.map((m) => [m.id, m])))
-  } catch (e) {
-    expired(e)
-  }
-}
-/** Puts my 👍 on a message or takes it back: at once here, and back again when the server says no. Throws ApiError. */
-export async function like(key: ThreadKey, m: Message) {
-  const me = state.account
-  if (!me) return
-  const on = !m.likes.some((p) => p.id === me.id)
-  const put = (likes: Message["likes"]) => {
-    if (state.roots[m.id]) set({ roots: { ...state.roots, [m.id]: { ...m, likes } } })
-    renew(key, new Map([[m.id, { ...m, likes }]]))
-  }
-  put(on ? [...m.likes, { id: me.id, name: me.name, avatar_url: me.avatar_url }] : m.likes.filter((p) => p.id !== me.id))
-  try {
-    const likes = await api.like(m.id, on)
-    put(likes)
-  } catch (e) {
-    put(m.likes)
-    if (!expired(e)) throw asApiError(e)
-  }
 }
 
 const readUpTo: Partial<Record<ThreadKey, number>> = {}
@@ -809,15 +782,16 @@ export function openThread(key: ThreadKey) {
 export async function loadOlder(key: ThreadKey) {
   const t = state.threads[key]
   if (t?.status !== "ready" || t.data.older === "loading" || !t.data.hasMore || !t.data.messages.length) return
-  const before = t.data.messages[0].id
+  const before = t.data.messages[0].id, n = seq[key]
   setThread(key, ready({ ...t.data, older: "loading" }))
   try {
     const p = await fetchPage(key, { before })
+    if (seq[key] !== n) return
     const cur = state.threads[key]
     if (cur?.status === "ready") setThread(key, ready({ messages: [...p.messages, ...cur.data.messages], hasMore: p.has_more, older: "idle" }))
   } catch (e) {
     const cur = state.threads[key]
-    if (!expired(e) && cur?.status === "ready") setThread(key, ready({ ...cur.data, older: "error" }))
+    if (!expired(e) && seq[key] === n && cur?.status === "ready") setThread(key, ready({ ...cur.data, older: "error" }))
   }
 }
 
@@ -1097,15 +1071,6 @@ const quoteOf = (m: Message): InReplyTo => ({
   from_name: whoOf(state, m),
   preview: m.body ? Array.from(m.body.replace(/\n/g, " ")).slice(0, 80).join("") : m.files[0]?.name,
 })
-/**
- * The part of `body` a reply quotes, from what was selected in it (API-015 `quote_text`): without the spaces around it,
- * its first 500 characters; none when nothing or all of it was selected, or when it isn't in `body` as written: what's
- * selected across bold text or a link (RULE-026) is without their marks, and the server only takes a part of the body.
- */
-export function partOf(body: string, selected = "") {
-  const part = selected.trim()
-  return part && part !== body.trim() && body.includes(part) ? Array.from(part).slice(0, 500).join("") : undefined
-}
 /** The next message in the thread replies to `m`, or to the part of it that was selected (FLOW-REPLY S1). */
 export const replyTo = (key: ThreadKey, m: Message, selected?: string) =>
   set({ replying: { ...state.replying, [key]: { ...quoteOf(m), text: partOf(m.body, selected) } } })
@@ -1216,8 +1181,10 @@ export function showDraft(key: ThreadKey) {
 
 // ── Keeping up ───────────────────────────────────────────────────────────────
 
+/** `lists`: where a message moves the chats, the groups and the sessions, and what is unread there. */
+type Moved = Omit<Change, "area"> & { area: Change["area"] | "lists" }
 /** Fetches what changed again; the open thread along with what it shows of it (FLOW-LIVE S6). */
-function refetch({ area, conversation, group }: Change) {
+function refetch({ area, conversation, group }: Moved) {
   const open = [...openKeys.keys()].filter((k) => !unborn(k))
   /** Of my own chat with my sessions, or of an open one: a session's thread doesn't say which conversation it is. */
   const here = open.filter((k) => k.startsWith("a:") || conversation === undefined || k === `c:${conversation}`)
@@ -1235,20 +1202,25 @@ function refetch({ area, conversation, group }: Change) {
       return void loadAsks()
     case "programs":
       return void loadPrograms()
-    case "messages":
+    case "messages": {
       here.forEach(newer)
-      // A session's own thread isn't told apart from its conversation: what it shows in the list moved too. Once a second,
-      // however many conversations are busy: the server takes 600 requests a minute from a sign-in.
-      changed({ area: "agents" })
+      // The server says no more than where something was said. Once a second, however many conversations are busy: it takes
+      // 600 requests a minute from a sign-in.
+      const its = conversation === undefined ? undefined : conversationOf(state, conversation)
+      for (const g of its ? [its.group] : (dataOf(state.groups) ?? []).map((g) => g.id)) if (g) behind.add(g)
+      changed({ area: "lists" })
+      return
+    }
+    case "lists":
+      load("conversations", true)
+      load("groups", true)
+      load("agents", true)
       return
     case "receipts":
       here.forEach(newer)
       return
     case "drafts":
       if (conversation && state.topicDrafts[conversation]) void openDraft(conversation)
-      return
-    case "likes":
-      if (conversation) here.forEach((k) => renewLikes(k, conversation))
       return
     case "channels": {
       if (!group) return
@@ -1264,6 +1236,8 @@ function refetch({ area, conversation, group }: Change) {
   if (area === "conversations") load("groups", true)
   // What a contact can see changed here or elsewhere, or one of my sessions messaged them (RULE-019). Not for someone
   // no longer a contact: the server refuses.
+  // Whom I block changed on another device, too: contacts don't say it of someone who isn't one.
+  if (area === "contacts") load("blocks", true)
   if (area === "contacts")
     void loaded.then(() => {
       const contacts = dataOf(state.contacts)
@@ -1275,12 +1249,12 @@ function refetch({ area, conversation, group }: Change) {
 // What was fetched in the last second, and whether it changed again since.
 const settling = new Map<string, boolean>()
 /** What changed while the page was hidden: fetched when it is shown again. */
-const missed = new Map<string, Change>()
+const missed = new Map<string, Moved>()
 /**
  * Something in an area changed (API-079, or the page shown again): fetch it again at once, then at most once a
  * second; changes within that second make one more fetch after it.
  */
-function changed(change: Change) {
+function changed(change: Moved) {
   if (!state.account) return
   const what = [change.area, change.conversation, change.group].join()
   if (!foreground()) return void missed.set(what, change)
@@ -2034,23 +2008,44 @@ export async function removeAvatar() {
   if ((await act(api.removeAvatar)) && state.account) set({ account: { ...state.account, avatar_url: undefined } })
 }
 
-/** Group chats are fetched again when next opened: the server leaves out what a blocked person sent (RULE-013). */
+const idsOf = (l: Block[]) => l.map((b) => b.account.id).sort().join()
+/**
+ * Whom I block changed: the server leaves out what they say in groups (RULE-013), so what's here of any chat goes, and so
+ * does what is still on its way, asked for before; those that are open are fetched again.
+ */
+function regroup() {
+  const chats = [...openKeys.keys()].filter((k) => k.startsWith("c:"))
+  for (const k of ["roots", ...Object.keys(seq).filter((k) => k.startsWith("c:"))]) turn(k)
+  const blocked = new Set(dataOf(state.blocks)?.map((b) => b.account.id))
+  set({
+    threads: Object.fromEntries(Object.entries(state.threads).filter(([k]) => !k.startsWith("c:"))),
+    roots: Object.fromEntries(Object.entries(state.roots).filter(([, m]) => m && !blocked.has(m.from.account_id))),
+  })
+  for (const k of chats) {
+    void loadThread(k)
+    const c = conversationOf(state, Number(k.slice(2)))
+    if (c) void loadRoot(c)
+  }
+  refetch({ area: "conversations" })
+  for (const g of dataOf(state.groups) ?? []) behind.add(g.id)
+  const shown = shownGroup(state)
+  if (shown) loadChannels(shown.id)
+}
 function markBlocked(who: AccountRef, blocked: boolean) {
   const contacts = dataOf(state.contacts)
-  const threads = Object.fromEntries(Object.entries(state.threads).filter(([k]) => !k.startsWith("c:") || openKeys.has(k as ThreadKey)))
   const blocks = dataOf(state.blocks) ?? []
   set({
-    threads,
     blocks: ready(blocked ? [{ account: who, created_at: new Date().toISOString() }, ...blocks.filter((b) => b.account.id !== who.id)] : blocks.filter((b) => b.account.id !== who.id)),
     ...(contacts && { contacts: ready(contacts.map((c) => (c.id === who.id ? { ...c, blocked } : c))) }),
   })
+  regroup()
 }
 /** API-058. Blocking someone already blocked counts as done (FLOW-BLOCK S2). */
 export async function block(accountId: number) {
   if (!(await act(() => api.block(accountId)))) return
   markBlocked({ id: accountId, name: nameOf(state, accountId) ?? String(accountId), avatar_url: photoOf(state, accountId) }, true)
   load("contacts", true)
-  load("conversations", true)
+  load("blocks", true)
 }
 /** API-059. Someone no longer blocked counts as unblocked. */
 export async function unblock(accountId: number) {
@@ -2062,6 +2057,7 @@ export async function unblock(accountId: number) {
   }
   markBlocked({ id: accountId, name: "" }, false)
   load("contacts", true)
+  load("blocks", true)
 }
 /** API-061 */
 export const report = (accountId: number, reason: ReportReason, note?: string, groupId?: number) => act(() => api.report(accountId, reason, note, groupId))
@@ -2244,24 +2240,26 @@ export const groupOf = (s: State, id: number) => dataOf(s.groups)?.find((g) => g
 /** Someone or a session to @ in a channel, a topic or a huddle; `insert` is what goes after the @. */
 export type Mention =
   | { key: string; kind: "member"; name: string; insert: string; id: number; url?: string }
-  | { key: string; kind: "session"; name: string; insert: string; id: string; owner?: { id: number; name: string }; tool: string; avatar?: string }
+  | { key: string; kind: "session"; name: string; insert: string; id: string; owner?: { id: number; name: string }; tool: string; avatar?: string; online: boolean }
 /** The sessions what is said in a conversation goes to when it names nobody: those listening in a channel, those in the rest. */
 export const heldIn = (s: State, c: Conversation) =>
   c.kind === "channel" ? ((c.group && dataOf(s.channels[c.group] ?? LOADING)?.sessions) || []).filter((x) => c.listening?.includes(x.id)) : (c.sessions ?? [])
+/** How many of them are online: those get it at once. */
+export const liveIn = (s: State, c: Conversation) => heldIn(s, c).filter((x) => x.online).length
 /**
  * What typing @ lists (REQ-107, RULE-015): the sessions that hear the conversation, then the people in it who can still
- * receive. A name the list has twice, ignoring case (a member and a session count too), would @ both, so it inserts the
- * person's account ID or the session's short ID instead.
+ * receive; with one person, the sessions of theirs I can see. A name the list has twice, ignoring case (a member and a
+ * session count too), would @ both, so it inserts the person's account ID or the session's short ID instead.
  */
 export function mentionsOf(s: State, c: Conversation): Mention[] {
   const members = c.group ? (groupOf(s, c.group)?.members.filter((m) => m.active) ?? []) : (c.people ?? [])
-  const people = members.filter((m) => !isMe(s, m.id))
-  const sessions = heldIn(s, c)
+  const people = c.kind === "direct" ? [] : members.filter((m) => !isMe(s, m.id)), peer = c.kind === "direct" ? c.peer : undefined
+  const sessions = peer ? (contactOf(s, peer.id)?.sessions ?? []).map((x) => ({ ...x, id: x.id ?? x.short_id, account_id: peer.id })) : heldIn(s, c)
   const names = [...people.map((m) => m.name), ...sessions.map((x) => x.title)].map((n) => n.toLowerCase())
   const twice = (name: string) => names.filter((n) => n === name.toLowerCase()).length > 1
   const owner = (id: number) => (isMe(s, id) ? undefined : { id, name: nameOf(s, id) ?? "" })
   return [
-    ...sessions.map((x) => ({ key: `session-${x.id}`, kind: "session" as const, name: x.title, insert: twice(x.title) ? x.short_id : x.title, id: x.id, owner: owner(x.account_id), tool: x.tool, avatar: x.avatar })),
+    ...sessions.map((x) => ({ key: `session-${x.id}`, kind: "session" as const, name: x.title, insert: twice(x.title) ? x.short_id : x.title, id: x.id, owner: owner(x.account_id), tool: x.tool, avatar: x.avatar, online: x.online })),
     ...people.map((m) => ({ key: `member-${m.id}`, kind: "member" as const, name: m.name, insert: twice(m.name) ? String(m.id) : m.name, id: m.id, url: m.avatar_url })),
   ]
 }

@@ -82,13 +82,16 @@ export const Act = ({ icon, name, sub, red, end, disabled, onClick }: { icon: Re
 // ── Dialogs ──────────────────────────────────────────────────────────────────
 
 const STOPS = 'button:not(:disabled):not([tabindex="-1"]), input:not(:disabled), textarea:not(:disabled), a[href], [tabindex="0"]'
+/** What Tab stays inside of, the last opened last: only that one keeps it. */
+const traps: HTMLElement[] = []
 /** Tab stays inside while it is open, and goes back to where it was after. `first`: on a wide window what is written in first gets the cursor. */
 export function useTrap(ref: RefObject<HTMLElement | null>, first = true) {
   useEffect(() => {
     const el = ref.current!, from = document.activeElement as HTMLElement | null
+    traps.push(el)
     if (!el.contains(from)) (first ? (el.querySelector<HTMLElement>("[data-first]") ?? el) : el).focus({ preventScroll: true })
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Tab") return
+      if (e.key !== "Tab" || traps.at(-1) !== el) return
       const all = [...el.querySelectorAll<HTMLElement>(STOPS)].filter((x) => x.getClientRects().length && !x.closest("[inert]"))
       const end = e.shiftKey ? all[0] : all.at(-1)
       if (document.activeElement !== end && el.contains(document.activeElement)) return
@@ -98,6 +101,7 @@ export function useTrap(ref: RefObject<HTMLElement | null>, first = true) {
     addEventListener("keydown", onKey)
     return () => {
       removeEventListener("keydown", onKey)
+      traps.splice(traps.indexOf(el), 1)
       if (from?.isConnected) from.focus({ preventScroll: true })
     }
   }, [ref, first])
@@ -182,7 +186,7 @@ export function BottomSheet({ k, title, onClose = closeSheet, children }: { k: s
     <div className="scrim is-sheet" onClick={(e) => beside(e, onClose)}>
       <div ref={box} className="sheet" role="dialog" aria-modal="true" aria-label={title} tabIndex={-1}>
         <i className="grab" onPointerDown={pull} />
-        <Swap k={k} how={(a) => (a === "plus" ? "next" : "prev")}>
+        <Swap k={k} how={(a, b) => (a === "plus" || b === "part" ? "next" : "prev")}>
           {title && (
             <header>
               <h2>{title}</h2>

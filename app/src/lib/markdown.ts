@@ -54,6 +54,11 @@ export function plain(body: string, limit = 160): string {
   return [...out.join("").replace(/\s+/g, " ").trim()].slice(0, limit).join("")
 }
 const ENDS = new Set(["paragraph", "heading", "blockquote", "code"])
+/** What a reply shows of what it answers. A part taken from across bold words has only one side of their marks: that isn't shown. */
+export function quoted(q: { text?: string; preview?: string }) {
+  const line = plain(q.text ?? q.preview ?? "")
+  return line.split("**").length % 2 ? line : line.replace("**", "")
+}
 
 /**
  * Where `text` has an @name, the way the App finds one: an @ at the start or after anything but a letter, digit, ., +,

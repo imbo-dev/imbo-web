@@ -1,6 +1,6 @@
 import type { ComponentType } from "react"
 import { SendTo } from "@/chat/composer"
-import { MessageSheet } from "@/chat/held"
+import { MessageSheet, PartForm } from "@/chat/held"
 import { isHere, subjectOf } from "@/chat/subject"
 import { ChannelForm, SectionForm } from "@/channel/forms"
 import { Hears, Join, Mate } from "@/channel/hears"
@@ -62,6 +62,7 @@ export const SHEETS: { [N in Name]: Form<N> } = {
     },
   },
   message: { title: () => t("the messages"), Body: MessageSheet, bare: true },
+  part: { title: () => t("Select text"), Body: PartForm },
   "channel-menu": { title: (x) => named(x, x.sheet.id), Body: ({ sheet, ...x }) => <ChannelMenu {...x} id={sheet.id} /> },
   "session-menu": { title: (x) => titleOf(x, x.sheet.agent), Body: ({ sheet, ...x }) => <SessionMenu {...x} id={sheet.agent} /> },
   hears: { title: (x) => named(x, x.sheet.id), Body: Hears },

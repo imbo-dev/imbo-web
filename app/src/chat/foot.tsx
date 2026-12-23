@@ -1,7 +1,7 @@
 import { CircleCheck, Laptop, Unplug, type LucideIcon } from "lucide-react"
 import type { ReactNode } from "react"
 import type { Message, MyAgent } from "@/data/contract"
-import { nowOf, type State } from "@/data/store"
+import { cutOff, nowOf, type State } from "@/data/store"
 import { t } from "@/i18n"
 import { eventOf } from "@/lib/events"
 import { clock, sameDay, shortWhen, toolName } from "@/lib/format"
@@ -69,10 +69,10 @@ export function Working({ s, x }: { s: State; x: MyAgent }) {
         {[x.wake.detail, t("What you say now is kept, and it gets it once it's open again.")].filter(Boolean).join(" ")}
       </Told>
     )
-  if (x.wakeable)
+  if (x.wakeable || !cutOff(s, x))
     return (
       <Told key="closed" icon={Laptop} title={t("It's closed")}>
-        {t("Say something and it opens in the background on {on}.", { on })}
+        {x.wakeable ? t("Message it and it opens on that computer.") : t("Messages wait until it's open again.")}
       </Told>
     )
   return (

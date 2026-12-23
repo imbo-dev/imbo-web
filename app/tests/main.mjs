@@ -242,6 +242,8 @@ await run({
       await c.enter()
       await c.go("/contacts")
       await sees(c, "Dave from the release team")
+      const n = async (name) => Number(((await c.key(name).innerText()).match(/\d+/) ?? [0])[0]), unread = JSON.parse(stage("api", "carol", "GET", "/v1/conversations")).conversations.filter((x) => x.kind === "direct").reduce((n, x) => n + x.unread, 0)
+      if ((await n(/^Contacts/)) !== 1 || (await n(/^\d* ?Chats/)) !== 1 + unread) throw new Error(`Contacts ${await n(/^Contacts/)}, Chats ${await n(/^\d* ?Chats/)}, unread ${unread}`)
       await c.snap("request")
       await c.key("Accept").click()
     })
@@ -276,6 +278,52 @@ await run({
       await a.page.getByRole("button", { name: /From.*payments/ }).last().click()
       await a.page.getByRole("log", { name: "Forwarded chat" }).getByText("Refunds over 500 fail").waitFor()
       await a.snap("record")
+    })
+  },
+
+  async closed() {
+    const a = await visit("alice"), { agents } = kept(), id = stage("closed", `Old checks ${once}`), said = `Is it faster now (${once})?`
+    await a.enter()
+    await step("a session that is over, and that nothing opens, says so and keeps what is said to it", a, async () => {
+      await a.go(`/sessions/${id}`)
+      await sees(a, "Messages wait until it's open again.")
+      await a.says(/^Message Old checks/, said)
+      await a.page.keyboard.press("Enter")
+      await a.page.getByRole("log").getByRole("img", { name: "Not yet" }).waitFor()
+    })
+    await step("one can be ended, after a question", a, async () => {
+      await a.go(`/sessions/${agents["Faster first screen"]}`)
+      await a.key("Details", true).click()
+      await a.key("End session…").click()
+      await a.key("End session").click()
+      await sees(a, "Message it and it opens on that computer.")
+    })
+    await step("what is said to it then opens it again", a, async () => {
+      await a.says("Message Faster first screen", said)
+      await a.page.keyboard.press("Enter")
+      await until("it is open", async () => JSON.parse(stage("api", "alice", "GET", "/v1/agents")).agents.find((x) => x.id === agents["Faster first screen"]).online, 20000)
+      await a.page.getByText("Message it and it opens on that computer.").waitFor({ state: "detached" })
+      await a.page.getByRole("log").getByRole("img", { name: "Read" }).last().waitFor()
+    })
+  },
+
+  async many() {
+    const b = await visit("bob")
+    stage("many", "bob", "40")
+    await b.enter()
+    await step("of dozens of sessions some stand in the list, and the rest are a press away", b, async () => {
+      await b.go("/sessions")
+      await b.key(/^\d+ more/).first().waitFor()
+      await b.snap("many")
+    })
+    await step("one of them is found by its name", b, async () => {
+      await b.page.keyboard.press("Meta+k")
+      await b.page.getByRole("combobox").fill("shard 37")
+      await b.page.getByRole("option", { name: /Shard 37/ }).first().waitFor()
+      await b.page.keyboard.press("Enter")
+      await b.page.getByPlaceholder("Message Shard 37").waitFor()
+      await b.page.locator(".dir").getByRole("button", { name: /Shard 37/ }).waitFor()
+      await b.snap("many-found")
     })
   },
 

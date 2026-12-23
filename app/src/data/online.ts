@@ -117,8 +117,6 @@ export const online = {
   draftTopic: (id, session, client_msg_id) => call(c.topicDraft, "POST", `/v1/topics/${id}/draft`, { session, client_msg_id }),
   dropDraft: (id) => call(none, "DELETE", `/v1/topics/${id}/draft`),
   reopenTopic: async (id) => (await call(c.oneConversation, "POST", `/v1/topics/${id}/reopen`)).conversation,
-  like: async (id, on) => (await call(c.liked, on ? "PUT" : "DELETE", `/v1/messages/${id}/like`)).likes,
-  likes: async (id, after) => (await get(c.likes, `/v1/conversations/${id}/likes?after=${after}`)).messages,
   asks: async () => (await get(c.asks, "/v1/asks")).asks,
   answerAsk: async (id, allow) => (await call(c.answeredAsk, "POST", `/v1/asks/${encodeURIComponent(id)}/answer`, { allow })).ask,
   programs: () => get(c.programs, "/v1/programs"),

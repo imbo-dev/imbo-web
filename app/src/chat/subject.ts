@@ -8,7 +8,7 @@ import {
   conversationWith,
   dataOf,
   groupOf,
-  heldIn,
+  liveIn,
   isMe,
   memberOf,
   onStarted,
@@ -49,6 +49,8 @@ export const isHere = (x: Found): x is Subject => typeof x === "object" && "key"
 const none = { unread: 0, at: 0, read_up_to: 0, notify: "all" as const }
 const NAMES = { direct: "p", channel: "g", topic: "t", temp: "h" } as const
 
+/** How many sessions listen in a channel; none, nothing. */
+export const listenLine = (n: number) => (!n ? "" : n === 1 ? t("1 session listens") : t("{n} sessions listen", { n }))
 /** Under a chat's name: whose sessions are online, how many listen, where a topic is from. */
 export function subOf(s: State, c: Conversation) {
   if (c.kind === "direct") {
@@ -56,7 +58,7 @@ export function subOf(s: State, c: Conversation) {
     const n = p?.sessions.filter((x) => x.online).length ?? 0
     return !p ? "" : n === 1 ? t("1 session online") : n ? t("{n} sessions online", { n }) : t("No sessions online")
   }
-  if (c.kind === "channel") return c.about || (heldIn(s, c).length ? t("{n} sessions listen", { n: heldIn(s, c).length }) : t("No session listens"))
+  if (c.kind === "channel") return c.about || listenLine(liveIn(s, c)) || t("No session listens")
   if (c.kind === "topic") {
     const home = c.channel === undefined ? undefined : conversationOf(s, c.channel)
     return home ? t("Topic in # {name}", { name: conversationTitle(home) }) : t("Topic")

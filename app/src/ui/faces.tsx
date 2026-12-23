@@ -110,9 +110,9 @@ export function Avatar({ name, src, size = 40, online }: { name: string; src?: s
 export const Person = ({ s, id, name, size, online }: { s: State; id: number; name: string; size?: number; online?: boolean }) => <Avatar name={name} src={photoOf(s, id)} size={size} online={online} />
 
 const HUES = ["#A25751", "#24749E", "#4D783C", "#7F6385", "#9B5D32"]
-/** A program that hands out work: its picture, or its first letter on a color of its own. */
-export const AppTile = ({ name, src, size = 40, off }: { name: string; src?: string; size?: number; off?: boolean }) => (
-  <span className={`tile is-app ${off ? "is-off" : ""}`} style={size$(size, { background: src ? undefined : HUES[[...name].reduce((n, x) => n + x.codePointAt(0)!, 0) % HUES.length], fontSize: Math.round(size * 0.46) })}>
+/** A program that hands out work: its picture, or its first letter on a color of its own, by the end of its ID as in the App. */
+export const AppTile = ({ id, name, src, size = 40, off }: { id: string; name: string; src?: string; size?: number; off?: boolean }) => (
+  <span className={`tile is-app ${off ? "is-off" : ""}`} style={size$(size, { background: src ? undefined : HUES[(parseInt(id.slice(-8), 16) || 0) % HUES.length], fontSize: Math.round(size * 0.46) })}>
     {src ? <img src={src} alt="" /> : [...name.trim()][0]?.toUpperCase()}
   </span>
 )

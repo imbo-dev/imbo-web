@@ -5,7 +5,6 @@ import { fetchCover, fetchFile, fetchedFile, fileExpired, mediaOf, PICTURE_SHOWN
 import { Into } from "@/forward/said"
 import { t } from "@/i18n"
 import { fileSize } from "@/lib/format"
-import { kindOf } from "@/lib/file-kind"
 import { useObjectUrl } from "@/lib/useObjectUrl"
 import { B } from "@/ui/bits"
 import { FileArt } from "@/ui/file"
@@ -80,13 +79,12 @@ export function FileCard({ f, onOpen }: { f: FileRef; onOpen?: () => void }) {
         </span>
       </div>
     )
-  const kind = kindOf(f.name)
   return (
     <B cls="filecard" onClick={onOpen}>
       <FileArt name={f.name} />
       <span>
         <b title={f.name}>{f.name}</b>
-        <small>{[fileSize(f.size), kind?.word()].filter(Boolean).join(" · ")}</small>
+        <small>{fileSize(f.size)}</small>
       </span>
       <I of={Download} size={16} />
     </B>

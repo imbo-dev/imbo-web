@@ -82,8 +82,9 @@ function useDrop(on: boolean, take: (files: File[]) => void) {
   }
 }
 
+/** Said where nothing was said yet; a session that isn't open has that said at its foot. */
 const emptyOf = (sub: Subject) =>
-  sub.kind === "s" ? t("You haven't talked with it yet. If it's busy, it sees your message once this turn is done.") : sub.kind === "p" ? t("Nothing said yet. What you say goes to {name}.", { name: sub.name }) : t("Nothing said here yet.")
+  sub.kind === "s" ? sub.x?.online === false ? undefined : t("You haven't talked with it yet. If it's busy, it sees your message once this turn is done.") : sub.kind === "p" ? t("Nothing said yet. What you say goes to {name}.", { name: sub.name }) : t("Nothing said here yet.")
 
 /**
  * `head`: over what is said; `dock`: what stands at the foot in place of the box, `k` telling one from another. `listed`:
@@ -103,7 +104,7 @@ export function Talk({ s, u, sub, dev, head, dock, listed, branches, slim }: { s
       : opening
         ? undefined
         : (dock ?? { k: "say", node: <Composer s={s} u={u} sub={sub} dev={dev} listed={listed} /> })
-  const seek = seeking && <SeekBar s={s} u={u} sub={sub} keep={(m) => shows(s, key, m) && (!key.startsWith("a:") || [m.from.agent?.id, m.to?.id].includes(key.slice(2)))} />
+  const seek = seeking && <SeekBar s={s} u={u} sub={sub} keep={(m) => !m.event && shows(s, key, m) && (!key.startsWith("a:") || [m.from.agent?.id, m.to?.id].includes(key.slice(2)))} />
   return (
     <div className="talk" {...drop.on}>
       {phone ? (

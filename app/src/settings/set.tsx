@@ -49,7 +49,7 @@ function Account({ s, dev }: View) {
       </div>
       <div className="field">
         <span>{t("Email")}</span>
-        <b title={me.email}>{me.email}</b>
+        <b className="is-mail" title={me.email}>{me.email}</b>
         <i className="grow" />
         <Key look="plain" sm onClick={() => openSheet({ name: "email" })}>
           {t("Change|email")}

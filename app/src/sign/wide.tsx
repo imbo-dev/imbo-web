@@ -267,8 +267,9 @@ export function Wide({ f, v, me, isNew, bye, done }: { f: Flow; v?: Invited; me?
   const p = paneOf(f, v, me, isNew, bye, done), box = useRef<HTMLElement>(null)
   // Another step: what is filled in there gets the cursor.
   useEffect(() => box.current?.querySelector<HTMLInputElement>(".hi-b > :last-child [data-first]")?.focus(), [p.k])
-  // A title of two lines pushes what is under it down.
-  useLayoutEffect(() => box.current?.style.setProperty("--more", `${box.current.querySelector<HTMLElement>(".hi-h > :last-child h1")!.offsetHeight - 40}px`), [p.title])
+  // A title of more than one line pushes what is under it down; the second one has the place of what isn't said about it.
+  const lines = p.lead ? 1 : 2
+  useLayoutEffect(() => box.current?.style.setProperty("--more", `${Math.max(0, box.current.querySelector<HTMLElement>(".hi-h > :last-child h1")!.offsetHeight - 40 * lines)}px`), [p.title, lines])
   return (
     <div className="hi">
       <section className="hi-pane" ref={box}>

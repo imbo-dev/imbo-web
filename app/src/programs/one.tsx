@@ -222,7 +222,7 @@ function Page({ s, dev, p: kept }: Of) {
   return (
     <div className="set-c">
       <div className="g-top pr-top">
-        <AppTile name={p.name} src={p.avatar_url} size={64} off={!p.on} />
+        <AppTile id={p.id} name={p.name} src={p.avatar_url} size={64} off={!p.on} />
         <span className="line-t">
           <b title={p.name}>{p.name}</b>
           <small>{p.computer ? t("Works with {tool} in {folder} on {computer}", { computer: p.computer.name, folder: lastOf(p.folder)?.replaceAll("-", "-\u2060") ?? t("an empty folder"), tool: toolName(p.tool) }) : t("Its computer signed out, so its jobs can't be done.")}</small>

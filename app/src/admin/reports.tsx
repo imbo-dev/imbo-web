@@ -42,7 +42,7 @@ export function ReportList({ dev, at, turns }: { dev: Dev; at?: number; turns: n
   const { data, why, again } = useAsked(async () => ({ ...(await admin.reports(status, page)), key, page }), [key, turns])
   const box = useRef<HTMLDivElement>(null), here = data?.key === key ? data : undefined
   usePages(box, page, here)
-  useEffect(() => box.current!.querySelector("[aria-current]")?.scrollIntoView({ block: "nearest" }), [at, data?.key])
+  useEffect(() => void box.current!.querySelector("[aria-current]")?.scrollIntoView({ block: "nearest" }), [at, data?.key])
   return (
     <>
       <Head dev={dev} name={t("Reports")} />

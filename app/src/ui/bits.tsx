@@ -231,6 +231,13 @@ export const Bones = ({ n = 8, kind }: { n?: number; kind: "list" | "talk" }) =>
     ))}
   </div>
 )
+/** The same for the face and the name over a chat. */
+export const BarBones = () => (
+  <span className="bones is-bar" aria-hidden="true">
+    <i />
+    <span />
+  </span>
+)
 /** Something couldn't be fetched, where it would have been. */
 export const Failed = ({ why, again }: { why: string; again: () => void }) => (
   <div className="mem-none is-failed" role="alert">

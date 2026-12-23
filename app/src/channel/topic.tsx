@@ -63,7 +63,7 @@ export function TopicHead({ s, u, dev, sub }: View & { sub: Subject }) {
   // The list scrolls, so what a name opens hangs from the bar around it, under that name.
   const [spot, setSpot] = useState({ left: 0, top: 0 })
   const all = [
-    ...(c.people ?? []).map((x) => ({ key: `p:${x.id}`, says: x.name, label: isMe(s, x.id) ? t("Me") : x.name, busy: false, own: undefined, of: { account: x.id, name: x.name, avatar_url: x.avatar_url } })),
+    ...(c.people ?? []).map((x) => ({ key: `p:${x.id}`, says: x.name, label: isMe(s, x.id) ? t("You") : x.name, busy: false, own: undefined, of: { account: x.id, name: x.name, avatar_url: x.avatar_url } })),
     ...(c.sessions ?? []).map((x) => {
       const own = mine.find((a) => a.id === x.id), whose = isMe(s, x.account_id) ? undefined : nameOf(s, x.account_id)
       return { key: x.id, says: whose ? `${x.title} · ${whose}` : x.title, label: x.title, busy: !!own && nowOf(s, own) === "busy", own: own?.id, of: { session: x.id, name: x.title, avatar: x.avatar, tool: x.tool } }

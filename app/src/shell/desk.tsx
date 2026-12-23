@@ -7,10 +7,11 @@ import { KeepKey, topicDock, TopicHead, WrapKey } from "@/channel/topic"
 import { FileList, TopicList } from "@/channel/topics"
 import { seek } from "@/chat/pick"
 import { isHere, stayOf, subjectOf, type Found, type Subject } from "@/chat/subject"
+import { ComposerBones } from "@/chat/composer"
 import { Talk } from "@/chat/talk"
 import { Viewer } from "@/chat/viewer"
 import type { Group } from "@/data/contract"
-import { callsOf, conversationOf, cutOff, dataOf, groupOf, iRun, isMe, newsOf, nowOf, pendingTotal, photoOf, questionsTotal, refreshList, retry, retryChannels, waitingTotal, type Load, type State } from "@/data/store"
+import { callsOf, conversationOf, cutOff, dataOf, groupOf, iRun, isMe, newsOf, nowOf, pendingTotal, photoOf, questionsTotal, refreshList, retry, retryChannels, shownGroup, waitingTotal, type Load, type State } from "@/data/store"
 import { GroupMenu } from "@/group/menu"
 import { t } from "@/i18n"
 import { goUp, groupPath, navigate, placeOf, parentOf, personPath, setPath, type Place } from "@/lib/router"
@@ -20,7 +21,7 @@ import { PersonMenu } from "@/people/menu"
 import { PersonPage } from "@/people/person"
 import { Info } from "@/session/info"
 import { SessionMenu } from "@/session/menu"
-import { B, Bones, Failed, Ghost, Key, Search, Tabs } from "@/ui/bits"
+import { B, BarBones, Bones, Failed, Ghost, Key, Search, Tabs } from "@/ui/bits"
 import { Avatar, Place as Badge, TalkFace, Tile } from "@/ui/faces"
 import { Item, Menu, Modal } from "@/ui/frame"
 import { F, I } from "@/ui/icons"
@@ -77,14 +78,14 @@ function Rail({ s, u, at }: { s: State; u: View["u"]; at: Place }) {
 // ── The list ─────────────────────────────────────────────────────────────────
 
 function Mine({ s }: { s: State }) {
-  const me = s.account!, n = dataOf(s.agents)?.filter((a) => a.online).length ?? 0
+  const me = s.account!, n = dataOf(s.agents)?.filter((a) => a.online).length
   return (
     <div className="mebar">
       <B onClick={() => navigate(setPath())}>
         <Avatar name={me.name} src={photoOf(s, me.id)} size={32} />
         <span>
           <b>{me.name}</b>
-          <small>{n === 1 ? t("1 session online") : n ? t("{n} sessions online", { n }) : t("No sessions online")}</small>
+          {n !== undefined && <small>{n === 1 ? t("1 session online") : n ? t("{n} sessions online", { n }) : t("No sessions online")}</small>}
         </span>
       </B>
       <Ghost label={t("Settings")} onClick={() => navigate(setPath())}>
@@ -143,7 +144,7 @@ function Column({ s, u, dev, at }: View & { at: Place }) {
               </Listed>
             ) : (
               <Listed l={s.groups} again={() => retry("groups")}>
-                <p className="mem-none">{t("This group is gone, or you're no longer in it.")}</p>
+                {null}
               </Listed>
             )}
           </div>
@@ -341,8 +342,10 @@ const NoChat = ({ found }: { found: Exclude<Found, Subject> }) => (
       <Ghost cls="back-l" label={t("Back to the list")} onClick={() => setUi({ list: location.pathname })}>
         <I of={ChevronLeft} size={20} />
       </Ghost>
+      {found === "loading" && <BarBones />}
     </header>
     <Missing found={found} />
+    {found === "loading" && <ComposerBones />}
   </section>
 )
 const NoTopic = ({ found }: { found: Exclude<Found, Subject> }) => (
@@ -356,6 +359,7 @@ const NoTopic = ({ found }: { found: Exclude<Found, Subject> }) => (
       </Ghost>
     </header>
     <Missing found={found} />
+    {found === "loading" && <ComposerBones />}
   </aside>
 )
 
@@ -423,7 +427,8 @@ function People({ s, u, dev, at }: View & { at: Place }) {
 
 /** Where to go in a place that was opened with nothing picked: its first chat; none, there is nothing to open. */
 function firstIn(s: State, at: Place) {
-  if (at.key || at.page || at.set || at.tab !== "groups" || at.group === undefined) return undefined
+  if (at.key || at.page || at.set || at.tab !== "groups") return undefined
+  if (at.group === undefined) return dataOf(s.groups) && "/groups/new"
   const inside = dataOf(s.channels[at.group] ?? { status: "loading" })?.channels.filter((c) => !c.archived)
   const c = inside?.find((x) => x.main) ?? inside?.[0]
   return c && groupPath(at.group, c.id)
@@ -450,7 +455,7 @@ function Main({ s, u, dev, at }: View & { at: Place }) {
         <People s={s} u={u} dev={dev} at={at} />
       ) : !found ? (
         at.tab === "groups" ? (
-          <section className="chat" />
+          <section className="chat">{!g && dataOf(s.groups) && <p className="mem-none is-failed is-mid">{t("This group is gone, or you're no longer in it.")}</p>}</section>
         ) : (
           <Nothing s={s} at={at.tab === "chats" ? "chats" : "sessions"} />
         )
@@ -496,7 +501,9 @@ const lostOver = (close: () => void) => (x: ReactNode) => (
 )
 
 /** `at`: the place that is open; `over`: settings open over it. */
-export function Desk({ s, u, dev, at: asked, over }: View & { at: Place; over?: Place }) {
+export function Desk({ s, u, dev, at: named, over }: View & { at: Place; over?: Place }) {
+  // Without a group in the address, the one that was open last.
+  const asked = named.tab === "groups" && named.group === undefined && !named.page ? { ...named, group: shownGroup(s)?.id } : named
   const band = useBand(), first = firstIn(s, asked), at = (over && first && placeOf(first)) || asked
   useEffect(() => {
     if (!first || over) return
@@ -514,9 +521,9 @@ export function Desk({ s, u, dev, at: asked, over }: View & { at: Place; over?: 
       <Rail s={s} u={u} at={at} />
       <Main s={s} u={u} dev={dev} at={at} />
       <RowMenu s={s} u={u} />
-      {u.palette !== null && <Palette s={s} q={u.palette} dev={dev} />}
       {over && <Part of={rest} lost={lostOver(shutSet)}>{({ Settings, GroupSet }) => (over.tab === "me" ? <Settings s={s} u={u} dev={dev} part={over.set!} /> : g && <GroupSet s={s} u={u} dev={dev} g={g} part={over.set!} />)}</Part>}
       {u.sheet && <Part of={rest} lost={lostOver(closeSheet)}>{({ SHEETS }) => <Dialog s={s} u={u} dev={dev} sheet={u.sheet!} SHEETS={SHEETS} />}</Part>}
+      {u.palette !== null && <Palette s={s} q={u.palette} dev={dev} />}
       {u.view && <Viewer dev={dev} view={u.view} />}
     </div>
   )

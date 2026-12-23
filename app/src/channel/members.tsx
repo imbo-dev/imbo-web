@@ -43,7 +43,7 @@ export function Members({ s, dev, c }: View & { c: Conversation }) {
   const people = g.members.filter((m) => m.active), hears = (x: Row) => !!c.listening?.includes(x.id)
   const v = q.trim().toLowerCase(), hit = (...of: (string | undefined)[]) => !v || of.some((x) => x?.toLowerCase().includes(v))
   const found = rows.filter((x) => hit(x.name, x.whose)), who = people.filter((m) => hit(m.name))
-  const online = (id: number) => (isMe(s, id) ? mine : (contactOf(s, id)?.sessions ?? l.data.sessions.filter((x) => x.account_id === id))).some((x) => x.online)
+  const online = (id: number) => (contactOf(s, id)?.sessions ?? l.data.sessions.filter((x) => x.account_id === id)).some((x) => x.online)
   const more = c.archived ? [] : choices(s, { only: ["mine"], skip: rows.map((x) => `s:${x.id}`) })
   const size = dev === "p" ? 36 : 28
 
@@ -133,7 +133,7 @@ export function Members({ s, dev, c }: View & { c: Conversation }) {
         ...who.map((m) => {
           const all = (
             <>
-              <Person s={s} id={m.id} name={m.name} size={size} online={online(m.id)} />
+              <Person s={s} id={m.id} name={m.name} size={size} online={!isMe(s, m.id) && online(m.id)} />
               <span className="mem-n">{m.name}</span>
             </>
           )

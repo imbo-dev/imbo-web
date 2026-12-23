@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as Press } from "react"
 import { Archive, ChevronRight, FolderPlus, GripVertical, Hash, Pencil } from "lucide-react"
 import type { Channels, Conversation, Group } from "@/data/contract"
-import { changeChannel, conversationTitle, iRun, orderChannels, retryChannels, type State } from "@/data/store"
+import { changeChannel, conversationTitle, iRun, liveIn, orderChannels, retryChannels, type State } from "@/data/store"
+import { listenLine } from "@/chat/subject"
 import { t } from "@/i18n"
 import { groupPath, navigate } from "@/lib/router"
 import { B, Bones, Failed, Ghost, Key } from "@/ui/bits"
@@ -101,7 +102,7 @@ function Order({ s, g, d }: { s: State; g: Group; d: Channels }) {
       <span className="line-t">
         <b title={conversationTitle(c)}>{conversationTitle(c)}</b>
       </span>
-      <small>{!c.listening?.length ? t("People only|channel") : c.listening.length === 1 ? t("1 session listens") : t("{n} sessions listen", { n: c.listening.length })}</small>
+      <small>{listenLine(liveIn(s, c)) || t("People only|channel")}</small>
     </>
   )
   return (

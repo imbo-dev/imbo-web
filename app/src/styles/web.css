@@ -1,7 +1,7 @@
 /* 网页自己的：铺满浏览器窗口、浏览器才有的滚动条和安全区、气泡改画法、几个没有设计稿的小状态 */
 
 /* 底：一屏高，页面本身不滚。手机上高度跟着键盘走，--screen 由 ui/screen.ts 写 */
-html, body { height: 100%; overflow: hidden; overscroll-behavior: none; scrollbar-gutter: auto; }
+:root, body { height: 100%; overflow: hidden; overscroll-behavior: none; scrollbar-gutter: auto; }
 #root { height: 100%; }
 .ground { position: fixed; inset: 0 0 auto; height: var(--screen, 100dvh); overflow: hidden; color: var(--semantic-color-text-primary); background: var(--semantic-color-surface-raised); font-size: var(--t-body); user-select: none; -webkit-user-select: none; }
 .ground :is(input, textarea, .bubble, .num, .v-doc, .nod pre, .nod ul, .info dd, .is-text) { user-select: text; -webkit-user-select: text; }
@@ -16,7 +16,7 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; scrollba
 .wide .viewer header { padding-left: 24px; }
 /* 滚动条占的地方一直留着，有没有内容、开不开弹框都不会把里面的东西顶歪 */
 .thread { scrollbar-gutter: stable; scrollbar-width: thin; }
-.wide :is(.is-set, .palette) { max-height: calc(100% - 48px); max-width: calc(100vw - 48px); box-sizing: border-box; } .wide .modal:not(.is-set) { max-height: calc(100% - 92px); max-width: calc(100vw - 96px); } .wide .modal:not(.is-set) { display: flex; flex-direction: column; } .wide .modal:not(.is-set) > :not(header) { min-height: 0; overflow-y: auto; scrollbar-width: none; margin: 0 -8px; padding: 4px 8px; }
+.wide :is(.is-set, .palette) { max-height: calc(100% - 48px); max-width: calc(100vw - 48px); box-sizing: border-box; } .wide .modal:not(.is-set) { max-height: calc(100% - 92px); max-width: calc(100vw - 96px); } .wide .modal:not(.is-set) { display: flex; flex-direction: column; } .wide .modal:not(.is-set) > :not(header) { min-height: 0; overflow-y: auto; scrollbar-width: none; margin: -4px -8px; padding: 4px 8px; }
 [data-theme="dark"] .drop { background: color-mix(in srgb, var(--semantic-color-surface-raised) 94%, transparent); }
 
 /* 气泡：底下那道边用 box-shadow，尾巴用遮罩。滤镜会让国内安卓自带浏览器把几只气泡画成同一只，长对话也滚不动 */
@@ -27,7 +27,7 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; scrollba
 .bubble.is-tail::before, .bubble.is-tail::after { bottom: -8px; width: 22px; height: 18px; clip-path: none; -webkit-mask: var(--tail) 0 0 / 100% 100% no-repeat; mask: var(--tail) 0 0 / 100% 100% no-repeat; }
 .bubble.is-tail::before { content: ""; position: absolute; z-index: -1; left: 0; background: var(--bubble-lip); translate: 0 1.5px; }
 .bubble:is(.is-own, .is-agent).is-tail::before { left: auto; right: 0; transform: scaleX(-1); }
-.bubble p { white-space: pre-line; } .nod header small { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .phone .nod.notice p { text-wrap: wrap !important; } .phone .sub-l .line-t > * { white-space: normal; } .viewer.on-p .v-go { display: none; } .m-line > .bubble:not([data-w]) :is(p, li, h1, h2, h3) { text-wrap: balance; }
+.bubble p { white-space: pre-line; } .nod header small { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .phone .nod.notice p { text-wrap: wrap !important; } .phone .sub-l .line-t > * { white-space: normal; } .viewer.on-p .v-go { display: none; }
 .bubble a { color: var(--semantic-color-text-link); text-decoration: underline; text-underline-offset: 2px; text-decoration-thickness: 1px; }
 .bubble.is-own a { color: inherit; }
 .bubble :is(h1, h2, h3) { font-size: 1em; font-weight: 600; } .bubble ul:not(.todo) { padding-left: 18px; display: grid; gap: 4px; } .bubble blockquote { margin: 0; padding-left: 10px; border-left: 2.5px solid color-mix(in srgb, currentColor 22%, transparent); } .bubble hr { width: 100%; margin: 10px 0; border: 0; border-top: 1px solid color-mix(in srgb, currentColor 16%, transparent); }
@@ -55,7 +55,7 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; scrollba
 .catch { position: absolute; z-index: 60; inset: 0; }
 
 /* 弹框自己拿着焦点时不描边，里面的东西照描 */
-[role="dialog"]:focus-visible { outline: none; }
+[role="dialog"]:focus-visible { outline: none; } .is-field:is(.is-err, .is-bad):has(:focus-visible) { outline: none; }
 .to > span { white-space: pre; }
 :is(.end, .halt) :is(p, ul) { margin: 0; }
 
@@ -66,7 +66,7 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; scrollba
 .comp.is-phone { padding-bottom: calc(10px + var(--low)); } .sheet { max-height: calc(100% - 24px - env(safe-area-inset-top)); box-sizing: border-box; overflow-y: auto; scrollbar-width: none; padding-bottom: calc(20px + var(--low)); }
 /* 表单比屏幕高时，要按的那个键留在底下 */
 .sheet:has(.make > footer) { padding-bottom: 0; }
-.sheet .make > footer { position: sticky; bottom: 0; z-index: 1; padding-bottom: calc(20px + var(--low)); background: var(--face); box-shadow: 0 2px var(--face); } .sheet .make > footer::before { content: ""; position: absolute; inset: auto 0 100%; height: 16px; background: linear-gradient(transparent, var(--face)); pointer-events: none; }
+.sheet .make > footer { position: sticky; bottom: 0; z-index: 1; padding-bottom: calc(20px + var(--low)); background: var(--face); box-shadow: 0 2px var(--face); } .sheet .make > footer::before { content: ""; position: absolute; inset: auto 0 100%; height: 32px; background: linear-gradient(transparent, var(--face)); pointer-events: none; }
 .phone .pickbar { margin-bottom: calc(14px + var(--low)); }
 .phone .thread { scrollbar-gutter: auto; scrollbar-width: none; overscroll-behavior: contain; } .phone :is(.pscroll, .sheet) { overscroll-behavior: contain; }
 .phone .m { -webkit-touch-callout: none; } .phone .bubble { user-select: none; -webkit-user-select: none; }
@@ -79,7 +79,7 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; scrollba
 .talk { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .m.is-lit .bubble, .m.is-lit .nod { animation: lit 1.6s .1s linear; } @keyframes lit { 0%, 60% { outline: 2px solid var(--semantic-color-action-primary); outline-offset: 2px; } 100% { outline: 2px solid transparent; outline-offset: 2px; } }
 .m-extra { display: grid; gap: 6px; justify-items: start; min-width: 0; } .m:is(.is-own, .is-agent) .m-extra { justify-items: end; }
-.m-after { display: flex; align-items: center; gap: 8px; min-height: 20px; } .m-after time { float: none; margin: 0; } .m:is(.is-own, .is-agent) .m-after { justify-content: flex-end; }
+.m-after { display: flex; align-items: center; gap: 8px; min-height: 20px; } .m-after time { display: flex; align-items: center; gap: 3px; padding: 0 4px; font-size: var(--t-micro); line-height: 16px; font-variant-numeric: tabular-nums; color: var(--semantic-color-text-tertiary); } .m-after time :is(button, i) { position: relative; display: grid; } .m-after time .readmark { color: inherit; } .m:is(.is-own, .is-agent) .m-after { justify-content: flex-end; }
 .m-note { padding: 0 4px; font-size: var(--t-sub); color: var(--semantic-color-text-tertiary); } .m-who { display: grid; border-radius: 10px; }
 .quote span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; white-space: normal; }
 .shots.is-many { grid-template-columns: repeat(2, auto); width: fit-content; }
@@ -108,7 +108,6 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; scrollba
 .v-wait { display: grid; justify-items: center; gap: 12px; color: var(--semantic-color-text-secondary); font-variant-numeric: tabular-nums; } .v-wait i { position: relative; width: 200px; height: 4px; border-radius: 2px; overflow: hidden; background: var(--semantic-color-surface-selected); } .v-wait i::after { content: ""; position: absolute; inset: 0; border-radius: 2px; background: var(--semantic-color-action-primary); transform-origin: 0 50%; transform: scaleX(var(--done)); transition: transform .2s linear; }
 .v-page { width: 100%; height: 100%; border: 0; border-radius: var(--semantic-radius-lg); background: #fff; } .v-doc.is-code { width: 860px; padding: 24px; line-height: 1.5; }
 .v-img:has(img) { width: 100%; height: 100%; min-height: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; } .v-img img { max-width: 100%; max-height: 100%; border-radius: var(--semantic-radius-md); box-shadow: 0 0 0 .5px var(--semantic-color-border-strong); } video.v-img { width: auto; max-height: 100%; border-radius: var(--semantic-radius-md); }
-.pressed.is-whole { max-height: 50vh; overflow-y: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-size: var(--t-body); line-height: 1.6; }
 .toast .link { font-weight: 600; white-space: nowrap; } .mem-none.is-page { place-content: center; height: 100%; box-sizing: border-box; padding: 24px; }
 .record, .shotbox { -webkit-mask-image: linear-gradient(#000 calc(100% - 28px), transparent); }
 
@@ -124,6 +123,8 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; scrollba
 /* 减少动态时所有进出都直接到位 */
 @media (prefers-reduced-motion: reduce) { .is-in, .is-pop, .side, .viewer, .scrim, .modal { animation-duration: 1ms !important; } .spin svg { animation-duration: 2.4s; } }
 
+/* 消息旁那排键不占气泡的地方：列宽放不下两样时外框先缩，键叠在气泡角上。话题那一栏照原型留着位 */
+.tools-at { flex: 0 99999 auto; min-width: 0; align-self: stretch; display: flex; align-items: flex-end; justify-content: flex-end; } :is(.is-own, .is-agent) .tools-at { justify-content: flex-start; } .side .m:not(.is-pick) .tools-at { flex-shrink: 0; }
 /* 消息旁那排键：键盘走到时也露出来；没有鼠标的平板点一下这条消息就出来 */
 .tools:has(:focus-visible), .m-body:has(> .m-line > .m-extra:hover) > .m-line .tools { opacity: 1; pointer-events: auto; } @media (hover: none) { .wide .m-line { cursor: pointer; } }
 /* 申请的人叫什么、编号多少，一行里 */
@@ -150,3 +151,6 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; scrollba
 @supports (hanging-punctuation: first) { .bubble[data-w] :is(p, li, h1, h2, h3) { text-wrap: wrap; } }
 /* A line thinner than a dot of the screen isn't drawn there either. */
 @media (resolution < 2dppx) { .news::before, .news::after { height: 1px; } }
+/* One card at a time: a dialog opened from another stands in its place, over the same dimmed page. */
+.scrim:has(+ .scrim) > .modal { visibility: hidden; } .scrim + .scrim { background: none; }
+.bones.is-bar { display: flex; align-items: center; gap: 10px; padding: 0; } .bones.is-bar i { width: 32px; height: 32px; } .bones.is-bar span { flex: none; width: 140px; }

@@ -81,7 +81,7 @@ const THEIRS: Partial<Record<Who, [title: string, tool: Tool, online: boolean][]
 type Block = string | { code: string[]; lang?: string } | { diff: string[] } | { list: string[] } | { todo: [boolean, string][] } | { table: string[][] }
 type File = [name: string, size: string, width?: number, height?: number]
 type From = "me" | "mine" | "it" | Who | `${"my" | Who}:${string}`
-type Line = { n: number; from: From; t: string; b?: Block[]; files?: File[]; to?: string; read?: [number, number]; quote?: number; topic?: string; at?: string[]; event?: string; closes?: string }
+type Line = { n: number; from: From; t: string; b?: Block[]; files?: File[]; to?: string; read?: [number, number]; quote?: number; topic?: string; at?: string[]; event?: string | { kind: string; group: { id: number; name: string }; accounts?: Who[] }; closes?: string }
 
 const bytes = (s: string) => Number.parseFloat(s) * (s.endsWith("MB") ? 1 << 20 : s.endsWith("KB") ? 1024 : 1)
 let files = 0
@@ -147,8 +147,8 @@ const THREADS: Record<string, Line[]> = {
     { n: 55, from: "chen", t: "11:06", to: "me", files: [["首页走查-第二轮.pdf", "3.6 MB"]] },
     { n: 56, from: "chen", t: "11:08", to: "me", b: ["首页走查第二轮你先看标红的两处，剩下 7 处不急。"] },
   ],
-  "p:zhou": [{ n: 57, from: "zhou", t: "10:20", to: "me", b: ["全量的窗口定在哪天？我要提前跟客服说。"] }],
-  "p:sasha": [{ n: 58, from: "sasha:sandbox", t: "昨天 16:50", to: "my:sandbox", b: ["26 callbacks re-run, all green."] }],
+  "p:zhou": [{ n: 92, from: "zhou", t: "10:18", event: { kind: "dissolved", group: { id: 8842735, name: "双十一值班" } } }, { n: 57, from: "zhou", t: "10:20", to: "me", b: ["全量的窗口定在哪天？我要提前跟客服说。"] }],
+  "p:sasha": [{ n: 93, from: "sasha", t: "昨天 16:20", event: { kind: "removed", group: { id: 7507606, name: "结账改版" }, accounts: ["me"] } }, { n: 58, from: "sasha:sandbox", t: "昨天 16:50", to: "my:sandbox", b: ["26 callbacks re-run, all green."] }],
   "t:refund": [
     { n: 45, from: "me", t: "13:46", b: ["这两笔退款银行退了、我们没更新。你们三个查查卡在哪一步。"], read: [3, 3] },
     { n: 46, from: "my:risk", t: "13:49", b: ["这两笔都不是风控拦的，回调根本没进来。"], read: [2, 2] },
@@ -219,14 +219,14 @@ export const TOPIC = { key: "t:f400", id: 143, title: "旧字段周五就停", c
 const PAY = { task: "支付回调验签失败，过去 10 分钟 214 次。找出原因，能修就修。", input: "TypeError: signature.verify is not a function\n    at verifyCallback (src/callback/verify.ts:88:21)\n    at handle (src/callback/index.ts:41:9)\n\ncount=214  first=13:51  release=2.3.1-rc2" }
 const PROGRAMS: Program[] = [
   { id: "mon", name: "报错监控", on: true, access: "ask_first", computer: { id: "mini", name: "工作室 Mac mini", online: true, at_once: 3 }, tool: "claude-code", folder: "~/work/pay-gateway", per_day: 20, today: 6, open: 1, questions: 0, callback: "https://ops.yuan.example/imbo", key_hint: "7c2f", created_at: at("-13 10:20"), last_job_at: at("14:01") },
-  { id: "desk", name: "客服台", on: true, access: "full", computer: { id: "mbp", name: "MacBook Pro", online: true, at_once: 3 }, tool: "codex", folder: "~/code/storefront", per_day: 30, today: 11, open: 0, questions: 0, callback: "https://desk.yuan.example/jobs", key_hint: "e19a", created_at: at("-22 10:20"), last_job_at: at("14:03") },
-  { id: "night", name: "每夜巡检", on: false, access: "ask_first", computer: { id: "box", name: "build-box", online: true, at_once: 3 }, tool: "claude-code", folder: "/srv/infra", per_day: 5, today: 0, open: 0, questions: 0, callback: "https://ops.yuan.example/nightly", key_hint: "03bd", created_at: at("-34 10:20") },
+  { id: "desk-00000001", name: "客服台", on: true, access: "full", computer: { id: "mbp", name: "MacBook Pro", online: true, at_once: 3 }, tool: "codex", folder: "~/code/storefront", per_day: 30, today: 11, open: 0, questions: 0, callback: "https://desk.yuan.example/jobs", key_hint: "e19a", created_at: at("-22 10:20"), last_job_at: at("14:03") },
+  { id: "night-00000002", name: "每夜巡检", on: false, access: "ask_first", computer: { id: "box", name: "build-box", online: true, at_once: 3 }, tool: "claude-code", folder: "/srv/infra", per_day: 5, today: 0, open: 0, questions: 0, callback: "https://ops.yuan.example/nightly", key_hint: "03bd", created_at: at("-34 10:20") },
 ]
 const job = (id: string, by: string, created: string, state: Job["state"], title: string, content: Job["content"], more: Partial<Job> = {}): Job => ({ id, program: { id: by, name: PROGRAMS.find((p) => p.id === by)!.name }, state, access: "ask_first", session: { agent_id: `job-${id}`, title, online: state === "working" }, rejections: 0, computer_online: true, created_at: at(created), started_at: at(created), content, questions: [], ...more })
 const JOBS: Job[] = [
-  job("k1", "desk", "14:03", "done", "订单 8841", { task: "订单 8841 的退款到哪一步了，用一句客人看得懂的话回。", input: "order=8841", result: { 回客人: "退款 129 元已经在 13:20 退回原卡，银行一般 1 到 3 天到账。" } }, { finished_at: at("14:05") }),
+  job("k1", "desk-00000001", "14:03", "done", "订单 8841", { task: "订单 8841 的退款到哪一步了，用一句客人看得懂的话回。", input: "order=8841", result: { 回客人: "退款 129 元已经在 13:20 退回原卡，银行一般 1 到 3 天到账。" } }, { finished_at: at("14:05") }),
   job("j1", "mon", "14:01", "working", "回调验签失败", PAY),
-  job("k2", "desk", "13:47", "done", "换地址", { task: "客人要把没发货的订单改到新地址。", input: "order=8852", result: { 改了: "8852 的收货地址" } }, { finished_at: at("13:51") }),
+  job("k2", "desk-00000001", "13:47", "done", "换地址", { task: "客人要把没发货的订单改到新地址。", input: "order=8852", result: { 改了: "8852 的收货地址" } }, { finished_at: at("13:51") }),
   job("j2", "mon", "13:12", "done", "退款接口报 500", { task: "退款接口返回 500，找出原因。", input: "POST /v2/refund → 500\norder=8841  amount=129.00", result: { 原因: "银行返回的时间没带时区，存库时报错", 改了: "src/refund/parse.ts，补了 2 条测试", 要跟进: "没有" }, note: "只影响今天 12:40 以后的 3 笔，已经补上。" }, { finished_at: at("13:18") }),
   job("j3", "mon", "11:40", "expired", "对账任务变慢", { task: "对账任务从 4 分钟变成 31 分钟，看是哪一步慢了。", input: "job=reconcile  p50=31m" }, { error: "too_long", finished_at: at("13:40") }),
   job("j4", "mon", "昨天 09:12", "failed", "沙箱证书", { task: "沙箱环境的证书还有 3 天到期，换掉。", input: "cn=sandbox.pay  notAfter=2026-12-24" }, { error: "no_answer", finished_at: at("09:20"), questions: [{ n: 1, about: "production", asked_at: at("昨天 09:20"), content: { text: "要替换沙箱网关上的证书，会断开大约 5 秒。" } }] }),
@@ -246,7 +246,7 @@ export function build() {
       device_name: DEVICES.find((d) => d.id === device)!.name,
       last_online_at: ago(minutes),
       unread,
-      wakeable: state === "off",
+      wakeable: state === "off" && tool === "claude",
       project: { key: `${device}:${path}`, name },
       state: state === "busy" ? ("busy" as const) : state === "stuck" ? ("stuck" as const) : undefined,
       doing: state === "busy" ? DOING[id] : undefined,
@@ -298,9 +298,8 @@ export function build() {
       state: self && from === "me" ? "delivered" : undefined,
       receipts: l.read && { read: l.read[0], total: l.read[1] },
       quote: undefined,
-      likes: [],
       mentions: (l.at ?? []).map(one),
-      event: l.event ? { kind: l.event, accounts: [], sessions: [] } : undefined,
+      event: typeof l.event === "string" ? { kind: l.event, accounts: [], sessions: [] } : l.event && { sessions: [], by: { account: PEOPLE[who].id, name: PEOPLE[who].name }, ...l.event, accounts: (l.event.accounts ?? []).map((w) => ({ account: PEOPLE[w].id, name: PEOPLE[w].name })) },
     } satisfies Message
   })
   const byId = new Map(messages.map((m) => [m.id, m]))
@@ -319,7 +318,7 @@ export function build() {
       name: g.name,
       owner: { id: PEOPLE[g.owner].id, name: PEOPLE[g.owner].name },
       members: g.who.map((w): Member => ({ ...ref(w), active: true, role: role(w), sessions: w === "me" ? g.mine.map((x) => slim(mine.get(x)!)) : (THEIRS[w] ?? []).map(([title]) => slim(theirs.get(`${w}:${title}`)!)) })),
-      my_sessions: g.mine.map((x) => slim(mine.get(x)!)),
+      my_sessions: g.mine.filter((x) => !g.channels[0][7]?.includes(x)).map((x) => slim(mine.get(x)!)),
       avatar_url: g.avatar_url,
       discoverable: !!g.open,
       main: g.channels[0][1],

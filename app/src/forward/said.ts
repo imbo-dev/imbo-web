@@ -76,7 +76,6 @@ export function stage(s: State, f: Forward): { s: State; k: ThreadKey; kind: Kin
       reply_to: "",
       files: x.files,
       from_me: false,
-      likes: [],
       mentions: [],
       forward: x.forward && { source: { kind: "direct" }, count: x.forward.count, items: [] },
     }

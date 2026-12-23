@@ -2,21 +2,22 @@ import { useEffect, useRef, useState } from "react"
 import { ChevronDown, ChevronUp, Forward, Image, RotateCcw, Search, X } from "lucide-react"
 import type { Message } from "@/data/contract"
 import { dataOf, isMe, searchChat, type State, type ThreadKey } from "@/data/store"
+import { inner } from "@/forward/said"
 import { t } from "@/i18n"
 import { Copied, Ghost, Key } from "@/ui/bits"
 import { copy, getUi, openSheet, setUi, toast, unpick, type Ui } from "@/ui/state"
 import { I } from "@/ui/icons"
+import { PICKS } from "./message"
 import type { Subject } from "./subject"
 
 // What takes the place of the box while messages are picked, and the bar that finds words in a chat
 // (prototype/parts/9-states.js).
 
-
 const VIA = { app: () => t("App"), web: () => t("Web"), desktop: () => t("computer"), terminal: () => t("terminal") }
 /** Who sent it, as text names them: "bob docs-site", "alice · App"; never "You". */
 const senderOf = (m: Message) => m.from.name + (m.from.agent ? ` ${m.from.agent.title}` : ` · ${VIA[m.from.via ?? "terminal"]()}`)
-/** RULE-038: the messages as text, oldest first, one "sender: text" paragraph each; one of files only by their names. */
-const transcriptOf = (ms: Message[]) => ms.map((m) => `${senderOf(m)}: ${m.body || m.files.map((f) => f.name).join(", ")}`).join("\n\n")
+/** RULE-038: the messages as text, oldest first, one "sender: text" paragraph each; one of files only by their names, what one forwards by how many. */
+const transcriptOf = (ms: Message[]) => ms.map((m) => `${senderOf(m)}: ${[m.body || m.files.map((f) => f.name).join(", "), m.forward && inner(m.forward.count)].filter(Boolean).join("\n")}`).join("\n\n")
 /** The messages picked in a thread, oldest first; the one a topic was opened from is among them. */
 export function pickedIn(s: State, key: ThreadKey, ids: number[], root?: Message) {
   const th = s.threads[key]
@@ -28,7 +29,7 @@ export function PickBar({ s, u, sub }: { s: State; u: Ui; sub: Subject }) {
   const text = () => transcriptOf(pickedIn(s, key, ids, sub.c?.root === undefined ? undefined : s.roots[sub.c.root]))
   return (
     <div className="pickbar notice is-in">
-      <b role="status">{n === 1 ? t("1 picked") : t("{n} picked", { n })}</b>
+      <b role="status">{n === 1 ? t("1 picked") : n < PICKS ? t("{n} picked", { n }) : t("{n} is the most you can pick at once", { n })}</b>
       <i className="grow" />
       <Key look="plain" sm disabled={!n} onClick={() => void copy("picked", text()).then((ok) => (ok ? setTimeout(unpick, 1000) : toast(t("Couldn't copy it"))))}>
         <Copied k="picked" size={15} text={t("Copy text")} />

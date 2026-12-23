@@ -186,8 +186,8 @@ export const forwardOne = z.object({ forward })
  * `from_me`: I sent it in person, from a terminal or this page. `state`: only on what went to one of my own sessions —
  * what I sent it (API-036, API-043) or, in a chat, what reached it and isn't in it yet (API-031): `pending`, `pushed`,
  * `delivered` or `canceled`. `receipts`: of the sessions and inboxes it went to that I may count, how many have read it
- * (RULE-041); left out when there is none to count. `likes`: who put a 👍 on it. `closes`: the topic it is the outcome of.
- * `event`: something that happened, `body` empty. `enc`: how `body` is written when it isn't plain text. `forward`: a chat's record passed on, `body` what was said with it. What this version
+ * (RULE-041); left out when there is none to count. `closes`: the topic it is the outcome of.
+ * `event`: something that happened, told in this page's own words and never by `body`; `group`: the one it was in, when it's told in a direct chat. `enc`: how `body` is written when it isn't plain text. `forward`: a chat's record passed on, `body` what was said with it. What this version
  * doesn't know of a message is kept with it (`loose`) for one that does.
  */
 const said = z.object({
@@ -203,18 +203,14 @@ const said = z.object({
   state: z.string().optional(),
   receipts: z.object({ read: z.number(), total: z.number() }).optional(),
   quote: inReplyTo.optional(),
-  likes: z.array(accountRef).default([]),
   mentions: z.array(someone).default([]),
   topic: topicCard.optional(),
   closes: z.object({ id: z.number(), title: z.string() }).optional(),
-  event: z.object({ kind: z.string(), by: someone.optional(), accounts: z.array(someone).default([]), sessions: z.array(someone).default([]) }).optional(),
+  event: z.object({ kind: z.string(), by: someone.optional(), accounts: z.array(someone).default([]), sessions: z.array(someone).default([]), group: z.object({ id: z.number(), name: z.string() }).optional() }).optional(),
   enc: z.number().optional(),
   forward: forward.optional(),
 })
 export const message = said.loose() as unknown as typeof said
-/** Who has a 👍 on a message, after putting or taking back mine; and on every message of a conversation that has one. */
-export const liked = z.object({ likes: z.array(accountRef) })
-export const likes = z.object({ messages: z.array(z.object({ id: z.number(), likes: z.array(accountRef) })) })
 
 /**
  * What a session is doing right now; no `state` but a `state_at` is nothing, neither is that it isn't known. `stuck`: it waits for someone at its computer, for what
@@ -478,11 +474,11 @@ export const sentToAgent = z.object({ message })
 export const marked = z.object({ marked: z.number() })
 /**
  * API-079: a frame on the live connection, which area changed; `all` once the server's own listening came back. `messages`:
- * to be asked for with `since`. `messages`, `receipts` and `likes` say in which `conversation`, `channels` in which `group`.
+ * to be asked for with `since`. `messages` and `receipts` say in which `conversation`, `channels` in which `group`.
  */
 export const changed = z.object({
   type: z.literal("changed"),
-  area: z.enum(["conversations", "agents", "contacts", "requests", "groups", "channels", "messages", "receipts", "likes", "asks", "programs", "devices", "drafts", "all"]),
+  area: z.enum(["conversations", "agents", "contacts", "requests", "groups", "channels", "messages", "receipts", "asks", "programs", "devices", "drafts", "all"]),
   conversation: z.number().optional(),
   group: z.number().optional(),
 })

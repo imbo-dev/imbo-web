@@ -57,7 +57,7 @@ export function JobAsk({ s, dev, j, bare, onDone }: Row & { bare?: boolean; onDo
   return (
     <div className="nod notice is-info pr-ask" data-flip={`ask-${j.id}`}>
       <header>
-        {!bare && <AppTile name={j.program.name} src={j.program.avatar_url} size={22} />}
+        {!bare && <AppTile id={j.program.id} name={j.program.name} src={j.program.avatar_url} size={22} />}
         <b>{bare ? ABOUT[q.about].bare() : ABOUT[q.about].by(j.program.name)}</b>
         <small>{shortWhen(q.asked_at)}</small>
       </header>

@@ -84,34 +84,33 @@ function itemsOf(s: State, key: ThreadKey, th: Loaded, asks: Asked[], outbox: Ou
 }
 
 /**
- * Bubbles as narrow as their lines, with no word left alone on the last one: a browser makes one that wraps as wide as it
- * may get. Its lines are balanced (web.css) until its width is known, then run as usual at that width. What stands in it is
- * read for all of them first and written after, so a long chat is laid out twice. Not those with code, a table or folded text.
+ * Bubbles as narrow as their lines: a browser makes one that wraps as wide as it may get. Each gets the least width that
+ * takes no more lines, so no word is left alone on the last. They are all tried together, a layout for each halving. Not
+ * those with code, a table or folded text.
  */
 export function fit(box: HTMLElement, again = false) {
   if (again) for (const el of box.querySelectorAll<HTMLElement>(".m-line > .bubble[data-w]")) (el.style.width = ""), delete el.dataset.w
   const all = [...box.querySelectorAll<HTMLElement>(".m-line > .bubble:not([data-w])")]
+  if (!all.length) return
   // A page that is still coming in may be drawn smaller than it is.
   const k = box.getBoundingClientRect().width / box.offsetWidth || 1
-  const range = document.createRange()
-  const wide = all.map((el) => {
-    if (el.querySelector(".code, .t-scroll, .more")) return 0
-    const b = el.getBoundingClientRect()
-    let right = 0
-    for (const x of el.querySelectorAll("p, li, h1, h2, h3, .who > *, .quote > *, .likes, time")) {
-      if (x.matches(".is-in-line")) continue
-      if (x.matches("p, li, h1, h2, h3")) {
-        range.selectNodeContents(x)
-        for (const r of range.getClientRects()) right = Math.max(right, r.right)
-      } else right = Math.max(right, x.matches("time") ? 0 : x.getBoundingClientRect().right)
-    }
-    // 0.05: a whole number stays the same one however it was rounded on the way here.
-    return right ? Math.ceil((right - b.left) / k + parseFloat(getComputedStyle(el).paddingRight) - 0.05) + 1 : 0
+  const its = all.flatMap((el) => {
+    if (el.querySelector(".code, .t-scroll, .more")) return []
+    // Who says it and what it answers stay as wide as they are.
+    const left = el.getBoundingClientRect().left, pad = parseFloat(getComputedStyle(el).paddingRight), max = el.offsetWidth
+    const kept = [...el.querySelectorAll(".who > *, .quote > *")].map((x) => Math.ceil((x.getBoundingClientRect().right - left) / k + pad))
+    return [{ el, max, tall: el.offsetHeight, hi: max, lo: Math.max(72, ...kept) }]
   })
-  all.forEach((el, i) => {
-    el.dataset.w = ""
-    if (wide[i] && wide[i] < el.offsetWidth - 1) el.style.width = `${wide[i]}px`
-  })
+  for (const el of all) el.dataset.w = ""
+  // One that is as narrow as it gets takes another line at once.
+  let step = (x: (typeof its)[number]) => x.hi - 2
+  for (let left = its; (left = left.filter((x) => x.hi - x.lo > 1)).length; step = (x) => (x.hi + x.lo) >> 1) {
+    const tried = left.map((x) => Math.max(x.lo, step(x)))
+    left.forEach((x, i) => (x.el.style.width = `${tried[i]}px`))
+    const grew = left.map((x) => x.el.offsetHeight > x.tall)
+    left.forEach((x, i) => (grew[i] ? (x.lo = tried[i]) : (x.hi = tried[i])))
+  }
+  for (const x of its) x.el.style.width = x.hi >= x.max - 1 ? "" : `${x.hi}px`
 }
 
 /** Where the line over the unread stands when a chat opens on it: this far under the top. */
@@ -124,7 +123,7 @@ const SOON = 900
 const ENOUGH = 12
 const LIT_MS = 1400
 
-export function Thread({ s, u, sub, dev, slim, says, branches, empty, foot }: { s: State; u: Ui; sub: Subject; dev: Dev; slim?: boolean; says: boolean; branches?: boolean; empty: string; foot?: ReactNode }) {
+export function Thread({ s, u, sub, dev, slim, says, branches, empty, foot }: { s: State; u: Ui; sub: Subject; dev: Dev; slim?: boolean; says: boolean; branches?: boolean; empty?: string; foot?: ReactNode }) {
   const { key } = sub
   const session = sub.kind === "s" ? key.slice(2) : undefined
   // One still being opened has nothing on the server yet.
@@ -315,7 +314,7 @@ export function Thread({ s, u, sub, dev, slim, says, branches, empty, foot }: { 
               )}
             </div>
           )}
-          {!items.length && !thread?.hasMore && !asleep && <div className="hush">{empty}</div>}
+          {!items.length && !thread?.hasMore && !asleep && empty && <div className="hush">{empty}</div>}
           {items.map((i) => {
             switch (i.type) {
               case "day":
@@ -358,7 +357,7 @@ export function Thread({ s, u, sub, dev, slim, says, branches, empty, foot }: { 
                 slim={slim}
                 picked={pick && !out ? pick.ids.includes(m.id) : undefined}
                 going={pick?.out}
-                menu={menu === `more:${m.id}` ? "more" : menu === `seen:${m.id}` ? "seen" : undefined}
+                seen={menu === `seen:${m.id}`}
                 whole={!!u.long[m.id]}
                 quoted={quoted(m.quote?.id)}
                 mark={mark}

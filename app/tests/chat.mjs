@@ -279,6 +279,13 @@ await run({
       await a.page.locator(".comp").getByText(name).waitFor()
       await a.key(`Remove ${name}`).waitFor()
     })
+    await step("a folder isn't taken, and that is said", a, async () => {
+      await a.page.evaluate(() => (DataTransferItem.prototype.webkitGetAsEntry = () => ({ isDirectory: true })))
+      await drag("dragenter", files)
+      await drag("drop", files)
+      await sees(a, "Only files can be attached, not folders.")
+      must((await a.page.locator(".comp").getByText(name).count()) === 1, "nothing more over the box")
+    })
     await step("words that are dragged are the browser's", a, async () => {
       const words = await a.page.evaluateHandle(() => {
         const d = new DataTransfer()
@@ -327,6 +334,20 @@ await run({
       await a.page.keyboard.press("Escape")
       await view(1).waitFor({ state: "detached" })
       await until("the focus is where it was", () => a.page.evaluate((name) => document.activeElement?.getAttribute("aria-label") === name, names[1]))
+    })
+    await step("one over 10 MB says how big it is, and shows once it is opened", a, async () => {
+      const name = `big-${once}.png`
+      // What stands behind the end of a picture is nothing to who draws it.
+      await attach(a, file(name, Buffer.concat([await picture(a, "#963"), Buffer.alloc(11 << 20)])))
+      await sends(a, `The original (${once})`)
+      await a.page.reload()
+      const shot = msg(a, `The original (${once})`).getByRole("button", { name })
+      await shot.getByText("11.0 MB").waitFor()
+      await rest(600)
+      must((await shot.locator("img").count()) === 0, "not fetched unasked")
+      await shot.click()
+      await a.page.getByRole("dialog", { name }).getByRole("img", { name }).first().waitFor()
+      await a.page.keyboard.press("Escape")
     })
   },
 
@@ -381,21 +402,22 @@ await run({
     const a = await visit("alice"), words = `It's out (${once})`, m = msg(a, words)
     await a.enter()
     const id = stage("say", "bob", "alice", words)
-    await step("a like shows whose it is, and is still there after the page is opened again", a, async () => {
-      await chat(a, "bob")
-      await tool(a, words, "Like")
-      await m.getByTitle("Liked by You", { exact: true }).waitFor()
-      await until("the server has it", () => stage("api", "alice", "GET", `/v1/conversations/${a.page.url().split("/").at(-1)}/likes?after=${id - 1}`).includes('"alice"'))
-      await a.page.reload()
-      await m.getByTitle("Liked by You", { exact: true }).waitFor()
+    await chat(a, "bob")
+    await m.waitFor()
+    const said = () => m.locator(".m-body").innerText(), text = await said()
+    await step("a message can be answered, copied and picked, and nothing else", a, async () => {
+      await m.locator(".bubble").hover()
+      const keys = await m.locator(".tools button").evaluateAll((all) => all.map((x) => x.ariaLabel))
+      must(keys.join() === "Reply,Copy,Select several", `those three, not ${keys}`)
     })
-    await step("someone else's comes in by itself", a, async () => {
+    await step("a like from an older app isn't shown, as it comes in and once the page is opened again", a, async () => {
       stage("api", "bob", "PUT", `/v1/messages/${id}/like`)
-      await m.getByTitle("Liked by You, bob", { exact: true }).waitFor({ timeout: 15_000 })
-    })
-    await step("pressed again, only mine is gone", a, async () => {
-      await tool(a, words, "Take back the like")
-      await m.getByTitle("Liked by bob", { exact: true }).waitFor()
+      stage("say", "bob", "alice", `After it (${once})`)
+      await msg(a, `After it (${once})`).waitFor()
+      must((await said()) === text, `"${text}" as before`)
+      await a.page.reload()
+      await m.waitFor()
+      must((await said()) === text, `"${text}" as before`)
     })
   },
 
@@ -655,6 +677,23 @@ await run({
       await line.getByText("2 new messages").waitFor()
       must(await line.evaluate((el, words) => el.nextElementSibling.textContent.includes(words), `New one (${once})`), "the line is over the first of them")
       await a.snap("unread")
+    })
+    await step("said where nothing is open, it is in the list at once, not only when the page next looks for itself", a, async () => {
+      const { group, channel } = kept()
+      await leave(a)
+      for (const n of [1, 2, 3]) {
+        stage("say", "bob", "alice", `At once ${n} (${once})`)
+        await until(`${n} in the list`, () => row(a, "bob").getByText(`At once ${n} (${once})`).isVisible(), 2000)
+        await rest(1200)
+      }
+      await a.go(`/groups/${group}/${channel}`)
+      await msg(a, "Refunds over 500").waitFor()
+      await a.key("Channel General").click()
+      await a.key("Channel payments", true).waitFor()
+      stage("say", "bob", "channel", `In payments (${once})`)
+      await a.key("Channel payments, New messages").waitFor({ timeout: 2000 })
+      await chat(a, "bob")
+      await msg(a, `At once 3 (${once})`).waitFor()
     })
     await step("read, it is counted no more, and opened again it has no line", a, async () => {
       await leave(a)
@@ -966,13 +1005,15 @@ await run({
     await step("a message that is held has its menu, and a long word stays on the screen", p, async () => {
       await chat(p, "bob")
       await msg(p, words).waitFor()
-      const b = await msg(p, words).locator(".bubble").boundingBox()
-      must(b.x >= 0 && b.x + b.width <= 390 && (await p.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)), "nothing is wider than the screen")
+      await until("nothing is wider than the screen", async () => {
+        const b = await msg(p, words).locator(".bubble").boundingBox()
+        return b.x >= 0 && b.x + b.width <= 390 && (await p.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+      })
       await holds(msg(p, words).locator(".bubble"), p.sheet().getByRole("button", { name: "Select text" }))
-      for (const name of ["Reply", "Copy", "Select several"]) await p.sheet().getByRole("button", { name, exact: true }).waitFor()
+      const lines = await p.sheet().locator(".act").allInnerTexts()
+      must(lines.join() === "Reply,Copy,Select text,Select several", `those four, not ${lines}`)
       await p.snap("phone-held")
-      await p.sheet().getByRole("button", { name: "Like", exact: true }).click()
-      await msg(p, words).getByTitle("Liked by You").waitFor()
+      await p.page.keyboard.press("Escape")
     })
     await step("pulled to the left it is answered", p, async () => {
       await p.sheet().waitFor({ state: "detached" })

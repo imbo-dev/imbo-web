@@ -27,6 +27,7 @@ export type Sheet =
   // On a phone only (ON_PHONES).
   | { name: "chat"; id: number }
   | { name: "message"; key: ThreadKey; message: Message }
+  | { name: "part"; key: ThreadKey; message: Message }
   | { name: "channel-menu"; id: number }
   | { name: "session-menu"; agent: string }
   | { name: "hears"; id: number }
@@ -34,7 +35,7 @@ export type Sheet =
   | { name: "mate"; id: number; session: string }
   | { name: "send-to"; key: ThreadKey }
 /** Those of a phone alone: a wide window has a menu or a column in their place. */
-export const ON_PHONES: readonly Sheet["name"][] = ["plus", "chat", "message", "channel-menu", "session-menu", "hears", "mate", "send-to"]
+export const ON_PHONES: readonly Sheet["name"][] = ["plus", "chat", "message", "part", "channel-menu", "session-menu", "hears", "mate", "send-to"]
 
 export type Ui = {
   look: "light" | "dark" | "auto"

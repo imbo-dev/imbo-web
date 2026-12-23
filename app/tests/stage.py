@@ -7,6 +7,8 @@
     python3 tests/stage.py reply "Release notes" "text"    # one of alice's sessions, to her
     python3 tests/stage.py ask "pnpm test"         # a session's tool asks before it runs a command
     python3 tests/stage.py api alice GET /v1/agents
+    python3 tests/stage.py closed "Old checks"     # a Codex session of alice's that is over
+    python3 tests/stage.py many bob 40             # that many more sessions of someone's
     python3 tests/stage.py job                     # a program hands over a job, which asks something
     python3 tests/stage.py down
 
@@ -90,8 +92,10 @@ def up():
     P.up = lambda contacts, **env: begin(contacts, IMBO_ADMIN_EMAILS="alice@imbo.test", **env)
     alice = W.begin(True)
     # Set up with Claude Code, as `imbo setup` leaves it. Its Claude Code also writes what came of a topic, when it is started for that alone.
-    with open(f"{L}/h/bin/claude", "a") as f:
-        f.write(f"else:\n    sys.stdin.read()\n    time.sleep(2)\n    print(json.dumps({{'is_error': False, 'api_error_status': None, 'result': {DRAFT!r}}}))\n")
+    # It also goes on with a session that is over.
+    fake_claude = open(f"{L}/h/bin/claude").read().replace('id = str(uuid.uuid4())', 'id = args[args.index("--resume") + 1] if "--resume" in args else str(uuid.uuid4())')
+    with open(f"{L}/h/bin/claude", "w") as f:
+        f.write(fake_claude + f"else:\n    sys.stdin.read()\n    time.sleep(2)\n    print(json.dumps({{'is_error': False, 'api_error_status': None, 'result': {DRAFT!r}}}))\n")
     open(f"{L}/alice/state/tools", "w").write("claude-code\n")
     W.restart()
     bob, carol = app("bob"), app("carol")
@@ -145,6 +149,23 @@ def reply(title, *words):
     alice = app("alice")
     a = next(a for a in do("GET", "/v1/agents", alice)["agents"] if a["id"] == k["agents"][title])
     print(json.dumps(a), send(computer("alice"), str(k["people"]["alice"]), " ".join(words), actor=a["session_id"]))
+
+
+def closed(title):
+    """A Codex session of alice's that is over, and that her computer doesn't open again. Prints its agent ID."""
+    at, alice = str(uuid.uuid5(uuid.NAMESPACE_URL, title)), app("alice")
+    now = lambda on: until(lambda: next((a["id"] for a in do("GET", "/v1/agents", alice)["agents"] if a["title"] == title and a["online"] == on), None), 15)
+    P.imbo("alice", "dev", "fake-session", at, "--title", title, "--tool", "codex")
+    now(True)
+    P.imbo("alice", "dev", "fake-session", at, "--title", title, "--tool", "codex", "--remove")
+    print(now(False))
+
+
+def many(who, n):
+    """`n` more sessions of theirs."""
+    for i in range(int(n)):
+        P.imbo(who, "dev", "fake-session", str(uuid.uuid5(uuid.NAMESPACE_URL, f"many {i}")), "--title", f"Shard {i + 1:02}")
+    until(lambda: sum(a["title"].startswith("Shard") for a in do("GET", "/v1/agents", app(who))["agents"]) >= int(n), 30)
 
 
 def api(who, method, path, body=None):

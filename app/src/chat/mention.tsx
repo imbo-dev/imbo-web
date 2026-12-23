@@ -51,7 +51,7 @@ const whose = (m: Mention) => (m.kind === "member" ? "" : m.owner ? t("{name}'s"
 /** Sessions first, then people, each with what naming one does. `at`: the one Enter picks. */
 export function MentionList({ id, items, at, onPick, onHover }: { id: string; items: Mention[]; at: number; onPick: (m: Mention) => void; onHover: (i: number) => void }) {
   const box = useRef<HTMLDivElement>(null)
-  useEffect(() => box.current?.querySelector(".is-at")?.scrollIntoView({ block: "nearest" }), [at])
+  useEffect(() => void box.current?.querySelector(".is-at")?.scrollIntoView({ block: "nearest" }), [at])
   const part = (kind: Mention["kind"], head: string) =>
     items.some((m) => m.kind === kind) && (
       <>

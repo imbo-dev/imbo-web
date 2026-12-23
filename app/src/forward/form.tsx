@@ -16,8 +16,7 @@ import { closeSheet, getUi, toast, unpick } from "@/ui/state"
 import { ForwardCard } from "./card"
 import { recordOf } from "./said"
 
-/** What one record holds, how many chats it goes to at once, and how many of those last used stand first. */
-const MESSAGES = 50
+/** How many chats it goes to at once, and how many of those last used stand first. */
 const PLACES = 10
 const LATE = 4
 /** How long the tick is looked at. */
@@ -88,10 +87,9 @@ export function ForwardForm({ s, dev, sheet }: SheetOf<"forward">) {
   const spots = places.flatMap(([, l]) => l), full = picked.length >= PLACES
   const groups: Choices = full ? places.map(([name, l]) => [name, l.map((x) => (picked.includes(x.id) ? x : { ...x, off: t("{n} at a time at most", { n: PLACES }) }))]) : places
   const messages = isHere(sub) ? pickedIn(s, key, ids, sub.c?.root === undefined ? undefined : s.roots[sub.c.root]) : []
-  const over = ids.length > MESSAGES
 
   const go = () => {
-    if (!picked.length || over || busy || done) return
+    if (!picked.length || busy || done) return
     void run(async () => {
       const to = picked.flatMap((id) => spots.find((x) => x.id === id) ?? [])
       const got = await forwardTo(ids, text.trim(), to.map((x) => x.to), to.map((x) => (cids.current[x.id] ??= crypto.randomUUID())))
@@ -119,7 +117,7 @@ export function ForwardForm({ s, dev, sheet }: SheetOf<"forward">) {
         <Finder groups={groups} picked={picked} onPick={(id) => (clear(), setPicked(flip(picked, id)))} place={t("Search sessions, people, channels")} none={t("Nowhere to forward to yet.")} />
       )}
       {isHere(sub) && messages.length > 0 && <ForwardCard still s={s} m={{ forward: { ...recordOf(s, sub, messages), count: ids.length } } as Message} dev={dev} />}
-      <Oops>{over ? t("Up to {n} messages at a time. Pick fewer.", { n: MESSAGES }) : error}</Oops>
+      <Oops>{error}</Oops>
       {missed.map((x) => (
         <Oops key={x.id}>{t("Not sent to “{name}”: {why}", { name: x.name, why: x.why })}</Oops>
       ))}
@@ -138,7 +136,7 @@ export function ForwardForm({ s, dev, sheet }: SheetOf<"forward">) {
             }}
           />
         </label>
-        <Key look="send" busy={busy} disabled={!picked.length || over} onClick={go}>
+        <Key look="send" busy={busy} disabled={!picked.length} onClick={go}>
           <Done on={done} icon={<I of={Forward} size={16} />} text={t("Forward")} done={t("Done")} />
         </Key>
       </footer>

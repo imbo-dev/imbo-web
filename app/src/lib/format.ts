@@ -49,8 +49,8 @@ export function since(at: string) {
   return d === 1 ? t("Yesterday") : t("{n} days", { n: d })
 }
 
-export const fileSize = (b: number) =>
-  b < 1024 ? `${b} B` : b < 1_048_576 ? `${(b / 1024).toFixed(1)} KB` : `${(b / 1_048_576).toFixed(1)} MB`
+/** "86 KB", "4.2 KB" */
+export const fileSize = (b: number) => (b < 1024 ? `${b} B` : b < 1_048_576 ? `${+(b / 1024).toFixed(1)} KB` : `${+(b / 1_048_576).toFixed(1)} MB`)
 
 /** "Oct 26" */
 export const shortDate = (at: string) => new Date(at).toLocaleDateString(locale(), { month: "short", day: "numeric" })

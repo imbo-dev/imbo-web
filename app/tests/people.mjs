@@ -540,6 +540,60 @@ await run({
     })
   },
 
+  async hidden() {
+    const kay = await person("kay"), leo = await person("leo")
+    friends(kay, leo)
+    const g = group(kay, `Garden ${once}`, [leo]), theirs = `The hose leaks (${once})`, mine = `I'll bring tape (${once})`
+    stage("say", leo, `c${g.main}`, theirs)
+    stage("say", kay, `c${g.main}`, mine)
+    const k = await inside(kay), log = k.page.getByRole("log"), said = log.getByText(theirs), at = `/groups/${g.id}/${g.main}`
+    const elsewhere = (on) => (on ? api(kay, "POST", "/v1/blocks", { account_id: idOf(leo) }) : stage("api", kay, "DELETE", `/v1/blocks/${idOf(leo)}`))
+    await step("blocked on another device, what they said goes from the channel that is open", k, async () => {
+      await k.go(at)
+      await said.waitFor()
+      elsewhere(true)
+      await gone(said)
+      await log.getByText(mine).waitFor()
+    })
+    await step("unblocked there, it is back", k, async () => {
+      elsewhere(false)
+      await said.waitFor()
+    })
+    await step("unblocked in the settings that open over it, too", k, async () => {
+      elsewhere(true)
+      await gone(said)
+      await press(k, "Settings").click()
+      await k.sheet().getByRole("button", { name: "Blocked", exact: true }).click()
+      await k.sheet().getByRole("button", { name: "Unblock", exact: true }).click()
+      await sees(k, "You haven't blocked anyone.")
+      await press(k, "Close").click()
+      await said.waitFor()
+    })
+    await step("what was asked for before the block doesn't bring it back when it comes late", k, async () => {
+      const { promise: asked, resolve: ask } = Promise.withResolvers(), { promise: held, resolve: release } = Promise.withResolvers()
+      let first = true
+      await k.page.route(new RegExp(`/v1/conversations/${g.main}/messages`), async (route) => {
+        if (!first) return route.continue()
+        first = false
+        const answer = await route.fetch()
+        ask()
+        await held
+        await route.fulfill({ response: answer })
+      })
+      await k.go(at)
+      await asked
+      const told = k.page.waitForResponse(/\/v1\/(blocks|contacts)(\?|$)/)
+      elsewhere(true)
+      await told
+      await rest(300)
+      release()
+      await log.getByText(mine).waitFor()
+      await rest(500)
+      await none(said)
+      await k.snap("hidden")
+    })
+  },
+
   // ── Reports and the admin pages ────────────────────────────────────────────
 
   async report() {

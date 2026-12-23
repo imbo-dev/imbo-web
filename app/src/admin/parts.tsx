@@ -101,7 +101,7 @@ export function Pager({ page, total, children }: { page: number; total: number; 
  * it went, gives way to the last there is.
  */
 export function usePages(box: RefObject<HTMLElement | null>, page: number, shown?: { key: string; total: number }) {
-  useEffect(() => box.current?.scrollTo(0, 0), [box, shown?.key])
+  useEffect(() => void box.current?.scrollTo(0, 0), [box, shown?.key])
   const last = shown && lastOf(shown.total)
   useEffect(() => {
     if (last && page > last) turn({ page: last > 1 ? last : undefined })

@@ -11,7 +11,7 @@ export function eventOf(s: State, m: Message): { icon: LucideIcon; text: string 
   const all = (list: Someone[]) => list.map((x) => (mine(x) ? t("You") : x.name)).join(t(", "))
   const by = e.by ? all([e.by]) : ""
   const who = all(e.accounts) || by
-  const sessions = all(e.sessions)
+  const sessions = all(e.sessions), group = e.group?.name ?? ""
   switch (e.kind) {
     case "migrated":
       return { icon: Hash, text: t("This group has channels now. What was said before is in General") }
@@ -21,7 +21,11 @@ export function eventOf(s: State, m: Message): { icon: LucideIcon; text: string 
     case "left":
       return { icon: UserMinus, text: !e.accounts.length && sessions ? t("{who} left", { who: sessions }) : m.conversation.kind === "channel" ? t("{who} left the group", { who }) : t("{who} left", { who }) }
     case "removed":
+      // Told to the one it happened to, in the chat with whoever did it.
+      if (e.group) return { icon: UserMinus, text: e.by && mine(e.by) ? t("You took {who} out of “{group}”", { who, group }) : t("{who} took you out of “{group}”", { who: by, group }) }
       return { icon: UserMinus, text: sessions ? t("{who} isn't here any more", { who: sessions }) : t("{who} was taken out of the group", { who }) }
+    case "dissolved":
+      return { icon: Users, text: !e.by ? t("“{group}” was dissolved because its owner deleted their account", { group }) : mine(e.by) ? t("You dissolved “{group}”", { group }) : t("{who} dissolved “{group}”", { who: by, group }) }
     case "created":
       return { icon: Hash, text: t("{who} made this channel", { who: by }) }
     case "archived":

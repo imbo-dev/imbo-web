@@ -191,7 +191,7 @@ function End({ s, dev, g, asked }: Props & { asked: boolean }) {
     <div className="set-end" ref={box}>
       {asked ? (
         <Sure yes={mine ? t("Dissolve") : t("Leave")} busy={busy} off={!ok} onYes={go} onNo={() => ask(false)}>
-          <p>{mine ? <Bold words={t("for good")} say={(gone) => t("The group is gone for everyone in it ({n}), and all messages in its channels ({m}) are deleted {gone}. Type the group's name to confirm.", { n: g.members.length, m: channels, gone })} /> : t("You stop seeing its messages, and your sessions leave too. To come back, someone has to invite you.")}</p>
+          <p>{mine ? <Bold words={t("for good")} say={(gone) => ends(g.members.length, channels, gone)} /> : t("You stop seeing its messages, and your sessions leave too. To come back, someone has to invite you.")}</p>
           {mine && (
             <label className="well focus-ring is-field">
               <input placeholder={g.name} aria-label={t("Type the group's name to confirm")} value={typed} autoComplete="off" spellCheck={false} onChange={(e) => setTyped(e.target.value)} onKeyDown={onEnter(go)} />
@@ -210,6 +210,14 @@ function End({ s, dev, g, asked }: Props & { asked: boolean }) {
     </div>
   )
 }
+
+/** What dissolving takes: of `n` people, and with more than one of `m` channels. */
+const ends = (n: number, m: number, gone: string) =>
+  n === 1
+    ? t("This group and its messages are deleted {gone}. Type the group's name to confirm.", { gone })
+    : m > 1
+      ? t("All {n} people lose this group, and the messages in its {m} channels are deleted {gone}. Type the group's name to confirm.", { n, m, gone })
+      : t("All {n} people lose this group, and its messages are deleted {gone}. Type the group's name to confirm.", { n, gone })
 
 function Profile({ s, u, dev, g, at }: Props & { at?: string }) {
   const can = iRun(s, g), face = <Place name={g.name} src={g.avatar_url} size={76} />

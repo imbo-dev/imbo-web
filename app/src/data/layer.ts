@@ -75,10 +75,6 @@ export type DataLayer = {
   /** Stops it, or throws it away. */
   dropDraft(id: number): Promise<void>
   reopenTopic(id: number): Promise<Conversation>
-  /** API-091, API-092: who has a 👍 on it now. */
-  like(messageId: number, on: boolean): Promise<AccountRef[]>
-  /** API-093: every message after `after` in the conversation with a 👍 on it. */
-  likes(conversationId: number, after: number): Promise<{ id: number; likes: AccountRef[] }[]>
   /** What my sessions ask me: all that wait, and the latest settled. */
   asks(): Promise<Ask[]>
   answerAsk(id: string, allow: boolean): Promise<Ask>

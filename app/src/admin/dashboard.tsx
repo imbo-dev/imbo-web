@@ -18,7 +18,7 @@ type Day = Stats["days"][number]
 type Series = { key: "accounts" | "active_7d" | "messages"; bar?: boolean; title: () => string; note: () => string; short: () => string; now: (d: Stats) => number }
 const SERIES: Series[] = [
   { key: "accounts", title: () => t("Accounts"), note: () => t("Deleted ones aren't counted"), short: () => t("Accounts"), now: (d) => d.accounts },
-  { key: "active_7d", title: () => t("Active in the last 7 days"), note: () => t("Sent at least one message"), short: () => t("Active, 7 days"), now: (d) => d.active_7d },
+  { key: "active_7d", title: () => t("Active in the last 7 days"), note: () => t("Sent at least one message"), short: () => t("Active, 7 days"), now: (d) => d.days.at(-1)?.active_7d ?? d.active_7d },
   { key: "messages", bar: true, title: () => t("Messages today"), note: () => t("Since 00:00 Beijing time"), short: () => t("Messages|count"), now: (d) => d.messages_today },
 ]
 /** `2026-10-27` is a day in Beijing; noon keeps it that day in any time zone. */

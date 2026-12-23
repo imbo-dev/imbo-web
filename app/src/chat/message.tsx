@@ -1,5 +1,5 @@
 import { memo, useLayoutEffect, useRef, useState, type ReactNode } from "react"
-import { ArrowRight, CircleCheck, Clock, Ellipsis, ListChecks, MessagesSquare, Reply, RotateCcw, ThumbsUp, Trash2 } from "lucide-react"
+import { ArrowRight, CircleCheck, Clock, ListChecks, MessagesSquare, Reply, RotateCcw, Trash2 } from "lucide-react"
 import type { InReplyTo, Message, Someone, TopicCard } from "@/data/contract"
 import { messageOf, type ApiError } from "@/data/layer"
 import {
@@ -9,7 +9,6 @@ import {
   discard,
   dropReceipts,
   isMe,
-  like,
   loadReceipts,
   mentionsOf,
   photoOf,
@@ -26,13 +25,13 @@ import {
 import { ForwardCard } from "@/forward/card"
 import { t } from "@/i18n"
 import { clock, dateTime } from "@/lib/format"
-import { plain } from "@/lib/markdown"
+import { plain, quoted } from "@/lib/markdown"
 import { groupPath, navigate, personPath, sessionPath } from "@/lib/router"
 import { Copied, Read, Tick } from "@/ui/bits"
 import { Avatar, Member, Name } from "@/ui/faces"
 import { Menu } from "@/ui/frame"
 import { I } from "@/ui/icons"
-import { attempt, copy, getUi, openSheet, setUi, toast, toggleMenu, type Dev } from "@/ui/state"
+import { attempt, copy, openSheet, setUi, toast, toggleMenu, type Dev } from "@/ui/state"
 import { endsInWords, Text } from "@/ui/text"
 import { Files } from "./files"
 import type { Kind } from "./subject"
@@ -80,7 +79,6 @@ export function asMessage(s: State, key: ThreadKey, o: Outgoing): Message {
     files: o.files,
     from_me: true,
     quote: o.inReplyTo,
-    likes: [],
     mentions: o.mentions?.length ? namedIn(s, key, o) : [],
     to: itOf(key) ? { id: itOf(key)!, short_id: "", title: "", tool: "" } : direct ? { id: x?.id ?? "", short_id: short ?? "", title: x?.title ?? short ?? "", tool: short ? (x?.tool ?? "") : "terminal" } : undefined,
   }
@@ -110,6 +108,8 @@ export function reply(s: State, key: ThreadKey, m: Message, part?: string) {
 }
 /** Goes to a message of the thread and lights it up. */
 export const jump = (key: ThreadKey, id: number) => setUi({ jump: { key, id } })
+/** The most messages that can be picked at once: a forwarded record holds no more. */
+export const PICKS = 50
 /** Ticks go beside the messages, this one's first. */
 export const startPick = (key: ThreadKey, id?: number) => setUi({ pick: { key, ids: id === undefined ? [] : [id] }, seek: null, menu: null, sheet: null })
 
@@ -157,14 +157,12 @@ function Quote({ q, who, onOpen }: { q: InReplyTo; who?: string; onOpen?: () => 
       ) : (
         <>
           <b>{who ?? q.from_name}</b>
-          <span>{q.forward ? (q.forward === 1 ? t("[Forwarded] 1 message") : t("[Forwarded] {n} messages", { n: q.forward })) : plain(q.text ?? q.preview ?? "")}</span>
+          <span>{q.forward ? (q.forward === 1 ? t("[Forwarded] 1 message") : t("[Forwarded] {n} messages", { n: q.forward })) : quoted(q)}</span>
         </>
       )}
     </div>
   )
 }
-
-const likers = (s: State, m: Message) => m.likes.map((a) => (isMe(s, a.id) ? t("You") : a.name)).join(t(", "))
 
 /** Under a message, the topic opened from it. */
 function TopicStub({ s, k, group, channel }: { s: State; k: TopicCard; group: number; channel: number }) {
@@ -293,8 +291,8 @@ export type MsgProps = {
   picked?: boolean
   /** The ticks are sliding away. */
   going?: boolean
-  /** Its menu is open. */
-  menu?: "more" | "seen"
+  /** Who has read it is open. */
+  seen?: boolean
   /** A long one shown whole. */
   whole?: boolean
   /** Who said what it answers, by the name it has here. */
@@ -312,13 +310,12 @@ export type MsgProps = {
   says?: boolean
 }
 
-const Row = ({ s, m, k, kind, dev, first, last, out, slim, still, picked, going, menu, whole, quoted, mark, hit, lit, fresh, branches, says }: MsgProps) => {
+const Row = ({ s, m, k, kind, dev, first, last, out, slim, still, picked, going, seen, whole, quoted, mark, hit, lit, fresh, branches, says }: MsgProps) => {
   const row = useRef<HTMLDivElement>(null), inner = useRef<HTMLDivElement>(null)
   const side = sideOf(s, m, k), mine = isMe(s, m.from.account_id)
   const head = first ? headOf(s, m, k) : undefined
   const body = wordsOf(m), names = m.mentions.flatMap((x) => x.name || [])
   const said = !!body || !!m.quote
-  const likes = still || !m.likes.length ? "" : likers(s, m)
   const topic = still || k !== `c:${m.conversation.id}` ? undefined : m.topic
   const fail = out && failureOf(s, k, out)
   const picking = picked !== undefined
@@ -349,21 +346,21 @@ const Row = ({ s, m, k, kind, dev, first, last, out, slim, still, picked, going,
           <Read {...readBy} />
         </i>
       ) : (
-        <button type="button" className="focus-ring has-menu" aria-label={t("Who's read it")} aria-expanded={menu === "seen"} onClick={() => toggleMenu(`seen:${m.id}`)}>
+        <button type="button" className="focus-ring has-menu" aria-label={t("Who's read it")} aria-expanded={!!seen} onClick={() => toggleMenu(`seen:${m.id}`)}>
           <Read {...readBy} />
         </button>
       )
     ) : null
 
   const extra = (m.files.length > 0 || !!m.forward) && readable(m), under = extra || !!topic
-  const inLine = !likes && !long && !!m.body && endsInWords(body, names)
+  const inLine = !long && !!m.body && endsInWords(body, names)
   // Its width was fitted to what was in it (thread.tsx): something else in it, it is fitted again.
   useLayoutEffect(() => {
     const el = row.current?.querySelector<HTMLElement>(".m-line > .bubble")
     if (!el) return
     el.style.width = ""
     delete el.dataset.w
-  }, [body, likes, !state, long, m.quote, head?.name, head?.to])
+  }, [body, !state, long, m.quote, head?.name, head?.to])
 
   const time = (
     <time className={inLine ? "is-in-line" : ""} dateTime={m.created_at} title={dateTime(m.created_at)}>
@@ -371,13 +368,7 @@ const Row = ({ s, m, k, kind, dev, first, last, out, slim, still, picked, going,
       {state}
     </time>
   )
-  const liked = likes && (
-    <button type="button" className="likes is-in focus-ring" title={t("Liked by {names}", { names: likes })} onClick={() => void attempt(() => like(k, m))}>
-      <I of={ThumbsUp} size={13} />
-      {likes}
-    </button>
-  )
-  const tools = !still && !picking && dev === "d" && (out ? !!fail || waits : true) && <Tools s={s} m={m} k={k} kind={kind} slim={slim} open={menu === "more"} branches={branches} says={says} out={out} box={inner} />
+  const tools = !still && !picking && dev === "d" && (out ? !!fail || waits : true) && <Tools s={s} m={m} k={k} kind={kind} slim={slim} branches={branches} says={says} out={out} box={inner} />
   const face = kind !== "s" && (
     <span className="m-face">{last && (still || picking ? <Member s={s} of={someoneOf(m)} size={32} /> : <Opens s={s} m={m} />)}</span>
   )
@@ -388,7 +379,13 @@ const Row = ({ s, m, k, kind, dev, first, last, out, slim, still, picked, going,
         m.state === "canceled" && t("Not delivered"),
       ].filter(Boolean)
   const held = useHeld(dev === "p" && !still && !picking, says && !out ? () => reply(s, k, m) : undefined, () => openSheet({ name: "message", key: k, message: m }))
-  const pick = picking ? () => setUi((u) => (u.pick ? { pick: { ...u.pick, ids: u.pick.ids.includes(m.id) ? u.pick.ids.filter((x) => x !== m.id) : [...u.pick.ids, m.id] } } : {})) : undefined
+  const pick = picking
+    ? () =>
+        setUi(({ pick: x }) => {
+          if (!x || (!picked && x.ids.length >= PICKS)) return {}
+          return { pick: { ...x, ids: picked ? x.ids.filter((id) => id !== m.id) : [...x.ids, m.id] } }
+        })
+    : undefined
   return (
     <div
       ref={row}
@@ -421,11 +418,10 @@ const Row = ({ s, m, k, kind, dev, first, last, out, slim, still, picked, going,
                   </button>
                 )}
               </div>
-              {liked}
               {time}
             </div>
             {fail && <Again {...fail.again} />}
-            {menu === "seen" && <SeenBy m={m} />}
+            {seen && <SeenBy m={m} />}
             {tools}
           </div>
         )}
@@ -436,13 +432,12 @@ const Row = ({ s, m, k, kind, dev, first, last, out, slim, still, picked, going,
               <Files files={m.files} still={still} />
             </div>
             {!said && fail && <Again {...fail.again} />}
-            {!said && menu === "seen" && <SeenBy m={m} />}
+            {!said && seen && <SeenBy m={m} />}
             {!said && tools}
           </div>
         )}
         {!said && !m.forward && (
           <div className="m-after">
-            {liked}
             {time}
           </div>
         )}
@@ -489,9 +484,7 @@ function Opens({ s, m }: { s: State; m: Message }) {
 export type Does = { icon: ReactNode; label: string; run: () => void; stays?: boolean; red?: boolean }
 /** What can be done with a message, by name; which of them, and where, is for whoever shows them. */
 export function actsOf(s: State, k: ThreadKey, m: Message, { out, part, size = 16 }: { out?: Outgoing; part?: () => string | undefined; size?: number } = {}) {
-  const liked = m.likes.some((a) => isMe(s, a.id))
   return {
-    up: { icon: <I of={ThumbsUp} size={size} />, label: liked ? t("Take back the like") : t("Like"), run: () => void attempt(() => like(k, m)) },
     re: { icon: <I of={Reply} size={size} />, label: t("Reply"), run: () => reply(s, k, m, part?.()) },
     topic: { icon: <I of={MessagesSquare} size={size} />, label: m.topic ? t("Go to its topic") : t("Open a topic"), run: () => branch(m) },
     copy: { icon: <Copied k={m} size={size} />, label: t("Copy"), run: () => void copy(m, m.body || gist(m)).then((ok) => ok || toast(t("Couldn't copy it"))), stays: true },
@@ -500,37 +493,23 @@ export function actsOf(s: State, k: ThreadKey, m: Message, { out, part, size = 1
   } satisfies Record<string, Does>
 }
 
-/** Beside a message under the pointer, on the line of its time. What has no room goes under More. */
-function Tools({ s, m, k, kind, slim, open, branches, says, out, box }: Pick<MsgProps, "s" | "m" | "k" | "kind" | "slim" | "branches" | "says" | "out"> & { open: boolean; box: React.RefObject<HTMLDivElement | null> }) {
+/** Beside a message under the pointer, on the line of its time; over its corner where the column has no room for both. */
+function Tools({ s, m, k, kind, slim, branches, says, out, box }: Pick<MsgProps, "s" | "m" | "k" | "kind" | "slim" | "branches" | "says" | "out"> & { box: React.RefObject<HTMLDivElement | null> }) {
   const all = actsOf(s, k, m, { out, part: () => selectedIn(box.current) })
-  type Name = keyof typeof all
-  const [show, rest]: [Name[], Name[]] = out ? [["copy", "drop"], []] : slim ? [["re"], ["up", "copy", "pick"]] : kind === "g" ? [["up", "re", "topic"], ["copy", "pick"]] : [["up", "re", "copy", "pick"], []]
-  const can = (l: Name[]) => l.filter((x) => (x === "re" ? says : x === "topic" ? branches : x === "copy" ? !!m.body : true))
-  const more = `more:${m.id}`
+  const its: (keyof typeof all)[] = out ? ["copy", "drop"] : slim ? ["re", "copy"] : kind === "g" ? ["re", "topic", "copy", "pick"] : ["re", "copy", "pick"]
+  const can = its.filter((x) => (x === "re" ? says : x === "topic" ? branches : x === "copy" ? !!m.body : true))
+  if (!can.length) return null
   // The selection in the bubble stays while a key is pressed: a reply takes that part.
   const keep = (e: React.MouseEvent) => e.preventDefault()
   return (
-    <div className={`tools ${open ? "is-open" : ""}`} onMouseDown={keep}>
-      {can(show).map((x) => (
-        <button key={x} type="button" className="state-layer focus-ring" aria-label={all[x].label} title={all[x].label} onClick={all[x].run}>
-          {all[x].icon}
-        </button>
-      ))}
-      {can(rest).length > 0 && (
-        <button type="button" className="state-layer focus-ring has-menu" aria-label={t("More")} title={t("More")} aria-expanded={open} onClick={() => toggleMenu(more)}>
-          <I of={Ellipsis} size={16} />
-        </button>
-      )}
-      {open && (
-        <Menu name={more} label={t("More")} cls="is-acts" within=".thread">
-          {can(rest).map((x) => (
-            <button key={x} type="button" className="state-layer focus-ring" onClick={() => ((all[x] as Does).stays ? setTimeout(() => getUi().menu?.name === more && setUi({ menu: null }), 800) : setUi({ menu: null }), all[x].run())}>
-              {x === "copy" ? <Copied k={m} text={all[x].label} /> : all[x].icon}
-              {x !== "copy" && <span>{all[x].label}</span>}
-            </button>
-          ))}
-        </Menu>
-      )}
+    <div className="tools-at">
+      <div className="tools" onMouseDown={keep}>
+        {can.map((x) => (
+          <button key={x} type="button" className="state-layer focus-ring" aria-label={all[x].label} title={all[x].label} onClick={all[x].run}>
+            {all[x].icon}
+          </button>
+        ))}
+      </div>
     </div>
   )
 }
