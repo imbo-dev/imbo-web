@@ -10,7 +10,7 @@ export const tools: Tool[] = [
   { id: "cursor", name: "Cursor", icon: "cursor", live: true },
   { id: "opencode", name: "opencode", icon: "opencode", live: true, asks: true, opens: true, tells: true },
   { id: "copilot", name: "GitHub Copilot CLI", key: "Copilot CLI", icon: "githubcopilot", live: true, asks: true, tells: true },
-  { id: "antigravity", name: "Antigravity", icon: "antigravity-color", live: true, opens: true },
+  { id: "antigravity", name: "Antigravity CLI", icon: "antigravity-color", live: true, opens: true },
   { id: "kimi", name: "Kimi Code", icon: "kimi-color", live: true },
   { id: "minimax", name: "MiniMax Code", icon: "minimax-color", live: true },
   { id: "pi", name: "pi", icon: "pi", live: true },
