@@ -11,7 +11,7 @@
 button.mem { width: calc(100% + 16px); box-sizing: border-box; margin-inline: -8px; padding: 0 8px !important; border-radius: var(--semantic-radius-md); }
 
 /* 话题和文件 */
-.ended span { min-width: 0; overflow-wrap: anywhere; } .ended small { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.wide .ended { width: calc(100% + 16px); } .ended span { min-width: 0; overflow-wrap: anywhere; } .ended small { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .mem-f1 { display: grid; padding-bottom: 8px; } .mems .filecard { width: 100%; min-width: 0; }
 .mem-more { display: grid; justify-items: start; gap: 8px; } .mems > .key { margin-top: 8px; }
 

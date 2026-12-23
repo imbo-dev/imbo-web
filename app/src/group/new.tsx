@@ -9,7 +9,7 @@ import { inWords, Note, onEnter, Requests } from "@/people/parts"
 import { Bones, Failed, Fold, Key, Oops, sideOf, Swap, Tabs, useTry } from "@/ui/bits"
 import { Place } from "@/ui/faces"
 import { choices, Finder, flip, split } from "@/ui/finder"
-import { Line, useKept } from "@/ui/frame"
+import { useKept } from "@/ui/frame"
 import { I } from "@/ui/icons"
 import type { View } from "@/ui/props"
 import { toast } from "@/ui/state"
@@ -134,10 +134,18 @@ function Find({ s, f, put }: Part) {
             </div>
           )}
           {s.joinRequests.length > 0 && (
-            <div>
+            <div className="g-hits">
               <h4>{t("Waiting for the owner")}</h4>
               {s.joinRequests.map(({ id, group: g, member_count: n }) => (
-                <Line key={id} face={<Place name={g!.name} src={g!.avatar_url} size={40} />} name={g!.name} sub={n === undefined ? undefined : n === 1 ? t("1 person") : t("{n} people", { n })} />
+                <div key={id} className="hit">
+                  <div className="line">
+                    <Place name={g!.name} src={g!.avatar_url} size={48} />
+                    <span className="line-t">
+                      <b title={g!.name}>{g!.name}</b>
+                      {n !== undefined && <small>{n === 1 ? t("1 person") : t("{n} people", { n })}</small>}
+                    </span>
+                  </div>
+                </div>
               ))}
             </div>
           )}
@@ -149,12 +157,12 @@ function Find({ s, f, put }: Part) {
 
 function Make({ s, f, put, drop }: Part & { drop: () => void }) {
   const { error, busy, run, clear } = useTry()
-  const name = f.name.trim(), wrong = name ? badGroupName(name) : undefined, { sessions, accounts } = split(f.pick)
-  const all = choices(s, { only: ["people", "mine"] }), late = [s.contacts, s.agents].some((l) => l.status === "loading"), lost = s.contacts.status === "error" ? s.contacts.error : undefined
+  const name = f.name.trim(), wrong = name ? badGroupName(name) : undefined, { accounts } = split(f.pick)
+  const all = choices(s, { only: ["people"] }), late = s.contacts.status === "loading", lost = s.contacts.status === "error" ? s.contacts.error : undefined
   const go = () => {
     if (!name || wrong) return
     void run(async () => {
-      const made = await createGroup(name, sessions, accounts.map((id) => ({ id, name: nameOf(s, id) ?? String(id) })))
+      const made = await createGroup(name, [], accounts.map((id) => ({ id, name: nameOf(s, id) ?? String(id) })))
       if (!made) return
       drop()
       if (made.refused.length) toast(made.refused.join(" "), "warning")
@@ -184,13 +192,13 @@ function Make({ s, f, put, drop }: Part & { drop: () => void }) {
       <Oops>{wrong}</Oops>
       <div>
         <h4>{t("Who")}</h4>
-        {late ? <Bones n={4} kind="list" /> : lost ? <Failed why={lost.message} again={() => retry("contacts")} /> : <Finder groups={all} picked={f.pick} onPick={(id) => put({ pick: flip(f.pick, id) })} place={t("Search sessions or people")} none={t("No contacts or sessions yet. You can bring them in later.")} />}
+        {late ? <Bones n={4} kind="list" /> : lost ? <Failed why={lost.message} again={() => retry("contacts")} /> : <Finder groups={all} picked={f.pick} onPick={(id) => put({ pick: flip(f.pick, id) })} place={t("Search contacts")} none={t("No contacts to invite yet.")} />}
       </div>
       <Oops>{error}</Oops>
       <footer>
         <small>
           <I of={Hash} size={15} />
-          <span>{sessions.length ? t("Comes with a General channel. Sessions you add get the group's messages and can reply") : t("Comes with a General channel. No session listens until you turn it on.")}</span>
+          <span>{t("Comes with a General channel. No session listens until you turn it on.")}</span>
         </small>
         <Key look="send" busy={busy} disabled={!name || !!wrong} onClick={go}>
           {t("Make the group")}

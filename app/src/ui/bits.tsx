@@ -270,10 +270,19 @@ export function FileArt({ name }: Pick<FileRef, "name">) {
 }
 /** A bar that is there for a while: it grows from no height, and shrinks away with what was in it. */
 export function Slot({ on, children }: { on: boolean; children: ReactNode }) {
-  const kept = useRef<ReactNode>(null)
+  const kept = useRef<ReactNode>(null), box = useRef<HTMLDivElement>(null), was = useRef(on)
   if (on) kept.current = children
+  // Opened at the end of a list it would be below the edge.
+  useEffect(() => {
+    if (on && !was.current) {
+      const id = setTimeout(() => box.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }), 240)
+      was.current = on
+      return () => clearTimeout(id)
+    }
+    was.current = on
+  }, [on])
   return (
-    <div className={`slot ${on ? "is-open" : ""}`} inert={!on}>
+    <div ref={box} className={`slot ${on ? "is-open" : ""}`} inert={!on}>
       <div>{kept.current}</div>
     </div>
   )

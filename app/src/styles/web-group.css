@@ -34,3 +34,5 @@ button.grip { flex: none; margin: 0 -12px 0 -6px; padding: 12px 6px !important; 
 .mail-more { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; } .mail-more .link { font-size: var(--t-body); } .mail-more .link:disabled { color: var(--semantic-color-text-tertiary) !important; text-decoration: none; }
 .lose small { display: block; color: var(--semantic-color-text-secondary); } .lose li { overflow-wrap: anywhere; }
 .me-card span:not(.avatar) { min-width: 0; } .me-card b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wide .comp-c + .comp-c > .line { width: calc(100% + 16px); } .wide .set-c > .mem-none { padding-inline: 8px; } .phone .set-c > .halt { margin: 0 8px 16px; }
+.slot { scroll-margin-block: 12px; }

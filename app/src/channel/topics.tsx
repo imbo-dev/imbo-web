@@ -65,7 +65,7 @@ function Topics({ s, c }: View & { c: Conversation }) {
   return (
     <div className="mems">
       <Part name={t("Open")} n={open.length} list={open} />
-      <Part name={t("Wrapped up")} n={done?.more ? undefined : over.length} list={over} />
+      <Part name={t("Wrapped up|list")} n={done?.more ? undefined : over.length} list={over} />
       {error ? (
         <Failed why={error.why} again={() => void load(error.before)} />
       ) : !done ? (

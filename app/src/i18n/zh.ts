@@ -720,6 +720,7 @@ export const zh = {
   "{n} said": "{n} 条",
   "Nothing said yet": "还没人说话",
   "Wrapped up": "已收尾",
+  "Wrapped up|list": "收尾了",
   "last at {at}": "最后 {at}",
   "Select text": "选一段文字",
   "Go to its topic": "去它的话题",
