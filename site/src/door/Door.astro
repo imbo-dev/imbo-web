@@ -1,0 +1,75 @@
+---
+/** 邀请页和扫码页共用的壳。网址里有码：不写 og:url 和 canonical，不带引用来源，也不让搜索收录。
+    两种语言在同一个网址里，画第一笔之前按浏览器的语言定下来 */
+import "../brand/tokens.css";
+import "../styles/fonts.css";
+import "../brand/state-layer.css";
+import "../brand/base.css";
+import "../brand/imbo.css";
+import "../styles/site.css";
+import "./door.css";
+import Mark from "../components/Mark.astro";
+import Duo from "../components/Duo.astro";
+import Both from "./Both.astro";
+import figtree from "../brand/fonts/Figtree-Latin.woff2?url";
+import { door, type Line } from "../copy/door";
+import { when } from "./when";
+
+interface Props { kind: "invite" | "scan"; tab: Line; share?: Line; text?: Line }
+const { kind, tab, share, text } = Astro.props;
+---
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="robots" content="noindex" />
+    <title>{`${tab[0]} — Imbo`}</title>
+    {share && text && <>
+      <meta name="description" content={`${text[0]} ${text[1]}`} />
+      <meta property="og:type" content="website" />
+      <meta property="og:site_name" content="Imbo" />
+      <meta property="og:title" content={`${share[0]} · ${share[1]}`} />
+      <meta property="og:description" content={`${text[0]} ${text[1]}`} />
+      <meta property="og:image" content="https://imbo.dev/og-invite.png" />
+      <meta property="og:image:width" content="1200" />
+      <meta property="og:image:height" content="630" />
+      <meta name="twitter:card" content="summary_large_image" />
+    </>}
+    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#1C1C1F" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="preload" href={figtree} as="font" type="font/woff2" crossorigin />
+    <slot name="head" />
+    <script is:inline define:vars={{ tab }}>
+      (() => {
+        const r = document.documentElement, m = matchMedia("(prefers-color-scheme: dark)"), f = () => { r.dataset.theme = m.matches ? "dark" : "light"; };
+        f(); m.addEventListener("change", f);
+        let say; try { say = localStorage.getItem("lang"); } catch {}
+        const zh = (say || (navigator.languages || [navigator.language]).find((l) => /^(zh|en)/i.test(l)) || "en").toLowerCase().startsWith("zh");
+        r.lang = zh ? "zh-CN" : "en"; document.title = `${tab[zh ? 1 : 0]} — Imbo`;
+      })();
+    </script>
+  </head>
+  <body>
+    <!--email_off-->
+    <main class="door" data-door={kind}>
+      <header class="door-t">
+        <a class="door-m focus-ring" href="/"><Mark /><span class="sr"><Both s={door.home} /></span></a>
+        <button class="door-l focus-ring" type="button" data-lang><span data-l="en" lang="zh-CN">{door.other[0]}</span><span data-l="zh" lang="en">{door.other[1]}</span></button>
+      </header>
+      <slot name="top" />
+      <div class="door-s" data-stage>
+        <canvas aria-hidden="true"></canvas>
+        {(["white", "ink"] as const).map((k) => <span class="slot-h" data-head={k}><i {...when("loading|ok|member|missing|offline|busy|scan|pc")}><Duo kind={k} eager /></i><i {...when("expired|revoked")}><Duo kind={`${k}-asleep`} /></i></span>)}
+        <slot name="mid" />
+      </div>
+      <slot />
+    </main>
+    <script>import "./main";</script>
+    <!--/email_off-->
+  </body>
+</html>

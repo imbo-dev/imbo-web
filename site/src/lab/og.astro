@@ -1,5 +1,5 @@
 ---
-// 分享图的底稿，1200×630。?zh 出中文那张。scripts/posters.mjs 来这里截图
+// 分享图的底稿，1200×630。?zh 出中文那张，?invite 出邀请页那张，上面没有字，两种语言共用。scripts/posters.mjs 来这里截图
 import "../brand/tokens.css";
 import "../styles/fonts.css";
 import "../brand/base.css";
@@ -21,15 +21,16 @@ const pages = [en, zh];
   </head>
   <body>
     {pages.map((t) => <div class="og" lang={t.lang} hidden><canvas></canvas><div class="og-r"><Mark /><span>{t.meta.share.replace(/^Imbo[:：]\s*/, "").replace(/^c/, "C")}</span></div><h1>{t.hero.title.join("")}</h1><b>{t.hero.lines[0]!.text.map((l) => <span>{l}</span>)}</b></div>)}
+    <div class="og" lang="en" hidden><canvas></canvas><div class="og-r"><Mark /></div></div>
     <script>
       import { Stage, bubble, head } from "../gl/stage";
-      const zh = new URLSearchParams(location.search).has("zh"), box = document.querySelectorAll<HTMLElement>(".og")[zh ? 1 : 0]!, canvas = box.querySelector("canvas")!;
+      const q = new URLSearchParams(location.search), invite = q.has("invite"), box = document.querySelectorAll<HTMLElement>(".og")[invite ? 2 : q.has("zh") ? 1 : 0]!, canvas = box.querySelector("canvas")!;
       box.hidden = false; const stage = Stage.create(canvas)!; stage.resize(1200, 630, 2);
-      const r = 262, b = bubble({ x: 600, y: 422, unit: (r * 1.02) / 92, roll: -0.12, yaw: -0.12, pitch: 0.05, dots: 0, side: -1, hw: 51 });
+      const r = 262, b = invite ? bubble({ x: 600, y: 356, unit: (r * 1.12) / 92, roll: -0.12, yaw: -0.12, pitch: 0.05, side: -1 }) : bubble({ x: 600, y: 422, unit: (r * 1.02) / 92, roll: -0.12, yaw: -0.12, pitch: 0.05, dots: 0, side: -1, hw: 51 });
       const draw = () => {
         if (!stage.ready()) return requestAnimationFrame(draw);
         stage.begin();
-        stage.draw([head({ x: 600 - r * 1.24, y: 632, r, show: 1, yaw: 0.34, pitch: 0.17, roll: 0.12, lean: 0.15 }), head({ x: 600 + r * 1.22, y: 634, r: r * 0.94, show: 1, yaw: -0.34, pitch: 0.17, roll: -0.12, lean: -0.15 })], b, { dark: 0 });
+        stage.draw([head({ x: 600 - r * 1.24, y: invite ? 566 : 632, r, show: 1, yaw: 0.34, pitch: 0.17, roll: 0.12, lean: 0.15 }), head({ x: 600 + r * 1.22, y: invite ? 568 : 634, r: r * 0.94, show: 1, yaw: -0.34, pitch: 0.17, roll: -0.12, lean: -0.15 })], b, { dark: 0 });
         void document.fonts.ready.then(() => { document.title = "ready"; });
       };
       draw();

@@ -1,0 +1,43 @@
+---
+/** 邀请页：点开别人发的群邀请链接看到的那一页。/i/<码> 由 public/_redirects 交给它应答 */
+import Door from "../door/Door.astro";
+import Both from "../door/Both.astro";
+import Icon from "../components/Icon.astro";
+import { when } from "../door/when";
+import { door as c } from "../copy/door";
+import { links } from "../config/links";
+const lead = "key is-lg state-layer focus-ring", side = "key is-lg is-plain state-layer focus-ring";
+/** 用不了的几种，每种一句标题一句怎么办 */
+const bad = [["expired", c.expired, c.expiredText], ["revoked", c.revoked, c.revokedText], ["missing", c.missing, c.missingText], ["offline", c.offline, c.offlineText], ["busy", c.busy, c.busyText]] as const;
+---
+<Door kind="invite" tab={c.tab} share={c.share} text={c.shareText}>
+  <link slot="head" rel="preconnect" href="https://api.imbo.dev" crossorigin="use-credentials" />
+  <div slot="top" class="door-u notice is-info" {...when("ok|member inside")}><Icon name="arrow-up" size={16} /><span><Both s={c.inside} /></span></div>
+  <span slot="mid" class="door-g" {...when("loading|ok|member")} data-group><i class="sk" {...when("loading")}></i></span>
+  <div class="door-w" aria-live="polite" data-words>
+    <h1 {...when("ok")}><Both s={c.ok} /></h1>
+    <h1 {...when("member")}><Both s={c.member} /></h1>
+    {bad.map(([k, title]) => <h1 {...when(k)}><Both s={title} /></h1>)}
+    <p {...when("ok|member")}><Both s={c.count} /></p>
+    {bad.map(([k, , text]) => <p {...when(k)}><Both s={text} /></p>)}
+    <h1 class="sr" {...when("loading")}><Both s={c.loading} /></h1>
+    <i class="sk is-h" {...when("loading")}></i><i class="sk is-p" {...when("loading")}></i>
+  </div>
+  <div class="door-n" {...when("ok note")}><span class="avatar" data-by></span><p class="bubble is-tail" data-note></p></div>
+  <div class="door-k">
+    <div class="door-r" {...when("ok|member inside")}><button class={lead} type="button" data-act="copy"><i {...when("fresh")}><Icon name="copy" size={19} /></i><i {...when("went")}><Icon name="check" size={19} /></i><span {...when("fresh")}><Both s={c.copy} /></span><span {...when("went")}><Both s={c.copied} /></span></button></div>
+    <div class="door-r" {...when("ok phone browser fresh")}><a class={lead} href={links.ios} data-act="get"><Both s={c.get} /></a><a class={side} href="#" data-act="app"><Both s={c.have} /></a></div>
+    <div class="door-r" {...when("ok phone browser went")}><a class={lead} href="#" data-act="app"><Both s={c.openJoin} /></a><a class={side} href={links.ios} data-act="get"><Both s={c.getAgain} /></a></div>
+    <div class="door-r" {...when("member phone browser")}><a class={lead} href="#" data-act="app"><Both s={c.openApp} /></a><a class={side} href={links.ios} data-act="get"><Both s={c.get} /></a></div>
+    <div class="door-r" {...when("ok|member desk")}><a class={lead} href="#" data-act="web"><span {...when("ok")}><Both s={c.web} /></span><span {...when("member")}><Both s={c.webOpen} /></span></a><a class={side} href="#" {...when("mac")} data-act="app"><Both s={c.mac} /></a></div>
+    <div class="door-r" {...when("offline|busy")}><button class={lead} type="button" data-act="again"><Both s={c.again} /></button></div>
+    <div class="door-r" {...when("expired|revoked|missing")}><a class={side} href="/" data-act="home"><Both s={c.about} /></a></div>
+    <p class="door-h" aria-live="polite">
+      <span {...when("ok phone browser went open")}><Both s={c.got} /></span>
+      <span {...when("phone browser shut")}><Both s={c.shut} /></span>
+      <span {...when("ok|member mac")}><Both s={c.macGet} slot="get"><a class="focus-ring" href={links.mac}><Both s={c.macGetLink} /></a></Both></span>
+      <span {...when("ok fresh browser open")}><Both s={c.until} /></span>
+    </p>
+  </div>
+  <noscript><style>.door-g, .sk, .door-k, [data-lang] { display: none !important; }</style><p class="door-x">{c.script.map((s, i) => <span lang={i ? "zh-CN" : "en"}>{s}</span>)}<span><a href={links.ios}>iPhone</a> · <a href={links.android}>Android</a> · <a href={links.mac}>Mac</a></span></p></noscript>
+</Door>

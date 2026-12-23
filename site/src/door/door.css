@@ -1,0 +1,46 @@
+/* 邀请页和扫码页：一屏，中间一张图、两边各守着一个头，下面一句话、附言和按键。手机上按键贴着底，电脑上整组居中 */
+body { background: var(--paper); }
+html[lang="en"] [data-l="zh"], html:not([lang="en"]) [data-l="en"] { display: none; }
+.door { --g: min(clamp(108px, 16.5svh, 208px), 17vw); --d: calc(var(--g) * 1.36); --apart: calc(var(--g) * .42); box-sizing: border-box; display: flex; flex-direction: column; align-items: center; min-height: 100svh; padding: 0 var(--pad) max(24px, env(safe-area-inset-bottom)); overflow: clip; text-align: center; }
+.door-t { position: relative; z-index: 2; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; width: 100%; height: 80px; }
+.door-m { display: block; border-radius: 8px; color: var(--fg); } .door-m .mark-w { --eye: var(--paper); width: auto; height: 24px; }
+.door-l { min-height: 44px; margin-right: -14px; padding: 0 14px; border: 0; border-radius: var(--semantic-radius-md); background: none; font: 500 15px/1 var(--semantic-typography-body-font-family); color: var(--fg2); cursor: pointer; transition: color .16s; } @media (hover: hover) { .door-l:hover { color: var(--fg); } }
+
+.door-s { position: relative; display: flex; align-items: center; justify-content: center; gap: var(--apart); margin-top: auto; }
+.door-s > .slot-h { flex: none; width: var(--d); height: var(--d); } .door-s > .slot-h:nth-of-type(1) { order: -1; } .door-s > .slot-h i { display: block; } .door-s > .slot-h { position: relative; } .door-s .duo img { position: absolute; left: 50%; top: 50%; width: 165%; max-width: none; height: auto; translate: -50% -50%; }
+.door-s > .slot-h:nth-of-type(2) { order: 1; }
+.door-s canvas { position: absolute; z-index: 1; left: 50%; top: 50%; width: min(100vw, var(--d) * 4.6); height: calc(var(--d) * 2); translate: -50% -50%; pointer-events: none; } .door-s[data-live] .slot-h > i { visibility: hidden; }
+/* 在聊天软件里打开的：箭头指着右上角那个菜单 */
+.door-u { display: flex; align-items: center; gap: 12px; align-self: stretch; padding: 12px 14px; text-align: left; font-size: 15px; line-height: 1.5; } .door-u > svg > path { transform: rotate(45deg); transform-origin: 12px 12px; }
+/* 群头像。没有图时是一块写着头两个字的键帽 */
+.door-g { position: relative; z-index: 2; flex: none; display: grid; place-items: center; width: var(--g); height: var(--g); border-radius: calc(var(--g) * .28); background: var(--semantic-color-key-tile); box-shadow: var(--tile-shadow); color: var(--fg); }
+.door-g img { width: 100%; height: 100%; border-radius: inherit; object-fit: cover; } .door-g:is(.is-word, .is-code) { background: var(--semantic-color-key-plain); box-shadow: var(--key-shadow-plain); } .door-g.is-word { font-size: calc(var(--g) * .31); font-weight: 700; line-height: 1; } .door-g.is-code svg { width: 54%; height: 54%; }
+.door-g .sk { width: 100%; height: 100%; border-radius: inherit; }
+
+.door-w { display: grid; justify-items: center; align-content: start; gap: 10px; width: 100%; max-width: 760px; margin-top: clamp(30px, 4.6svh, 48px); }
+.door-w h1 { font-size: clamp(30px, 3.1vw, 60px); font-weight: 700; line-height: 1.14; letter-spacing: -.028em; overflow-wrap: anywhere; } .door-w p { max-width: 26em; font-size: clamp(17px, 1.25vw, 20px); line-height: 1.5; color: var(--fg2); text-wrap: balance; }
+:lang(zh) .door-w h1 { line-height: 1.25; letter-spacing: -.012em; } :lang(zh) .door-w p { line-height: 1.65; }
+.door-n { display: flex; align-items: flex-end; gap: 12px; max-width: min(100%, 34em); margin-top: clamp(24px, 3.6svh, 36px); text-align: left; } .door-n .avatar { --size: 36px; } .door-n .avatar img { width: 100%; height: 100%; object-fit: cover; }
+.door-n .bubble { min-width: 0; font-size: 16px; line-height: 1.55; text-wrap: balance; }
+
+.door-k { display: grid; justify-items: center; gap: 16px; width: 100%; margin-top: clamp(30px, 4.6svh, 48px); margin-bottom: auto; padding-bottom: 40px; }
+.door-r { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; } .door-r .key { box-sizing: border-box; }
+.door-h { max-width: 30em; font-size: 15px; line-height: 1.55; color: var(--fg2); text-wrap: balance; } .door-h > span { display: block; } .door-h > span + span { margin-top: 4px; } .door-h:not(:has(> :not([hidden]))) { display: none; }
+.door-h a, .door-x a { border-radius: 4px; color: var(--semantic-color-text-link); font-weight: 600; text-underline-offset: 3px; }
+.door-x { display: grid; justify-items: center; gap: 8px; max-width: 34em; margin: 24px auto auto; line-height: 1.6; color: var(--fg2); }
+
+.door-o { counter-reset: n; display: grid; gap: 14px; margin-top: clamp(26px, 4svh, 40px); text-align: left; } .door-o li { counter-increment: n; display: grid; grid-template-columns: 28px 1fr; gap: 12px; align-items: baseline; font-size: 17px; line-height: 1.5; }
+.door-o li::before { content: counter(n); display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--semantic-color-surface-selected); font-size: 14px; font-weight: 700; line-height: 1; }
+
+/* 读得快就不闪一下骨架 */
+.sk { display: block; border-radius: 8px; background: var(--semantic-color-surface-selected); opacity: 0; animation: sk-in .3s .25s forwards; } .sk.is-h { width: min(80%, 420px); height: clamp(36px, 3.6vw, 56px); } .sk.is-p { width: 190px; height: 24px; }
+@keyframes sk-in { to { opacity: 1; } } @media (prefers-reduced-motion: reduce) { .sk { animation-duration: .01ms; } }
+
+@media (max-width: 760px) {
+  .door { --g: min(100px, 26vw); --d: calc(var(--g) * .92); --apart: calc(var(--g) * .26); padding-bottom: max(16px, env(safe-area-inset-bottom)); }
+  .door-t { height: 60px; } .door-m .mark-w { height: 20px; } .door-s { margin-top: clamp(16px, 9svh, 96px); }
+  .door-w { margin-top: 26px; gap: 6px; } .door-w h1 { font-size: 27px; } .door-w p { font-size: 16px; } .door-n { gap: 8px; margin-top: 28px; } .door-n .avatar { --size: 32px; }
+  .door-k { margin-top: auto; margin-bottom: 0; padding-top: 32px; padding-bottom: 0; } .door-r { flex-direction: column; align-self: stretch; justify-self: stretch; } .door-r .key { white-space: normal; text-align: center; line-height: 1.25; padding-block: 12px; } .door-h { font-size: 14px; }
+}
+/* 手机横过来：图和字并排，一屏放得下 */
+@media (max-height: 480px) and (min-width: 560px) { .door { --g: 76px; } .door-t { height: 52px; } .door-s { margin-top: 0; } .door-w { margin-top: 16px; } .door-n, .door-o { margin-top: 14px; } .door-k { margin-top: 18px; padding-bottom: 12px; } .door-r { flex-direction: row; } }
