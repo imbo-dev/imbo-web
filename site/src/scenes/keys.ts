@@ -1,4 +1,4 @@
-import { calm, cue } from "../lib/clock";
+import { calm, cue, once } from "../lib/clock";
 
 /** 按两个键：第一个说，第二个听。话从一个键帽跳到另一个 */
 export default function keys(root: HTMLElement): void {
@@ -34,9 +34,8 @@ export default function keys(root: HTMLElement): void {
   }
   for (const c of caps) c.addEventListener("click", () => { touched = true; press(c); });
   // 看到的时候自己先按一遍，示范一下
-  if (!calm.matches) new IntersectionObserver(([e], o) => {
-    if (!e!.isIntersecting) return; o.disconnect();
+  if (!calm.matches) once(deck, () => {
     const [x, y] = [caps[1]!, caps[Math.min(8, caps.length - 1)]!], tap = (c: HTMLElement) => () => { if (touched) return; c.classList.add("is-down"); press(c); cue([0.13, () => c.classList.remove("is-down")]); };
     cue([0.6, tap(x)], [1.5, tap(y)]);
-  }, { threshold: 0.6 }).observe(deck);
+  }, { threshold: 0.6 });
 }

@@ -6,7 +6,7 @@
 - 外链、安装命令、桌面端最低的系统版本、法律页的日期只写在 `src/config/links.ts`，注释里标「占位」的在 2.0 上线那天换；工具名单只写在 `src/config/tools.ts`，页面上的数量从它算；哪几种能在手机上点头、能从手机开新会话、会报自己在忙还是闲着也标在那里，前两样跟着主仓 README 里那张表改，后一样看主仓 `imbo/src/adapters/`。
 - 立体的头和气泡是 `src/gl/` 里手写的 WebGL2 着色器。`src/assets/duo/` 是同一套造型的静态图，没有显卡、关掉脚本或「减少动态效果」时用；改了着色器、造型或表情，按 `scripts/posters.mjs` 开头的说明重出，分享图也一起出。
 - 两个头的表情和 App、桌面端是同一套，源头在吉祥物的仓库 `mascot/`，要改先改那边再搬过来：`src/gl/shader.ts` 的正文整份取自它的 `kit/native/shader.ts`；怎么演在 `src/gl/act.ts`，和它的 `src/act.js` 算法一致；`src/gl/faces.ts`、`eyes.ts` 由 `node scripts/faces.mjs <它的 kit/faces.json>` 写出，不手改。场景里给 `Actor.face` 写表情的名字就会演，去掉就收回平常的样子。
-- 各版块的动画在 `src/scenes/`，由 `src/main.ts` 在快滚到时才加载。页面不等脚本就能读完，新加的内容也要这样。
+- 各版块的动画在 `src/scenes/`，由 `src/main.ts` 在快滚到时才加载。页面不等脚本就能读完，新加的内容也要这样。等某处进了视口再动，用 `src/lib/clock.ts` 的 `once`、`sight`，不直接写 `IntersectionObserver` 去读第一条通知：浏览器忙的时候会把几条攒成一批送来，第一条是旧的，漏掉「到了」那一节就点什么都没反应。
 - 品牌的 token、字体、图标由 `pnpm brand` 从 `../../brand/next/` 抄进 `src/brand/` 和 `public/`，副本不要手改。会话头像只抄 `src/config/faces.ts` 里写到的编号，换编号以后再跑一次。
 - 中文正文用 `<T s={…} />` 输出，它按词换行。各版块的样式是全局的，类名不要和别的版块重。
 - 邀请页 `/i/<码>` 和扫码页 `/q/<码>` 在 `src/door/`，文案在 `src/copy/door.ts`。两种语言在同一个网址里，进来时按浏览器的语言露一种；哪块什么时候露，写在元素的 `when("…")` 里。网址里有码，所以这两页不写 canonical 和 og:url，不带引用来源，也不进访问统计（`public/_headers`）。`/i/*` 靠 `_redirects` 应答，开发服务器不认，要看就先构建，再 `pnpm dlx wrangler@4 pages dev dist`。
