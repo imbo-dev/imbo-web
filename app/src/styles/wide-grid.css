@@ -6,6 +6,7 @@
    字的左边　图标后面隔 8，头像后面隔 12。栏里就是：20 的图标后面 48，28 的头像后面 60，32 的后面 64，40 的后面 72
    弹框和设置　内容离边 24，关闭的叉也正好在 24 上；整页盖住列表栏，内容 560 宽，在竖条右边居中，窗口宽 1200 时左右边是 358 和 918
    行高　　一行字 40，配 28 的头像或 20 的图标；两行字 56，配 40 的头像（会话目录里配 28）；小标题和「还有几个」32
+   高亮　　一行挨一行的列表，选中和悬停的底色上下各缩 1，相邻两块之间留 2；行高、文字位置和能点的范围照旧
    图标键　36×36，图标 20，所以键贴着 12 那条线时，图标正好在 20 那条线上；行里的小加号 24×24，图标 16
    输入框　列表上方和弹框里 40，整页和登录里 48
    间距　　4 的倍数；图标和字、两行字之间可以用 2
@@ -33,7 +34,7 @@
 .wide .chans { padding: 0 var(--col) 12px; } .wide .chans section { gap: 0; } .wide .chans section + section { margin-top: 8px; } .wide .chans .folds > div { margin-inline: -12px; padding-inline: 12px; }
 .wide .chan { height: 40px; padding: 0 var(--in) !important; } .wide .chan > svg { width: 20px; height: 20px; } .wide .chan > svg:last-child { width: 16px; height: 16px; } .wide .chan.has-dot::before { left: -12px; }
 .wide .g-name { gap: 4px; } .wide .cat { height: 32px; } .wide .cat > button:first-child { height: 32px; padding: 0 var(--in) !important; }
-.wide .chan.is-topic { height: 32px; margin-left: 28px; } .wide .elbow { left: -10px; top: -8px; width: 12px; height: 24px; }
+.wide .chan.is-topic { height: 32px; margin-left: 28px; } .wide .elbow { left: -10px; top: -9px; width: 12px; height: 24px; }
 .wide .knock { height: 40px; margin-bottom: 8px !important; padding: 0 var(--in) !important; } .wide .knock > .avatar { --size: 20px !important; }
 
 /* 右栏 */
@@ -77,6 +78,7 @@
 /* 列表比一屏长时，底下 24 渐隐，留 24 的空，滚到头最后一行是清楚的 */
 .wide :is(.list, .people, .is-set) .scroll:not(:has(> .pr-win)), .wide .pr-win > div, .wide .finder-l { mask-image: linear-gradient(#000 calc(100% - 24px), transparent); } .wide :is(.list, .people) .scroll { padding-bottom: 12px; } .wide .finder-l { padding-bottom: 16px; }
 
+.wide :is(.chan, .cat > button:first-child, .ses, .fold, .row, .pal, .at-menu button, .is-set nav button) { border: solid transparent !important; border-width: 1px 0 !important; background-clip: padding-box !important; }
 /* 正被右键的那一行压着底色；浮着的圆键和别的键一样有底边 */
 .wide .chan.is-held { background: var(--semantic-color-surface-selected) !important; } .wide .chan.is-muted > span:not(.unread) { opacity: 1; color: var(--semantic-color-text-tertiary); }
 .wide :is(.v-go, .down) { background: var(--semantic-color-key-plain) !important; box-shadow: var(--key-shadow-plain); } .wide .down { bottom: 16px; }

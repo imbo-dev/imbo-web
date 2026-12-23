@@ -94,7 +94,7 @@
 
 /* 从输入框上面打开的两份单子都往上开，长了自己滚 */
 .menu.to-menu { left: 0; top: auto; bottom: calc(100% + 6px); width: 300px; max-height: 340px; overflow-y: auto; scrollbar-width: none; }
-.at-menu { max-height: min(400px, 60vh); box-sizing: border-box; overflow-y: auto; scrollbar-width: none; } .at-menu .is-at { background: var(--semantic-color-surface-selected); }
+.at-menu { max-height: min(400px, 60vh); box-sizing: border-box; overflow-y: auto; scrollbar-width: none; } .at-menu .is-at { background: var(--semantic-color-surface-selected) !important; }
 .att.is-bad:not(.is-pic) { padding-right: 40px; } .att > .att-again { right: 8px; top: calc(50% - 13px); width: 26px; height: 26px; background: var(--semantic-color-surface-selected) !important; color: var(--semantic-color-text-primary) !important; } .att.is-pic > .att-again { right: calc(50% - 13px); }
 .att > .att-x::before { content: ""; position: absolute; inset: -8px; }
 
