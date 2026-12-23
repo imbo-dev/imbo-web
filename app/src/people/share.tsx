@@ -22,9 +22,12 @@ const inSpot = (a: MyAgent, p: Spot) => a.device_id === p.device && a.project?.k
 /** What they see, in one sentence. */
 export function seenBy(s: State, x: ContactShare) {
   if (x.share === "all") return t("All sessions, new ones too")
-  const agents = dataOf(s.agents) ?? [], spots = x.projects ?? [], names = spots.flatMap((p) => agents.find((a) => inSpot(a, p))?.project?.name ?? []), lost = spots.length - names.length
+  // What a whole computer or a whole folder already gives isn't named once more.
+  const wholly = (d?: string | null) => x.devices.some((y) => y.id === d), agents = dataOf(s.agents) ?? [], spots = (x.projects ?? []).filter((p) => !wholly(p.device))
+  const single = x.sessions.filter((y) => !wholly(y.device_id) && !agents.some((a) => a.id === y.id && spots.some((p) => inSpot(a, p))))
+  const names = spots.flatMap((p) => agents.find((a) => inSpot(a, p))?.project?.name ?? []), lost = spots.length - names.length
   const whole = x.share === "none" ? [] : [...x.devices.map((d) => d.name), ...names, ...(lost ? [lost === 1 ? t("1 folder") : t("{n} folders", { n: lost })] : [])]
-  const projects = whole.join(t(", ")), sessions = x.share === "none" ? "" : x.sessions.map((a) => a.title).join(t(", "))
+  const projects = whole.join(t(", ")), sessions = x.share === "none" ? "" : single.map((a) => a.title).join(t(", "))
   if (!projects) return sessions || t("None. They can only message your inbox.")
   return sessions ? t("Every session in {projects}, and {sessions}", { projects, sessions }) : t("Every session in {projects}", { projects })
 }

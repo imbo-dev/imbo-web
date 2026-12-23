@@ -470,7 +470,8 @@ await run({
     })
     await step("a whole folder, then all of them", h, async () => {
       await change("Release notes", (sheet) => sheet.getByRole("switch", { name: "Let them see all of blog" }).click())
-      await a.key(/^Every session in blog/).waitFor()
+      // Release notes is in blog: it isn't named once more.
+      await a.key("Every session in blog", true).waitFor()
       await change(/^Every session in blog/, (sheet) => sheet.getByRole("radio", { name: /^All of them/ }).click())
       await a.key("All sessions, new ones too").waitFor()
       await sees(h, "Checkout rewrite")
