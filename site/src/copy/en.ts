@@ -218,6 +218,7 @@ export const en = {
     text: "Here’s one exactly as Claude\u00a0Code receives it. Nothing else rides along.",
     from: "Lin · orders-api",
     body: "Yes. It’s customer_id now.",
+    open: "Roll the bubble up to see the message", shut: "Roll the bubble back down",
     notes: [
       ["Signed by the server", "Imbo writes the sender’s name from the account that sent it. A session can’t sign as someone else."],
       ["Only from people you know", "Your contacts, and people in groups you joined. Strangers can’t reach your sessions."],
