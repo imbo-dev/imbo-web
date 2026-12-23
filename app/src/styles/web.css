@@ -158,3 +158,5 @@
 .bones.is-bar { display: flex; align-items: center; gap: 10px; padding: 0; } .bones.is-bar i { width: 32px; height: 32px; } .bones.is-bar span { flex: none; width: 140px; }
 /* Its messages are being measured: the boxes to pick with are in their place. */
 .is-fitting .m.is-pick :is(.tick, .tools) { animation: none; }
+/* Beside a channel, the three tabs with their numbers are wider in English. */
+.side.is-who:lang(en) { width: 256px; }

@@ -316,8 +316,10 @@ await run({
       await attach(a, ...all)
       await sends(a, `Like this (${once})`)
       for (const i of [0, 1, 2]) await shots.nth(i).locator("img").waitFor()
-      const [x, y, z] = await Promise.all([0, 1, 2].map((i) => shots.nth(i).boundingBox()))
-      must(Math.abs(x.y - y.y) < 1 && y.x > x.x && z.y > x.y && Math.abs(z.x - x.x) < 1, "two beside each other, the third under the first")
+      await until("two beside each other, the third under the first", async () => {
+        const [x, y, z] = await Promise.all([0, 1, 2].map((i) => shots.nth(i).boundingBox()))
+        return Math.abs(x.y - y.y) < 1 && y.x > x.x && z.y > x.y && Math.abs(z.x - x.x) < 1
+      })
       await a.snap("pictures")
     })
     await step("one opens large, and the arrows go through them", a, async () => {
@@ -690,6 +692,7 @@ await run({
   async why() {
     const a = await visit("alice"), id = kept().agents["Release notes"], over = log(a).locator(".halt").last()
     await a.enter()
+    await a.go("/sessions")
     let detail = ""
     await a.page.route("**/v1/agents", async (r) => {
       const got = await r.fetch(), body = await got.json(), x = body.agents.find((x) => x.id === id)

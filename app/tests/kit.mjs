@@ -4,6 +4,8 @@
 //     node tests/<script>.mjs <folder for pictures> [part…]     every part when none is named
 //
 // Takes the same variables as stage.py: IMBO_TEST_HOME, IMBO_TEST_PORT, WEB_ORIGIN (where `pnpm dev` is open), IMBO_SCRIPTS.
+// ENGINE=webkit or firefox runs them in what Safari or Firefox is made of, once `playwright install` has fetched it. Only
+// Chromium lets a script read what was copied, starts a video by itself, focuses a key that was clicked and has the touches of `phone`.
 // What the pages logged as errors fails a run too. A step that fails leaves a picture and ends its part. Codes are read from
 // the server's log and never printed.
 import { execFileSync, spawn } from "node:child_process"
@@ -21,7 +23,7 @@ fs.mkdirSync(out, { recursive: true })
 // Playwright is installed globally, by pnpm.
 const cli = execFileSync("/bin/sh", ["-c", 'grep -o "/[^ \\"]*playwright/cli.js" "$(command -v playwright)" | head -1'], { encoding: "utf8" }).trim()
 const root = path.dirname(execFileSync("/bin/sh", ["-c", "command -v playwright"], { encoding: "utf8" }).trim())
-const { chromium } = createRequire(fs.existsSync(cli) ? cli : path.join(root, fs.readFileSync(path.join(root, "playwright"), "utf8").match(/\.\.\/global\/[^" ]*playwright\/cli\.js/)[0]))("playwright")
+const playwright = createRequire(fs.existsSync(cli) ? cli : path.join(root, fs.readFileSync(path.join(root, "playwright"), "utf8").match(/\.\.\/global\/[^" ]*playwright\/cli\.js/)[0]))("playwright")
 
 export const stage = (...args) => execFileSync("python3", [path.join(here, "stage.py"), ...args], { encoding: "utf8" }).trim()
 const kids = []
@@ -56,7 +58,8 @@ const fromLog = (email) => {
 export const once = Date.now().toString(36).slice(-4)
 export const kept = () => JSON.parse(fs.readFileSync(`${L}/stage.json`, "utf8"))
 
-const browser = await chromium.launch({ args: ["--use-angle=metal"] })
+const engine = process.env.ENGINE || "chromium", chrome = engine === "chromium"
+const browser = await playwright[engine].launch(chrome ? { args: ["--use-angle=metal"] } : {})
 const failed = [], logged = new Set(), open = []
 let part = ""
 // The server takes 600 requests a minute from one sign-in. A script is faster than a person, and the next one goes on with the
@@ -69,7 +72,7 @@ async function pace() {
 /** A page of someone's; signed in when they were before. */
 export async function visit(who, { w = 1280, h = 800, touch = false } = {}) {
   const at = `${L}/${who}.state.json`
-  const context = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch, locale: "en-US", permissions: ["clipboard-read", "clipboard-write"], storageState: fs.existsSync(at) ? at : undefined })
+  const context = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: touch, ...(engine !== "firefox" && { isMobile: touch }), locale: "en-US", ...(chrome && { permissions: ["clipboard-read", "clipboard-write"] }), storageState: fs.existsSync(at) ? at : undefined })
   context.on("request", (r) => r.url().includes("/v1/") && (paced[who] ??= []).push(Date.now()))
   const page = await context.newPage()
   page.setDefaultTimeout(8000)
