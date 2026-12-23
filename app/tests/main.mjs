@@ -211,7 +211,16 @@ await run({
       const card = a.page.locator(".pr-ask")
       await shut(card)
       await a.snap("job-folded")
-      await a.key("Show all", true).click()
+      // What it says is folded by itself, and so is the command: all of both was shown, or it isn't allowed.
+      const all = card.getByRole("button", { name: "Show all", exact: true })
+      await all.first().click()
+      await until("the command is still folded", async () => (await all.count()) === 1)
+      await shut(card)
+      await all.click()
+      await free(card)
+      await card.getByRole("button", { name: "Show less", exact: true }).first().click()
+      await shut(card)
+      await all.click()
       await free(card)
       await a.key("Allow").click()
       await pc.said("job_answer")
@@ -220,7 +229,7 @@ await run({
       await a.key(/Checkout answers 502.*Done/).click()
       await sees(a, "Rolled back to 420.")
       await sees(a, "The result is ready for the program to pick up.")
-      const asked = (await a.page.locator(".pr-q").allInnerTexts()).map((x) => x.split(/\n+/)), want = ["Stuck at the computer, Answered on the computer", "Stuck at the computer, You allowed it", "The error came with release 421. Roll back to 420?, You allowed it"]
+      const asked = (await a.page.locator(".pr-q").allInnerTexts()).map((x) => x.replace(/ Checked: .*/, "").split(/\n+/)), want = ["Stuck at the computer, Answered on the computer", "Stuck at the computer, You allowed it", "The error came with release 421. Roll back to 420?, You allowed it"]
       if (asked.map((x) => `${x[0]}, ${x.at(-1)}`).join() !== want.join()) throw new Error(`what it asked reads ${asked.join(" / ")}`)
       await a.snap("job")
     })

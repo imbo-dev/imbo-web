@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useRef, useState, type CSSProperties } from "react"
+import { useCallback, useId, useLayoutEffect, useRef, useState, type CSSProperties } from "react"
 import { CircleCheck, CircleX, Clock } from "lucide-react"
 import type { Ask as Asked, MyAgent } from "@/data/contract"
 import { answerAsk } from "@/data/store"
@@ -45,19 +45,21 @@ const Lines = ({ of }: { of: string[] }) =>
   ))
 /** What a card asks for may be folded, and isn't allowed before all of it was shown: what hears whether it is, and what the keys get for it. */
 export function useFolded() {
-  const [folded, onFold] = useState<boolean>(), id = useId()
+  const [all, setAll] = useState<Record<string, boolean>>({}), id = useId(), folded = Object.values(all).includes(true)
+  const onFold = useCallback((what: string, is: boolean) => setAll((x) => ({ ...x, [what]: is })), [])
   // Not there before it is known, or it would open as the card comes.
-  const why = folded !== undefined && (
+  const why = Object.keys(all).length > 0 && (
     <div className={`nod-why ${folded ? "is-open" : ""}`} inert={!folded}>
       <small id={id}>{t("There's more. Show it all before allowing it.")}</small>
     </div>
   )
   return [onFold, { off: folded ? id : undefined, why }] as const
 }
-type Folds = { onFold?: (folded: boolean) => void }
+type Folds = { onFold?: (what: string, folded: boolean) => void }
 
-/** The command. What makes it long is the lines it takes here, so they are counted again when it gets wider or narrower. */
-export function Command({ text, onFold }: { text: string } & Folds) {
+/** A command (`code`), or what is said with it. What makes it long is the lines it takes here, so they are counted again when it gets wider or narrower. */
+export function Long({ text, code, onFold }: { text: string; code?: boolean } & Folds) {
+  const Box = code ? "pre" : "p", what = code ? "command" : "words"
   const box = useRef<HTMLSpanElement>(null), [long, setLong] = useState<boolean>(), [all, setAll] = useState(false)
   useLayoutEffect(() => {
     const el = box.current!, count = () => setLong(el.scrollHeight > (LINES + 0.5) * parseFloat(getComputedStyle(el).lineHeight))
@@ -67,20 +69,20 @@ export function Command({ text, onFold }: { text: string } & Folds) {
     return () => watch.disconnect()
   }, [text])
   useLayoutEffect(() => {
-    if (long !== undefined) onFold?.(long && !all)
-  }, [long, all, onFold])
+    if (long !== undefined) onFold?.(what, long && !all)
+  }, [long, all, onFold, what])
   return (
-    <pre data-grow={long ? String(all) : undefined}>
+    <Box className={code ? undefined : "is-text"} data-grow={long ? String(all) : undefined}>
       <span ref={box} className="cmd" style={long && !all ? { maxHeight: `${LINES}lh` } : undefined}>
-        <Lines of={text.split("\n")} />
+        {code ? <Lines of={text.split("\n")} /> : text}
       </span>
       {long && <More open={all} label={all ? t("Show less") : t("Show all|lines")} onClick={() => setAll(!all)} />}
-    </pre>
+    </Box>
   )
 }
 function Edits({ files, more = 0, onFold }: { files: NonNullable<Asked["content"]["files"]>; more?: number } & Folds) {
   const [all, setAll] = useState(false), long = files.length > FILES
-  useLayoutEffect(() => onFold?.(long && !all), [long, all, onFold])
+  useLayoutEffect(() => onFold?.("files", long && !all), [long, all, onFold])
   return (
     <ul data-grow={long ? String(all) : undefined}>
       {(all ? files : files.slice(0, FILES)).map((f) => (
@@ -117,7 +119,7 @@ function Open({ a, x }: { a: Asked; x?: MyAgent }) {
         <b>{a.about === "command" ? t("Wants to run a command") : a.about === "edit" ? (n === 1 ? t("Wants to change 1 file") : t("Wants to change {n} files", { n })) : t("Has something to ask")}</b>
         <small>{[x?.project?.name, x?.device_name].filter(Boolean).join(" · ")}</small>
       </header>
-      {!!a.content.command && <Command text={a.content.command} onFold={onFold} />}
+      {!!a.content.command && <Long code text={a.content.command} onFold={onFold} />}
       {!!a.content.files?.length && <Edits files={a.content.files} more={a.content.more} onFold={onFold} />}
       {!!a.content.text && <p className="is-text">{a.content.text}</p>}
       {!!a.content.why && <p>{a.content.why}</p>}

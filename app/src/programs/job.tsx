@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { Check, CircleAlert, CircleCheck, CircleSlash, Clock, MessageCircleQuestionMark, Unplug, X, type LucideIcon } from "lucide-react"
-import { Command, useFolded } from "@/chat/ask"
+import { Long, useFolded } from "@/chat/ask"
 import type { Job, Program } from "@/data/contract"
 import { answerJob, cancelJob, dataOf, jobPage, jobsOf, type State } from "@/data/store"
 import { t } from "@/i18n"
@@ -70,8 +70,8 @@ export function JobAsk({ s, dev, j, bare, onDone }: Row & { bare?: boolean; onDo
           {plain(j.content.task)}
         </small>
       )}
-      {said && <p className="is-text">{said}</p>}
-      {j.content.command && <Command text={j.content.command} onFold={onFold} />}
+      {said && <Long text={said} onFold={onFold} />}
+      {j.content.command && <Long code text={j.content.command} onFold={onFold} />}
       {bare && j.due_at && <small className="pr-of">{t("Without an answer by {at}, the job stops.", { at: dueOf(j.due_at) })}</small>}
       {q.ask_id && j.session ? (
         <footer>
@@ -277,7 +277,7 @@ export function JobPage({ s, dev, id }: { s: State; dev: Dev; id: string }) {
           {was.map(({ n, about, allow, answered_at, content }) => (
             <div className="pr-q is-in is-text" key={n} data-flip={`q${n}`}>
               <p>{(about !== "computer" && content.text) || ABOUT[about].bare()}</p>
-              {content.command && <Command text={content.command} />}
+              {content.command && <Long code text={content.command} />}
               {/* That nobody answered the last one is why it stopped, said at the top. */}
               {!(j.error === "no_answer" && !answered_at && n === was.at(-1)!.n) && (
                 <small className={allow === false ? "is-no" : allow === undefined && !content.answer ? "is-none" : ""}>

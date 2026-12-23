@@ -176,7 +176,7 @@
 /* A line thinner than a dot of the screen isn't drawn there either. */
 @media (resolution < 2dppx) { .news::before, .news::after { height: 1px; } }
 /* One card at a time: a dialog opened from another stands in its place, over the same dimmed page. */
-.scrim:has(+ .scrim) > .modal { visibility: hidden; } .scrim + .scrim { background: none; }
+.scrim:not(.is-leaving):has(~ .scrim:not(.is-leaving)) > .modal { visibility: hidden; } .scrim:not(.is-leaving) ~ .scrim { background: none; }
 .bones.is-bar { display: flex; align-items: center; gap: 10px; padding: 0; } .bones.is-bar i { width: 32px; height: 32px; } .bones.is-bar span { flex: none; width: 140px; }
 /* Its messages are being measured: the boxes to pick with are in their place. */
 .is-fitting .m.is-pick :is(.tick, .tools) { animation: none; }

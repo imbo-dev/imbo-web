@@ -44,7 +44,13 @@ const room = (flow: Element | null | undefined): Room | null => {
 /** Only the outermost. */
 const outer = (l: HTMLElement[]) => l.filter((e) => !l.some((x) => x !== e && x.contains(e)))
 
-type Was = { r: Rect; up: HTMLElement | null; roll: [Element, number][] }
+/** It, the dialog in what dims the page, and what stands on that: they come one after the other, and go so too. */
+const layers = (e: Element) => {
+  const on = e.matches(".scrim") ? e.firstElementChild : null
+  return [e, ...(on ? [on] : []), ...(e.matches(`${OVER}, .side`) ? (on ?? e).children : [])] as HTMLElement[]
+}
+/** `as`: how each of its layers looked, as it may be only half way in. */
+type Was = { r: Rect; up: HTMLElement | null; roll: [Element, number][]; as: { opacity: string; transform: string }[] }
 type Look = {
   dev: HTMLElement
   skin?: string
@@ -75,6 +81,7 @@ function look(dev: HTMLElement): Look {
           r: at(e),
           up: e.closest(".catch")?.parentElement ?? e.parentElement,
           roll: e.matches("[data-flip]") ? [] : [e, ...e.querySelectorAll(ROLL)].filter((x) => x.scrollTop).map((x) => [x, x.scrollTop]),
+          as: (e.matches("[data-flip]") ? [] : layers(e)).map((x) => getComputedStyle(x)).map(({ opacity, transform }) => ({ opacity, transform })),
         },
       ]),
     ),
@@ -82,8 +89,8 @@ function look(dev: HTMLElement): Look {
 }
 
 type Go = { keys: Keyframe[]; how: KeyframeAnimationOptions }
-/** Puts a copy back where it was, takes it out and drops it. `go`: how, when it isn't by fading. */
-function fade(dev: Element, g: HTMLElement, up: Element, r: Rect, ms: number, to: Keyframe = {}, wait = 0, go?: Go | null) {
+/** Puts a copy back where it was, takes it out from as much of it as there was and drops it. `go`: how, when it isn't by fading. */
+function fade(dev: Element, g: HTMLElement, up: Element, r: Rect, ms: number, to: Keyframe = {}, wait = 0, go?: Go | null, opacity = "1") {
   g.inert = true
   g.ariaHidden = "true"
   g.classList.add("is-leaving")
@@ -92,10 +99,10 @@ function fade(dev: Element, g: HTMLElement, up: Element, r: Rect, ms: number, to
   const now = ruler(dev)(g)
   g.style.left = `${r.x - now.x}px`
   g.style.top = `${r.y - now.y}px`
-  g.animate(go?.keys ?? [{ opacity: 1 }, { opacity: 0, ...to }], { duration: ms, delay: wait, ...go?.how, fill: "forwards" }).onfinish = () => g.remove()
+  g.animate(go?.keys ?? [{ opacity }, { opacity: 0, ...to }], { duration: ms, delay: wait, ...go?.how, fill: "both" }).onfinish = () => g.remove()
 }
 
-function leave(dev: Element, e: HTMLElement, { r, up, roll }: Was, dx = 0, cut?: Go) {
+function leave(dev: Element, e: HTMLElement, { r, up, roll, as }: Was, dx = 0, cut?: Go) {
   // The find bar folds up, its lower edge moving with the messages.
   const go: Go | null = cut ?? (e.matches(".seekbar") ? { keys: [{ height: `${r.h}px` }, { height: 0, paddingBlock: 0, opacity: 0 }], how: SLIDE } : null)
   // Only hidden, because the window got narrow, it's still needed: a copy fades instead.
@@ -105,10 +112,14 @@ function leave(dev: Element, e: HTMLElement, { r, up, roll }: Was, dx = 0, cut?:
   if (!up) return false
   if (g !== e && e.matches(COLUMN)) g.style.display = "flex"
   const to = menu ? { transform: "translateY(-4px) scale(.985)" } : side ? { transform: "translateX(12px)" } : dx && e.matches(COLUMN) ? { transform: `translateX(${-dx}px)` } : {}
-  fade(dev, g, menu ? (up.closest(".win") ?? up) : up, r, over ? 120 : 100, to, over ? 40 : 0, go)
+  fade(dev, g, menu ? (up.closest(".win") ?? up) : up, r, over ? 120 : 100, to, over ? 40 : 0, go, as[0]?.opacity)
   if (menu) g.style.zIndex = "70"
   // The words go before what they stand on, so they never show through onto those below.
-  if (over) for (const c of (g.matches(".scrim") ? (g.firstElementChild ?? g) : g).children) c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 60, fill: "forwards" })
+  if (over)
+    layers(g).forEach((c, i) => {
+      if (c.parentElement === g && g.matches(".scrim")) Object.assign(c.style, as[i])
+      else if (i) c.animate([{ opacity: as[i]?.opacity }, { opacity: 0 }], { duration: 60, fill: "forwards" })
+    })
   const a = g === e ? null : [e, ...e.querySelectorAll("*")], b = a && [g, ...g.querySelectorAll("*")]
   for (const [x, y] of roll) (a && b ? b[a.indexOf(x)] : x).scrollTop = y
   return true
@@ -231,6 +242,12 @@ function settle({ dev, skin: tone, wide, flip, rows, grow, there, end, tops }: L
   const small = !!dev.querySelector(".win.is-small")
   const dx = come.some((e) => e.matches(small ? ".chat" : ".is-page")) ? 16 : (small ? come : old).some((e) => e.matches(small ? ".list" : ".is-page")) ? -16 : 0
   const gone = old.filter((e) => leave(dev, e, there.get(e)!, dx))
+  // Opened before the last one was gone: the page is as dim as it was, and goes on from there.
+  const dim = [...dev.querySelectorAll<HTMLElement>(".scrim.is-leaving")].at(-1), next = dim && all(dev, ".scrim").find((e) => !there.has(e))
+  if (dim && next) {
+    next.animate([{ opacity: getComputedStyle(dim).opacity }, { opacity: 1 }], 160)
+    dim.style.background = "none"
+  }
   for (const e of come)
     e.animate([{ opacity: 0, transform: dx && e.matches(COLUMN) ? `translateX(${dx}px)` : "none" }, { opacity: 1, transform: "none" }], { easing: EASE, duration: 180, delay: gone.length ? 100 : 0, fill: "backwards" })
   // Those with an entrance of their own wait for the old to be gone too.

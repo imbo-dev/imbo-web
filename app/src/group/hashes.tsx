@@ -84,14 +84,22 @@ function Order({ s, g, d }: { s: State; g: Group; d: Channels }) {
       y = e.clientY
       if (!frame && Math.abs(y - start) > 3) tick()
     }
-    const end = (e: PointerEvent) => {
+    const end = (e: Event) => {
       for (const x of ["pointerup", "pointercancel"] as const) grip.removeEventListener(x, end)
       grip.removeEventListener("pointermove", move)
+      removeEventListener("keydown", drop, true)
       cancelAnimationFrame(frame)
       if (e.type === "pointerup" && to !== at) save(moved(flat, at, to))
       setDrag(undefined)
     }
+    // Escape lets go of what is held, and closes nothing.
+    const drop = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return
+      e.preventDefault()
+      end(e)
+    }
     grip.setPointerCapture(e.pointerId)
+    addEventListener("keydown", drop, true)
     grip.addEventListener("pointermove", move)
     for (const x of ["pointerup", "pointercancel"] as const) grip.addEventListener(x, end)
   }

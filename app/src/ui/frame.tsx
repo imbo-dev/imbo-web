@@ -4,17 +4,36 @@ import { onForget } from "@/data/store"
 import { t } from "@/i18n"
 import { B, Ghost, Key, nudge, Offline, Slot, Swap, useHeight } from "./bits"
 import { I } from "./icons"
-import { closeMenu, closeSheet, getUi, setUi, useUi } from "./state"
+import { clearToast, closeMenu, closeSheet, getUi, setUi, useUi } from "./state"
 
 // What things stand in: menus, dialogs, sheets, the rows of a settings page, the card that asks once more.
 
 // ── Menus ────────────────────────────────────────────────────────────────────
 
-/** Anything pressed outside the open menu and what opened it closes it. */
-addEventListener("pointerdown", (e) => {
-  const at = e.target as Element
-  if (getUi().menu && !at.closest?.(".menu, .has-menu, [aria-expanded='true']")) closeMenu()
-})
+let shut = false
+/** Anything pressed outside the open menu and what opened it closes it, and does nothing else. */
+addEventListener(
+  "pointerdown",
+  (e) => {
+    const at = e.target as Element
+    shut = !!getUi().menu && !at.closest?.(".menu, .has-menu, [aria-expanded='true']")
+    if (!shut) return
+    e.stopPropagation()
+    closeMenu()
+  },
+  true,
+)
+addEventListener(
+  "click",
+  (e) => {
+    // Pressed on a key by Enter, it has no count.
+    if (!shut || !e.detail) return
+    shut = false
+    e.preventDefault()
+    e.stopPropagation()
+  },
+  true,
+)
 /** Up and down go through the keys of a menu. */
 const onKeys = (e: React.KeyboardEvent<HTMLElement>) => {
   if (!["ArrowDown", "ArrowUp"].includes(e.key) || e.target instanceof HTMLInputElement) return
@@ -307,7 +326,7 @@ const TONE = { error: CircleAlert, success: CircleCheck, warning: TriangleAlert 
 export function Toast() {
   const x = useUi().toast
   return x ? (
-    <div className={`toast notice is-${x.tone} is-in`} role={x.tone === "error" ? "alert" : "status"}>
+    <div className={`toast notice is-${x.tone} is-in`} role={x.tone === "error" ? "alert" : "status"} onPointerEnter={() => clearToast()} onPointerLeave={() => clearToast(2000)}>
       <I of={TONE[x.tone]} size={18} />
       <span>{x.text}</span>
       {x.act && (

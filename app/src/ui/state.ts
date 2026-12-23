@@ -79,7 +79,7 @@ export type Ui = {
   /** The message to go to and light up, once. */
   jump: { key: ThreadKey; id: number } | null
   /** One line that says what went wrong, or what was done, for a while. */
-  toast: { id: number; text: string; tone: "error" | "success" | "warning"; act?: { name: string; run: () => void } } | null
+  toast: { text: string; tone: "error" | "success" | "warning"; act?: { name: string; run: () => void } } | null
 }
 
 const KEPT = "imbo.page", KEEPS = ["look", "size", "members", "info", "last"] as const
@@ -153,13 +153,17 @@ export function shutSet() {
   const main = ui.last.main, group = placeOf(location.pathname)?.group
   goUp(group !== undefined && (!main || placeOf(main)?.group !== group) ? (ui.last[group] ?? groupPath(group)) : (main ?? "/sessions"))
 }
-let said = 0
+let leaving: ReturnType<typeof setTimeout> | undefined
 /** Over 15 characters of Chinese or 40 letters; a sentence with both counts them together. */
 const isLong = (text: string) => [...text].reduce((n, x) => n + (x > "\u2e7f" ? 8 : 3), 0) > 120
 export function toast(text: string, tone: NonNullable<Ui["toast"]>["tone"] = "error", act?: NonNullable<Ui["toast"]>["act"]) {
-  const id = ++said
-  setUi({ toast: { id, text, tone, act } })
-  setTimeout(() => ui.toast?.id === id && setUi({ toast: null }), act ? 5000 : isLong(text) ? 4000 : 2200)
+  setUi({ toast: { text, tone, act } })
+  clearToast(act ? 5000 : isLong(text) ? 4000 : 2200)
+}
+/** Takes away what is said after `ms`, unless this is called again; without `ms`, it stays. */
+export function clearToast(ms?: number) {
+  clearTimeout(leaving)
+  if (ms !== undefined) leaving = setTimeout(() => setUi({ toast: null }), ms)
 }
 /** Runs it, and says so when it is refused; whether it went through. */
 export const attempt = (run: () => unknown) =>

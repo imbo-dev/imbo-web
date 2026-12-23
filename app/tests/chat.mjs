@@ -325,6 +325,16 @@ await run({
       await a.text("Only files can be attached, not folders.").waitFor({ state: "hidden", timeout: 3200 })
       must((await a.page.locator(".comp").getByText(name).count()) === 1, "nothing more over the box")
     })
+    await step("while the pointer is on it, it stays", a, async () => {
+      const said = a.page.getByRole("status").filter({ hasText: "Only files can be attached, not folders." })
+      await drag("dragenter", files)
+      await drag("drop", files)
+      await said.hover()
+      await rest(3200)
+      must(await said.isVisible(), "it is still there")
+      await a.page.mouse.move(5, 5)
+      await said.waitFor({ state: "hidden", timeout: 3000 })
+    })
     await step("words that are dragged are the browser's", a, async () => {
       const words = await a.page.evaluateHandle(() => {
         const d = new DataTransfer()
@@ -961,6 +971,8 @@ await run({
       await who(m).click()
       await menu(m).getByText("Not yet").waitFor()
       await menu(m).getByText("bob", { exact: true }).waitFor()
+      const from = await menu(m).evaluate((el) => Math.round(el.querySelector("p").getBoundingClientRect().left - el.getBoundingClientRect().left))
+      must(from === 16, `the names stand 16 in from its edge, not ${from}`)
       await a.page.keyboard.press("Escape")
       await menu(m).waitFor({ state: "detached" })
     })
@@ -979,6 +991,15 @@ await run({
       await sends(a, `To all (${once})`)
       await who(all).click()
       await menu(all).getByText("Payments API · bob").waitFor()
+    })
+    await step("pressed beside it, the names go and nothing else is done", a, async () => {
+      const here = a.page.url(), other = a.key("Channel General")
+      await other.click()
+      await menu(msg(a, `To all (${once})`)).waitFor({ state: "detached" })
+      await rest(200)
+      must(a.page.url() === here, "still in this channel")
+      await other.click()
+      await until("the next press is for what it is on", () => a.page.url() !== here)
     })
   },
 
@@ -1122,6 +1143,47 @@ await run({
       await finder(a).getByRole("option", { name: /^Release notes/ }).waitFor()
       await finder(a).getByRole("option", { name: "New session in blog" }).waitFor()
       await a.snap("finder")
+      await a.page.keyboard.press("Escape")
+      await finder(a).waitFor({ state: "detached" })
+    })
+    await step("closed while it still comes in, it goes from there, and opened again the page doesn't get lighter first", a, async () => {
+      // How dim the page is: what comes in is stopped 50 ms in and closed, what goes out is stopped 90 ms in and opened again.
+      const [came, most, went, least, end] = await a.page.evaluate(async () => {
+        const press = (key, metaKey = false) => dispatchEvent(new KeyboardEvent("keydown", { key, metaKey, bubbles: true, cancelable: true })), frame = () => new Promise(requestAnimationFrame)
+        const HERE = ".scrim:not(.is-leaving)", GOING = ".scrim.is-leaving"
+        const there = async (sel) => {
+          while (!document.querySelector(sel)) await frame()
+          return document.querySelector(sel)
+        }
+        const stop = async (sel, ms) => {
+          const el = await there(sel)
+          for (const x of el.getAnimations()) x.pause(), (x.currentTime = ms)
+          return [Number(getComputedStyle(el).opacity), () => el.getAnimations().forEach((x) => x.play())]
+        }
+        const dim = () => 1 - [...document.querySelectorAll(".scrim")].filter((x) => getComputedStyle(x).backgroundColor !== "rgba(0, 0, 0, 0)").reduce((n, x) => n * (1 - getComputedStyle(x).opacity), 1)
+        const film = async (ms) => {
+          const all = []
+          for (const t = performance.now(); performance.now() - t < ms; ) all.push((await frame(), dim()))
+          return all
+        }
+        press("k", true)
+        const [came] = await stop(HERE, 50)
+        press("Escape")
+        await there(GOING)
+        const out = await film(400)
+        press("k", true)
+        await there(HERE)
+        await film(400)
+        press("Escape")
+        const [went, on] = await stop(GOING, 90)
+        press("k", true)
+        await there(HERE)
+        const back = await film(400)
+        on()
+        return [came, Math.max(...out), went, Math.min(...back), back.at(-1)]
+      })
+      must(came > 0.1 && most <= came + 0.01, `closed at ${came}, it was at ${most} after`)
+      must(went < 0.9 && least >= went - 0.01 && end === 1, `opened again at ${went}, it was at ${least} after, and ${end} at the end`)
       await a.page.keyboard.press("Escape")
       await finder(a).waitFor({ state: "detached" })
     })

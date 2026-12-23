@@ -100,6 +100,7 @@ function worst(w: World) {
   all(w.groups, (g) => g.name, (n) => cut(`跨团队的发版协调与事故响应小组（含外包、法务和客服同学）Release & Incident ${n}`, 64))
   all(w.programs, (p) => p.name, (n) => cut(`${n} incident-response-and-billing-watcher`, 40))
   all(w.chats, (c) => (c.kind === "channel" ? c.name : undefined), (n) => cut(`incident-2026-12-checkout-latency-postmortem-${n}`, 40))
+  for (const { content } of w.jobs) if (content.question) content.question += "先回答再动手：".repeat(60)
   for (const { content } of [...w.asks, ...w.jobs]) if (content.command) content.command += ` --only ${Array.from({ length: 40 }, (_, i) => `t${i + 10}.test.ts`).join(" ")}`
   const seen = new Set<object>(), walk = (x: unknown) => {
     if (!x || typeof x !== "object" || seen.has(x)) return
