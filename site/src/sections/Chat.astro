@@ -71,9 +71,9 @@ const lin = c.peer.name;
   .comp-b { display: flex; align-items: center; gap: 1.3em; margin-top: .55em; color: var(--fg2); } .comp-b > b { font-weight: 500; font-size: 1.25em; line-height: 1; } .comp-b > span { font-size: .95em; } .comp-b .key { margin-left: auto; transition: opacity .2s, transform .12s; } .comp input:placeholder-shown + .comp-b .key { opacity: .45; }
   @media (max-width: 1100px) { .chat .win { grid-template-columns: 22em minmax(0, 1fr); font-size: max(12px, 1.36cqw); height: 48em; } .rail { display: none; } }
   @media (max-width: 1000px) { .head { grid-template-columns: 1fr; } }
+  /* 小于 16 像素的输入框，iPhone 一点就把整页放大，横过来也一样 */
+  @media (max-width: 760px), (pointer: coarse) { .comp .well input { font-size: 16px; } }
   @media (max-width: 760px) {
-    /* 小于 16 像素的输入框，iPhone 一点就把整页放大 */
-    .comp .well input { font-size: 16px; }
     .chat .win { grid-template-columns: 1fr; height: 43em; font-size: 14.5px; } .list { display: none; } .chat .ui .bubble { max-width: 90%; }
     .diff { font-size: .78em; }
   }

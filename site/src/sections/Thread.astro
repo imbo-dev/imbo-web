@@ -50,8 +50,8 @@ const digits = Array.from({ length: 10 }, (_, i) => i);
   @media (max-width: 760px) {
     .thr-room { flex-wrap: wrap; gap: .1em .6em; } .thr-list .thr-room small { flex-basis: 100%; margin-left: calc(20px + .7em); } .thr { --num: clamp(56px, 10svh, 84px); grid-template-columns: 1fr; } .thr-head { padding-bottom: 0; }
     /* 从导航胶囊底下开始，不让它压住数字 */
-    .thr-num { grid-area: 2 / 1 / 3 / 2; position: sticky; z-index: 2; top: 0; align-self: start; display: flex; align-items: baseline; gap: 10px; margin: 0 calc(var(--pad) * -1); padding: calc(70px + env(safe-area-inset-top)) var(--pad) 24px; mix-blend-mode: normal; color: var(--on-ink); background: linear-gradient(var(--ink) 78%, rgb(22 22 24 / 0)); } .thr-num p { position: static; font-size: var(--num); margin: 0; } .thr-num span { display: block; font-size: 17px; font-weight: 600; color: var(--on-ink2); transition: translate .5s var(--out); } .thr-num p:has(.is-off) + span { translate: calc(var(--num) * -.576) 0; }
-    .thr-list { grid-area: 2 / 1; padding-top: calc(var(--num) * .94 + 108px + env(safe-area-inset-top)); font-size: 15.5px; }
+    .thr-num { grid-area: 2 / 1 / 3 / 2; position: sticky; z-index: 2; top: 0; align-self: start; display: flex; align-items: baseline; gap: 10px; margin: 0 calc(var(--pad) * -1); padding: 70px var(--pad) 24px; mix-blend-mode: normal; color: var(--on-ink); background: linear-gradient(var(--ink) 78%, rgb(22 22 24 / 0)); } .thr-num p { position: static; font-size: var(--num); margin: 0; } .thr-num span { display: block; font-size: 17px; font-weight: 600; color: var(--on-ink2); transition: translate .5s var(--out); } .thr-num p:has(.is-off) + span { translate: calc(var(--num) * -.576) 0; }
+    .thr-list { grid-area: 2 / 1; padding-top: calc(var(--num) * .94 + 108px); font-size: 15.5px; }
     .thr-end { grid-area: 3 / 1; min-height: 0; }
   }
 </style>

@@ -20,6 +20,10 @@ near("[data-keys]", () => import("./scenes/keys"));
 near("[data-raw]", () => import("./scenes/raw"));
 near("[data-fin]", () => import("./scenes/finale"));
 
+/** 看不见的版块，里面转个不停的小动画先停住（site.css 的 .is-off） */
+const seen = new IntersectionObserver((es) => { for (const e of es) e.target.classList.toggle("is-off", !e.isIntersecting); });
+for (const s of document.querySelectorAll("main > section")) seen.observe(s);
+
 /** 首屏和那句话一路要经过的两处，等页面画完第一屏再动手 */
 const start = () => {
   const hero = $("[data-hero]"), desk = $("[data-desk]"), talk = $("[data-chat]");

@@ -19,6 +19,6 @@ export default defineConfig({
   devToolbar: { enabled: false },
   server: { host: "127.0.0.1", port: 4391 },
   integrations: [lab],
-  // 小图标也单独出文件，不变成一遍遍重复的 data URI
-  vite: { build: { assetsInlineLimit: 0 } },
+  // 小图标也单独出文件，不变成一遍遍重复的 data URI。cssTarget 给老内核补前缀：国内安卓自带的浏览器还停在 Chrome 115，不认不带前缀的 mask
+  vite: { build: { assetsInlineLimit: 0, cssTarget: ["chrome111", "safari16.4", "firefox114"] } },
 });

@@ -1,7 +1,8 @@
 /* 官网的骨架：版心、字号、顶栏、下载键。颜色、圆角、时长都取品牌变量 */
 [lang="en"] { font-family: "Figtree Marks", var(--semantic-typography-body-font-family); }
 :root {
-  --pad: clamp(20px, 4.4vw, 96px);
+  /* 手机横过来时，左右让开刘海 */
+  --pad: max(clamp(20px, 4.4vw, 96px), env(safe-area-inset-left), env(safe-area-inset-right));
   --gap: clamp(96px, 13vw, 220px);
   --bar: 64px;
   /* 深色块：两种主题下都是墨黑 */
@@ -21,6 +22,8 @@
 [data-lazy] main > section:nth-of-type(n + 4) { content-visibility: auto; contain-intrinsic-size: auto 1200px; }
 /* 从目录点过来：这一节的内容整块落在导航栏下面，装得下一屏就往中间放，上一节不露头。lead 是这一节上边的留白，tall 是内容多高 */
 main > section { scroll-margin-top: calc(max(var(--bar) + 20px, min(50svh + var(--bar) / 2 - var(--tall, 100svh) / 2, var(--lead, 0px))) - var(--lead, 0px) - var(--bar) - 16px); }
+/* 正在输入的点、在忙的点都是 <i> */
+main > .is-off i { animation-play-state: paused; }
 html { scroll-padding-top: calc(var(--bar) + 16px); -webkit-text-size-adjust: 100%; }
 body { overflow-x: clip; font-size: 16px; line-height: 1.5; }
 h1, h2, h3, p, ul, ol, figure, blockquote, dl, dd { margin: 0; padding: 0; }
@@ -47,14 +50,14 @@ img, svg, canvas { display: block; }
 /* 导航栏：和 App 的导航栏同一套做法，一条浮起来的厚胶囊，当前项陷进去。三种样子：wide 页首一整条，small 收成一颗，open 展开整张目录 */
 .top {
   --h: 3.467em; --in: .36em; --fold: cubic-bezier(.3, 1.12, .4, 1); --spring: cubic-bezier(.3, 1.36, .5, 1);
-  position: absolute; z-index: 50; inset: calc(12px + env(safe-area-inset-top)) 0 auto; container-type: inline-size; height: var(--h); font-size: clamp(15px, .95vw, 18px); line-height: 1; color: var(--fg); pointer-events: none; transition: translate .4s var(--out);
+  position: absolute; z-index: 50; inset: 12px 0 auto; container-type: inline-size; height: var(--h); font-size: clamp(15px, .95vw, 18px); line-height: 1; color: var(--fg); pointer-events: none; transition: translate .4s var(--out);
 }
 .top[data-live] { position: fixed; }
 /* 收放时胶囊的宽一直在变，但排版位置不变：整组用位移居中，右边那几样挂在 .end 上，.end 平移一整条胶囊宽，跟着右缘走。位移不算版面跳动 */
 .top-in { position: absolute; left: 50%; display: flex; align-items: start; width: max-content; max-width: 100cqw; translate: -50% 0; } .isle, .top-get { pointer-events: auto; }
 .end { position: absolute; inset: 0; translate: 100% 0; } .here, .side { position: absolute; top: var(--in); right: calc(100% + var(--in)); } .side { display: flex; height: calc(var(--h) - 2 * var(--in)); }
 /* 正文滚到胶囊底下之前先淡掉，颜色跟着底下那一节；两节交界经过时收起来 */
-.top::before { content: ""; position: absolute; z-index: -1; inset: calc(-12px - env(safe-area-inset-top)) 0 auto; height: calc(var(--h) + 40px); background: linear-gradient(var(--under, var(--bg)) 20%, transparent); opacity: 0; transition: opacity .2s; }
+.top::before { content: ""; position: absolute; z-index: -1; inset: -12px 0 auto; height: calc(var(--h) + 40px); background: linear-gradient(var(--under, var(--bg)) 20%, transparent); opacity: 0; transition: opacity .2s; }
 .top:not([data-at="wide"], [data-seam])::before { opacity: 1; }
 .isle {
   position: relative; flex: none; width: calc(100cqw - 2 * var(--pad) + 2.9em); height: var(--h); border-radius: calc(var(--h) / 2); overflow: clip; background: var(--semantic-color-key-plain);

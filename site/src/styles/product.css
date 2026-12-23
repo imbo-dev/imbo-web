@@ -51,10 +51,11 @@
 .m.is-right > div { flex-direction: row-reverse; }
 .m[data-wait] { grid-template-rows: 0fr; } .m[data-wait] > div { overflow: hidden; padding-top: 0; opacity: 0; }
 .m-face { flex: none; display: grid; margin-bottom: -.57em; } .m-face[hidden] { display: none; }
-.ui .bubble { min-width: 0; max-width: min(36em, 84%); margin: 0; padding: .57em 1em; border-radius: 1.29em; text-wrap: balance; filter: drop-shadow(0 .11em 0 var(--bubble-lip)); }
+.ui .bubble { min-width: 0; max-width: min(36em, 84%); margin: 0; padding: .57em 1em; border-radius: 1.29em; text-wrap: balance; isolation: isolate; filter: none; box-shadow: inset 0 1px 0 var(--bubble-rim), 0 .11em 0 var(--bubble-lip); }
 .ui .bubble.is-join-top { border-top-left-radius: .5em; } .ui .bubble.is-join-bottom { border-bottom-left-radius: .5em; } .ui .bubble:is(.is-own, .is-agent).is-join-top { border-radius: 1.29em .5em 1.29em 1.29em; } .ui .bubble:is(.is-own, .is-agent).is-join-bottom { border-radius: 1.29em 1.29em .5em 1.29em; } .ui .bubble:is(.is-own, .is-agent).is-join-top.is-join-bottom { border-radius: 1.29em .5em .5em 1.29em; }
-/* 尾巴和品牌里的是同一条，换成能跟着字号缩放的画法 */
-.ui .bubble.is-tail::after { bottom: -.571em; width: 1.571em; height: 1.286em; clip-path: none; mask: var(--tail) 0 0 / 100% 100% no-repeat; }
+/* 尾巴和品牌里的是同一条，换成能跟着字号缩放的画法；::before 是它的底边。底边不能用 drop-shadow：一加自带的浏览器会把几只气泡画成同一只 */
+.ui .bubble.is-tail::before, .ui .bubble.is-tail::after { bottom: -.571em; width: 1.571em; height: 1.286em; clip-path: none; mask: var(--tail) 0 0 / 100% 100% no-repeat; }
+.ui .bubble.is-tail::before { content: ""; position: absolute; z-index: -1; left: 0; background: var(--bubble-lip); translate: 0 .11em; } .ui .bubble:is(.is-own, .is-agent).is-tail::before { left: auto; right: 0; transform: scaleX(-1); }
 .say-n { display: flex; align-items: center; gap: .6em; width: fit-content; max-width: 100%; font-size: .86em; line-height: 1.67; white-space: nowrap; } .say-n b { color: var(--nm); } [data-theme="dark"] .say-n b { color: var(--nm-d); } .say-n > span { display: flex; align-items: center; gap: .35em; color: var(--fg3); } .say-n svg { width: 1em; height: 1em; } .ui .say-n .avatar { --size: 1.25em; }
 .bubble time { position: absolute; right: 1.2em; bottom: .75em; display: flex; align-items: center; gap: .3em; font-size: .79em; line-height: 1.45; font-variant-numeric: tabular-nums; color: var(--fg3); } .bubble.is-own time { color: var(--semantic-color-message-own-muted); } .bubble time.is-under { position: static; justify-content: flex-end; margin: .3em 0 0; }
 .t-gap { display: inline-block; width: 3em; height: 1px; } .is-right .t-gap { width: 4.4em; } .read { width: 1.45em; height: 1.45em; }
