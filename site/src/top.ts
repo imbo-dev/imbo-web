@@ -1,4 +1,5 @@
 import { calm } from "./lib/clock";
+import { put } from "./lib/put";
 
 /** 导航栏：页首一整条，往下滚收成一颗，往上滚、鼠标移上去或者点它就展开。每一页都要 */
 type At = "wide" | "small" | "open";
@@ -120,8 +121,8 @@ document.addEventListener("click", (e) => {
   const b = (e.target as Element).closest<HTMLElement>("[data-copy]");
   if (!b) return;
   const label = b.querySelector("span"), was = label?.textContent, name = b.getAttribute("aria-label");
-  navigator.clipboard.writeText(b.dataset.copy!).then(() => {
-    if (b.classList.contains("is-done")) return;
+  void put(b.dataset.copy!).then((ok) => {
+    if (!ok || b.classList.contains("is-done")) return;
     b.classList.add("is-done"); if (label) label.textContent = b.dataset.done!; else b.setAttribute("aria-label", b.dataset.done!);
     setTimeout(() => { b.classList.remove("is-done"); if (label) label.textContent = was!; else if (name) b.setAttribute("aria-label", name); }, 1800);
   });

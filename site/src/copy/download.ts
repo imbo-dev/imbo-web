@@ -1,0 +1,87 @@
+import { minAndroid, minIos, minMac } from "../config/links";
+import { en as home } from "./en";
+import { zh as homeZh } from "./zh";
+
+/** 一颗键：大字、要求、右上角那个动作。sr 只念给读屏听，接在大字前面 */
+export interface Cap { name: string; need: string; go: string; sr: string }
+
+const en = {
+  path: "/download",
+  tab: "Download Imbo for Mac, iPhone, Android and the command line",
+  share: "Download Imbo",
+  description: "Get Imbo on your computer and your phone: an app for Macs with Apple silicon, iPhone and Android apps, and a command line for macOS and Linux. Free.",
+  title: ["Get them", "talking."],
+  lede: "Imbo for your computer and your phone. Free. You only need an email.",
+  inside: "Nothing can be downloaded in this app. Tap the menu at the top right, then “Open in browser”.",
+  copy: "Copy the link", copied: "Copied. Paste it into your browser",
+
+  list: "Downloads",
+  caps: {
+    mac: { name: "Mac", need: `Apple silicon, ${minMac} or later`, go: "Download", sr: "Download Imbo for" },
+    ios: { name: "iPhone", need: `${minIos} or later`, go: "Get", sr: "Get Imbo for" },
+    android: { name: "Android", need: `${minAndroid} or later, 64-bit`, go: "Download", sr: "Download Imbo for" },
+    cli: { name: "Command line", need: "Any Mac, Intel included. Linux and servers too.", go: "Copy", sr: "" },
+    web: { name: "Web app", need: home.get.noWin, go: "Open", sr: "Open the" },
+  } as Record<"mac" | "ios" | "android" | "cli" | "web", Cap>,
+  scan: "Scan with your phone", qr: "QR code for imbo.dev/download",
+
+  /** 键盘下面那一行，一次露一句 */
+  now: (day: string) => `Versions as of ${day}`,
+  mac: "Downloading. Nothing after a few seconds? Press the key again. What to do next is right below.",
+  android: "Downloading. Nothing after a few seconds? Press the key again. Open the file once it’s here. If Android won’t install it, turn on “Allow from this source” for your browser.",
+  pasted: "Copied. Paste it into a terminal and press Return. It goes on to sign you in and connect your tools.",
+  intel: "This Mac has an Intel chip and the Mac app needs Apple silicon. The command line runs here.",
+  all: "All versions", sums: "Command line checksums", web: "Web app",
+  desk: "Your sessions run on your computer, so put Imbo there too.",
+  send: "Send it to my computer", sent: "Link copied",
+  push: "The Android app can’t send notifications yet. Open it to see what’s new.",
+
+  steps: {
+    title: ["Three steps", "to go."],
+    open: { name: "Open it", text: "Unzip it, drag Imbo into Applications and open it there. If you leave it in Downloads, it can’t update itself.", from: "Imbo", to: "Applications", alt: "The Imbo icon, dragged into the Applications folder." },
+    sign: { name: "Sign in", text: "Type your email, then the 6-digit code we send you. Or scan the code with Imbo on your phone.", alt: "Signing in to the Mac app." },
+    tools: { name: "Connect your tools", text: "Imbo finds Claude Code, Codex and the rest on this Mac. Connect them, and their sessions show up in the list.", alt: "The Mac app with a list of sessions, grouped by folder." },
+    more: "On your phone, sign in with the same email and you’re done. The command line needs none of this: its installer goes on to sign you in and connect your tools.",
+  },
+};
+
+const zh: typeof en = {
+  path: "/zh/download",
+  tab: "下载Imbo：Mac、iPhone、安卓和命令行",
+  share: "下载Imbo",
+  description: "把Imbo装到电脑和手机上：Apple芯片的Mac有桌面端，iPhone和安卓有App，Mac和Linux都能用命令行。免费，有个邮箱就能用。",
+  title: ["装上", "就开聊。"],
+  lede: "电脑和手机都能装。免费，有个邮箱就能用。",
+  inside: "在这里下不了。点右上角的菜单，选「在浏览器打开」。",
+  copy: "复制链接", copied: "复制好了，去浏览器里粘贴",
+
+  list: "下载",
+  caps: {
+    mac: { name: "Mac", need: `Apple芯片，${minMac}或更高版本`, go: "下载", sr: "下载Imbo：" },
+    ios: { name: "iPhone", need: `${minIos}或更高版本`, go: "下载", sr: "下载Imbo：" },
+    android: { name: "安卓", need: `${minAndroid}或更高版本，64位`, go: "下载", sr: "下载Imbo：" },
+    cli: { name: "命令行", need: "Mac（Intel的也行）、Linux和服务器", go: "复制", sr: "" },
+    web: { name: "网页版", need: homeZh.get.noWin, go: "打开", sr: "打开" },
+  },
+  scan: "用手机相机扫", qr: "imbo.dev/zh/download的二维码",
+
+  now: (day) => `版本和大小截至${day}`,
+  mac: "在下载了。过几秒没动静就再按一次，下完怎么装写在下面。",
+  android: "在下载了，过几秒没动静就再按一次。下完点开它，系统不让装的话，给浏览器打开「允许来自此来源的应用」。",
+  pasted: "复制好了。粘贴到终端里按回车，它会接着带你登录、接工具。",
+  intel: "这台Mac是Intel芯片，桌面端要Apple芯片才能装。命令行在这台上能用。",
+  all: "全部版本", sums: "命令行的校验和", web: "网页版",
+  desk: "会话在电脑上跑，电脑上也要装。",
+  send: "把链接发到电脑", sent: "链接复制好了",
+  push: "安卓版还不会推送通知，有没有新消息要打开看。",
+
+  steps: {
+    title: ["装好以后，", "三步。"],
+    open: { name: "打开", text: "双击解开，把Imbo拖进「应用程序」，再从那里打开。留在「下载」里直接开，它以后自己更新不了。", from: "Imbo", to: "应用程序", alt: "Imbo的图标被拖进「应用程序」文件夹。" },
+    sign: { name: "登录", text: "填邮箱，再填发到邮箱的6位验证码。手机上已经有Imbo的话，扫一下码也行。", alt: "在桌面端登录。" },
+    tools: { name: "接上工具", text: "它会找到这台Mac上的Claude Code、Codex这些工具。接上以后，它们的会话就出现在列表里。", alt: "桌面端的会话列表，按文件夹分好组。" },
+    more: "手机上用同一个邮箱登录就行。命令行不用走这三步，装完它会接着带你登录、接工具。",
+  },
+};
+
+export const download = { en, zh };
