@@ -4,8 +4,8 @@
 .has-clip textarea { field-sizing: content; min-height: 4.8em; max-height: 9.6em; } .has-clip textarea[rows="2"] { min-height: 3.2em; } .has-clip .ghost { align-self: flex-end; margin: -4px -6px -6px 0; }
 .make .atts { margin: 0; } .make > .atts { margin-top: -6px; } .make .att b { max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-/* 工具多了折行；电脑、文件夹的名字再长也不出格。点到开不了的电脑，工具和文件夹连着空隙一起收起来 */
-.tools-pick { flex-wrap: wrap; } .tools-pick small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .phone .tools-pick:has(> :nth-child(5)) { row-gap: 8px; } .phone .tools-pick:has(> :nth-child(5)) > button { flex: 0 0 25%; }
+/* 工具多了折行，名字按选中时的粗体留宽，点谁旁边都不挪；电脑、文件夹的名字再长也不出格。点到开不了的电脑，工具和文件夹连着空隙一起收起来 */
+.tools-pick { flex-wrap: wrap; } .tools-pick small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; text-align: center; } .tools-pick small::after { content: attr(data-name); display: block; height: 0; font-weight: 600; visibility: hidden; } .phone .tools-pick:has(> :nth-child(5)) { justify-content: flex-start; } .phone .tools-pick:has(> :nth-child(5)) > button { flex: 0 0 25%; } .phone .tools-pick:has(> :nth-child(5)) small { white-space: normal; }
 .make .chip { max-width: 100%; box-sizing: border-box; } .make .chip > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .make-g { --gap: 16px; } .phone .make-g { --gap: 20px; } .make-g > .folds { margin: 0 -4px -4px; } .make-g > .folds > div { padding: 0 4px 4px; } .make-g > .folds:first-child > div > * { margin-bottom: var(--gap); } .make-g > .folds:last-child > div > * { margin-top: var(--gap); }
 :lang(en) .modal .make-row { grid-template-columns: 76px minmax(0, 1fr); } .make footer code { overflow-wrap: anywhere; } .make footer small > span { min-width: 0; }

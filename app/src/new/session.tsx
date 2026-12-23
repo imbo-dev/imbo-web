@@ -167,9 +167,9 @@ export function SessionForm({ s, dev, sheet }: SheetOf<"new-session">) {
               <span>{t("Tool")}</span>
               <div className="tools-pick">
                 {tools.map((x) => (
-                  <button key={x.tool} type="button" role="radio" aria-checked={x === tool} className="focus-ring" title={x.name} onClick={() => change({ tool: x.tool })}>
+                  <button key={x.tool} type="button" role="radio" aria-checked={x === tool} className="focus-ring" onClick={() => change({ tool: x.tool })}>
                     <ToolTile tool={x.tool} size={40} />
-                    <small>{x.name.replace(/^GitHub | CLI$/g, "")}</small>
+                    <small data-name={x.name}>{x.name}</small>
                   </button>
                 ))}
               </div>

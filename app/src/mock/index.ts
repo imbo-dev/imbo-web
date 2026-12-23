@@ -153,7 +153,7 @@ export const mock: DataLayer = {
     }),
   mailDownloadLink: () => answer(() => undefined, 400),
   renameMe: (name) => answer(() => Object.assign(w.account, { name })),
-  devices: () => answer(() => DEVICES.filter(() => !w.bare).map((d) => ({ id: d.id, name: d.name, platform: d.platform, os: d.os, created_at: "2026-10-02T02:00:00Z", last_seen_at: now(), online: !w.lost.includes(d.id), tools: [{ tool: "claude-code", connected: true }, { tool: "codex", connected: true }, { tool: "opencode", connected: d.id !== "box" }, { tool: "cursor", connected: d.id === "mbp" }], spawn: d.spawns && !w.lost.includes(d.id) ? [{ tool: "claude-code", name: "Claude Code" }, { tool: "codex", name: "Codex" }, { tool: "opencode", name: "opencode" }, { tool: "antigravity", name: "Antigravity" }] : undefined }))),
+  devices: () => answer(() => DEVICES.filter(() => !w.bare).map((d) => ({ id: d.id, name: d.name, platform: d.platform, os: d.os, created_at: "2026-10-02T02:00:00Z", last_seen_at: now(), online: !w.lost.includes(d.id), tools: [{ tool: "claude-code", connected: true }, { tool: "codex", connected: true }, { tool: "opencode", connected: d.id !== "box" }, { tool: "cursor", connected: d.id === "mbp" }], spawn: d.spawns && !w.lost.includes(d.id) ? [{ tool: "claude-code", name: "Claude Code" }, { tool: "codex", name: "Codex" }, { tool: "opencode", name: "opencode" }, { tool: "antigravity", name: "Antigravity CLI" }] : undefined }))),
   revokeDevice: () => answer(() => tell("devices") && undefined),
   requestEmailChange: () => answer(() => ({ retry_after_s: 60 }), 400),
   changeEmail: (email) => answer(() => Object.assign(w.account, { email }), 400),
