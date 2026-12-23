@@ -19,7 +19,7 @@ const PART = ".list, .list-b, .people, .chat, .bar-id, .t-box, .set-b, .v-body, 
 const BIT = ".side, .seekbar, .offline, .foot, .ask, .re, .atts, .prev, [data-flip]"
 const COLUMN = ".list, .people, .chat"
 /** On a phone. */
-const SMALL = "[data-flip], .nod, .re, .prev, [data-out]"
+const SMALL = "[data-flip], .nod, .re, .atts, .prev, [data-out]"
 const ROLL = ".scroll, .thread, .finder-l, .shotbox, .gives, .v-body"
 
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches
@@ -50,6 +50,7 @@ type Look = {
   skin?: string
   wide: boolean
   end: HTMLElement[]
+  tops: [HTMLElement, number][]
   flip: Map<HTMLElement, Rect>
   rows: Set<Element | null>
   grow: [HTMLElement, number, string | undefined, Room | null][]
@@ -63,6 +64,7 @@ function look(dev: HTMLElement): Look {
     skin: dev.dataset.theme,
     wide,
     end: wide ? all(dev, ".thread").filter((e) => e.scrollHeight - e.scrollTop - e.clientHeight < 8) : [],
+    tops: all(dev, ".thread").map((e) => [e, e.scrollTop]),
     flip: new Map((wide ? all(dev, "[data-flip], .thread") : rows).map((e) => [e, at(e)])),
     rows: new Set(rows.map((e) => e.parentElement)),
     grow: all(dev, wide ? "[data-grow], .thread" : "[data-grow]").map((e) => [e, e.offsetHeight, e.dataset.grow, room(e.closest(".flow"))]),
@@ -151,9 +153,11 @@ function skin(dev: HTMLElement, old?: string) {
 
 const px = (c: CSSStyleDeclaration, k: string) => parseFloat(c.getPropertyValue(k)) || 0
 
-function settle({ dev, skin: tone, wide, flip, rows, grow, there, end }: Look) {
+function settle({ dev, skin: tone, wide, flip, rows, grow, there, end, tops }: Look) {
   if (!dev.isConnected) return
   if (tone !== dev.dataset.theme) return skin(dev, tone)
+  // With the box as small as it is going to be, the messages were let down to their end already: they go there as it shrinks.
+  const slid = tops.filter(([e, top]) => shown(e) && e.scrollTop < top && e.scrollHeight - e.scrollTop - e.clientHeight < 2)
   for (const [e, a, sig, up] of grow) {
     if (!shown(e)) continue
     const on = e.getAnimations().find((x) => x.id === "grow")
@@ -171,6 +175,7 @@ function settle({ dev, skin: tone, wide, flip, rows, grow, there, end }: Look) {
     }
     e.animate([a, b].map((h) => ({ height: `${h - pad}px`, maxHeight: "none", overflow: "hidden" })), { id: "grow", duration: 260, easing: EASE })
   }
+  for (const [e, top] of slid) e.scrollTop = top
   const at = ruler(dev)
   // Rows that go or change places fade a little first, then the others close up, and what is new comes last.
   const hop = hops(flip, at), gap = hop.size || [...there].some(([e, x]) => x.up?.isConnected && !shown(e) && (!wide || e.matches("[data-flip]"))) ? 70 : 0

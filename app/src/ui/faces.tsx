@@ -2,6 +2,7 @@ import { Hash, MessagesSquare, Terminal } from "lucide-react"
 import names from "@/brand/avatars/names.json"
 import type { Conversation, Someone } from "@/data/contract"
 import { conversationTitle, isMe, photoOf, type State } from "@/data/store"
+import { charsOf } from "@/lib/chars"
 import { toolName } from "@/lib/format"
 import { I } from "./icons"
 
@@ -92,10 +93,11 @@ export const Name = ({ of, children }: { of: Drawn; children: string }) => (
   </b>
 )
 
+const initial = (name: string) => charsOf(name.trim())[0]?.toUpperCase()
 export function Avatar({ name, src, size = 40, online }: { name: string; src?: string; size?: number; online?: boolean }) {
   const face = (
     <span className="avatar" style={size$(size, { fontSize: Math.round(size * 0.4) })}>
-      {src ? <img src={src} alt="" /> : [...name.trim()][0]?.toUpperCase()}
+      {src ? <img src={src} alt="" /> : initial(name)}
     </span>
   )
   return online === undefined ? (
@@ -113,12 +115,12 @@ const HUES = ["#A25751", "#24749E", "#4D783C", "#7F6385", "#9B5D32"]
 /** A program that hands out work: its picture, or its first letter on a color of its own, by the end of its ID as in the App. */
 export const AppTile = ({ id, name, src, size = 40, off }: { id: string; name: string; src?: string; size?: number; off?: boolean }) => (
   <span className={`tile is-app ${off ? "is-off" : ""}`} style={size$(size, { background: src ? undefined : HUES[(parseInt(id.slice(-8), 16) || 0) % HUES.length], fontSize: Math.round(size * 0.46) })}>
-    {src ? <img src={src} alt="" /> : [...name.trim()][0]?.toUpperCase()}
+    {src ? <img src={src} alt="" /> : initial(name)}
   </span>
 )
 
 /** Two letters stand for a group without a picture. */
-const letters = (name: string) => [...name.trim()].slice(0, 2).join("")
+const letters = (name: string) => charsOf(name.trim()).slice(0, 2).join("")
 export const Place = ({ name, src, size = 44 }: { name: string; src?: string; size?: number }) => (
   <span className={`place ${src ? "" : "is-word"}`} style={size$(size)}>
     {src ? <img src={src} alt="" /> : letters(name)}

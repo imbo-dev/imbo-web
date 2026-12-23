@@ -41,12 +41,12 @@ function Stopped({ shut }: { shut: Shut }) {
   )
 }
 
-/** On a phone the box and what takes its place are not equally tall: they grow into each other. */
-function Dock({ k, children }: { k: string; children: ReactNode }) {
+/** On a phone the box and what takes its place are not equally tall: they grow into each other, and with what stands over the words (`over`). */
+function Dock({ k, over, children }: { k: string; over: string; children: ReactNode }) {
   const box = useRef<HTMLDivElement>(null)
   useHeight(box, CLIP)
   return (
-    <div className="dock" ref={box}>
+    <div className="dock" ref={box} data-grow={`${k}/${over}`}>
       <Swap k={k}>{children}</Swap>
     </div>
   )
@@ -126,7 +126,7 @@ export function Talk({ s, u, sub, dev, head, dock, listed, branches, slim }: { s
       )}
       {head}
       <Thread s={s} u={u} sub={sub} dev={dev} slim={slim} says={says} branches={branches} empty={emptyOf(s, sub)} foot={(bare) => (opening ? <OpeningFoot s={s} o={opening} dev={dev} /> : sub.x && <Working s={s} x={sub.x} bare={bare} />)} />
-      {at && (phone ? <Dock k={at.k}>{at.node}</Dock> : <div key={at.k}>{at.node}</div>)}
+      {at && (phone ? <Dock k={at.k} over={`${s.replying[sub.key]?.id}/${s.attachments[sub.key]?.length ?? 0}`}>{at.node}</Dock> : <div key={at.k}>{at.node}</div>)}
       {drop.over && (
         <div className="drop">
           <span className="is-pop">

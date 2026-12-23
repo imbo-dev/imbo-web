@@ -520,6 +520,7 @@ export async function setListening(id: number, sessionId: string, on: boolean) {
 }
 /** Silences a whole group for me, or lets it ring again. Throws ApiError when refused. */
 export async function muteGroup(id: number, muted: boolean) {
+  turn("groups")
   const put = (muted: boolean) => {
     const groups = dataOf(state.groups)
     if (groups) set({ groups: ready(groups.map((g) => (g.id === id ? { ...g, muted } : g))) })
@@ -1896,12 +1897,14 @@ export async function setGroupSessions(groupId: number, sessions: string[]) {
     if (expired(e)) return
     throw asApiError(e)
   }
+  turn("groups")
   const groups = dataOf(state.groups)
   if (groups) set({ groups: ready(groups.map((g) => (g.id === groupId ? { ...g, my_sessions: mine } : g))) })
 }
 
 /** The group as API-077 or API-038 gave it back, in the group list now. */
 function groupChanged(g: Group) {
+  turn("groups")
   const groups = dataOf(state.groups)
   if (groups) set({ groups: ready(groups.map((x) => (x.id === g.id ? { ...x, ...g } : x))) })
 }

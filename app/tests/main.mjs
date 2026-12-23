@@ -69,6 +69,25 @@ await run({
       await p.key("Don't allow").click()
       await two.said("'behavior': 'deny'")
     })
+    const deep = "packages/shop-admin/src/features/checkout/refund-summary/index.tsx", three = going("ask", "--file", deep)
+    await step("a file to change is told by where it is, and its folder and name show on a phone too", p, async () => {
+      await three.said("asked")
+      await p.go("/sessions")
+      await p.key(/Release checks.*Wants to change 1 file/).click()
+      const it = await p.page.locator(".nod-path").evaluate((el) => {
+        const start = el.firstElementChild, end = document.createRange()
+        end.selectNodeContents(el.lastChild)
+        getSelection().selectAllChildren(el)
+        const said = getSelection().toString()
+        getSelection().removeAllRanges()
+        return { words: end.toString(), rows: el.offsetHeight / start.offsetHeight, cut: start.scrollWidth - start.clientWidth, room: Math.min(el.closest(".page").getBoundingClientRect().right - el.closest(".nod").getBoundingClientRect().right, el.getBoundingClientRect().right - end.getBoundingClientRect().right), said }
+      })
+      if (it.words !== "refund-summary/index.tsx" || it.rows > 1.1 || it.cut <= 0 || it.room < 0) throw new Error(JSON.stringify(it))
+      if (it.said.trim() !== deep) throw new Error(`what is copied isn't the path: ${JSON.stringify(it.said)}`)
+      await p.snap("ask-file")
+      await p.key("Allow").click()
+      await three.said("'behavior': 'allow'")
+    })
   },
 
   async job() {

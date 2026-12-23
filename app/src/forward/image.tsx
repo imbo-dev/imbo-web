@@ -32,8 +32,8 @@ const LINGER = 900
 function short(body: string) {
   const all = Array.from(body)
   if (all.length <= LONG) return body
-  const start = all.slice(0, LONG).join("")
-  return `${start}…${(start.match(/^\s*```/gm)?.length ?? 0) % 2 ? "\n```" : ""}\n\n*${t("{n} more characters not shown", { n: all.length - LONG })}*`
+  const start = all.slice(0, LONG).join(""), n = all.length - LONG
+  return `${start}…${(start.match(/^\s*```/gm)?.length ?? 0) % 2 ? "\n```" : ""}\n\n*${n === 1 ? t("1 more character not shown") : t("{n} more characters not shown", { n })}*`
 }
 /** Code, which keeps the @ it has. */
 const CODE = /(```[\s\S]*?(?:```|$)|`[^`\n]+`)/

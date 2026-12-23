@@ -248,6 +248,7 @@ export const zh = {
   "contacts": "联系人",
   // chat
   "{n} more characters not shown": "还有 {n} 个字没显示",
+  "1 more character not shown": "还有 1 个字没显示",
   // pictures and videos in messages
   "Load image": "加载图片",
   "Play {name}": "播放{name}",
@@ -363,6 +364,7 @@ export const zh = {
   "Show all {n} lines": "展开全部 {n} 行",
   "Show all {n} files": "展开全部 {n} 个文件",
   "and {n} more files": "还有 {n} 个文件",
+  "and 1 more file": "还有 1 个文件",
   "change 1 file": "改 1 个文件",
   "change {n} files": "改 {n} 个文件",
   "Don't allow": "不同意",

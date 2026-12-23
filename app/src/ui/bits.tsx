@@ -117,30 +117,46 @@ export const sideOf =
   (...order: string[]) =>
   (a: string, b: string): Way =>
     order.indexOf(a) < order.indexOf(b) ? "next" : "prev"
-/** Shows something else when `k` changes: the old goes first and the new comes after, so no words lie on others. */
+/** How each layer of a Swap looks while it is still on its way, and the shade over it. */
+const stood = (box: Element | null) =>
+  new Map(
+    [...(box?.children ?? [])]
+      .filter((el) => el.getAnimations().some((a) => a.playState === "running"))
+      .map((el) => [
+        el,
+        [null, "::after"].map((part) => {
+          const { opacity, translate, transform } = getComputedStyle(el, part)
+          return { opacity, translate, transform }
+        }),
+      ]),
+  )
+/** Shows something else when `k` changes: the old goes first and the new comes after, so no words lie on others. Changed again before that is over, each goes on from how it looks. */
 export function Swap({ k, how, cls = "", children }: { k: string; how?: (from: string, to: string) => Way; cls?: string; children: ReactNode }) {
-  const [now, setNow] = useState<{ k: string; n: number; way: Way; old?: { k: string; body: ReactNode } }>({ k, n: 0, way: "" })
-  const last = useRef<ReactNode>(children)
-  if (now.k !== k) setNow({ k, n: now.n + 1, way: how?.(now.k, k) ?? "", old: { k: now.k, body: last.current } })
+  const [now, setNow] = useState<{ k: string; n: number; way: Way; old: { k: string; body: ReactNode }[]; from?: ReturnType<typeof stood> }>({ k, n: 0, way: "", old: [] })
+  const last = useRef<ReactNode>(children), box = useRef<HTMLDivElement>(null)
+  if (now.k !== k) setNow({ k, n: now.n + 1, way: how?.(now.k, k) ?? "", old: [...now.old, { k: now.k, body: last.current }].filter((x) => x.k !== k), from: stood(box.current) })
   useLayoutEffect(() => {
     last.current = children
   })
-  const { n, old, way } = now
+  const { n, old, way, from } = now
+  useLayoutEffect(() => {
+    for (const [el, was] of from ?? [])
+      for (const { effect } of el.getAnimations({ subtree: true }))
+        if (effect instanceof KeyframeEffect && effect.target === el) effect.setKeyframes([{ ...was[effect.pseudoElement ? 1 : 0], offset: 0 }, ...effect.getKeyframes().filter((x) => x.offset !== 0)])
+  }, [from])
   useEffect(() => {
-    if (!old) return
-    const id = setTimeout(() => setNow((x) => (x.n === n ? { ...x, old: undefined } : x)), way === "push" || way === "pop" ? 480 : 110)
+    if (!old.length) return
+    const id = setTimeout(() => setNow((x) => (x.n === n ? { ...x, old: [] } : x)), way === "push" || way === "pop" ? 480 : 110)
     return () => clearTimeout(id)
   }, [n, old, way])
   return (
-    <div className={`swap ${cls} ${way ? `is-${way}` : ""}`}>
+    <div ref={box} className={`swap ${cls} ${way ? `is-${way}` : ""}`}>
       {[
-        ...(old && old.k !== k
-          ? [
-              <div key={old.k} className="swap-o" inert>
-                {old.body}
-              </div>,
-            ]
-          : []),
+        ...old.map((x) => (
+          <div key={x.k} className="swap-o" inert>
+            {x.body}
+          </div>
+        )),
         <div key={k} className={n ? "swap-i" : ""}>
           {children}
         </div>,
@@ -195,7 +211,7 @@ export function useHeight(ref: RefObject<HTMLElement | null>, also?: Keyframe) {
     if (!el) return
     const watch = new ResizeObserver(() => {
       const now = el.offsetHeight
-      if (was.current && Math.abs(was.current - now) > 2 && !calm() && !el.getAnimations().some((x) => x.id === "h"))
+      if (was.current && Math.abs(was.current - now) > 2 && !calm() && !el.getAnimations().some((x) => x.id === "h" || x.id === "grow"))
         el.animate([was.current, now].map((h) => ({ height: `${h}px`, ...also })), { id: "h", duration: 300, easing: "cubic-bezier(.2, .8, .2, 1)" })
       was.current = now
     })

@@ -6,6 +6,7 @@
     python3 tests/stage.py say bob alice "text"    # or to: main, channel, topic
     python3 tests/stage.py reply "Release notes" "text"    # one of alice's sessions, to her
     python3 tests/stage.py ask "pnpm test"         # a session's tool asks before it runs a command
+    python3 tests/stage.py ask --file src/a.ts     # or before it changes a file
     python3 tests/stage.py api alice GET /v1/agents
     python3 tests/stage.py closed "Old checks"     # a Codex session of alice's that is over
     python3 tests/stage.py many bob 40             # that many more sessions of someone's
@@ -174,9 +175,12 @@ def api(who, method, path, body=None):
 
 
 def ask(*command):
-    """A session's tool asks before it runs a command; says what it was told, or that nobody answered in 10 minutes."""
+    """A session's tool asks before it runs a command, or changes `--file <path>`; says what it was told, or that nobody answered in 10 minutes."""
     x = A.Session("Release checks", "web")
-    h = x.ask(command=" ".join(command) or "pnpm test", description="Run the tests")
+    if command[:1] == ("--file",):
+        h = x.ask("Edit", file_path=f"{x.folder}/{command[1]}", old_string="1\n", new_string="1\n2\n", replace_all=False)
+    else:
+        h = x.ask(command=" ".join(command) or "pnpm test", description="Run the tests")
     print("asked", flush=True)
     print(A.said(h, 600), flush=True)
 

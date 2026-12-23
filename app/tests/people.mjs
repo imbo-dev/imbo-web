@@ -3,7 +3,7 @@
 import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
-import { at, expects, going, kept, L, once, rest, run, sees, stage, step, visit } from "./kit.mjs"
+import { at, expects, going, kept, L, once, rest, run, sees, stage, step, until, visit } from "./kit.mjs"
 
 const server = process.env.WEB_ORIGIN ?? "http://localhost:5190"
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "imbo-people-"))
@@ -363,13 +363,13 @@ await run({
   },
 
   async quiet() {
-    const name = `Quiet room ${once}`, g = group("alice", name, ["bob"]), id = channel("alice", g, "news"), a = await inside("alice")
+    const name = `Quiet room ${once}`, g = group("alice", name, ["bob"]), id = channel("alice", g, "news"), a = await inside("alice"), p = await inside("alice", { w: 390, h: 844, touch: true })
     const row = (label) => a.page.getByRole("button", { name: label, exact: true })
     await step("a muted channel stays muted, and doesn't count what is said there", a, async () => {
       await a.go(`/groups/${g.id}`)
       await a.page.getByPlaceholder("Message # General").waitFor()
       await channelMenu(a, "news")
-      await press(a, "Mute").click()
+      await Promise.all([a.page.waitForResponse((r) => r.url().endsWith("/prefs")), press(a, "Mute").click()])
       await row("Channel news, Muted").waitFor()
       await a.page.reload()
       await row("Channel news, Muted").waitFor()
@@ -388,12 +388,38 @@ await run({
       await row("Channel news, Muted").waitFor()
       await a.snap("quiet-group")
     })
+    await step("its switch goes over once, though a list of my groups that was asked for before comes after", p, async () => {
+      await p.go(`/groups/${g.id}/settings`)
+      const key = p.page.getByRole("switch", { name: "Mute the whole group" }), late = []
+      await key.waitFor()
+      await p.page.route(/\/v1\/groups$/, async (route) => {
+        const r = await route.fetch()
+        late.push(() => route.fulfill({ response: r }).catch(() => {}))
+        if (late.length > 1) late.at(-1)()
+      })
+      await p.page.route(/\/v1\/groups\/\d+\/mute$/, async (route) => (await rest(600), route.continue()))
+      stage("say", "bob", `c${id}`, `Wet paint (${once})`)
+      await until("the list is on its way", () => late.length)
+      await key.evaluate((el) => {
+        window.said = []
+        new MutationObserver(() => window.said.push(el.ariaChecked)).observe(el, { attributeFilter: ["aria-checked"] })
+      })
+      await key.click()
+      await rest(100)
+      late[0]()
+      await rest(1500)
+      const said = await p.page.evaluate(() => window.said)
+      await p.page.unrouteAll({ behavior: "ignoreErrors" })
+      if (said.join() !== "false") throw new Error(`it went over ${said}`)
+      await key.click()
+      await until("muted again", async () => (await key.getAttribute("aria-checked")) === "true")
+    })
     await step("and rings again from the settings", a, async () => {
       await a.go("/settings/alerts")
       await one(a, "switch", `Notifications from ${name}`, { checked: false }).click()
       await one(a, "switch", `Notifications from ${name}`, { checked: true }).waitFor()
       await a.go(`/groups/${g.id}`)
-      await row("Channel news, 1 new message").waitFor()
+      await row("Channel news, 2 new messages").waitFor()
     })
   },
 
@@ -844,6 +870,12 @@ await run({
     await step("changed on another device, it shows here at once", r, async () => {
       api(ruth, "PATCH", "/v1/me", { name: `Ruth L ${once}` })
       await r.sheet().getByText(`Ruth L ${once}`).first().waitFor({ timeout: 3000 })
+    })
+    await step("without a picture, it is the first character one sees, whatever that is made of", r, async () => {
+      for (const [first, rest] of [["🇲🇾", " Ruth"], ["👩🏽‍💻", "dev"]]) {
+        api(ruth, "PATCH", "/v1/me", { name: `${first}${rest} ${once}` })
+        await until(`${first} stands for it`, async () => (await r.sheet().locator(".avatar").first().textContent()) === first)
+      }
     })
     await step("a picture is put up", r, async () => {
       const png = path.join(tmp, "me.png")

@@ -115,6 +115,7 @@ const SCENES: Record<string, Scene> = {
   topics: { path: `${G}/104`, after: () => setUi({ side: "topics" }) },
   stuck: { path: "/sessions/cert", after: () => setUi({ info: true }) },
   ask: { path: "/sessions/coupon", before: asks("a1") },
+  "ask-edit": { path: "/sessions/coupon", before: asks("a2") },
   long: { path: "/sessions/p95" },
   at: { path: CANARY, before: () => keepLater(canary, "@") },
   compose: {

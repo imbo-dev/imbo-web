@@ -178,6 +178,21 @@ await run({
       await a.key(`Remove ${old}`).click()
       await over.getByText(old).waitFor({ state: "detached" })
     })
+    await step("the last one taken back, the newest message stands over the box as it did", a, async () => {
+      const gap = () => a.page.evaluate(() => Math.round(document.querySelector(".comp").getBoundingClientRect().top - [...document.querySelectorAll(".thread .m")].at(-1).getBoundingClientRect().bottom))
+      const still = () => until("nothing moves", () => a.page.evaluate(() => document.getAnimations().every((x) => x.playState !== "running")))
+      await a.page.setViewportSize({ width: 1280, height: 380 })
+      await rest(300)
+      await still()
+      const was = await gap()
+      await a.key(`Remove ${notes}`).click()
+      await a.page.locator(".comp .atts").waitFor({ state: "detached" })
+      await still()
+      must(Math.abs((await gap()) - was) <= 1, `${await gap()} px between them, not ${was}`)
+      await a.page.setViewportSize({ width: 1280, height: 800 })
+      await attach(a, file(notes, "The bank answers after 31 seconds."))
+      await a.page.locator(".comp").getByText(notes).waitFor()
+    })
     const card = msg(a, `The numbers (${once})`).getByRole("button", { name: notes }), view = a.page.getByRole("dialog", { name: notes })
     await step("sent, it is a card that opens here, and Escape closes it", a, async () => {
       await sends(a, `The numbers (${once})`)
@@ -285,11 +300,12 @@ await run({
       await a.page.locator(".comp").getByText(name).waitFor()
       await a.key(`Remove ${name}`).waitFor()
     })
-    await step("a folder isn't taken, and that is said", a, async () => {
+    await step("a folder isn't taken, and that is said for a short while", a, async () => {
       await a.page.evaluate(() => (DataTransferItem.prototype.webkitGetAsEntry = () => ({ isDirectory: true })))
       await drag("dragenter", files)
       await drag("drop", files)
       await sees(a, "Only files can be attached, not folders.")
+      await a.text("Only files can be attached, not folders.").waitFor({ state: "hidden", timeout: 3200 })
       must((await a.page.locator(".comp").getByText(name).count()) === 1, "nothing more over the box")
     })
     await step("words that are dragged are the browser's", a, async () => {
@@ -600,7 +616,11 @@ await run({
     await step("over 32,000 characters it says so and keeps them", a, async () => {
       await box(a).fill("x".repeat(32_001))
       await box(a).press("Enter")
-      await sees(a, "Messages can be up to 32,000 characters. This one has 32,001.")
+      const said = a.text("Messages can be up to 32,000 characters. This one has 32,001.")
+      await said.waitFor()
+      await rest(3000)
+      must(await said.isVisible(), "a long one is there for longer than a short one")
+      await said.waitFor({ state: "hidden", timeout: 2500 })
       must((await box(a).inputValue()).length === 32_001, "nothing is lost")
       await box(a).fill("")
     })
@@ -1128,6 +1148,24 @@ await run({
         await until(`the same when it is ${colorScheme}`, async () => (await off()) <= 2)
       }
     })
+    await step("a sheet pulled down and pushed up again stays; held further down, it goes", p, async () => {
+      const b = await p.page.locator(".grab").boundingBox(), tall = await p.page.locator(".sheet").evaluate((el) => el.offsetHeight), x = b.x + b.width / 2, y = b.y + 8
+      const pull = async (from, to, n) => {
+        for (let i = 1; i <= n; i++, await rest(16)) await touch("touchMove", x, y + (from + ((to - from) * i) / n) * tall)
+      }
+      await touch("touchStart", x, y)
+      await pull(0, 0.8, 12)
+      await pull(0.8, 0.55, 12)
+      await touch("touchEnd")
+      await rest(600)
+      must((await p.page.locator(".sheet").boundingBox()).y + 8 <= y, "it is back up")
+      await touch("touchStart", x, y)
+      await pull(0, 0.55, 12)
+      await rest(200)
+      await touch("touchEnd")
+      await p.sheet().waitFor({ state: "detached" })
+      await holds(msg(p, words).locator(".bubble"), p.sheet().getByRole("button", { name: "Select text" }))
+    })
     await step("Back closes what lies over the chat, then leaves picking, and the chat stays", p, async () => {
       const at = p.page.url(), picking = p.page.getByText("1 picked"), back = () => p.page.goBack()
       await back()
@@ -1181,6 +1219,26 @@ await run({
       await stored(p, `By touch (${once})`).getByRole("button", { name: /Held/ }).waitFor()
       await p.snap("phone")
     })
+    await step("the box grows and shrinks with a file, and the messages go along without a jump", p, async () => {
+      const film = async (run) => {
+        await p.page.evaluate(() => {
+          window.film = []
+          const step = () => (window.film.push([...document.querySelectorAll(".thread .m")].at(-1).getBoundingClientRect().bottom), (window.filming = requestAnimationFrame(step)))
+          step()
+        })
+        await run()
+        await rest(600)
+        return p.page.evaluate(() => (cancelAnimationFrame(window.filming), window.film))
+      }
+      await p.page.setViewportSize({ width: 390, height: 500 })
+      await rest(300)
+      const only = (l, way) => l.every((y, i) => !i || (y - l[i - 1]) * way >= -1.5)
+      const up = await film(() => attach(p, file(`jump-${once}.txt`, "1")))
+      must(up[0] - up.at(-1) > 20 && only(up, -1), `up all the way: ${up.map(Math.round)}`)
+      const down = await film(() => p.key(`Remove jump-${once}.txt`).click())
+      must(Math.abs(down.at(-1) - up[0]) <= 1 && only(down, 1), `down all the way to where it was: ${down.map(Math.round)}`)
+      await p.page.setViewportSize({ width: 390, height: 844 })
+    })
     await step("a file sent without typing doesn't bring up the keyboard", p, async () => {
       await p.page.evaluate(() => document.activeElement.blur())
       await p.page.locator("input[type=file]").setInputFiles({ name: `phone-${once}.txt`, mimeType: "text/plain", buffer: Buffer.from("one line") })
@@ -1200,6 +1258,22 @@ await run({
       await p.sheet().getByRole("button", { name: /^(Un)?[Mm]ute$/ }).waitFor()
       await p.page.keyboard.press("Escape")
       await p.sheet().waitFor({ state: "detached" })
+    })
+    await step("tabs pressed back and forth go on from how they look", p, async () => {
+      for (const gap of [60, 90, 130]) {
+        await rest(500)
+        // How much each tab's page shows, frame by frame.
+        const film = await p.page.evaluate(async (gap) => {
+          const [one, two] = document.querySelectorAll(".ptabs nav > button"), out = [], from = performance.now()
+          const look = () => out.push([performance.now(), Object.fromEntries([...document.querySelectorAll(".root > .swap > div")].map((x) => [x.querySelector("h1")?.textContent ?? "Groups", +getComputedStyle(x).opacity]))])
+          for (let i = 0; performance.now() - from < 4 * gap + 500; await new Promise(requestAnimationFrame), look()) if (i < 4 && performance.now() - from >= i * gap) (i++ % 2 ? one : two).click()
+          return out
+        }, gap)
+        const names = [...new Set(film.flatMap(([, x]) => Object.keys(x)))]
+        must(names.length > 1, `the pages it goes through, not ${names}`)
+        // The fastest there is: a tenth of a second to go, and the start of the way in.
+        for (const n of names) for (let i = 1; i < film.length; i++) must(Math.abs((film[i][1][n] ?? 0) - (film[i - 1][1][n] ?? 0)) < 0.2 + (film[i][0] - film[i - 1][0]) / 60, `${n} every ${gap} ms: ${film[i - 1][1][n]} then ${film[i][1][n]} after ${Math.round(film[i][0] - film[i - 1][0])} ms`)
+      }
     })
   },
 

@@ -158,29 +158,34 @@ export function Modal({ title, cls = "", bare, onClose = closeSheet, children }:
     </div>
   )
 }
+/** How fast a sheet is let go, in pixels a millisecond, over its last moments: flung down, or being pushed back up. As in the App. */
+const LATELY = 80
+const FAST = 0.8
+const BACK = 0.1
 /** On a phone, from the bottom. `k`: which one it is; another one takes its place in the same frame. */
 export function BottomSheet({ k, title, onClose = closeSheet, children }: { k: string; title?: string; onClose?: () => void; children: ReactNode }) {
   const box = useRef<HTMLDivElement>(null)
   useHeight(box)
   useTrap(box, false)
-  // Pulled down by the bar at its top; let go past a third of it, or fast, it closes.
+  // Pulled down by the bar at its top. Let go two fifths down it goes on, unless it is on its way back up; flung down it goes from anywhere.
   const pull = (e: React.PointerEvent<HTMLElement>) => {
     const el = box.current!, from = e.clientY, tall = el.offsetHeight, bar = e.currentTarget
-    let k = 0, v = 0, at = e.timeStamp
+    let y = 0, lately: { at: number; y: number }[] = []
     bar.setPointerCapture(e.pointerId)
     const move = (e: PointerEvent) => {
-      const n = Math.max(0, (e.clientY - from) / tall)
-      v = (n - k) / Math.max(1, e.timeStamp - at)
-      ;[k, at] = [n, e.timeStamp]
-      Object.assign(el.style, { transition: "none", transform: `translateY(${k * 100}%)` })
+      y = Math.max(0, e.clientY - from)
+      lately = [...lately.filter((p) => e.timeStamp - p.at < LATELY), { at: e.timeStamp, y }]
+      Object.assign(el.style, { transition: "none", transform: `translateY(${(y / tall) * 100}%)` })
     }
-    const up = () => {
+    const up = (e: PointerEvent) => {
       bar.removeEventListener("pointermove", move)
-      const go = (k > 0.33 || v > 0.0012) && !getUi().dirty
+      const was = lately.find((p) => e.timeStamp - p.at < LATELY)
+      const speed = was ? (y - was.y) / Math.max(1, e.timeStamp - was.at) : 0
+      const go = speed > FAST || (y > tall * 0.4 && speed > -BACK), held = getUi().dirty
       el.style.transition = ""
-      if (!go) el.style.transform = ""
-      if (go) onClose()
-      else if (k > 0.33) nudge(el)
+      if (go && !held) return onClose()
+      el.style.transform = ""
+      if (go) nudge(el)
     }
     bar.addEventListener("pointermove", move)
     bar.addEventListener("lostpointercapture", up, { once: true })
@@ -299,7 +304,7 @@ const TONE = { error: CircleAlert, success: CircleCheck, warning: TriangleAlert 
 export function Toast() {
   const x = useUi().toast
   return x ? (
-    <div key={x.id} className={`toast notice is-${x.tone} is-in`} role={x.tone === "error" ? "alert" : "status"}>
+    <div className={`toast notice is-${x.tone} is-in`} role={x.tone === "error" ? "alert" : "status"}>
       <I of={TONE[x.tone]} size={18} />
       <span>{x.text}</span>
       {x.act && (

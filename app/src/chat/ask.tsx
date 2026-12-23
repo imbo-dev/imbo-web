@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useState, type CSSProperties } from "react"
 import { CircleCheck, CircleX, Clock } from "lucide-react"
 import type { Ask as Asked, MyAgent } from "@/data/contract"
 import { answerAsk } from "@/data/store"
@@ -13,7 +13,16 @@ import { attempt } from "@/ui/state"
 /** A command or a list this long shows its start until all of it is asked for. */
 const LINES = 8
 const FILES = 6
-const nameOf = (path: string) => path.split(/[\\/]/).at(-1) || path
+/** Where a file is: what doesn't fit goes from the folders at its start. The one it is in and its name always show, as there can be the same name in two. */
+function Path({ of }: { of: string }) {
+  const end = /[^\\/]*[\\/]?[^\\/]*$/.exec(of)![0]
+  return (
+    <span className="nod-path" title={of} style={{ "--end": `${[...end].reduce((n, x) => n + (x > "\u2e7f" ? 2 : 1), 0)}ch` } as CSSProperties}>
+      <span>{of.slice(0, -end.length)}</span>
+      {end}
+    </span>
+  )
+}
 const countOf = (a: Asked) => (a.content.files?.length ?? 0) + (a.content.more ?? 0)
 
 const More = ({ open, label, onClick }: { open: boolean; label: string; onClick: () => void }) => (
@@ -49,7 +58,7 @@ function Edits({ files, more = 0 }: { files: NonNullable<Asked["content"]["files
     <ul data-grow={long ? String(all) : undefined}>
       {(all ? files : files.slice(0, FILES)).map((f) => (
         <li key={f.path}>
-          <span title={f.path}>{nameOf(f.path)}</span>
+          <Path of={f.path} />
           {f.added !== undefined && <i className="p">+{f.added}</i>}
           {!!f.removed && <i className="m">−{f.removed}</i>}
         </li>
@@ -61,7 +70,7 @@ function Edits({ files, more = 0 }: { files: NonNullable<Asked["content"]["files
       )}
       {more > 0 && (
         <li>
-          <small>{t("and {n} more files", { n: more })}</small>
+          <small>{more === 1 ? t("and 1 more file") : t("and {n} more files", { n: more })}</small>
         </li>
       )}
     </ul>
