@@ -208,13 +208,13 @@ export function Thread({ s, u, sub, dev, slim, says, branches, empty, foot }: { 
   }, [unread, items])
 
   // More at the end: along with it, unless it was scrolled away to read. My own always.
-  const tail = items.at(-1)?.k, sent = s.sent[key] ?? 0, seen = useRef({ tail, sent, foot: !!foot })
+  const tail = items.at(-1)?.k, sent = s.sent[key] ?? 0, seen = useRef({ tail, sent })
   useLayoutEffect(() => {
     const el = box.current, was = seen.current
-    seen.current = { tail, sent, foot: !!foot }
-    if (!el || (was.tail === tail && was.sent === sent && was.foot === !!foot) || was.tail === undefined) return
+    seen.current = { tail, sent }
+    if (!el || (was.tail === tail && was.sent === sent) || was.tail === undefined) return
     if (sent > was.sent || at.current.end) glide(el, "end")
-  }, [tail, sent, foot])
+  }, [tail, sent])
 
   // The pane or what is in it changed its size: at its end it stays there; the box to write in grew: what shows moves up.
   useEffect(() => {
