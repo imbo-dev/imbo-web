@@ -7,10 +7,10 @@ import { isHere, stayOf, subjectOf, type Found, type Subject } from "@/chat/subj
 import { Talk } from "@/chat/talk"
 import { Viewer } from "@/chat/viewer"
 import type { Group } from "@/data/contract"
-import { chatsShown, dataOf, groupOf, iRun, newsOf, nowOf, pendingTotal, questionsTotal, refreshList, retry, retryChannels, waitingTotal, type State } from "@/data/store"
+import { callsOf, chatsShown, cutOff, dataOf, groupOf, iRun, newsOf, nowOf, pendingTotal, questionsTotal, refreshList, retry, retryChannels, waitingTotal, type State } from "@/data/store"
 import { InvitePage } from "@/group/invite"
 import { NewGroup } from "@/group/new"
-import { GroupSet, groupSetTitle } from "@/group/set"
+import { GroupSet } from "@/group/set"
 import { t } from "@/i18n"
 import { goUp, groupPath, groupSetPath, navigate, parentOf, placeOf, type Place } from "@/lib/router"
 import { AddContact } from "@/people/add"
@@ -60,7 +60,7 @@ function Tabs({ s, now, group }: { s: State; now: TabId; group?: number }) {
   const all: [TabId, string, ReactNode, ReactNode, number, string][] = [
     ["sessions", t("Sessions"), <I of={SquareTerminal} size={24} />, <F name="terminal" size={24} />, waitingTotal(s), "/sessions"],
     ["groups", t("Channels"), <I of={Hash} size={24} />, <I of={Hash} size={24} w={2.75} />, dataOf(s.groups)?.reduce((n, g) => n + newsOf(s, g).count, 0) ?? 0, group === undefined ? "/groups" : groupPath(group)],
-    ["chats", t("Chats"), <I of={MessageSquare} size={24} />, <F name="message-square" size={24} />, pendingTotal(s) + s.requests.length, "/chats"],
+    ["chats", t("Chats"), <I of={MessageSquare} size={24} />, <F name="message-square" size={24} />, pendingTotal(s) + callsOf(s).length, "/chats"],
     ["me", t("Me"), <I of={User} size={24} />, <F name="user" size={24} />, questionsTotal(s), "/settings"],
   ]
   const at = all.findIndex(([id]) => id === now)
@@ -170,7 +170,7 @@ function Root({ s, u, dev, at, under }: View & { at: Place; under: boolean }) {
             <Ghost label={t("Contacts")} onClick={() => navigate("/contacts")}>
               <I of={Users} size={24} />
             </Ghost>
-            {s.requests.length > 0 && <em className="unread">{s.requests.length}</em>}
+            {callsOf(s).length > 0 && <em className="unread">{callsOf(s).length}</em>}
           </span>
           <Find />
         </Head>
@@ -218,8 +218,8 @@ function Root({ s, u, dev, at, under }: View & { at: Place; under: boolean }) {
 
 // ── Pages ────────────────────────────────────────────────────────────────────
 
-/** A page with a name and what is on it. */
-const Plain = ({ title, children }: { title: string; children: ReactNode }) => (
+/** A page with a name and what is on it. `bare`: what is on it scrolls by itself. */
+const Plain = ({ title, bare, children }: { title: string; bare?: boolean; children: ReactNode }) => (
   <section className="page" aria-label={title || undefined}>
     <header className="ph is-chat is-plain">
       <Back />
@@ -227,7 +227,7 @@ const Plain = ({ title, children }: { title: string; children: ReactNode }) => (
         <b>{title}</b>
       </span>
     </header>
-    <div className="pscroll">{children}</div>
+    {bare ? children : <div className="pscroll">{children}</div>}
   </section>
 )
 
@@ -244,15 +244,15 @@ function ChatPage({ s, u, dev, sub }: View & { sub: Subject }) {
             <I of={Hash} size={24} />
           </span>
         ) : x ? (
-          <Tile of={x} tool={x.tool} size={32} busy={nowOf(s, x) === "busy"} off={!x.online} />
+          <Tile of={x} tool={x.tool} size={32} busy={nowOf(s, x) === "busy"} off={!x.online && !cutOff(s, x)} />
         ) : sub.opening ? (
           <Tile of={{ id: key }} tool={sub.opening.tool} size={32} />
         ) : (
-          !topic && c && <TalkFace s={s} c={c} size={32} />
+          c && <TalkFace s={s} c={c} size={32} />
         )}
         <span className="bar-t">
           <b>{sub.name}</b>
-          {c && kind !== "s" ? <Whom s={s} u={u} sub={sub} dev={dev} /> : <small>{sub.sub}</small>}
+          {c && kind !== "s" ? <Whom s={s} u={u} sub={sub} dev={dev} /> : <small>{[x?.project?.name ?? sub.opening?.folder?.split(/[\\/]/).at(-1), x?.device_name].filter(Boolean).join(" · ") || sub.sub}</small>}
         </span>
         {open ? (
           <WrapKey s={s} u={u} dev={dev} sub={sub} />
@@ -279,16 +279,16 @@ function Page({ s, u, dev, at }: View & { at: Place }) {
   const x = { s, u, dev }, g = at.group === undefined ? undefined : groupOf(s, at.group)
   if (at.page === "new-group")
     return (
-      <Plain title={t("Add a group")}>
-        <div className="pgx on-p">
+      <Plain title={t("Add a group")} bare>
+        <div className="pscroll pgx on-p">
           <NewGroup {...x} />
         </div>
       </Plain>
     )
   if (at.page === "new-contact")
     return (
-      <Plain title={t("Add a contact")}>
-        <div className="pgx on-p">
+      <Plain title={t("Add a contact")} bare>
+        <div className="pscroll pgx on-p">
           <AddContact {...x} />
         </div>
       </Plain>
@@ -313,12 +313,12 @@ function Page({ s, u, dev, at }: View & { at: Place }) {
         </Listed>
       </Plain>
     ) : at.set ? (
-      <Plain title={groupSetTitle(s, g, at.set)}>
+      <Plain title={g.name} bare>
         <GroupSet {...x} g={g} part={at.set} />
       </Plain>
     ) : (
-      <Plain title={t("Invite people")}>
-        <div className="pgx on-p">
+      <Plain title={t("Invite people to “{group}”", { group: g.name })} bare>
+        <div className="pscroll pgx on-p">
           <InvitePage {...x} g={g} />
         </div>
       </Plain>
@@ -386,4 +386,4 @@ export function Mobile({ s, u, dev, path }: View & { path: string }) {
   )
 }
 /** The page stays the same one when the first message gives a chat its number. */
-const keyOf = (path: string, at: Place) => ((at.topic ?? at.key) && !at.set && !at.who ? `${at.tab}/${stayOf((at.topic ?? at.key)!)}` : path)
+const keyOf = (path: string, at: Place) => (at.tab === "groups" && at.set ? groupSetPath(at.group!) : (at.topic ?? at.key) && !at.set && !at.who ? `${at.tab}/${stayOf((at.topic ?? at.key)!)}` : path)

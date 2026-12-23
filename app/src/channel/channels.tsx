@@ -2,7 +2,7 @@ import { type ReactNode } from "react"
 import { createPortal } from "react-dom"
 import { BellOff, ChevronDown, ChevronRight, Hash, Pencil, Plus } from "lucide-react"
 import type { Conversation, Group } from "@/data/contract"
-import { conversationTitle, foldSection, iRun, retryChannels, ringing, type ThreadKey } from "@/data/store"
+import { conversationTitle, foldSection, iRun, retryChannels, ringing, type ThreadKey, joinsOf } from "@/data/store"
 import { t } from "@/i18n"
 import { groupPath, groupSetPath, navigate } from "@/lib/router"
 import { B, Bones, Failed, Fold, Ghost } from "@/ui/bits"
@@ -87,7 +87,7 @@ export function Channels({ s, u, dev, g, at, topic }: View & { g: Group; at?: Th
   if (l.status === "loading") return <Bones kind="list" />
   if (l.status === "error") return <Failed why={l.error.message} again={() => retryChannels(g.id)} />
   const { sections, channels, topics } = l.data, runs = iRun(s, g)
-  const knocks = runs ? s.requests.filter((r) => r.kind === "join" && r.group?.id === g.id) : [], first = knocks[0]?.from
+  const knocks = runs ? joinsOf(s, g) : [], first = knocks[0]?.from
   const asked = first && (knocks.length > 1 ? t("{n} people want to join, {name} first", { name: first.name, n: knocks.length }) : t("{name} wants to join", { name: first.name }))
   const menu = u.menu?.name ?? "", held = dev === "d" && Number(/^chan:(\d+)$/.exec(menu)?.[1])
   return (

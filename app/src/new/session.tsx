@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useState, type ReactNode } from "react"
-import { ArrowRight, ChevronDown, ChevronLeft, CircleAlert, Folder as FolderIcon, FolderX, Laptop, Monitor, Server, ShieldCheck, X } from "lucide-react"
+import { ArrowRight, ChevronDown, ChevronLeft, CircleAlert, Folder as FolderIcon, FolderX, ShieldCheck, X } from "lucide-react"
 import type { Device, FileRef, Folder, MyAgent } from "@/data/contract"
 import { ApiError } from "@/data/layer"
 import { dataOf, dropOpening, foldersOn, getState, openSession, refreshList, retry, type Opening, type ThreadKey } from "@/data/store"
@@ -8,7 +8,7 @@ import { navigate, placeOf, sessionPath } from "@/lib/router"
 import { B, Bones, Failed, Fold, Key, onArrows, sideOf, Swap, useTry } from "@/ui/bits"
 import { ToolTile } from "@/ui/faces"
 import { useDirty, useKept } from "@/ui/frame"
-import { I } from "@/ui/icons"
+import { computerIcon, I } from "@/ui/icons"
 import type { SheetOf } from "@/ui/props"
 import { closeSheet, getUi, openSheet, type Dev } from "@/ui/state"
 import { clearFiles, dropsOn, filesOf, First } from "./first"
@@ -35,7 +35,6 @@ function shutOf(d: Device) {
   if (d.spawn) return t("No tool on this computer can open sessions yet")
   return d.online ? t("{computer} doesn't allow new sessions from elsewhere. Turn it on at that computer.", { computer: d.name }) : t("{computer} can't be reached. Wait until it's back.", { computer: d.name })
 }
-const computerIcon = (d: Device) => (d.platform.startsWith("linux") ? Server : /book|laptop/i.test(d.name) ? Laptop : Monitor)
 
 const lastAt = (a: MyAgent) => a.last_message_at ?? a.state_at ?? a.last_online_at ?? ""
 /** The projects on a computer, the one last used first. */

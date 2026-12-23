@@ -92,6 +92,8 @@ export type State = {
   requests: Request[]
   /** Contact requests I sent that are still waiting (API-009 `direction=out`). */
   sentRequests: SentRequest[]
+  /** Groups I asked to join that haven't answered. */
+  joinRequests: Request[]
   /** The computers signed in to this account with imbo login (API-006). */
   devices: Load<Device[]>
   /** Per contact, which of my sessions they can see (API-081); fetched when their page opens. */
@@ -143,6 +145,7 @@ const fresh = (account: Account | null | undefined, isNew = false): State => ({
   openings: [],
   requests: [],
   sentRequests: [],
+  joinRequests: [],
   devices: LOADING,
   shares: {},
   receipts: {},
@@ -249,7 +252,7 @@ async function load(key: ListKey, quiet = false) {
 async function loadRequests() {
   try {
     const [mine, sent] = await Promise.all([api.requests(), api.sentRequests()])
-    set({ requests: mine, sentRequests: sent.filter((r) => r.kind === "contact") })
+    set({ requests: mine, sentRequests: sent.flatMap((r) => (r.kind === "contact" && r.to ? [{ ...r, to: r.to }] : [])), joinRequests: sent.filter((r) => r.kind === "join" && r.group) })
   } catch (e) {
     expired(e)
   }
@@ -1574,6 +1577,7 @@ export function contactTarget(typed: string): { account_id: number } | { email: 
   if (/^[^\s@]+@[^\s@]+$/.test(t)) return { email: t }
 }
 
+export const findAccount = (q: string) => api.findAccount(q)
 /**
  * API-008. `sent`: the request is out and waits in Sent; `contact`: they had asked me first, so we're contacts now.
  * Undefined when signed out. Throws ApiError when refused.
@@ -1925,7 +1929,7 @@ export const groupLinks = (id: number) => said(() => api.groupLinks(id))
 export const createGroupLink = (id: number, note?: string) => said(() => api.createGroupLink(id, note))
 export const revokeGroupLink = (id: number, link: number) => act(() => api.revokeGroupLink(id, link))
 /** API-088. Throws ApiError when refused; true once the request is out. */
-export const applyToGroup = (id: number, note?: string) => act(() => api.applyToGroup(id, note))
+export const applyToGroup = async (id: number, note?: string) => (await act(() => api.applyToGroup(id, note))) && (await loadRequests(), true)
 
 // ── Picture, blocks and reports ──────────────────────────────────────────────
 
@@ -2131,13 +2135,18 @@ export const silenced = (c: Conversation) => c.notify !== "all"
 export const pendingTotal = (s: State) => chatsShown(s).reduce((n, c) => n + (silenced(c) ? 0 : c.unread), 0)
 /** What a badge counts of a channel or a topic: all that is unread where every message rings, else what names me. */
 export const ringing = (c: Conversation) => (c.archived || c.notify === "none" ? 0 : c.notify === "all" ? c.unread : c.at)
-/** What is new in a group: `count` is what rings, `any` says there is something at all. */
+/** Who asks to come into a group I run. */
+export const joinsOf = (s: State, g: Group) => s.requests.filter((r) => r.kind === "join" && r.group?.id === g.id)
+/** Who asks to be my contact, or to have me in their group. */
+export const callsOf = (s: State) => s.requests.filter((r) => r.kind !== "join")
+/** What is new in a group: `count` is what rings and who asks to come in, `any` says there is something at all. */
 export function newsOf(s: State, g: Group) {
-  if (g.muted) return { count: 0, any: false }
+  const joins = joinsOf(s, g).length
+  if (g.muted) return { count: joins, any: false }
   const inside = dataOf(s.channels[g.id] ?? LOADING)
-  if (!inside) return { count: g.at, any: g.unread > 0 }
+  if (!inside) return { count: g.at + joins, any: g.unread > 0 }
   const all = [...inside.channels, ...inside.topics.filter((c) => c.joined)]
-  return { count: all.reduce((n, c) => n + ringing(c), 0), any: all.some((c) => !c.archived && (!!c.marked_unread || (c.notify !== "none" && c.unread > 0))) }
+  return { count: all.reduce((n, c) => n + ringing(c), joins), any: all.some((c) => !c.archived && (!!c.marked_unread || (c.notify !== "none" && c.unread > 0))) }
 }
 /** What the Channels tab counts: what rings, in every group not silenced. */
 export const ringingTotal = (s: State) => (dataOf(s.groups) ?? []).reduce((n, g) => n + newsOf(s, g).count, 0)
@@ -2158,6 +2167,8 @@ export function nowOf(s: State, a: MyAgent): "busy" | "asks" | "opening" | "stuc
   if (a.state === "busy" && openAsks(s, a.id).length) return "asks"
   return a.state ?? (a.state_at ? "idle" : "unknown")
 }
+/** Its computer can't be reached, so whether it is still open isn't known. */
+export const cutOff = (s: State, a: MyAgent) => !a.online && dataOf(s.devices)?.find((d) => d.id === a.device_id)?.online === false
 /** A conversation from the list that has it, with who is in it when that was asked for. */
 export function conversationOf(s: State, id: number): Conversation | undefined {
   const found =

@@ -78,6 +78,8 @@ const quoted = (id?: number, text?: string): Message["quote"] => {
   const m = w.messages.find((x) => x.id === id)
   return m && { id: m.id, from_name: m.from.agent?.title ?? m.from.name, preview: m.body.replace(/[`*#]/g, "").slice(0, 80) || m.files[0]?.name, text }
 }
+/** Those that never come while `slow`. */
+const slowly = <T,>(make: () => T) => (w.slow ? new Promise<T>(() => {}) : answer(make))
 /** What the server answers a client: a conversation with who is in it. */
 const whole = (c: Conversation) => c
 const inGroup = (id: number): Channels => {
@@ -233,7 +235,7 @@ export const mock: DataLayer = {
   cancelJob: (id) => answer(() => settle(theJob(id), { state: "canceled", error: "by_owner", finished_at: now(), question: undefined }), 300),
   muteGroup: (id, muted) => answer(() => void (group(id).muted = muted)),
   messages: (id, p) => answer(() => page(w.messages.filter((m) => m.conversation.id === id), p)),
-  agents: () => answer(() => w.agents),
+  agents: () => slowly(() => w.agents),
   renameAgent: (id, title) => answer(() => Object.assign(mine(id), { title: title || mine(id).title })),
   setAgentAvatar: (id, avatar) => answer(() => Object.assign(mine(id), { avatar })),
   endAgent: (id) => answer(() => (Object.assign(mine(id), { online: false, state: undefined, wakeable: true, last_online_at: now() }), tell("agents"), { ended: true }), 500),
@@ -264,9 +266,14 @@ export const mock: DataLayer = {
     }, 300),
   spawn: (id) => answer(() => spawns.get(id)!),
   cancelSpawn: (id) => answer(() => Object.assign(spawns.get(id)!, { state: "failed", reason: "canceled" })),
-  agentMessages: (id, p) => answer(() => page(w.messages.filter((m) => m.from.agent?.id === id || m.to?.id === id), p)),
+  agentMessages: (id, p) => slowly(() => page(w.messages.filter((m) => m.from.agent?.id === id || m.to?.id === id), p)),
   receipts: (id) => answer(() => seenBy(w.messages.find((m) => m.id === id)!), 200),
   contacts: () => answer(() => w.contacts),
+  findAccount: (q) =>
+    answer(() => {
+      const p = Object.entries(PEOPLE).find(([k, x]) => String(x.id) === q || q.startsWith(`${k}@`))?.[1]
+      return { account: p && { id: p.id, name: p.name, avatar_url: (p as AccountRef).avatar_url }, contact: w.contacts.some((c) => c.id === p?.id), asked: false }
+    }, 300),
   requestContact: (to, note) =>
     answer(() => {
       const p = Object.values(PEOPLE).find((x) => "account_id" in to && x.id === to.account_id)
@@ -371,7 +378,7 @@ export const mock: DataLayer = {
   searchConversation: (id, q) => answer(() => ({ messages: w.messages.filter((m) => m.conversation.id === id && m.body.toLowerCase().includes(q.toLowerCase())).reverse(), has_more: false }), 150),
   events: (changed, activity) => ((told = changed), (acting = activity), () => void (told = acting = undefined)),
   requests: () => answer(() => w.requests),
-  sentRequests: () => answer(() => w.sent as never),
+  sentRequests: () => answer(() => w.sent),
   accept: (id) => answer(() => { const r = w.requests.find((x) => x.id === id)!; w.requests = w.requests.filter((x) => x.id !== id); if (r.kind === "contact") w.contacts.push({ ...r.from, sessions: [], active: true, blocked: false }); return { contact: r.from } }, 200),
   decline: (id) => answer(() => void (w.requests = w.requests.filter((x) => x.id !== id)), 200),
   deleteAccount: () => answer(() => void (w.signed = false), 500),

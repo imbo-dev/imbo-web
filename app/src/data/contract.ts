@@ -633,11 +633,15 @@ export const linkJoined = z.object({ group: groupRef })
  * API-009 with `include=join`: a contact request (`kind` contact, maybe with a note), a group invitation (`kind` group, with
  * its group), or a request to join a group I own or am an admin of (`kind` join, to the group, so without `to`).
  */
-export const request = z.object({ id: z.number(), kind: z.string(), from: accountRef, to: accountRef.optional(), group: groupRef.optional(), note: z.string().optional(), status: z.string(), created_at: time.optional() })
+export const request = z
+  .object({ id: z.number(), kind: z.string(), from: accountRef, to: accountRef.optional(), group: groupRef.optional(), note: z.string().optional(), status: z.string(), created_at: time.optional(), avatar_url: avatarUrl, group_avatar_url: avatarUrl, member_count: z.number().optional() })
+  // The pictures come beside the names they belong to.
+  .transform(({ avatar_url, group_avatar_url, ...r }): typeof r => ({ ...r, from: { ...r.from, avatar_url: r.from.avatar_url ?? avatar_url }, group: r.group && { ...r.group, avatar_url: r.group.avatar_url ?? group_avatar_url } }))
 export const requests = z.object({ requests: z.array(request) })
-/** API-009 `direction=out`: the contact requests I sent, each to someone. */
-export const sentRequest = request.extend({ to: accountRef })
-export const sentRequests = z.object({ requests: z.array(sentRequest) })
+/** A contact request I sent, to someone. */
+export const sentRequest = z.object({ id: z.number(), kind: z.string(), from: accountRef, to: accountRef, note: z.string().optional(), status: z.string(), created_at: time.optional() })
+/** GET /v1/accounts/find: who has an account ID or email, before they are asked. No `account`: nobody. */
+export const found = z.object({ account: accountRef.optional(), contact: z.boolean().default(false), asked: z.boolean().default(false) })
 /** API-008: the request, sent (201); or they had already asked me, and we're contacts now (200). */
 export const contactRequested = z.union([z.object({ request: sentRequest }), z.object({ contact: accountRef })])
 
@@ -694,6 +698,7 @@ export type ContactShare = z.infer<typeof contactShare>
 export type ShareLevel = z.infer<typeof shareLevel>
 export type Request = z.infer<typeof request>
 export type SentRequest = z.infer<typeof sentRequest>
+export type Found = z.infer<typeof found>
 export type GroupHit = z.infer<typeof groupHit>
 export type Accepted = z.infer<typeof accepted>
 export type Group = z.infer<typeof group>

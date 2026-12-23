@@ -214,7 +214,7 @@ export class Ground extends Component<{ dev: "d" | "p"; theme: string; size: str
   override render() {
     const { dev, theme, size, children } = this.props
     return (
-      <div ref={this.ref} className={`ground ${dev === "d" ? "wide" : "phone"}`} data-dev={dev} data-theme={theme} data-size={size}>
+      <div ref={this.ref} className={`ground ${dev === "d" ? "wide" : "phone is-touch"}`} data-dev={dev} data-theme={theme} data-size={size}>
         {children}
       </div>
     )

@@ -12,7 +12,7 @@ import { glide } from "@/ui/glide"
 import { I } from "@/ui/icons"
 import { attempt, type Dev } from "@/ui/state"
 import { JobRow, Waits } from "./job"
-import { Ask, Coming, go, STATE, Step, useAsked } from "./parts"
+import { Ask, Coming, go, lastOf, STATE, Step, useAsked } from "./parts"
 
 type Of = { s: State; dev: Dev; p: Program }
 
@@ -221,7 +221,7 @@ function Page({ s, dev, p: kept }: Of) {
         <AppTile name={p.name} src={p.avatar_url} size={64} off={!p.on} />
         <span className="line-t">
           <b title={p.name}>{p.name}</b>
-          <small>{p.computer ? t("Works with {tool} in {folder} on {computer}", { computer: p.computer.name, folder: p.folder ?? t("an empty folder"), tool: toolName(p.tool) }) : t("Its computer signed out, so its jobs can't be done.")}</small>
+          <small>{p.computer ? t("Works with {tool} in {folder} on {computer}", { computer: p.computer.name, folder: lastOf(p.folder) ?? t("an empty folder"), tool: toolName(p.tool) }) : t("Its computer signed out, so its jobs can't be done.")}</small>
         </span>
         <span>
           <Switch on={p.on} label={t("Take jobs from {name}", { name: p.name })} onClick={() => (p.on && open ? setSure(sure === "off" ? null : "off") : void save("on", !p.on))} />

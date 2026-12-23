@@ -59,10 +59,19 @@ export const Stills = ({ w, k }: Aim) => (
 
 /** Face to face, over a page with nothing on it yet. */
 const PAIR: Aim = { w: { x: 107, y: 92, r: 52, look: "other" }, k: { x: 219, y: 92, r: 52, look: "other" } }
-export const Pair = () => (
-  <div className="pw-stage">
-    <Cast aim={() => PAIR}>
-      <Stills {...PAIR} />
+/** The same beside the list of a wide window. */
+const SEAT: Aim = { w: { x: 113, y: 100, r: 54, look: "other" }, k: { x: 287, y: 100, r: 54, look: "other" } }
+export const Pair = ({ wide }: { wide?: boolean }) => (
+  <div className={wide ? "seat-stage" : "pw-stage"}>
+    <Cast aim={() => (wide ? SEAT : PAIR)}>
+      {wide ? (
+        <div className="cast-still">
+          <img className="is-l" src={empty} alt="" />
+          <img className="is-d" src={emptyDark} alt="" />
+        </div>
+      ) : (
+        <Stills {...PAIR} />
+      )}
     </Cast>
   </div>
 )

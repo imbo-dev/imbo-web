@@ -10,7 +10,7 @@ import { isHere, stayOf, subjectOf, type Found, type Subject } from "@/chat/subj
 import { Talk } from "@/chat/talk"
 import { Viewer } from "@/chat/viewer"
 import type { Group } from "@/data/contract"
-import { contactOf, conversationOf, dataOf, groupOf, iRun, newsOf, nowOf, pendingTotal, photoOf, questionsTotal, refreshList, retry, retryChannels, waitingTotal, type Load, type State } from "@/data/store"
+import { callsOf, contactOf, conversationOf, cutOff, dataOf, groupOf, iRun, newsOf, nowOf, pendingTotal, photoOf, questionsTotal, refreshList, retry, retryChannels, waitingTotal, type Load, type State } from "@/data/store"
 import { InvitePage } from "@/group/invite"
 import { GroupMenu } from "@/group/menu"
 import { NewGroup } from "@/group/new"
@@ -29,7 +29,7 @@ import { Avatar, Place as Badge, TalkFace, Tile } from "@/ui/faces"
 import { Item, Menu, Modal } from "@/ui/frame"
 import { F, I } from "@/ui/icons"
 import type { View } from "@/ui/props"
-import { openSheet, setUi, toggleMenu, useBand, type Sheet } from "@/ui/state"
+import { besideShown, getUi, openSheet, setUi, showBeside, toggleMenu, useBand, type Sheet } from "@/ui/state"
 import { ChatRows, chatActs, Directory } from "./lists"
 import { Nothing } from "./nothing"
 import { Palette, PALETTE_KEYS } from "./palette"
@@ -45,8 +45,10 @@ export const Listed = ({ l, again, children }: { l: Load<unknown>; again: () => 
 
 function Rail({ s, u, at }: { s: State; u: View["u"]; at: Place }) {
   const now = at.page === "new-group" ? "+" : at.tab === "people" ? "chats" : at.tab === "groups" ? String(at.group) : at.tab
+  // A narrow window goes to the list of it.
+  const to = (path: string) => (navigate(path), setUi({ list: path }))
   const fixed = (id: "sessions" | "chats", name: string, icon: ReactNode, n: number) => (
-    <B cls="rail-i" aria-current={now === id ? "page" : undefined} onClick={() => navigate(now === id ? `/${id}` : (u.last[id] ?? `/${id}`))}>
+    <B cls="rail-i" aria-current={now === id ? "page" : undefined} onClick={() => to(now === id ? `/${id}` : (u.last[id] ?? `/${id}`))}>
       <span className="rail-ic">
         {icon}
         {n > 0 && <em className="unread">{n}</em>}
@@ -57,12 +59,12 @@ function Rail({ s, u, at }: { s: State; u: View["u"]; at: Place }) {
   return (
     <nav className="rail" aria-label={t("Go to")}>
       {fixed("sessions", t("Sessions"), now === "sessions" ? <F name="terminal" size={22} /> : <I of={SquareTerminal} size={22} />, waitingTotal(s) + questionsTotal(s))}
-      {fixed("chats", t("Chats"), now === "chats" ? <F name="message-square" size={22} /> : <I of={MessageSquare} size={22} />, pendingTotal(s) + s.requests.length)}
+      {fixed("chats", t("Chats"), now === "chats" ? <F name="message-square" size={22} /> : <I of={MessageSquare} size={22} />, pendingTotal(s) + callsOf(s).length)}
       <hr />
       {dataOf(s.groups)?.map((g) => {
         const news = newsOf(s, g), on = now === String(g.id)
         return (
-          <button key={g.id} type="button" className={`rail-g focus-ring ${news.any && !news.count ? "is-new" : ""}`} title={g.name} aria-label={news.count ? t("{name}, {n} unread", { name: g.name, n: news.count }) : g.name} aria-current={on ? "page" : undefined} onClick={() => navigate(u.last[g.id] ?? groupPath(g.id))}>
+          <button key={g.id} type="button" className={`rail-g focus-ring ${news.any && !news.count ? "is-new" : ""}`} title={g.name} aria-label={news.count ? t("{name}, {n} unread", { name: g.name, n: news.count }) : g.name} aria-current={on ? "page" : undefined} onClick={() => to(u.last[g.id] ?? groupPath(g.id))}>
             <Badge name={g.name} src={g.avatar_url} />
             {news.count > 0 && <em className="unread">{news.count}</em>}
           </button>
@@ -106,7 +108,7 @@ function Column({ s, u, dev, at }: View & { at: Place }) {
   const g = at.tab === "groups" && at.group !== undefined ? groupOf(s, at.group) : undefined
   const id = at.key?.startsWith("c:") ? Number(at.key.slice(2)) : undefined
   // Pressing the row that is open brings its chat back over the list of a narrow window.
-  const pressed = (e: React.MouseEvent) => (e.target as Element).closest(".row, .ses, .chan, .knock") && setUi({ list: false })
+  const pressed = (e: React.MouseEvent) => (e.target as Element).closest(".row, .ses, .chan, .knock") && setUi({ list: null })
   const find = (
     <div className="list-find">
       <Search text={t("Jump to…")} kbd={PALETTE_KEYS} onClick={() => setUi({ palette: "" })} />
@@ -148,7 +150,7 @@ function Column({ s, u, dev, at }: View & { at: Place }) {
         </div>
         {g && (
           <Menu name="group" label={g.name} cls="g-menu">
-            <GroupMenu s={s} u={u} dev={dev} g={g} />
+            <GroupMenu s={s} g={g} />
           </Menu>
         )}
         <Mine s={s} />
@@ -198,7 +200,7 @@ function Column({ s, u, dev, at }: View & { at: Place }) {
                 <I of={Users} size={20} />
               </span>
               <span className="ses-t">{t("Contacts")}</span>
-              {s.requests.length > 0 && <span className="unread">{s.requests.length}</span>}
+              {callsOf(s).length > 0 && <span className="unread">{callsOf(s).length}</span>}
             </B>
           </div>
           <Listed l={s.conversations} again={() => retry("conversations")}>
@@ -221,7 +223,7 @@ const Id = ({ s, sub }: { s: State; sub: Subject }) => (
         <I of={Hash} size={20} />
       </span>
     ) : sub.x ? (
-      <Tile of={sub.x} tool={sub.x.tool} size={32} busy={nowOf(s, sub.x) === "busy"} off={!sub.x.online} />
+      <Tile of={sub.x} tool={sub.x.tool} size={32} busy={nowOf(s, sub.x) === "busy"} off={!sub.x.online && !cutOff(s, sub.x)} />
     ) : sub.opening ? (
       <Tile of={{ id: sub.key }} tool={sub.opening.tool} size={32} />
     ) : (
@@ -252,12 +254,12 @@ function MoreMenu({ s, u, dev, sub }: View & { sub: Subject }) {
 }
 
 function Chat({ s, u, dev, sub, topic }: View & { sub: Subject; topic: boolean }) {
-  const { kind, key } = sub, side = kind === "g" ? "members" : "info"
+  const { kind, key } = sub, side = kind === "g" ? "members" : "info", shown = besideShown(u, side, key)
   const has = kind === "g" || !!sub.x, some = !!sub.x || (sub.c && sub.c.id > 0)
   return (
     <section className="chat" aria-label={sub.name}>
       <header className="bar">
-        <Ghost cls="back-l" label={t("Back to the list")} onClick={() => setUi({ list: true })}>
+        <Ghost cls="back-l" label={t("Back to the list")} onClick={() => setUi({ list: location.pathname })}>
           <I of={ChevronLeft} size={20} />
         </Ghost>
         <Id s={s} sub={sub} />
@@ -268,7 +270,7 @@ function Chat({ s, u, dev, sub, topic }: View & { sub: Subject; topic: boolean }
         )}
         {kind === "h" && <KeepKey s={s} u={u} dev={dev} sub={sub} />}
         {has && (
-          <Ghost label={kind === "g" ? t("Who's listening") : t("Details")} on={u[side] && !topic} onClick={() => (topic ? (setUi({ [side]: true }), navigate(parentOf(location.pathname))) : setUi({ [side]: !u[side] }))}>
+          <Ghost label={kind === "g" ? t("Who's listening") : t("Details")} on={shown && !topic} onClick={() => (topic ? (showBeside(side, key), navigate(parentOf(location.pathname))) : showBeside(side, key, !shown))}>
             <I of={kind === "g" ? Users : PanelRight} size={18} />
           </Ghost>
         )}
@@ -283,7 +285,7 @@ function Chat({ s, u, dev, sub, topic }: View & { sub: Subject; topic: boolean }
           </span>
         )}
       </header>
-      <Talk key={stayOf(key)} s={s} u={u} sub={sub} dev={dev} branches={kind === "g"} listed={kind === "g" && u.members && !topic} head={kind === "h" ? <TopicHead s={s} u={u} dev={dev} sub={sub} /> : undefined} />
+      <Talk key={stayOf(key)} s={s} u={u} sub={sub} dev={dev} branches={kind === "g"} listed={kind === "g" && shown && !topic} head={kind === "h" ? <TopicHead s={s} u={u} dev={dev} sub={sub} /> : undefined} />
     </section>
   )
 }
@@ -336,7 +338,7 @@ const Missing = ({ found }: { found: Exclude<Found, Subject> }) => (
 const NoChat = ({ found }: { found: Exclude<Found, Subject> }) => (
   <section className="chat">
     <header className="bar">
-      <Ghost cls="back-l" label={t("Back to the list")} onClick={() => setUi({ list: true })}>
+      <Ghost cls="back-l" label={t("Back to the list")} onClick={() => setUi({ list: location.pathname })}>
         <I of={ChevronLeft} size={20} />
       </Ghost>
     </header>
@@ -457,7 +459,7 @@ function Main({ s, u, dev, at }: View & { at: Place }) {
       ) : (
         <>
           <Chat s={s} u={u} dev={dev} sub={sub} topic={!!beside} />
-          {beside ? isHere(beside) ? <Topic s={s} u={u} dev={dev} sub={beside} /> : <NoTopic found={beside} /> : sub.kind === "g" ? u.members && <Side s={s} u={u} dev={dev} sub={sub} /> : sub.x && u.info && <Info s={s} u={u} dev={dev} x={sub.x} />}
+          {beside ? isHere(beside) ? <Topic s={s} u={u} dev={dev} sub={beside} /> : <NoTopic found={beside} /> : sub.kind === "g" ? besideShown(u, "members", sub.key) && <Side s={s} u={u} dev={dev} sub={sub} /> : sub.x && besideShown(u, "info", sub.key) && <Info s={s} u={u} dev={dev} x={sub.x} />}
         </>
       )}
     </>
@@ -491,13 +493,18 @@ function Dialog({ s, u, dev, sheet }: View & { sheet: Sheet }) {
 export function Desk({ s, u, dev, at: asked, over }: View & { at: Place; over?: Place }) {
   const band = useBand(), first = firstIn(s, asked), at = (over && first && placeOf(first)) || asked
   useEffect(() => {
-    if (first && !over) navigate(first, { replace: true })
+    if (!first || over) return
+    if (getUi().list === location.pathname) setUi({ list: first })
+    navigate(first, { replace: true })
   }, [first, over])
   useEffect(() => void (at.tab === "sessions" ? (refreshList("agents"), refreshList("devices")) : at.tab === "groups" ? refreshList("groups") : refreshList("contacts")), [at.tab, at.group])
+  // The row of what is open is in sight, however long the list is.
+  const listed = `${s.agents.status} ${s.conversations.status} ${at.group === undefined ? "" : s.channels[at.group]?.status} ${s.contacts.status}`
+  useEffect(() => document.querySelectorAll(":is(.list, .people) .scroll [aria-current=page]:not(.ses)").forEach((x) => x.scrollIntoView({ block: "nearest" })), [at.key, at.person, listed])
   const g = over?.group === undefined ? undefined : groupOf(s, over.group)
   const narrow = band === "small", open = !!at.key || !!at.page || at.person !== undefined
   return (
-    <div className={`win main ${band === "small" ? "is-small" : band === "mid" ? "is-mid" : ""} ${narrow && (u.list || !open) ? "is-list" : ""}`}>
+    <div className={`win main ${band === "small" ? "is-small" : band === "mid" ? "is-mid" : ""} ${narrow && (u.list === location.pathname || !open) ? "is-list" : ""}`}>
       <Rail s={s} u={u} at={at} />
       <Main s={s} u={u} dev={dev} at={at} />
       <RowMenu s={s} u={u} />

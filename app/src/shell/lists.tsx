@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { Bell, BellOff, ChevronRight, CircleMinus, Folder, MessageSquareDot, MessageSquareText, Pin, PinOff, Plus, Unplug } from "lucide-react"
 import type { Conversation, MyAgent } from "@/data/contract"
-import { conversationTitle, chatsShown, dataOf, isMe, markChatRead, nowOf, questionsTotal, removeChat, setChatPrefs, silenced, waitsForMe, type State } from "@/data/store"
+import { conversationTitle, chatsShown, cutOff, dataOf, isMe, markChatRead, nowOf, questionsTotal, removeChat, setChatPrefs, silenced, waitsForMe, type State } from "@/data/store"
 import { t } from "@/i18n"
 import { shortWhen, since } from "@/lib/format"
 import { chatPath, navigate, sessionPath, setPath } from "@/lib/router"
@@ -160,11 +160,11 @@ function useClock() {
 }
 
 function Session({ s, a, dev, on }: { s: State; a: MyAgent; dev: Dev; on: boolean }) {
-  const now = nowOf(s, a), line = waitLine(s, a), at = lastOf(a)
-  const when = now === "opening" ? t("Opening") : now === "off" ? t("Closed") : (now === "idle" || now === "unknown") && at ? since(at) : ""
+  const now = nowOf(s, a), line = waitLine(s, a), at = lastOf(a), cut = cutOff(s, a)
+  const when = now === "opening" ? t("Opening") : now === "off" && !cut ? t("Closed") : (cut || now === "idle" || now === "unknown") && at ? since(at) : ""
   return (
     <B cls={`ses ${on ? "is-on" : ""} ${line ? "has-prev" : ""}`} data-grow={line ? "prev" : ""} data-flip={a.id} aria-current={on ? "page" : undefined} onClick={() => navigate(sessionPath(a.id))}>
-      <Tile of={a} tool={a.tool} size={dev === "p" ? 40 : 28} busy={working(s, a)} off={now === "off"} />
+      <Tile of={a} tool={a.tool} size={dev === "p" ? 40 : 28} busy={working(s, a)} off={now === "off" && !cut} />
       <span className="ses-t">
         {a.title}
         {line && <span className={`prev ${line.tone === "stuck" ? "is-warn" : line.tone === "asks" ? "is-ask" : ""}`}>{line.text}</span>}

@@ -51,11 +51,12 @@ export const currentLang = () => state.lang
 export type Key = keyof typeof zh
 
 /**
+ * What follows a `|` in the English says where it is used, for two that Chinese tells apart; it isn't shown.
  * The text in the page's language, with each `{name}` filled from `vars`. A Latin name gets a space where the Chinese text
  * runs up to it, which a Chinese one does without: 「bob 请你进」, 「老周请你进」.
  */
 export function t(key: Key, vars?: Record<string, string | number>) {
-  const s: string = state.lang === "zh" ? zh[key] : key
+  const s: string = state.lang === "zh" ? zh[key] : key.split("|")[0]
   if (!vars) return s
   return s.replace(/(\p{Script=Han})?\{(\w+)\}(?=(\p{Script=Han})?)/gu, (m, before: string = "", k: string, after?: string) => {
     if (!(k in vars)) return m

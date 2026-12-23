@@ -124,3 +124,6 @@ export function Step({ n, by = 1, max, less, more, save }: { n: number; by?: num
     </span>
   )
 }
+
+/** A folder by its own name, as sessions' folders are; the whole path is in the program's settings. */
+export const lastOf = (folder?: string) => folder?.split("/").findLast(Boolean)

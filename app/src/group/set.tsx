@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react"
-import { Ellipsis, Hash, Info, KeyRound, Search, Shield, User, UserMinus, UserPlus, Users } from "lucide-react"
+import { Ellipsis, KeyRound, Search, Shield, User, UserMinus, UserPlus } from "lucide-react"
 import type { Group } from "@/data/contract"
 import {
   dataOf,
@@ -8,8 +8,10 @@ import {
   iRun,
   isBlocked,
   isMe,
+  joinsOf,
   leaveGroup,
   makeOwner,
+  muteGroup,
   removeGroupAvatar,
   removeMember,
   renameGroup,
@@ -23,7 +25,7 @@ import {
 import { t } from "@/i18n"
 import { groupPath, groupSetPath, navigate, personPath } from "@/lib/router"
 import { NameField, onEnter, Picture, Requests } from "@/people/parts"
-import { B, Bold, Bones, CopyKey, Failed, Fold, Ghost, Key, Oops, Slot, Switch, useTry } from "@/ui/bits"
+import { B, Bold, Bones, CopyKey, Failed, Fold, Ghost, Key, Oops, sideOf, Slot, Swap, Switch, Tabs, useTry } from "@/ui/bits"
 import { Person, Place, Tile } from "@/ui/faces"
 import { choices, Finder, flip, split, type Choice } from "@/ui/finder"
 import { Item, Line, Menu, Split, Sure } from "@/ui/frame"
@@ -31,7 +33,6 @@ import { I } from "@/ui/icons"
 import type { View } from "@/ui/props"
 import { attempt, shutSet, toast, toggleMenu } from "@/ui/state"
 import { Hashes } from "./hashes"
-import { GroupMenu } from "./menu"
 import { badGroupName } from "./names"
 
 // A group's settings (prototype/parts/9-groups.js): what it is, who is in it, its channels, and the way out. Only what I
@@ -42,7 +43,6 @@ type Props = View & { g: Group }
 const isPart = (k?: string): k is Part => k === "profile" || k === "members" || k === "channels"
 const nameOfPart = { profile: () => t("About this group"), members: () => t("Members"), channels: () => t("Channels") }
 const ownsIt = (s: State, g: Group) => !!g.owner && isMe(s, g.owner.id)
-const askingIn = (s: State, g: Group) => (iRun(s, g) ? s.requests.filter((r) => r.kind === "join" && r.group?.id === g.id) : [])
 
 // ── What it is ───────────────────────────────────────────────────────────────
 
@@ -162,6 +162,13 @@ function Profile({ s, u, dev, g, at }: Props & { at?: string }) {
         <CopyKey label={t("Copy group ID")} text={String(g.id)} />
       </div>
       <Mine key={at === "sessions" ? "asked" : "x"} s={s} g={g} first={at === "sessions"} />
+      {dev === "p" && (
+        <div className="field">
+          <span>{t("Mute the whole group")}</span>
+          <i className="grow" />
+          <Switch on={g.muted} label={t("Mute the whole group")} onClick={() => void attempt(() => muteGroup(g.id, !g.muted))} />
+        </div>
+      )}
       {can && <Findable g={g} />}
       <End s={s} u={u} dev={dev} g={g} asked={at === "leave"} />
     </div>
@@ -242,7 +249,7 @@ function Members({ s, u, dev, g }: Props) {
   const all = g.members.filter((m) => !v || [m.name, String(m.id), ...m.sessions.map((x) => x.title)].some((x) => x.toLowerCase().includes(v))).sort((a, b) => rank(a) - rank(b))
   return (
     <div className="set-c">
-      <Requests all={askingIn(s, g)} here />
+      <Requests all={joinsOf(s, g)} />
       {g.members.length > MANY && (
         <label className="well focus-ring is-field mem-q">
           <I of={Search} size={16} />
@@ -265,30 +272,23 @@ function Members({ s, u, dev, g }: Props) {
 
 // ── All of it ────────────────────────────────────────────────────────────────
 
-/** On a phone: the parts, and what can be done at once. */
-function Front({ s, u, dev, g }: Props) {
-  const knocks = askingIn(s, g).length, channels = dataOf(s.channels[g.id] ?? { status: "loading" })?.channels.filter((c) => !c.archived).length
-  const to = (part: Part) => () => navigate(groupSetPath(g.id, part))
-  return (
-    <div className="set-c">
-      <Line icon={<I of={Info} />} name={nameOfPart.profile()} onClick={to("profile")} go />
-      <Line icon={<I of={Users} />} name={nameOfPart.members()} onClick={to("members")} go>
-        {knocks > 0 ? <em className="unread">{knocks}</em> : <small>{g.members.length}</small>}
-      </Line>
-      <Line icon={<I of={Hash} />} name={nameOfPart.channels()} onClick={to("channels")} go>
-        <small>{channels}</small>
-      </Line>
-      <GroupMenu s={s} u={u} dev={dev} g={g} />
-    </div>
-  )
-}
-
-/** A group's settings: a window of their own on a wide one, the page of `part` on a phone. `leave` and `sessions` are the profile with that opened. */
-export function GroupSet({ part, ...x }: Props & { part: string[] }): ReactNode {
-  const { s, g, dev } = x, [k] = part, at = isPart(k) ? k : "profile"
-  if (dev === "p" && !k) return <Front {...x} />
+const PARTS: Part[] = ["profile", "members", "channels"]
+/** A group's settings: a window of their own on a wide one; on a phone a page with the parts across its top. `leave` and `sessions` are the profile with that opened. */
+export function GroupSet({ part: [k], ...x }: Props & { part: string[] }): ReactNode {
+  const { s, g, dev } = x, at = isPart(k) ? k : "profile"
   const body = at === "members" ? <Members {...x} /> : at === "channels" ? <Hashes {...x} /> : <Profile {...x} at={k} />
-  if (dev === "p") return body
+  const parts = PARTS.map((p): [Part, string, number] => [p, nameOfPart[p](), p === "members" ? joinsOf(s, g).length : 0]), pick = (p: Part) => navigate(groupSetPath(g.id, p), { replace: true })
+  if (dev === "p")
+    return (
+      <>
+        <Tabs label={t("Group settings")} value={at} options={parts.map((p) => [...p, true])} pick={pick} />
+        <div className="pscroll">
+          <Swap k={at} how={sideOf(...PARTS)}>
+            {body}
+          </Swap>
+        </div>
+      </>
+    )
   return (
     <Split
       label={t("Group settings")}
@@ -300,16 +300,11 @@ export function GroupSet({ part, ...x }: Props & { part: string[] }): ReactNode 
       }
       name={nameOfPart[at]()}
       at={at}
-      parts={[
-        ["profile", nameOfPart.profile()],
-        ["members", nameOfPart.members(), askingIn(s, g).length],
-        ["channels", nameOfPart.channels()],
-      ]}
-      pick={(k) => navigate(groupSetPath(g.id, k), { replace: true })}
+      parts={parts}
+      pick={pick}
       onClose={shutSet}
     >
       {body}
     </Split>
   )
 }
-export const groupSetTitle = (_s: State, g: Group, [k]: string[]) => (k ? nameOfPart[isPart(k) ? k : "profile"]() : g.name)

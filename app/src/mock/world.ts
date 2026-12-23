@@ -368,6 +368,8 @@ export function build() {
     /** Hangs, refuses or answers. */
     /** `busy`: one message is refused, for too many in a minute. */
     net: "up" as "up" | "down" | "hangs" | "busy",
+    /** My sessions and what was said to them are still on their way. */
+    slow: false,
     /** Computers that can't be reached. */
     lost: [] as string[],
     signed: true,

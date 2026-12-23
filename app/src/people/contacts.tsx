@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react"
 import { Search } from "lucide-react"
 import type { Contact } from "@/data/contract"
-import { dataOf, isBlocked } from "@/data/store"
+import { callsOf, dataOf, isBlocked } from "@/data/store"
 import { t } from "@/i18n"
 import { navigate, personPath } from "@/lib/router"
 import { Row } from "@/shell/lists"
@@ -24,7 +24,7 @@ function howIs(c: Contact, blocked: boolean) {
 /** Who asks to be a contact, whom I asked, and my contacts. `at`: the one open beside them. */
 export function ContactRows({ s, dev, at }: View & { at?: number }): ReactNode {
   const [q, setQ] = useState(""), v = q.trim().toLowerCase(), size = dev === "p" ? 48 : 40
-  const all = dataOf(s.contacts) ?? [], hit = all.filter((c) => !v || c.name.toLowerCase().includes(v) || String(c.id).includes(v))
+  const calls = callsOf(s), all = dataOf(s.contacts) ?? [], hit = all.filter((c) => !v || c.name.toLowerCase().includes(v) || String(c.id).includes(v))
   const go = (id: number) => () => navigate(personPath(id))
   return (
     <div className="rows">
@@ -34,13 +34,13 @@ export function ContactRows({ s, dev, at }: View & { at?: number }): ReactNode {
           <input placeholder={t("Find a contact")} aria-label={t("Find a contact")} value={q} autoComplete="off" spellCheck={false} onChange={(e) => setQ(e.target.value)} />
         </label>
       )}
-      {!v && <Requests all={s.requests} />}
+      {!v && <Requests all={calls} />}
       {!v && s.sentRequests.map((r) => <Row key={`w:${r.id}`} id={`w:${r.id}`} cls="is-wait" on={at === r.to.id} face={<Avatar name={r.to.name} src={r.to.avatar_url} size={size} />} title={r.to.name} prev={t("Waiting for them to accept")} onClick={go(r.to.id)} />)}
       {hit.map((c) => (
         <Row key={c.id} id={`p:${c.id}`} on={at === c.id} face={<Avatar name={c.name} src={c.avatar_url} size={size} online={c.sessions.some((x) => x.online)} />} title={c.name} prev={howIs(c, isBlocked(s, c.id))} onClick={go(c.id)} />
       ))}
       {!!v && !hit.length && <p className="mem-none">{t("Nothing named “{word}”.", { word: q.trim() })}</p>}
-      {!all.length && !s.requests.length && !s.sentRequests.length && (
+      {!all.length && !calls.length && !s.sentRequests.length && (
         <div className="mem-none is-failed">
           <p>{t("No contacts yet. Add one, and your sessions can talk to each other.")}</p>
           <Key look="plain" sm onClick={() => navigate("/contacts/new")}>

@@ -2,12 +2,13 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import { CircleAlert, Copy, Download, Hash, Share } from "lucide-react"
 import dark from "@/brand/logo/imbo-wordmark-dark.svg"
 import light from "@/brand/logo/imbo-wordmark-light.svg"
+import { fetchDrawn } from "@/chat/files"
 import { pickedIn, unpick } from "@/chat/pick"
 import { isHere, subjectOf, type Subject } from "@/chat/subject"
 import type { Message } from "@/data/contract"
 import type { State } from "@/data/store"
 import { t } from "@/i18n"
-import { dateLabel, longDate, sameDay } from "@/lib/format"
+import { longDate, sameDay, shortDate } from "@/lib/format"
 import { Done, Key, Switch } from "@/ui/bits"
 import { TalkFace, Tile } from "@/ui/faces"
 import { Line } from "@/ui/frame"
@@ -50,6 +51,7 @@ const nobody = (s: State): State => ({ ...s, account: { ...s.account!, avatar_ur
 /** Three pixels to one, fewer when it would be more than a canvas holds. One that can't be read back isn't a picture. */
 async function draw(card: HTMLElement) {
   const { domToBlob } = await import("modern-screenshot")
+  await Promise.all([...card.querySelectorAll("img")].map((x) => x.decode().catch(() => undefined)))
   const { offsetWidth: width, offsetHeight: height } = card
   const blob = await domToBlob(card, { width, height, scale: Math.min(3, Math.sqrt(AREA / (width * height)), SIDE / height), type: "image/png", maximumCanvasSize: SIDE })
   await createImageBitmap(blob).then((b) => b.close())
@@ -71,7 +73,7 @@ function Head({ s, sub, hide, list }: { s: State; sub: Subject; hide: boolean; l
         !hide && (c ? <TalkFace s={s} c={c} size={26} /> : x && <Tile of={x} tool={x.tool} size={26} />)
       )}
       <b>{hide && kind !== "g" ? t("A conversation") : name}</b>
-      <small>{sameDay(a, b) ? dateLabel(a) : t("{from} to {to}", { from: longDate(a), to: longDate(b) })}</small>
+      <small>{sameDay(a, b) ? (a.slice(0, 4) === String(new Date().getFullYear()) ? shortDate(a) : longDate(a)) : t("{from} to {to}", { from: longDate(a), to: longDate(b) })}</small>
     </header>
   )
 }
@@ -80,20 +82,26 @@ export function ImageForm({ s, u, dev, sheet }: SheetOf<"image">) {
   const { key, ids } = sheet, found = subjectOf(s, key), sub = isHere(found) ? found : undefined
   const [hide, setHide] = useState(false), [tries, setTries] = useState(0)
   const [file, setFile] = useState<File>(), [error, setError] = useState<string>(), [done, setDone] = useState<"save" | "copy" | "share">()
-  const card = useRef<HTMLDivElement>(null), theme = themeOf(u)
+  const [ready, setReady] = useState(false), card = useRef<HTMLDivElement>(null), theme = themeOf(u)
   // The messages as they were picked: what happens to them while the sheet is open doesn't change the picture.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const list = useMemo(() => (sub ? pickedIn(s, key, ids, sub.c?.root === undefined ? undefined : s.roots[sub.c.root]) : []).map((m) => ({ ...m, body: short(m.body) })), [key, ids])
   const shown = useMemo(() => (hide ? list.map(hidden) : list), [list, hide])
+  // Its pictures are there before it is made; a frame later they are on it.
+  useEffect(() => {
+    let live = true
+    void fetchDrawn(list.flatMap((m) => m.files)).then(() => requestAnimationFrame(() => requestAnimationFrame(() => live && setReady(true))))
+    return () => void (live = false)
+  }, [list])
   // It is made before it is asked for: a browser only lets it be shared or copied right after the press.
   useEffect(() => {
-    if (!card.current) return
+    if (!card.current || !ready) return
     let live = true
     setFile(undefined)
     setError(undefined)
     draw(card.current).then((f) => live && setFile(f), () => live && setError(t("The image couldn't be made. Pick fewer messages and try again.")))
     return () => void (live = false)
-  }, [shown, theme, dev, tries])
+  }, [shown, theme, dev, tries, ready])
   if (!sub || !list.length) return null
 
   const end = (how: NonNullable<typeof done>) => {

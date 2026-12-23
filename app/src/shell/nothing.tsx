@@ -2,9 +2,8 @@ import { chatsShown, dataOf, type State } from "@/data/store"
 import { t } from "@/i18n"
 import { navigate } from "@/lib/router"
 import { Key } from "@/ui/bits"
+import { Pair } from "@/sign/cast"
 import { openSheet } from "@/ui/state"
-import dark from "@/brand/scenes/empty-dark.webp"
-import light from "@/brand/scenes/empty.webp"
 
 /** With no chat open beside the list: what can be started; or, when there are some, that one can be picked. */
 export function Nothing({ s, at }: { s: State; at: "sessions" | "chats" }) {
@@ -12,8 +11,7 @@ export function Nothing({ s, at }: { s: State; at: "sessions" | "chats" }) {
   return (
     <section className="chat nothing">
       <div className="seat">
-        <img className="on-light" src={light} alt="" />
-        <img className="on-dark" src={dark} alt="" />
+        <Pair wide />
       </div>
       <div className="swap">
         <div>

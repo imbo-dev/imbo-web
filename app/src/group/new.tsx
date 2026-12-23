@@ -9,7 +9,7 @@ import { inWords, Note, onEnter, Requests } from "@/people/parts"
 import { Bones, Failed, Fold, Key, Oops, sideOf, Swap, Tabs, useTry } from "@/ui/bits"
 import { Place } from "@/ui/faces"
 import { choices, Finder, flip, split } from "@/ui/finder"
-import { useKept } from "@/ui/frame"
+import { Line, useKept } from "@/ui/frame"
 import { I } from "@/ui/icons"
 import type { View } from "@/ui/props"
 import { toast } from "@/ui/state"
@@ -80,7 +80,6 @@ function Hit({ s, g, onAsked }: { s: State; g: GroupHit; onAsked: (g: GroupHit) 
 
 function Find({ s, f, put }: Part) {
   const q = f.find.trim()
-  const [asked, askedPut] = useKept("groups-asked", { list: [] as GroupHit[] })
   const [got, setGot] = useState<{ q: string; hits?: GroupHit[]; error?: string }>(), [again, setAgain] = useState(0)
   useEffect(() => {
     if (!q) return
@@ -97,10 +96,9 @@ function Find({ s, f, put }: Part) {
     }
   }, [q, again])
   const onAsked = (g: GroupHit) => {
-    askedPut({ list: [g, ...asked.list.filter((x) => x.id !== g.id)] })
     setGot((x) => x && { ...x, hits: x.hits?.map((y) => (y.id === g.id ? g : y)) })
   }
-  const invited = s.requests.filter((r) => r.kind === "group"), wait = asked.list.filter((g) => !groupOf(s, g.id))
+  const invited = s.requests.filter((r) => r.kind === "group")
   return (
     <>
       <label className="well focus-ring is-field ch-name">
@@ -135,11 +133,11 @@ function Find({ s, f, put }: Part) {
               <Requests all={invited} />
             </div>
           )}
-          {wait.length > 0 && (
-            <div className="g-hits">
+          {s.joinRequests.length > 0 && (
+            <div>
               <h4>{t("Waiting for the owner")}</h4>
-              {wait.map((g) => (
-                <Hit key={g.id} s={s} g={g} onAsked={onAsked} />
+              {s.joinRequests.map(({ id, group: g, member_count: n }) => (
+                <Line key={id} face={<Place name={g!.name} src={g!.avatar_url} size={40} />} name={g!.name} sub={n === undefined ? undefined : n === 1 ? t("1 person") : t("{n} people", { n })} />
               ))}
             </div>
           )}

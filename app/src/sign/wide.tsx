@@ -10,7 +10,7 @@ import { I } from "@/ui/icons"
 import { copy, toast } from "@/ui/state"
 import { Cast, type Aim } from "./cast"
 import type { Flow } from "./flow"
-import { Agree, CodeHint, Codes, COMMAND, Hint, Lines, MailHint, Mark, over, Parts, SITE, WRITE_TO } from "./parts"
+import { Agree, Another, CodeHint, Codes, COMMAND, Hint, Lines, MailHint, Mark, over, Parts, SITE, WRITE_TO } from "./parts"
 import type { Invited } from "./sign"
 import type { Account } from "@/data/contract"
 import doneDark from "@/brand/scenes/done-dark.webp"
@@ -225,6 +225,11 @@ function paneOf(f: Flow, v: Invited | undefined, me: Account | undefined, isNew:
         <>
           <Codes f={f} cls="hi-codes" />
           <CodeHint f={f} />
+          {f.err?.kind === "code" && (
+            <p className="hi-fine is-first">
+              <Another f={f} spam />
+            </p>
+          )}
           {over(f) && (
             <Key busy={f.busy} disabled={f.left > 0} onClick={() => void f.send(true)}>
               {f.left > 0 ? t("You can send another in {n} s", { n: f.left }) : t("Send another")}
@@ -260,7 +265,7 @@ export function Wide({ f, v, me, isNew, done }: { f: Flow; v?: Invited; me?: Acc
     <div className="hi">
       <section className="hi-pane" ref={box}>
         <div className="hi-frame">
-          <div className={`hi-mark ${p.back ? "" : "is-shown"}`}>
+          <div className={`hi-mark ${p.back || p.k === "name" ? "" : "is-shown"}`}>
             <Mark />
           </div>
           <Ghost cls={`hi-back ${p.back ? "is-shown" : ""}`} label={t("Back")} inert={!p.back} onClick={p.back}>

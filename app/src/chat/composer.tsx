@@ -28,7 +28,7 @@ import { plain } from "@/lib/markdown"
 import { useObjectUrl } from "@/lib/useObjectUrl"
 import { Bold, FileArt, Ghost, Key } from "@/ui/bits"
 import { Avatar, Tile } from "@/ui/faces"
-import { closeSheet, setUi, toast, toggleMenu, type Dev, type Ui } from "@/ui/state"
+import { closeSheet, setUi, showBeside, toast, toggleMenu, type Dev, type Ui } from "@/ui/state"
 import { Item, Line, Menu, On } from "@/ui/frame"
 import { I } from "@/ui/icons"
 import type { Subject } from "./subject"
@@ -79,7 +79,7 @@ export function Whom({ s, u, sub, dev, listed }: { s: State; u: Ui; sub: Subject
   if (c.kind !== "channel" && c.id > 0 && !c.sessions && s.details[c.id]?.status !== "ready") return <span className={cls} />
   const n = heldIn(s, c).filter((x) => x.online).length
   return (
-    <button type="button" className={cls} onClick={() => (dev === "p" ? setUi({ sheet: { name: c.kind === "channel" ? "hears" : "join", id: c.id } }) : setUi({ members: true, side: "who" }))}>
+    <button type="button" className={cls} onClick={() => (dev === "p" ? setUi({ sheet: { name: c.kind === "channel" ? "hears" : "join", id: c.id } }) : (setUi({ side: "who" }), showBeside("members", key)))}>
       <span>
         {only ? (
           <Bold words={only} say={(who) => t("Only {who} gets it", { who })} />

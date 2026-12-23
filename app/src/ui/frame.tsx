@@ -85,7 +85,7 @@ const STOPS = 'button:not(:disabled):not([tabindex="-1"]), input:not(:disabled),
 export function useTrap(ref: RefObject<HTMLElement | null>, first = true) {
   useEffect(() => {
     const el = ref.current!, from = document.activeElement as HTMLElement | null
-    if (!el.contains(from)) (first ? (el.querySelector<HTMLElement>("[data-first], input:not([type=checkbox], [type=file]), textarea") ?? el) : el).focus({ preventScroll: true })
+    if (!el.contains(from)) (first ? (el.querySelector<HTMLElement>("[data-first]") ?? el) : el).focus({ preventScroll: true })
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Tab") return
       const all = [...el.querySelectorAll<HTMLElement>(STOPS)].filter((x) => x.getClientRects().length && !x.closest("[inert]"))

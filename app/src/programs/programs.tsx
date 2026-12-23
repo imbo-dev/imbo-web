@@ -11,7 +11,7 @@ import type { View } from "@/ui/props"
 import { attempt, type Dev } from "@/ui/state"
 import { JobPage, Waits } from "./job"
 import { One } from "./one"
-import { Ask, Cmd, Coming, go, Step } from "./parts"
+import { Ask, Cmd, Coming, go, lastOf, Step } from "./parts"
 
 // Programs that hand my sessions work (prototype/parts/9-programs.js): all of them, one (one.tsx), one of its jobs (job.tsx).
 
@@ -64,7 +64,7 @@ function All({ s, dev }: { s: State; dev: Dev }) {
           flip={p.id}
           face={<AppTile name={p.name} src={p.avatar_url} size={36} off={!p.on} />}
           name={<span title={p.name}>{p.name}</span>}
-          sub={[p.folder, p.computer?.name ?? t("Its computer signed out")].filter(Boolean).join(" · ")}
+          sub={[lastOf(p.folder), p.computer?.name ?? t("Its computer signed out")].filter(Boolean).join(" · ")}
           onClick={() => go(dev, p.id)}
           go
         >

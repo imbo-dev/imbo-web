@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react"
 import { CircleStop, Pencil } from "lucide-react"
 import type { Conversation, MyAgent } from "@/data/contract"
-import { conversationTitle, dataOf, nowOf, retryChannels, type State } from "@/data/store"
+import { conversationTitle, cutOff, dataOf, nowOf, retryChannels, type State } from "@/data/store"
 import { t } from "@/i18n"
 import { ago, toolName } from "@/lib/format"
 import { navigate, setPath, talkPath } from "@/lib/router"
@@ -87,7 +87,7 @@ export function Info({ s, u, x }: View & { x: MyAgent }): ReactNode {
       <div className="info">
         <div className="info-top">
           <button type="button" className="face-b focus-ring" aria-label={t("Change picture")} title={t("Change picture")} onClick={() => openSheet({ name: "face", agent: x.id })}>
-            <Tile of={x} tool={x.tool} size={64} busy={now === "busy"} off={now === "off"} />
+            <Tile of={x} tool={x.tool} size={64} busy={now === "busy"} off={now === "off" && !cutOff(s, x)} />
             <i>
               <I of={Pencil} size={13} />
             </i>

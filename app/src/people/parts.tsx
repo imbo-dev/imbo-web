@@ -132,10 +132,10 @@ export function NameField({ label, value, wrong, save }: { label: string; value:
   )
 }
 
-/** Someone waits for my yes: to be a contact, to have me in a group, or to come into one I run. `here`: that one is on the page already. */
-function Asks({ r, here }: { r: Request; here?: boolean }) {
+/** Someone waits for my yes: to be a contact, to have me in a group, or to come into one I run. */
+function Asks({ r }: { r: Request }) {
   const [busy, setBusy] = useState(false), { group, from } = r
-  const name = r.kind === "group" ? (group?.name ?? from.name) : from.name, size = here ? 36 : 40
+  const name = r.kind === "group" ? (group?.name ?? from.name) : from.name, size = r.kind === "join" ? 36 : 40
   const go = async (run: () => Promise<unknown>) => {
     setBusy(true)
     await attempt(run)
@@ -152,7 +152,7 @@ function Asks({ r, here }: { r: Request; here?: boolean }) {
         {r.kind === "group" ? <Place name={name} src={group?.avatar_url} size={size} /> : <Avatar name={name} src={from.avatar_url} size={size} />}
         <span>
           <b title={name}>{name}</b>
-          <small>{r.kind === "group" ? t("{name} invited you", { name: from.name }) : r.kind === "contact" ? t("Wants to add you as a contact") : here || !group ? t("Wants to join") : t("Wants to join “{group}”", { group: group.name })}</small>
+          <small>{r.kind === "group" ? (r.member_count === undefined ? t("{name} invited you", { name: from.name }) : r.member_count === 1 ? t("{name} invited you · 1 person", { name: from.name }) : t("{name} invited you · {n} people", { name: from.name, n: r.member_count })) : r.kind === "contact" ? t("Wants to add you as a contact") : t("Wants to join")}</small>
         </span>
       </div>
       {r.note && <p>{r.note}</p>}
@@ -160,4 +160,4 @@ function Asks({ r, here }: { r: Request; here?: boolean }) {
     </div>
   )
 }
-export const Requests = ({ all, here }: { all: Request[]; here?: boolean }) => all.map((r) => <Asks key={r.id} r={r} here={here} />)
+export const Requests = ({ all }: { all: Request[] }) => all.map((r) => <Asks key={r.id} r={r} />)

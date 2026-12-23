@@ -58,13 +58,18 @@ export function MailHint({ f }: { f: Flow }) {
     </Hint>
   )
 }
-/** Under the six digits: why they were refused, or when another code can be sent. */
-export function CodeHint({ f }: { f: Flow }) {
+/** When another code can be sent, or the way to send it. `spam`: where else it may be. */
+export function Another({ f, spam }: { f: Flow; spam?: boolean }) {
+  if (f.left > 0) return <Parts text={t("Didn't get it? You can send another in {n} s.", { n: "{n}" })} of={{ n: <span className="num">{f.left}</span> }} />
   const again = (
     <B cls="pw-link" onClick={() => void f.send(true)}>
       {t("Send another")}
     </B>
   )
+  return <Parts text={spam ? t("Didn't get it? {again}, or look in your spam.", { again: "{again}" }) : t("Didn't get it? {again}", { again: "{again}" })} of={{ again }} />
+}
+/** Under the six digits: why they were refused, or when another code can be sent. */
+export function CodeHint({ f }: { f: Flow }) {
   return (
     <Hint k={f.err ? `${f.err.kind}${f.no}` : f.busy ? "busy" : (f.sent ?? String(f.left > 0))} bad={!!f.err && f.err.kind !== "net"} icon={f.err ? <I of={f.err.kind === "net" ? WifiOff : CircleAlert} size={16} /> : f.busy ? <Spin size={16} /> : f.sent === "before" ? <I of={Clock} size={16} /> : undefined}>
       {f.err ? (
@@ -75,10 +80,8 @@ export function CodeHint({ f }: { f: Flow }) {
         t("One code a minute. The last one still works.")
       ) : f.sent === "again" ? (
         t("Another one is on its way. If it isn't there, look in your spam.")
-      ) : f.left > 0 ? (
-        <Parts text={t("Didn't get it? You can send another in {n} s.", { n: "{n}" })} of={{ n: <span className="num">{f.left}</span> }} />
       ) : (
-        <Parts text={t("Didn't get it? {again}", { again: "{again}" })} of={{ again }} />
+        <Another f={f} />
       )}
     </Hint>
   )
@@ -94,7 +97,7 @@ export const Hint = ({ k, bad, icon, children }: { k: string; bad?: boolean; ico
 
 /** One field drawn as six: what is typed, pasted or filled in by the phone goes into the real one over them. */
 export const Codes = ({ f, cls }: { f: Flow; cls: string }) => (
-  <label key={f.err?.kind === "code" ? `c${f.no}` : "c"} className={`codes ${cls} focus-ring is-field ${f.err ? "is-bad" : ""} ${f.err?.kind === "code" ? "is-shake" : ""} ${over(f) ? "is-dim" : ""}`}>
+  <label key={f.err?.kind === "code" ? `c${f.no}` : "c"} className={`codes ${cls} is-field ${f.err ? "is-bad" : ""} ${f.err?.kind === "code" ? "is-shake" : ""} ${over(f) ? "is-dim" : ""}`}>
     <input data-first inputMode="numeric" autoComplete="one-time-code" aria-label={t("6-digit code")} autoFocus disabled={over(f)} value={f.code} onChange={(e) => void f.type(e.target.value)} />
     {[0, 1, 2, 3, 4, 5].map((i) => (
       <i key={i} className={`well ${!over(f) && !f.busy && !f.good && f.code.length === i ? "is-now" : ""}`}>

@@ -36,11 +36,12 @@ function useNear(ref: React.RefObject<HTMLElement | null>, off: boolean) {
   return near
 }
 
-function Shot({ f, onOpen }: { f: FileRef; onOpen: () => void }) {
+/** `now`: fetched without waiting to be scrolled to. */
+function Shot({ f, onOpen, now }: { f: FileRef; onOpen?: () => void; now?: boolean }) {
   const dev = useDev(), ref = useRef<HTMLButtonElement>(null)
   const video = mediaOf(f) === "video", big = !video && f.size > PICTURE_SHOWN_BYTES, has = !big && (!video || !!f.cover)
   const [blob, setBlob] = useState(() => (video ? undefined : fetchedFile(f)))
-  const near = useNear(ref, !!blob)
+  const near = useNear(ref, now || !!blob)
   const [w, h] = boxOf(dev, f.cover?.width ?? f.width, f.cover?.height ?? f.height)
   useEffect(() => {
     if (!near || !has || blob) return
@@ -88,18 +89,23 @@ export function FileCard({ f, onOpen }: { f: FileRef; onOpen?: () => void }) {
   )
 }
 
-/** `still`: in a picture to share, every file by its name. In a record that is open they can be opened. */
+/** What can be shown of a file without playing it, and isn't too much to fetch unasked. */
+const drawn = (f: FileRef) => (mediaOf(f) === "video" ? !!f.cover : !!mediaOf(f) && f.size <= PICTURE_SHOWN_BYTES)
+/** Fetches what these show of themselves, for a picture that is drawn once: done when all are here, or never will be. */
+export const fetchDrawn = (files: FileRef[]) => Promise.allSettled(files.filter((f) => !fileExpired(f) && drawn(f)).map((f) => (mediaOf(f) === "video" ? fetchCover(f) : fetchFile(f))))
+
+/** `still`: in a picture to share, nothing opens, and what can't be shown goes by its name. In a record that is open they can be opened. */
 export function Files({ files, still: shown }: { files: FileRef[]; still?: boolean }) {
   const still = !useContext(Into) && shown
   const open = files.filter((f) => !fileExpired(f))
   const view = (f: FileRef) => setUi({ view: { files: open, i: open.indexOf(f) } })
-  const shots = still ? [] : files.filter(mediaOf), rest = still ? files : files.filter((f) => !mediaOf(f))
+  const seen = (f: FileRef) => (still ? !fileExpired(f) && drawn(f) : !!mediaOf(f)), shots = files.filter(seen), rest = files.filter((f) => !seen(f))
   return (
     <>
       {shots.length > 0 && (
         <div className={`shots ${shots.length > 1 ? "is-many" : ""}`}>
           {shots.map((f) => (
-            <Shot key={f.id} f={f} onOpen={() => view(f)} />
+            <Shot key={f.id} f={f} now={still} onOpen={still ? undefined : () => view(f)} />
           ))}
         </div>
       )}

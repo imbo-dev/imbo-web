@@ -100,8 +100,8 @@ export const setPath = (...part: string[]) => ["/settings", ...part.map(encodeUR
 export function parentOf(path: string) {
   const p = placeOf(path)
   if (!p) return "/sessions"
-  if (p.set?.length || p.topic || p.who) return path.slice(0, path.lastIndexOf("/"))
-  if (p.tab === "groups") return p.page === "invite" ? groupSetPath(p.group!) : p.group && (p.key || p.set) ? `/groups/${p.group}` : "/groups"
+  if ((p.set?.length && p.tab !== "groups") || p.topic || p.who) return path.slice(0, path.lastIndexOf("/"))
+  if (p.tab === "groups") return p.page === "invite" ? groupSetPath(p.group!, "members") : p.group && (p.key || p.set) ? `/groups/${p.group}` : "/groups"
   return p.tab === "people" ? (p.person || p.page ? "/contacts" : "/chats") : `/${p.tab === "me" ? "settings" : p.tab}`
 }
 /** Where a conversation is: a group's under the group, the others among the chats. */

@@ -85,13 +85,21 @@ const SCENES: Record<string, Scene> = {
   empty: { path: "/chats", before: (w) => ((w.chats = []), (w.groups = []), (w.requests = []), (w.agents = []), localStorage.removeItem("imbo.page")) },
   "group-menu": { path: CANARY, after: () => toggleMenu("group") },
   "group-new": { path: "/groups/new" },
+  "group-wait": {
+    path: "/groups/new",
+    before: (w) => {
+      w.requests.push({ id: 903, kind: "group", from: ref("sasha"), group: { id: 6121204, name: "Sandbox 联调", avatar_url: undefined }, note: "回调的问题都在这个群里对。", status: "pending", member_count: 3 })
+      w.sent.push({ id: 904, kind: "join", from: ref("me"), group: { id: 6120931, name: "灰度与回滚 · 支付", avatar_url: undefined }, status: "pending", member_count: 9 })
+    },
+  },
   invite: { path: "/groups/5530276/invite" },
   set: { path: `${G}/settings` },
+  dissolve: { path: `${G}/settings/leave` },
   "set-folk": { path: `${G}/settings/members` },
   "set-hash": { path: `${G}/settings/channels`, before: (w) => void w.chats.push({ ...w.chats[4], id: 107, name: "2.2 灰度", archived: true, unread: 0, at: 0 }) },
   "hash-edit": { path: `${G}/104`, after: () => openSheet({ name: "channel", group: 7042118, id: 104 }) },
   add: { path: "/contacts/new" },
-  share: { path: `/contacts/${PEOPLE.lin.id}` },
+  share: { path: `/contacts/${PEOPLE.lin.id}`, after: () => openSheet({ name: "share", account: PEOPLE.lin.id }) },
   report: { path: `/contacts/${PEOPLE.sasha.id}`, after: () => openSheet({ name: "report", account: PEOPLE.sasha.id, person: "Sasha Moreau" }) },
   blocked: { path: `/contacts/${PEOPLE.sasha.id}`, before: (w) => { w.blocks.push({ account: ref("sasha"), created_at: at("12:00") }); w.contacts.find((c) => c.id === PEOPLE.sasha.id)!.blocked = true } },
   "set-account": { path: set("account") },
@@ -114,7 +122,7 @@ const SCENES: Record<string, Scene> = {
   delete: { path: set("account"), after: () => openSheet({ name: "delete-account" }) },
   mail: { path: set("account"), after: () => openSheet({ name: "email" }) },
   lost: { path: "/sessions/refund", before: lose("mini") },
-  loading: { path: "/sessions/refund", after: (w) => void (w.net = "hangs") },
+  loading: { path: "/sessions/refund", before: (w) => void (w.slow = true) },
   pick: { path: CANARY, after: (w) => (startPick(canary), setUi({ pick: { key: canary, ids: [8, 9, 10].map(w.nr) } })) },
   "image-card": { path: CANARY, after: (w) => openSheet({ name: "image", key: canary, ids: [7, 8, 9].map(w.nr) }) },
   forward: { path: CANARY, after: (w) => openSheet({ name: "forward", key: canary, ids: [7, 8, 9].map(w.nr) }) },
@@ -124,6 +132,7 @@ const SCENES: Record<string, Scene> = {
   heavy: { path: CANARY, before: heavy },
   // A phone's own.
   "p-sessions": { path: "/sessions" },
+  "p-loading": { path: "/sessions", before: (w) => void (w.slow = true) },
   "p-chat": { path: CANARY },
   "p-person": { path: `/contacts/${PEOPLE.lin.id}` },
   "p-login": { path: "/login", before: (w) => void (w.signed = false) },

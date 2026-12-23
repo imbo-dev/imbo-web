@@ -18,11 +18,12 @@ import { archive } from "./menu"
 const NAME = 40
 const ABOUT = 200
 
-type FieldProps = { icon?: ReactNode; cls?: string; label: string; place?: string; value: string; max: number; onText: (text: string) => void; onEnter: () => void }
-const Field = ({ icon, cls = "", label, place = label, value, max, onText, onEnter }: FieldProps) => (
+type FieldProps = { first?: boolean; icon?: ReactNode; cls?: string; label: string; place?: string; value: string; max: number; onText: (text: string) => void; onEnter: () => void }
+const Field = ({ first, icon, cls = "", label, place = label, value, max, onText, onEnter }: FieldProps) => (
   <label className={`well focus-ring is-field ch-name ${cls}`}>
     {icon}
     <input
+      data-first={first ? "" : undefined}
       placeholder={place}
       aria-label={label}
       value={value}
@@ -71,7 +72,7 @@ function Channel({ s, dev, sheet, c }: SheetOf<"channel"> & { c?: Conversation }
   const mine: Choices = c ? [] : choices(s, { only: ["mine"] }).map(([title, l]) => [title, l.toSorted((a, b) => Number(inGroup.has(b.id)) - Number(inGroup.has(a.id)))])
   return (
     <div className="make">
-      <Field icon={<I of={Hash} size={20} />} label={t("Channel name")} value={name} max={NAME} onText={setName} onEnter={save} />
+      <Field first icon={<I of={Hash} size={20} />} label={t("Channel name")} value={name} max={NAME} onText={setName} onEnter={save} />
       {c && <Field cls="is-about" label={t("Description")} place={t("What it's for")} value={about} max={ABOUT} onText={setAbout} onEnter={save} />}
       {sections.length > 0 && (
         <div className="make-row" role="radiogroup" aria-label={t("Section")} onKeyDown={onArrows}>
@@ -147,7 +148,7 @@ export function SectionForm({ s, sheet }: SheetOf<"section">) {
   const save = () => says && go(async () => (id === undefined ? createSection(group, says) : says !== was && renameSection(group, id, says)))
   return (
     <div className="make">
-      <Field icon={<I of={Folder} size={18} />} label={t("Section name")} place={t("Section name, like “2.4 release”")} value={name} max={NAME} onText={setName} onEnter={save} />
+      <Field first icon={<I of={Folder} size={18} />} label={t("Section name")} place={t("Section name, like “2.4 release”")} value={name} max={NAME} onText={setName} onEnter={save} />
       {!asking && <Oops>{error}</Oops>}
       <Swap k={asking ? "ask" : "keys"}>
         {asking ? (

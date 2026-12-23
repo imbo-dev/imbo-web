@@ -13,7 +13,7 @@ import { Line, useKept } from "@/ui/frame"
 import { I } from "@/ui/icons"
 import { attempt, type Dev } from "@/ui/state"
 import { Text } from "@/ui/text"
-import { go, standOf, tookOf, useAsked } from "./parts"
+import { go, lastOf, standOf, tookOf, useAsked } from "./parts"
 
 type Row = { s: State; dev: Dev; j: Job }
 const programOf = (s: State, j: Job): Program | undefined => s.programs.find((p) => p.id === j.program.id)
@@ -165,7 +165,7 @@ function howOf(j: Job, p?: Program) {
   if (j.state === "queued") return t("Other jobs are ahead. It starts when its turn comes.")
   if (j.state === "working") return t("Started {at}", { at: shortWhen(j.started_at ?? j.created_at) })
   if (j.state === "waiting") return ""
-  if (j.state === "done") return p && !p.callback ? t("The result waits for the program to pick it up.") : t("Result sent to {where}", { where: p?.callback ?? t("the program") })
+  if (j.state === "done") return p && !p.callback ? t("The result waits for the program to pick it up.") : t("Result sent to {where}", { where: p?.callback?.replace(/^https?:\/\//, "") ?? t("the program") })
   return WHY[j.error ?? ""]?.(j) ?? t("Its session is closed.")
 }
 /** What was read, given or made: words as they are, anything with a shape of its own as it was written. */
@@ -221,7 +221,7 @@ export function JobPage({ s, dev, id }: { s: State; dev: Dev; id: string }) {
             </span>
             {(j.state === "working" || j.state === "queued") && (
               <Key look="plain" sm busy={busy} onClick={() => void cancel()}>
-                {t("Cancel")}
+                {t("Cancel|job")}
               </Key>
             )}
           </div>
@@ -262,7 +262,7 @@ export function JobPage({ s, dev, id }: { s: State; dev: Dev; id: string }) {
             <div className="pr-q is-in is-text" key={n} data-flip={`q${n}`}>
               <p>{content.text}</p>
               {content.command && <Command text={content.command} />}
-              <small className={allow === false ? "is-no" : ""}>
+              <small className={allow === false ? "is-no" : allow === undefined && !content.answer ? "is-none" : ""}>
                 {allow !== undefined && !content.answer && <I of={allow ? Check : X} size={14} w={2.5} />}
                 {content.answer ? t("You said: {text}", { text: content.answer }) : allow === undefined ? t("No answer") : allow ? t("You allowed it") : t("You didn't allow it")}
               </small>
@@ -288,7 +288,7 @@ export function JobPage({ s, dev, id }: { s: State; dev: Dev; id: string }) {
 /** The session that did it: a way there while my list still has it. */
 function Did({ s, dev, j, p, going, lost }: Row & { p?: Program; going: boolean; lost: boolean }) {
   const { agent_id, title } = j.session!, x = dataOf(s.agents)?.find((a) => a.id === agent_id)
-  const where = [p?.folder, p?.computer?.name].filter(Boolean).join(" · "), after = going ? "" : x ? t("Closed when done. You can still read it.") : t("Closed when done, and no longer among your sessions")
+  const where = [lastOf(p?.folder), p?.computer?.name].filter(Boolean).join(" · "), after = going ? "" : x ? t("Closed when done. You can still read it.") : t("Closed when done, and no longer among your sessions")
   return (
     <>
       <h4 data-flip="h4">{t("The session that did it")}</h4>

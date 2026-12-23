@@ -63,18 +63,6 @@ function Picks({ s, x, devices, spots, sessions, onDevices, onSpots, onSessions 
         </label>
       )}
       <div className="gives is-in">
-        {!v &&
-          (several || x.devices.length > 0) &&
-          computers.map((d) => (
-            <div key={d.id} className="line is-low">
-              <span className="give-n">
-                <I of={Laptop} size={17} />
-                <b title={d.name}>{d.name}</b>
-                <small>{wholeOn(d.id) ? t("All, new ones too") : t("The whole computer")}</small>
-              </span>
-              <Switch on={wholeOn(d.id)} label={t("Let them see all of {project}", { project: d.name })} onClick={() => onDevices(flip(devices, d.id))} />
-            </div>
-          ))}
         {shown.map((g) => {
           const whole = !!g.spot && (wholeOn(g.spot.device) || spots.some((p) => same(p, g.spot!))), some = g.all.filter((y) => sessions.includes(y.id) || wholeOn(y.device)).length, unfolded = !!v || open === g.id
           const how = whole ? t("All, new ones too") : some ? t("{n} of them picked", { n: some }) : g.all.length === 1 ? t("1 session") : t("{n} sessions", { n: g.all.length })
@@ -85,7 +73,7 @@ function Picks({ s, x, devices, spots, sessions, onDevices, onSpots, onSessions 
                   <I of={ChevronRight} size={15} />
                   <I of={g.spot ? Folder : SquareTerminal} size={17} />
                   <b title={g.name}>{g.name}</b>
-                  <small>{[g.computer, how].filter(Boolean).join(" · ")}</small>
+                  <small>{[groups.some((y) => y !== g && y.name === g.name) && g.computer, how].filter(Boolean).join(" · ")}</small>
                 </B>
                 {g.spot && <Switch on={whole} label={t("Let them see all of {project}", { project: g.name })} disabled={wholeOn(g.spot.device)} onClick={() => onSpots(whole ? spots.filter((p) => !same(p, g.spot!)) : [...spots, g.spot!])} />}
               </div>
@@ -108,6 +96,18 @@ function Picks({ s, x, devices, spots, sessions, onDevices, onSpots, onSessions 
             </div>
           )
         })}
+        {!v &&
+          (several || x.devices.length > 0) &&
+          computers.map((d) => (
+            <div key={d.id} className="line is-low">
+              <span className="give-n">
+                <I of={Laptop} size={17} />
+                <b title={d.name}>{d.name}</b>
+                <small>{wholeOn(d.id) ? t("All, new ones too") : t("The whole computer")}</small>
+              </span>
+              <Switch on={wholeOn(d.id)} label={t("Let them see all of {project}", { project: d.name })} onClick={() => onDevices(flip(devices, d.id))} />
+            </div>
+          ))}
         {!v && lost.length > 0 && (
           <div className="line is-low">
             <span className="give-n">

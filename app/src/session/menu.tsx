@@ -10,7 +10,7 @@ import { Copied } from "@/ui/bits"
 import { Act, Item } from "@/ui/frame"
 import { I } from "@/ui/icons"
 import type { View } from "@/ui/props"
-import { attempt, closeSheet, copy, getUi, openSheet, setUi, toast } from "@/ui/state"
+import { attempt, closeSheet, copy, getUi, openSheet, setUi, showBeside, toast } from "@/ui/state"
 import { Ending } from "./end"
 
 type Does = { key: string; icon: ReactNode; name: string; run: () => void; red?: boolean; stays?: boolean }
@@ -34,7 +34,7 @@ export function SessionMenu({ s, u, dev, id }: View & { id: string }): ReactNode
     { key: "id", icon: <Copied k={copied} size={size} />, name: t("Copy ID"), run: () => void copy(copied, x.short_id).then((ok) => ok || toast(t("Couldn't copy it"))), stays: true },
     { key: "new", icon: icon(Plus), name: x.project ? t("New session in {folder}", { folder: x.project.name }) : t("New session"), run: () => openSheet({ name: "new-session", device: x.device_id ?? undefined, project: x.project }) },
     ...(x.unread > 0 ? [{ key: "read", icon: icon(MessageSquareText), name: t("Mark as read"), run: () => void attempt(() => markSessionRead(id)).then(() => dev === "p" && closeSheet()) }] : []),
-    ...(x.online ? [{ key: "end", icon: icon(CircleStop), name: t("End session…"), run: dev === "p" ? () => setUi({ ending: id }) : there(() => setUi({ info: true, ending: id })), red: true }] : []),
+    ...(x.online ? [{ key: "end", icon: icon(CircleStop), name: t("End session…"), run: dev === "p" ? () => setUi({ ending: id }) : there(() => (setUi({ ending: id }), showBeside("info", key))), red: true }] : []),
   ]
   if (dev === "d") return acts.map(({ key, run, ...a }) => <Item key={key} {...a} onClick={run} />)
   return (

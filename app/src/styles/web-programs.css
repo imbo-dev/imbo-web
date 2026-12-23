@@ -23,3 +23,4 @@
 .info dl { grid-template-columns: minmax(56px, max-content) minmax(0, 1fr); line-height: 1.6; } .info dd { min-width: 0; margin: 0; overflow-wrap: anywhere; } .info dd small { margin-left: 8px; } .info dd .link { text-align: left; font-size: inherit; } .info-id { display: flex; align-items: center; gap: 4px; } .info-id .ghost { margin-block: -8px; }
 .info-in { display: grid; grid-template-columns: minmax(0, 1fr); margin-bottom: 20px; } .info-in .line { width: calc(100% + 16px); margin-inline: -8px; } .info-in h4 { margin-top: 0; } .info-in > .link { justify-self: start; margin-top: 4px; font-size: var(--t-body); } .info-in .bones { padding: 0; }
 .ask .oops { color: var(--semantic-color-feedback-error); }
+.pr-q small.is-none { color: var(--semantic-color-text-tertiary); }

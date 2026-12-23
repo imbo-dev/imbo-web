@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react"
-import { ArrowUpRight, Laptop, Mail, Monitor, Server, Smartphone, SquareTerminal } from "lucide-react"
+import { ArrowUpRight, Mail, Server, Smartphone, SquareTerminal } from "lucide-react"
 import type { Device } from "@/data/contract"
 import { ApiError } from "@/data/layer"
 import { dataOf, mailDownloadLink, nowOf, retry, setAtOnce, signOutComputer, type State } from "@/data/store"
@@ -10,17 +10,17 @@ import { Step } from "@/programs/parts"
 import { COMMAND, SITE } from "@/sign/parts"
 import { Bones, CopyKey, Failed, Key, Oops, Slot, useTry } from "@/ui/bits"
 import { Line, Sure } from "@/ui/frame"
-import { I } from "@/ui/icons"
+import { computerIcon, I } from "@/ui/icons"
 import type { View } from "@/ui/props"
 import { toast } from "@/ui/state"
 
 // The computers signed in to my account (prototype/parts/9-settings.js). What a computer allows is set at that computer.
 
-const SYSTEMS: Record<string, [name: string, icon: typeof Laptop]> = { macos: ["macOS", Laptop], linux: ["Linux", Server], windows: ["Windows", Monitor] }
+const SYSTEMS: Record<string, string> = { macos: "macOS", linux: "Linux", windows: "Windows" }
 
 function Computer({ s, d }: { s: State; d: Device }) {
   const [asking, setAsking] = useState(false), { error, busy, run } = useTry()
-  const on = d.online ?? true, [system, icon] = SYSTEMS[d.platform.split("-")[0]] ?? [d.platform, Monitor]
+  const on = d.online ?? true, system = SYSTEMS[d.platform.split("-")[0]] ?? d.platform
   const open = (dataOf(s.agents) ?? []).filter((a) => a.device_id === d.id && a.online), m = open.filter((a) => nowOf(s, a) === "busy").length
   const once = s.programs.map((p) => p.computer).find((c) => c?.id === d.id)?.at_once, tools = d.tools?.filter((x) => x.connected).map((x) => toolName(x.tool))
   const how = on ? `${d.os ?? system} · ${open.length === 1 ? t("1 session, {m} busy", { m }) : t("{n} sessions, {m} busy", { n: open.length, m })}` : d.last_seen_at ? t("Not connected, last online {at}", { at: shortWhen(d.last_seen_at) }) : t("Offline")
@@ -30,7 +30,7 @@ function Computer({ s, d }: { s: State; d: Device }) {
     })
   return (
     <section className="comp-c" data-flip={d.id}>
-      <Line icon={<I of={icon} size={18} />} name={<span title={d.name}>{d.name}</span>} sub={how}>
+      <Line icon={<I of={computerIcon(d)} size={18} />} name={<span title={d.name}>{d.name}</span>} sub={how}>
         <Key look="plain" sm aria-expanded={asking} onClick={() => setAsking(!asking)}>
           {t("Remove")}
         </Key>

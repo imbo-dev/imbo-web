@@ -11,6 +11,7 @@ import { Sign } from "@/sign/sign"
 import { Failed } from "@/ui/bits"
 import { Toast } from "@/ui/frame"
 import { Ground } from "@/ui/move"
+import { ON_PHONES } from "@/shell/sheets"
 import { closeMenu, closeSheet, getUi, setUi, shutSet, themeOf, useDev, useUi, type Dev, type Ui } from "@/ui/state"
 
 /** Where the links of Imbo 1.x go now. */
@@ -122,6 +123,12 @@ export function App() {
     if (s.account) for (const key of [at?.key, at?.topic]) if (key?.startsWith("c:")) void chatHere(Number(key.slice(2)))
   }, [path, s.account?.id])
   useEffect(() => void (document.title = title), [title])
+  // The other layout has its own menus.
+  useEffect(() => {
+    const { menu, sheet } = getUi()
+    if (menu) closeMenu()
+    if (dev === "d" && sheet && ON_PHONES.includes(sheet.name)) closeSheet()
+  }, [dev])
   useEffect(() => {
     document.documentElement.dataset.theme = theme
     document.querySelector("meta[name=theme-color]")?.setAttribute("content", getComputedStyle(document.body).backgroundColor)

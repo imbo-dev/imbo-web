@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react"
 import type { FileRef, Message } from "@/data/contract"
 import { messageOf } from "@/data/layer"
 import type { ThreadKey } from "@/data/store"
-import { goUp, placeOf } from "@/lib/router"
+import { goUp } from "@/lib/router"
 
 // How the page itself stands: what is unfolded, which menu or dialog is open, what is being picked. It is one object, as
 // the server's data is (data/store.ts), because a change of either is drawn from the top: ui/move.tsx measures the screen
@@ -47,8 +47,10 @@ export type Ui = {
   side: "who" | "topics" | "files"
   /** The column right of a session. */
   info: boolean
-  /** A narrow window shows the list instead of the chat. */
-  list: boolean
+  /** In a window too narrow for both, the chat the right column lies over. */
+  over: ThreadKey | null
+  /** The address where a narrow window shows the list instead of what is open. */
+  list: string | null
   /** The one menu open, by name, and where it was opened when that is under the pointer. */
   menu: { name: string; x?: number; y?: number } | null
   palette: string | null
@@ -95,7 +97,8 @@ let ui: Ui = {
   members: true,
   side: "who",
   info: false,
-  list: !placeOf(location.pathname)?.key,
+  over: null,
+  list: null,
   menu: null,
   palette: null,
   sheet: null,
@@ -183,3 +186,7 @@ export const useBand = () => useSyncExternalStore((l) => (resized.add(l), () => 
 /** Which of the two layouts is drawn: `d` wide, `p` a phone's. */
 export type Dev = "d" | "p"
 export const useDev = (): Dev => (useBand() === "phone" ? "p" : "d")
+
+/** The column right of a chat. Beside it once it is wanted; where it would cover the chat it opens for that chat only. */
+export const besideShown = (u: Ui, part: "members" | "info", key: ThreadKey) => (band() === "full" ? u[part] : u.over === key)
+export const showBeside = (part: "members" | "info", key: ThreadKey, on = true) => setUi(band() === "full" ? { [part]: on } : { over: on ? key : null })

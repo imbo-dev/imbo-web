@@ -1,4 +1,4 @@
-import type { Accepted, Account, AccountRef, Activity, AdminAccount, AdminAccountsPage, AgentRef, Ask, Banned, Block, Change, Channels, Contact, ContactShare, Conversation, ConversationPrefs, Device, Ending, FileRef, Folders, Forward, Forwarded, Group, GroupHit, GroupLink, Job, LinkPreview, Me, Message, MessagesPage, MyAgent, Opened, Pixels, Program, ProgramPage, Receipt, Report, ReportReason, ReportsPage, Request, Resolved, Sent, SentRequest, ShareLevel, Spawn, Stats, TopicDraft, Uploaded, WebLogin } from "./contract"
+import type { Accepted, Account, AccountRef, Activity, AdminAccount, AdminAccountsPage, AgentRef, Ask, Banned, Block, Change, Channels, Contact, ContactShare, Conversation, ConversationPrefs, Device, Ending, FileRef, Folders, Found, Forward, Forwarded, Group, GroupHit, GroupLink, Job, LinkPreview, Me, Message, MessagesPage, MyAgent, Opened, Pixels, Program, ProgramPage, Receipt, Report, ReportReason, ReportsPage, Request, Resolved, Sent, SentRequest, ShareLevel, Spawn, Stats, TopicDraft, Uploaded, WebLogin } from "./contract"
 import { currentLang, t, type Key } from "@/i18n"
 
 /** Which messages to fetch: the newest page by default, or only those before or after a message number. */
@@ -115,6 +115,8 @@ export type DataLayer = {
   /** API-098: where a message went and which of those have read it. */
   receipts(messageId: number): Promise<Receipt[]>
   contacts(): Promise<Contact[]>
+  /** Who has this account ID or email. */
+  findAccount(q: string): Promise<Found>
   /** API-008, by account ID or by email: the request, or the contact when they had already asked me. */
   requestContact(to: { account_id: number } | { email: string }, note?: string): Promise<{ request: SentRequest } | { contact: AccountRef }>
   /** API-013 */
@@ -198,8 +200,8 @@ export type DataLayer = {
   events(changed: (change: Change) => void, activity: (a: Activity) => void): () => void
   /** API-009 with `include=join`: contact requests, group invitations and requests to join my groups waiting for me. */
   requests(): Promise<Request[]>
-  /** API-009 `direction=out`: the ones I sent that are still waiting. */
-  sentRequests(): Promise<SentRequest[]>
+  /** API-009 `direction=out`: the ones I sent that are still waiting, to people and to groups. */
+  sentRequests(): Promise<Request[]>
   /** API-010: an invitation is accepted with none of my sessions picked. */
   accept(requestId: number): Promise<Accepted>
   /** API-011 */

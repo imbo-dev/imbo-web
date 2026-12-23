@@ -146,6 +146,7 @@ export const online = {
   receipts: async (id) => (await get(c.receipts, `/v1/messages/${id}/receipts`)).receipts,
   // With their sessions seen in the last 7 days, which a chat can also send to (FLOW-WEB-CHAT S2).
   contacts: async () => (await get(c.contacts, "/v1/contacts?offline=true")).contacts,
+  findAccount: (q) => get(c.found, `/v1/accounts/find?q=${encodeURIComponent(q)}`),
   requestContact: (to, note) => call(c.contactRequested, "POST", "/v1/contacts/requests", { ...to, note }),
   removeContact: (id) => call(none, "DELETE", `/v1/contacts/${id}`),
   contactShare: (id) => get(c.contactShare, `/v1/contacts/${id}/share`),
@@ -234,7 +235,7 @@ export const online = {
     }
   },
   requests: async () => (await get(c.requests, "/v1/requests?include=join")).requests,
-  sentRequests: async () => (await get(c.sentRequests, "/v1/requests?direction=out")).requests,
+  sentRequests: async () => (await get(c.requests, "/v1/requests?direction=out&include=join")).requests,
   accept: (id) => call(c.accepted, "POST", `/v1/requests/${id}/accept`, {}),
   decline: async (id) => void (await call(c.declined, "POST", `/v1/requests/${id}/decline`)),
   deleteAccount: () => call(none, "DELETE", "/v1/account", { confirm: "DELETE" }),
