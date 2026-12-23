@@ -30,7 +30,7 @@ const LAST = 0.82, last = (k: number) => (k > LAST ? 1 : k);
 export function journey(root: HTMLElement, hero: Hero, courier: Courier, stops: Stops): void {
   const say = root.querySelector<HTMLElement>("[data-say]")!, names = root.querySelector<HTMLElement>("[data-names]")!, quiet = [...document.querySelectorAll<HTMLElement>("[data-quiet]")];
   const b: Bubble = bubble();
-  let live = false, end = 0, a1 = 0, b1 = 1, a2 = 2, b2 = 3, slot: Place, into: Place, from: Place, gap = { x: 0, y: 0, h: 0 }, lane = { x: 0, y: 0 }, mid = 1, lastY = scrollY, speed = 0;
+  let live = false, begun = false, off = 0, end = 0, a1 = 0, b1 = 1, a2 = 2, b2 = 3, slot: Place, into: Place, from: Place, gap = { x: 0, y: 0, h: 0 }, lane = { x: 0, y: 0 }, mid = 1, lastY = scrollY, speed = 0;
   let q1 = 0, q2 = 0, arrived = false, landed = false, down1 = (k: number) => k, down2 = down1;
 
   const place = (el?: HTMLElement): Place => {
@@ -62,11 +62,12 @@ export function journey(root: HTMLElement, hero: Hero, courier: Courier, stops: 
 
   every((t, dt) => {
     const y = scrollY, dark = document.documentElement.dataset.theme === "dark" ? 1 : 0, to1 = last(span(y, a1, b1)), to2 = last(span(y, a2, b2));
-    if (!live) {
-      if (!hero.ready() || !courier.ready()) return;
-      live = true; root.dataset.live = ""; document.documentElement.dataset.courier = "";
-      q1 = to1; q2 = to2; arrived = q1 >= 1; landed = q2 >= 1; stops.board?.arrive(arrived); stops.chat?.land(landed);
+    if ((hero.ready() && courier.ready()) !== live) {
+      live = !live; off = 0; root.toggleAttribute("data-live", live); if (!live) say.style.opacity = "0";
+      if (!begun) { begun = true; q1 = to1; q2 = to2; arrived = q1 >= 1; landed = q2 >= 1; stops.board?.arrive(arrived); stops.chat?.land(landed); }
     }
+    // 画布被收走，首屏换回静态图；迟迟不还，聊天那边就不等这只气泡了
+    if (!live) { off += dt; if (begun && !landed && off > 1.5) { landed = true; stops.chat?.land(true); } return; }
     speed += ((y - lastY) / Math.max(dt, 1 / 240) - speed) * (1 - Math.exp(-dt * 9)); lastY = y;
     // 气泡自己也有分量：滚动只说去哪，它晚一点点到
     const f = 1 - Math.exp(-dt * 11);

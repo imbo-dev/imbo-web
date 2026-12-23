@@ -76,13 +76,15 @@ export default function finale(root: HTMLElement): void {
   function paint(born: number, hop: [number, number, number] | null, sharp = false): void {
     const u = clamp(innerWidth / 1100, 0.72, 1.5), h0 = 58 * u, w0 = 92 * u, unit = mix(u, size.rad / 27, clamp(k)), w = mix(w0, size.w, k), h = mix(h0, size.h, k);
     big.style.height = `${h}px`; inner.style.transform = sharp ? "" : `scale(${Math.min(w / size.w, h / size.h)})`; jump(-over());
-    if (!stage?.ready()) { Object.assign(big.style, { width: `${w}px`, marginLeft: "auto", scale: String(born) }); return; }
-    if (!("3d" in big.dataset)) big.dataset["3d"] = ""; big.style.width = "";
+    if (!stage?.ready()) { delete big.dataset["3d"]; Object.assign(big.style, { width: `${w}px`, marginLeft: "auto", scale: String(born) }); return; }
+    if (!("3d" in big.dataset)) big.dataset["3d"] = ""; big.style.width = big.style.marginLeft = big.style.scale = "";
     const d = sharp ? Math.min(devicePixelRatio, 2) : Math.min(devicePixelRatio, 1.25);
     stage.resize(room.clientWidth, room.clientHeight, d); stage.begin();
     // 尾巴那个角不动，往左上鼓
     stage.draw([], bubble({ x: size.x - w / 2, y: size.top + y + big.offsetTop + h / 2, unit: unit * born, hw: w / 2 / unit, hh: h / 2 / unit, side: 1, dots: hop ? 1 - smooth(clamp(k * 5)) : 0, hop: hop ?? [0, 0, 0] }), { dark: dark(), shade: 0.8 });
   }
+  // 停在最后不再每帧画了，画布被收走就换成平的，还回来再画成立体的
+  if (stage) stage.changed = () => { if (state === "big" && !quit) { paint(1, null, true); free(); } };
   const hops = (t: number): [number, number, number] => [0, 1, 2].map((i) => Math.max(Math.sin(t * 6 - i * 0.75), 0)) as [number, number, number];
   function grow(): void {
     if (state === "big") return;
@@ -143,17 +145,17 @@ function still(big: HTMLElement): void {
   const canvas = document.createElement("canvas"), stage = Stage.create(canvas); if (!stage) return;
   canvas.setAttribute("aria-hidden", "true"); Object.assign(canvas.style, { position: "absolute", pointerEvents: "none" }); big.prepend(canvas); big.querySelector<HTMLElement>(".big-in")!.style.position = "relative";
   const paint = () => {
-    if (!stage.ready()) { requestAnimationFrame(paint); return; }
+    if (!stage.ready()) { delete big.dataset["3d"]; requestAnimationFrame(paint); return; }
     const w = big.offsetWidth, h = big.offsetHeight, unit = parseFloat(getComputedStyle(big).borderTopLeftRadius) / 27, side = Math.ceil(unit * 34), below = Math.ceil(unit * 62);
     Object.assign(canvas.style, { left: `${-side}px`, top: `${-side}px`, width: `${w + side * 2}px`, height: `${h + side + below}px` }); stage.resize(w + side * 2, h + side + below, Math.min(devicePixelRatio, 2)); stage.begin();
     stage.draw([], bubble({ x: side + w / 2, y: side + h / 2, unit, hw: w / 2 / unit, hh: h / 2 / unit, dots: 0, side: 1 }), { dark: document.documentElement.dataset.theme === "dark" ? 1 : 0, shade: 0.7 }); big.dataset["3d"] = "";
   };
-  new ResizeObserver(() => requestAnimationFrame(paint)).observe(big); matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => requestAnimationFrame(paint));
+  stage.changed = paint; new ResizeObserver(() => requestAnimationFrame(paint)).observe(big); matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => requestAnimationFrame(paint));
 }
 
 /** 页脚的黑头：抬头看着大气泡；鼠标往哪边走，眼睛跟到哪边 */
 function foot(root: HTMLElement): void {
-  const box = root.querySelector<HTMLElement>(".foot")!, head = box.querySelector("[data-head]")!, crowd = Crowd.create(box.querySelector("canvas")!, () => { root.dataset.live = ""; });
+  const box = root.querySelector<HTMLElement>(".foot")!, head = box.querySelector("[data-head]")!, crowd = Crowd.create(box.querySelector("canvas")!, root);
   if (!crowd) return;
   const me = actor({ ink: true, rise: 0 }); crowd.actors = [me];
   let mx = 0; addEventListener("pointermove", (e) => { if (e.pointerType === "mouse") mx = e.clientX / innerWidth - 0.4; }, { passive: true });

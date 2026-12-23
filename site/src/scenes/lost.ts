@@ -2,7 +2,7 @@ import { Crowd, actor } from "../gl/crowd";
 
 /** 找不到的页：两个头在睡觉。鼠标靠近或点一下就醒，没人理了接着睡 */
 export default function lost(root: HTMLElement): void {
-  const heads = [...root.querySelectorAll<HTMLElement>("[data-head]")], crowd = Crowd.create(root.querySelector("canvas")!, () => { root.dataset.live = ""; });
+  const heads = [...root.querySelectorAll<HTMLElement>("[data-head]")], crowd = Crowd.create(root.querySelector("canvas")!, root);
   if (!crowd) return;
   crowd.actors = heads.map((h) => actor({ ink: h.dataset.head === "ink", awake: 0, rise: -0.06 }));
   const measure = () => { crowd.measure(); heads.forEach((h, i) => { const p = crowd.at(h); Object.assign(crowd.actors[i]!, { x: p.x, y: p.y, r: p.w / 2 }); }); };

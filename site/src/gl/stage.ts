@@ -1,3 +1,4 @@
+import { revive } from "./revive";
 import { fragment, vertex } from "./shader";
 
 export interface Head {
@@ -51,12 +52,13 @@ const NOTHING = bubble({ show: 0 });
 const NAMES = ["uRes", "uDpr", "uDark", "uDraw", "uHead", "uBody", "uFace", "uLook", "uBub", "uBubRot", "uBox", "uTail", "uDots"] as const;
 
 export class Stage {
-  private gl: WebGL2RenderingContext;
-  private program: WebGLProgram;
+  private program!: WebGLProgram;
   private at = {} as Record<(typeof NAMES)[number], WebGLUniformLocation | null>;
   private linked = false;
-  private slow: { COMPLETION_STATUS_KHR: number } | null;
+  private slow!: { COMPLETION_STATUS_KHR: number } | null;
   dpr = 1;
+  /** 画布被收走时叫一次，还回来又能画了再叫一次。每帧都在画的不用它，看 ready() 就够 */
+  changed?: () => void;
 
   static create(canvas: HTMLCanvasElement): Stage | null {
     // 没有显卡的机器（多半是爬虫和测速机）用软件画会卡住主线程，留在静态图上
@@ -64,8 +66,13 @@ export class Stage {
     return gl ? new Stage(canvas, gl) : null;
   }
 
-  private constructor(private canvas: HTMLCanvasElement, gl: WebGL2RenderingContext) {
-    this.gl = gl;
+  private constructor(private canvas: HTMLCanvasElement, private gl: WebGL2RenderingContext) {
+    this.compile();
+    const wait = () => { if (this.ready()) this.changed?.(); else requestAnimationFrame(wait); };
+    revive(canvas, () => { this.linked = false; this.changed?.(); }, () => { this.compile(); if (this.changed) wait(); });
+  }
+  private compile(): void {
+    const { gl } = this;
     this.slow = gl.getExtension("KHR_parallel_shader_compile");
     this.program = gl.createProgram();
     for (const [type, source] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]] as const) {
@@ -77,11 +84,11 @@ export class Stage {
     gl.linkProgram(this.program);
   }
 
-  /** 编译在后台线程做，没好之前返回 false */
+  /** 编译在后台线程做，没好之前、画布被收走的时候返回 false */
   ready(): boolean {
     if (this.linked) return true;
     const gl = this.gl;
-    if (this.slow && !gl.getProgramParameter(this.program, this.slow.COMPLETION_STATUS_KHR)) return false;
+    if (gl.isContextLost() || (this.slow && !gl.getProgramParameter(this.program, this.slow.COMPLETION_STATUS_KHR))) return false;
     if (!gl.getProgramParameter(this.program, gl.LINK_STATUS)) {
       const log = gl.getAttachedShaders(this.program)?.map((s) => gl.getShaderInfoLog(s)).join("\n");
       throw new Error(`着色器没编过：${gl.getProgramInfoLog(this.program)}\n${log}`);

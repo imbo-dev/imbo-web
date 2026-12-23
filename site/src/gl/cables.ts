@@ -1,3 +1,5 @@
+import { revive } from "./revive";
+
 /** 接线板上的线、插头和影子。线是一条带子，明暗和边缘按离中线多远算，跟 scenes/board.ts 里二维画布画的是同一个样子。
     有的手机浏览器拿处理器画二维画布，线一动就掉帧，所以有显卡时都走这里 */
 export interface Cable {
@@ -52,13 +54,20 @@ const FINE = 4;
 export class Cables {
   private at = {} as Record<(typeof NAMES)[number], WebGLUniformLocation | null>;
   private ready = false;
+  private program!: WebGLProgram;
   private data = new Float32Array(8192);
+  /** 画布被收走又还回来，里面是空的，要再画一遍 */
+  stale = false;
 
   static create(canvas: HTMLCanvasElement): Cables | null {
     const gl = canvas.getContext("webgl2", { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, failIfMajorPerformanceCaveat: true });
-    return gl && new Cables(canvas, gl, gl.createProgram());
+    return gl && new Cables(canvas, gl);
   }
-  private constructor(private canvas: HTMLCanvasElement, private gl: WebGL2RenderingContext, private program: WebGLProgram) {
+  private constructor(private canvas: HTMLCanvasElement, private gl: WebGL2RenderingContext) {
+    this.compile(); revive(canvas, () => {}, () => { this.compile(); this.stale = true; });
+  }
+  private compile(): void {
+    const { gl } = this, program = (this.program = gl.createProgram()); this.ready = false;
     for (const [type, source] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]] as const) { const s = gl.createShader(type)!; gl.shaderSource(s, source); gl.compileShader(s); gl.attachShader(program, s); }
     gl.linkProgram(program);
   }
@@ -74,8 +83,9 @@ export class Cables {
 
   /** width、height 是画布的 CSS 尺寸 */
   draw(cables: Cable[], width: number, height: number, S: number, dark: boolean): void {
+    if (this.gl.isContextLost()) return;
     if (!this.ready) this.start();
-    const { gl, at, canvas, data } = this; let k = 0;
+    this.stale = false; const { gl, at, canvas, data } = this; let k = 0;
     /** 带子上的一对点：中线位置、朝哪边展开、走到哪 */
     const pair = (x: number, y: number, nx: number, ny: number, s: number) => { for (let side = -1; side < 2; side += 2) { data[k++] = x; data[k++] = y; data[k++] = nx; data[k++] = ny; data[k++] = side; data[k++] = s; } };
     const square = (x: number, y: number, half: number, zoom: number) => { const from = k / 6; pair(x, y - half * zoom * S, 1, 0, -half); pair(x, y + half * zoom * S, 1, 0, half); return { from, half, zoom }; };

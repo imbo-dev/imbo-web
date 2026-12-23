@@ -5,7 +5,7 @@ import { slide } from "../lib/slide";
 
 /** 两台手机：左边等你点头，右边等你开工。扒在后面的头跟着你的答案变脸 */
 export default function phone(root: HTMLElement): void {
-  const holds = [...root.querySelectorAll<HTMLElement>("[data-head]")], crowd = Crowd.create(root.querySelector<HTMLCanvasElement>(":scope > canvas")!, () => { root.dataset.live = ""; });
+  const holds = [...root.querySelectorAll<HTMLElement>("[data-head]")], crowd = Crowd.create(root.querySelector<HTMLCanvasElement>(":scope > canvas")!, root);
   const [white, ink] = crowd ? (crowd.actors = [actor({ rise: 0.12 }), actor({ ink: true, dark: 1, awake: 0, rise: -0.16 })]) : [];
   if (crowd) { const measure = () => { crowd.measure(); holds.forEach((h, i) => { const p = crowd.at(h); Object.assign(crowd.actors[i]!, { x: p.x, y: p.y, r: p.w / 2 }); }); }; measure(); new ResizeObserver(measure).observe(root); }
 

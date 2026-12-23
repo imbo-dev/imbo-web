@@ -40,18 +40,18 @@ export class Crowd {
   private stop?: () => void;
   private box = { left: 0, top: 0 };
 
-  /** 没有显卡或不想看动效时返回 null，页面留在静态图上 */
-  static create(canvas: HTMLCanvasElement, live: () => void): Crowd | null {
+  /** 没有显卡或不想看动效时返回 null，页面留在静态图上。能画的时候 root 上有 data-live，静态图让开 */
+  static create(canvas: HTMLCanvasElement, root: HTMLElement): Crowd | null {
     if (calm.matches) return null;
     const stage = Stage.create(canvas);
-    return stage && new Crowd(canvas, stage, live);
+    return stage && new Crowd(canvas, stage, root);
   }
-  private constructor(private canvas: HTMLCanvasElement, private stage: Stage, live: () => void) {
-    let told = false;
+  private constructor(private canvas: HTMLCanvasElement, private stage: Stage, root: HTMLElement) {
+    let live = false;
     const tick = (t: number, dt: number) => {
       this.t = t;
-      if (!stage.ready()) return;
-      if (!told) { told = true; live(); }
+      if (stage.ready() !== live) { live = !live; root.toggleAttribute("data-live", live); }
+      if (!live) return;
       this.before?.(t, dt); this.step(t, dt); this.draw();
     };
     new IntersectionObserver(([e]) => { if (e!.isIntersecting) this.stop ??= every(tick); else { this.stop?.(); this.stop = undefined; } }, { rootMargin: "80px" }).observe(canvas);

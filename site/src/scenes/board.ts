@@ -12,7 +12,7 @@ const end = (jack: number): End => ({ jack, x: 0, y: 0, from: jack, to: jack, at
 export function board(desk: HTMLElement): { into: HTMLElement; from: HTMLElement; arrive(on: boolean): void } {
   const canvas = desk.querySelector("canvas")!, redo = desk.querySelector<HTMLButtonElement>("[data-redo]")!;
   // 有显卡就让显卡画。没有显卡，或者不想看动效、只画一张静止的，用二维画布画同一个样子
-  const cables = calm.matches ? null : Cables.create(canvas), g = canvas.getContext("2d")!;
+  const cables = calm.matches ? null : Cables.create(canvas), g = canvas.getContext("2d")!; if (!cables) canvas.addEventListener("contextrestored", () => draw(now));
   const jacks = [...desk.querySelectorAll<HTMLElement>("[data-jack]")].filter((j) => j.offsetWidth), hole = (i: number) => jacks[i]!.querySelector<HTMLElement>(".hole")!;
   const full = jacks.length > 20;
   const plan: [number, number][] = full ? [[STORE, ORDERS], [6, 17], [19, 16], [24, 23]] : [[STORE, ORDERS], [3, 12], [17, 6], [16, 19]];
@@ -113,7 +113,7 @@ export function board(desk: HTMLElement): { into: HTMLElement; from: HTMLElement
     for (const c of cords) if (c.pulse > 0 && t - c.pulse > 2.6 && c.b.jack !== YOU && c.a.jack !== YOU) c.pulse = t + 0.2 * cords.indexOf(c);
     if (moving || dark !== (document.documentElement.dataset.theme === "dark")) calmFor = 0;
     if (calmFor < STILL) { calmFor = Math.max(...cords.map((c) => relax(c, dt))) < 0.03 && !moving ? calmFor + 1 : 0; lights(); lit = true; }
-    const was = lit; lit = cords.some((c) => glow(c, t) >= 0); if (was || lit) draw(t);
+    const was = lit; lit = cords.some((c) => glow(c, t) >= 0); if (was || lit || cables?.stale) draw(t);
   }
 
   // 首屏忙完再画，不跟它抢

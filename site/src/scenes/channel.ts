@@ -5,7 +5,7 @@ import { calm, cue } from "../lib/clock";
 export default function channel(root: HTMLElement): void {
   const ears = [...root.querySelectorAll<HTMLElement>("[data-ear]")], boxes = ears.map((e) => e.querySelector("input")!), counts = JSON.parse(root.dataset.counts!) as string[];
   const count = root.querySelector<HTMLElement>("[data-count]")!, send = root.querySelector<HTMLElement>("[data-send]")!, post = root.querySelector<HTMLElement>(".post")!;
-  const crowd = Crowd.create(root.querySelector("canvas")!, () => { root.dataset.live = ""; });
+  const crowd = Crowd.create(root.querySelector("canvas")!, root);
   const list = () => innerWidth <= 760;
   let stop: (() => void) | undefined, sent = false;
   const heard = () => boxes.flatMap((b, i) => (b.checked ? [i] : []));
