@@ -67,7 +67,7 @@
 <li><strong>Apple</strong> delivers notifications to iPhones.</li>
 <li><strong>Migadu</strong> hosts the support@imbo.dev mailbox.</li>
 </ul>
-<p>Imbo itself is downloaded from GitHub, and a computer running it checks there once a day for a new version. GitHub sees the computer's IP address when that happens.</p>
+<p>Imbo itself is downloaded straight from GitHub, and computers running it look there for new versions. The command-line program, which also runs in the background, looks when it starts and then once a day. The Mac app looks when you open it and then every 6 hours while it's open. If it can't reach GitHub, it tries again after 10 minutes and then at longer and longer intervals, up to 6 hours. It also looks when our server says the app is too old. GitHub sees the computer's IP address and the name and version of the program making the request, but nothing about your Imbo account.</p>
 <h2 id="privacy-7"><span>7</span>Where your data is stored</h2>
 <p>Imbo's data is stored on AWS in Hong Kong. Our providers may process it in other countries, so your data may be handled outside the country you live in.</p>
 <p>Some of it is also on your own devices:</p>
