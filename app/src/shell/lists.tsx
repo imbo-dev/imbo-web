@@ -17,10 +17,10 @@ import { attempt, openSheet, setUi, toast, toggleMenu, type Dev, type Ui } from 
 // The two long lists (prototype/parts/5-lists.js): the chats, and my sessions under the folders they were opened in. A
 // group's channels are channel/channels.tsx, the contacts people/.
 
-type RowProps = { id: string; on?: boolean; face: ReactNode; title: string; time?: string; prev: ReactNode; right?: ReactNode; cls?: string; onClick?: () => void; onMore?: (at: { x: number; y: number }) => void }
-/** A name with what it says under it. `onMore`: what a right click, or a finger that stays, opens. */
-export const Row = ({ id, on, face, title, time, prev, right, cls = "", onClick, onMore }: RowProps) => (
-  <button type="button" className={`row state-layer focus-ring ${on ? "is-on" : ""} ${cls}`} data-flip={id} aria-current={on ? "page" : undefined} {...useHold(onClick, onMore)}>
+type RowProps = { id: string; on?: boolean; face: ReactNode; title: string; time?: string; prev: ReactNode; right?: ReactNode; cls?: string; note?: string; onClick?: () => void; onMore?: (at: { x: number; y: number }) => void }
+/** A name with what it says under it. `note`: what only its colour says. `onMore`: what a right click, or a finger that stays, opens. */
+export const Row = ({ id, on, face, title, time, prev, right, cls = "", note, onClick, onMore }: RowProps) => (
+  <button type="button" className={`row state-layer focus-ring ${on ? "is-on" : ""} ${cls}`} data-flip={id} aria-current={on ? "page" : undefined} aria-description={note} {...useHold(onClick, onMore)}>
     {face}
     <span className="row-main">
       <span className="row-line">
@@ -71,6 +71,7 @@ function ChatRow({ s, c, dev, on }: { s: State; c: Conversation; dev: Dev; on: b
       id={`c:${c.id}`}
       on={on}
       cls={c.pinned ? "is-pinned" : ""}
+      note={c.pinned ? t("Pinned") : undefined}
       face={<TalkFace s={s} c={c} size={dev === "p" ? 48 : 40} />}
       title={conversationTitle(c)}
       time={last && shortWhen(last.created_at)}
@@ -88,7 +89,7 @@ function ChatRow({ s, c, dev, on }: { s: State; c: Conversation; dev: Dev; on: b
       }
       right={
         <>
-          {muted && <I of={BellOff} size={14} />}
+          {muted && <I of={BellOff} size={14} role="img" aria-hidden={false} aria-label={t("Muted")} />}
           {c.unread > 0 && !on ? <span className={`unread ${muted ? "is-muted" : ""}`}>{c.unread}</span> : c.marked_unread ? <span className="unread is-dot" aria-label={t("Unread")} /> : null}
         </>
       }
@@ -265,7 +266,7 @@ export function Directory({ s, u, dev, at }: { s: State; u: Ui; dev: Dev; at?: s
             <section key={p.key} className="proj">
               <header data-flip={p.key}>
                 <I of={Folder} size={15} />
-                <b>{p.folder}</b>
+                <b title={p.folder}>{p.folder}</b>
                 {lost ? (
                   <span className="is-warn" title={p.computer}>
                     <I of={Unplug} size={13} /> {t("Offline|computer")}

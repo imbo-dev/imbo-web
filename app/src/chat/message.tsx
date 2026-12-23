@@ -149,7 +149,7 @@ const Who = ({ h }: { h: Head }) => (
 /** Over a reply, what it answers: who, and the start of what they said or the part replied to. Pressed, it goes there. */
 function Quote({ q, who, onOpen }: { q: InReplyTo; who?: string; onOpen?: () => void }) {
   const gone = q.from_name === undefined
-  const press = gone || !onOpen ? {} : { role: "button", tabIndex: 0, onClick: onOpen, onKeyDown: (e: React.KeyboardEvent) => e.key === "Enter" && onOpen() }
+  const press = gone || !onOpen ? {} : { role: "button", tabIndex: 0, onClick: onOpen, onKeyDown: (e: React.KeyboardEvent) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onOpen()) }
   return (
     <div className="quote focus-ring" {...press}>
       {gone ? (

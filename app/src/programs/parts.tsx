@@ -7,6 +7,7 @@ import { t } from "@/i18n"
 import { useLatest } from "@/lib/useLatest"
 import { navigate, setPath } from "@/lib/router"
 import { Bones, CopyKey, Failed, Ghost, Key } from "@/ui/bits"
+import { useInPlace } from "@/ui/frame"
 import { I } from "@/ui/icons"
 import { attempt, type Dev } from "@/ui/state"
 
@@ -80,19 +81,23 @@ export const Cmd = () => (
 )
 
 /** Asked once more, unfolded under what was pressed. */
-export const Ask = ({ tone = "warning", cls = "pr-sure", yes, no = t("Cancel"), busy, onYes, onNo, children }: { tone?: "warning" | "error"; cls?: string; yes: string; no?: string; busy?: boolean; onYes: () => void; onNo: () => void; children: ReactNode }) => (
-  <div className={`ask notice is-${tone} ${cls}`}>
-    <p>{children}</p>
-    <div className="ask-b">
-      <Key look="danger" sm busy={busy} onClick={onYes}>
-        {yes}
-      </Key>
-      <Key look="plain" sm onClick={onNo}>
-        {no}
-      </Key>
+export function Ask({ tone = "warning", cls = "pr-sure", yes, no = t("Cancel"), busy, onYes, onNo, children }: { tone?: "warning" | "error"; cls?: string; yes: string; no?: string; busy?: boolean; onYes: () => void; onNo: () => void; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useInPlace(ref)
+  return (
+    <div ref={ref} className={`ask notice is-${tone} ${cls}`}>
+      <p>{children}</p>
+      <div className="ask-b">
+        <Key look="danger" sm busy={busy} onClick={onYes}>
+          {yes}
+        </Key>
+        <Key look="plain" sm onClick={onNo}>
+          {no}
+        </Key>
+      </div>
     </div>
-  </div>
-)
+  )
+}
 
 /** A number set by pressing: it shows at once, and is saved when the pressing stops, as every save is written down. */
 export function Step({ n, by = 1, max, less, more, save }: { n: number; by?: number; max: number; less: string; more: string; save: (n: number) => Promise<unknown> }) {

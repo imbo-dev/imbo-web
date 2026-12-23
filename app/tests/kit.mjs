@@ -101,13 +101,18 @@ export async function visit(who, { w = 1280, h = 800, touch = false } = {}) {
   open.push(context)
   return v
 }
+/** What went wrong and, of what was tried, only the end. */
+function brief(message) {
+  const all = message.replace(/\x1b\[\d+m/g, "").split("\n").map((l) => l.trim()).filter(Boolean)
+  return [...all.slice(0, 3), ...all.slice(Math.max(3, all.length - 6))].join(" | ").slice(0, 900)
+}
 export async function step(what, v, run) {
   try {
     await run()
     console.log(`PASS ${part} · ${what}`)
   } catch (e) {
     failed.push(what)
-    console.log(`FAIL ${part} · ${what} — ${e.message.split("\n").slice(0, 6).join(" ").replace(/\s+/g, " ").slice(0, 400)}`)
+    console.log(`FAIL ${part} · ${what} — ${brief(e.message)}`)
     await v?.snap(`fail-${part}-${failed.length}`)
     throw new Error("stop")
   }
@@ -115,8 +120,20 @@ export async function step(what, v, run) {
 /** Presses a tool of the first message that says `words`. */
 export async function tool(v, words, name) {
   const line = v.page.locator(".m-line", { hasText: words }).first()
-  await line.hover()
-  await v.page.locator(".m", { has: line }).first().getByRole("button", { name, exact: true }).first().click()
+  const key = v.page.locator(".m", { has: line }).first().getByRole("button", { name, exact: true }).first()
+  // The messages may still be on their way to where they stay, and leave the pointer beside the line.
+  for (let i = 0; i < 20; i++) {
+    await line.hover()
+    if (await key.click({ timeout: 300 }).then(() => true, () => false)) return
+  }
+  await key.click()
+}
+/** What the page logs from here on about `pattern` (its words, then the address) fails nothing: the step makes it happen. */
+export function expects(v, pattern) {
+  for (const heard of v.page.listeners("console")) {
+    v.page.on("console", (m) => pattern.test(`${m.text()} ${m.location().url}`) || heard(m))
+    v.page.off("console", heard)
+  }
 }
 export const sees = (v, words) => v.text(words).waitFor()
 export const at = (v, pattern) => v.page.waitForURL(pattern)

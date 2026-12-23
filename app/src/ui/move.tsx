@@ -83,6 +83,7 @@ type Go = { keys: Keyframe[]; how: KeyframeAnimationOptions }
 /** Puts a copy back where it was, takes it out and drops it. `go`: how, when it isn't by fading. */
 function fade(dev: Element, g: HTMLElement, up: Element, r: Rect, ms: number, to: Keyframe = {}, wait = 0, go?: Go | null) {
   g.inert = true
+  g.ariaHidden = "true"
   g.classList.add("is-leaving")
   g.style.cssText = `${g.style.display ? `display:${g.style.display};` : ""}position:absolute;inset:auto;left:0;top:0;width:${r.w}px;height:${r.h}px;margin:0;box-sizing:border-box`
   up.append(g)

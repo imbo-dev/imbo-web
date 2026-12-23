@@ -99,7 +99,7 @@ span:has(> .switch) { display: grid; }
 .m-face { position: sticky; bottom: 10px; flex: none; display: grid; width: 32px; } .m.is-last:not(.has-more) .m-face { margin-bottom: -8px; } .m-body { flex: 1; min-width: 0; display: grid; gap: 4px; justify-items: start; }
 .m:is(.is-own, .is-agent) .m-body { justify-items: end; }
 .to-sub { display: inline-flex; align-items: center; gap: 2px; height: 20px; font-size: var(--t-sub); color: var(--semantic-color-text-tertiary) !important; }
-.who { display: flex; align-items: center; gap: 8px; height: 20px; font-size: var(--t-sub); white-space: nowrap; } .who b { overflow: hidden; text-overflow: ellipsis; } .who > span { flex: none; display: flex; align-items: center; gap: 4px; color: var(--semantic-color-text-tertiary); }
+.who { display: flex; align-items: center; gap: 8px; height: 20px; font-size: var(--t-sub); white-space: nowrap; } .who b { overflow: hidden; text-overflow: ellipsis; } .who > span { flex: none; display: flex; align-items: center; gap: 4px; color: var(--semantic-color-text-tertiary); } .is-own > .who > span, .bubble.is-own .who > span { color: var(--semantic-color-message-own-muted); }
 .m-line { position: relative; display: flex; align-items: flex-end; gap: 8px; max-width: 100%; } .is-own .m-line, .is-agent .m-line { flex-direction: row-reverse; }
 .m .bubble { min-width: 0; max-width: var(--bw, 500px); margin: 0; line-height: 1.572; }
 .bubble > div:not(.who) > * + * { margin-top: 8px; }

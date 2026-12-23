@@ -100,6 +100,7 @@ export function Palette({ s, q, dev }: { s: State; q: string; dev: Dev }) {
       autoComplete="off"
       enterKeyHint="go"
       autoFocus={dev === "p"}
+      data-first
       onChange={(e) => setUi({ palette: e.target.value })}
       onKeyDown={(e) => {
         if (e.nativeEvent.isComposing || e.keyCode === 229) return

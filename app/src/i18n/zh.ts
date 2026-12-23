@@ -69,6 +69,7 @@ export const zh = {
   "Close": "关上",
   // presence
   "Online": "在线",
+  "Selected": "选中的",
   "Seen {ago}": "{ago}在线",
   "Offline": "离线",
   // send to
@@ -254,6 +255,7 @@ export const zh = {
   // chat list (FLOW-CHAT-PREFS)
   "Muted": "静音",
   "Pin": "置顶",
+  "Pinned": "已置顶",
   "Unpin": "取消置顶",
   "Mark as read": "标为已读",
   "Mark as unread": "标为未读",

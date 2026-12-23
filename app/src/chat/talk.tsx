@@ -103,7 +103,7 @@ export function Talk({ s, u, sub, dev, head, dock, listed, branches, slim }: { s
       : opening
         ? undefined
         : (dock ?? { k: "say", node: <Composer s={s} u={u} sub={sub} dev={dev} listed={listed} /> })
-  const seek = seeking && <SeekBar s={s} u={u} sub={sub} keep={(m) => shows(s, key, m)} />
+  const seek = seeking && <SeekBar s={s} u={u} sub={sub} keep={(m) => shows(s, key, m) && (!key.startsWith("a:") || [m.from.agent?.id, m.to?.id].includes(key.slice(2)))} />
   return (
     <div className="talk" {...drop.on}>
       {phone ? (

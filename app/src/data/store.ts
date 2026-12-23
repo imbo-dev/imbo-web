@@ -719,10 +719,15 @@ async function markShown(key: ThreadKey, arrived = false) {
   const known = chat ? !!c : !!dataOf(state.agents)?.some((a) => a.id === id)
   const justOpened = known ? opened.get(key) : undefined
   // Reopened, a thread still shows what was loaded before: the line waits for what came in since.
-  if (last === undefined || last <= before || (!unread && !arrived)) return
+  const heard = c?.last?.id
+  // A chat marked unread after it was read here still has its mark to take off (FLOW-CHAT-PREFS S5).
+  if (last === undefined || (last <= before && !c?.marked_unread) || (!unread && !arrived)) {
+    // Nothing in it was unread as it opened: what comes from here on draws no line.
+    if (last !== undefined && (last <= before ? (heard ?? 0) <= last : heard === last)) opened.delete(key)
+    return
+  }
   if (justOpened) {
     const opening = Date.now() - justOpened < OPENING_MS
-    const heard = c?.last?.id
     // The chat list has heard of a message the thread doesn't show yet: its count is of more than is here, so the line
     // waits for the thread to have it.
     if (opening && heard !== undefined && heard > last) {
@@ -859,7 +864,10 @@ async function deliver(key: ThreadKey, o: Outgoing): Promise<"done" | "waits"> {
     const id = key.startsWith("a:")
       ? (await api.sendToAgent(key.slice(2), o.body, o.cid, files, re, part)).id
       : (await api.send(o.to, o.body, o.cid, files, re, part, o.mentions)).message_id
+    // What is said last in the list is told by the live connection too, but not while that is still being made.
+    const group = key.startsWith("c:") ? groupIdOf(Number(key.slice(2))) : undefined
     if (key.startsWith("a:")) load("agents", true)
+    else changed(group ? { area: "channels", group } : { area: "conversations" })
     const t = state.threads[key]
     // A retry after a lost answer: the poll may already have brought the stored message in.
     if (t?.status === "ready" && t.data.messages.some((m) => m.id === id)) discard(key, o.cid)
@@ -1505,6 +1513,8 @@ export async function setChatPrefs(id: number, change: Partial<ConversationPrefs
   putChat(id, change)
   try {
     putChat(id, await api.setConversationPrefs(id, change))
+    // What is unread in a channel is counted by when it rings.
+    if (change.notify && before.group) void Promise.all([loadChannels(before.group), load("groups", true)])
   } catch (e) {
     putChat(id, { pinned: before.pinned, marked_unread: before.marked_unread, notify: before.notify })
     if (!expired(e)) throw asApiError(e)

@@ -6,7 +6,7 @@
 .hi-stills { --u: min(1.2px, 100cqw / 660, 100cqh / 640); position: absolute; left: calc(50% - 330 * var(--u)); top: calc(50% - 320 * var(--u)); }
 
 /* 小地方单独放一只 */
-.cast-head { position: relative; flex: none; overflow: hidden; }
+.cast-head { position: relative; flex: none; } .cast-head > .cast { inset: -12.5%; }
 .no-hit { display: flex; align-items: center; gap: 12px; padding: 8px 0; } .palette .no-hit { padding-inline: 8px; } .no-hit > .mem-none { padding: 0; }
 .lose-w { display: flex; align-items: center; gap: 12px; } .lose-w > .lose { flex: 1; min-width: 0; } .lose b { white-space: nowrap; }
 

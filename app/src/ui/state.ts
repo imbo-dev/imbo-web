@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react"
 import type { FileRef, Message } from "@/data/contract"
 import { messageOf } from "@/data/layer"
 import type { ThreadKey } from "@/data/store"
-import { goUp } from "@/lib/router"
+import { goUp, groupPath, placeOf } from "@/lib/router"
 
 // How the page itself stands: what is unfolded, which menu or dialog is open, what is being picked. It is one object, as
 // the server's data is (data/store.ts), because a change of either is drawn from the top: ui/move.tsx measures the screen
@@ -135,8 +135,11 @@ export const toggleMenu = (name: string, at?: { x: number; y: number }) => setUi
 export const closeMenu = () => ui.menu && setUi({ menu: null })
 export const openSheet = (sheet: Sheet) => setUi({ sheet, menu: null, palette: null, dirty: false })
 export const closeSheet = () => setUi({ sheet: null, dirty: false })
-/** Out of the settings, back to what they were opened over. */
-export const shutSet = () => goUp(ui.last.main ?? "/sessions")
+/** Out of the settings, back to what they were opened over; a group's, to that group. */
+export function shutSet() {
+  const main = ui.last.main, group = placeOf(location.pathname)?.group
+  goUp(group !== undefined && (!main || placeOf(main)?.group !== group) ? (ui.last[group] ?? groupPath(group)) : (main ?? "/sessions"))
+}
 let said = 0
 export function toast(text: string, tone: NonNullable<Ui["toast"]>["tone"] = "error", act?: NonNullable<Ui["toast"]>["act"]) {
   const id = ++said

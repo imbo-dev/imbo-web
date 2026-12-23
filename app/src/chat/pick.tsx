@@ -80,9 +80,16 @@ export function SeekBar({ s, u, sub, keep }: { s: State; u: Ui; sub: Subject; ke
   /** The words the hits are for, whether there are more than came, and whether asking failed. */
   const [found, setFound] = useState<{ words: string; more: boolean; failed?: boolean }>()
   const [tries, setTries] = useState(0)
-  useEffect(() => box.current?.focus(), [])
+  // Closed with the cursor in it, that goes back to the key it was opened with.
   useEffect(() => {
-    if (!words || long || id === undefined) return
+    const from = document.activeElement as HTMLElement | null
+    box.current?.focus()
+    return () => void (document.activeElement === document.body && from?.isConnected && from.focus({ preventScroll: true }))
+  }, [])
+  useEffect(() => {
+    if (!words || long) return
+    // Nothing was said yet where there is no conversation.
+    if (id === undefined) return setFound({ words, more: false })
     let on = true
     const put = (hits: number[], more: boolean, failed?: boolean) => {
       if (!on || !getUi().seek) return

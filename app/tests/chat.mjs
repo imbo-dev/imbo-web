@@ -1,0 +1,966 @@
+// What can be done inside a chat, and with chats in the list; how to run it is in kit.mjs. Each part stands by itself: it needs
+// only what `stage.py up` made, and can be run again on the same server. A chat takes 30 messages a minute, whoever says them,
+// and all of alice's sessions are one chat there: a new part that says a lot goes to one that is quiet.
+import fs from "node:fs"
+import os from "node:os"
+import path from "node:path"
+import { at, expects, kept, once, rest, run, sees, stage, step, tool, visit } from "./kit.mjs"
+
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), "imbo-chat-"))
+process.on("exit", () => fs.rmSync(dir, { recursive: true, force: true }))
+/** A small file to attach: where it is. */
+function file(name, data) {
+  const to = path.join(dir, name)
+  fs.writeFileSync(to, data)
+  return to
+}
+/** A picture in one colour, drawn by the page. */
+const picture = async (v, colour) =>
+  Buffer.from(
+    await v.page.evaluate((c) => {
+      const el = Object.assign(document.createElement("canvas"), { width: 320, height: 240 }), pen = el.getContext("2d")
+      pen.fillStyle = c
+      pen.fillRect(0, 0, 320, 240)
+      return el.toDataURL("image/png").split(",")[1]
+    }, colour),
+    "base64",
+  )
+
+/** Waits until `look` gives something true. */
+async function until(what, look, ms = 8000) {
+  for (const end = Date.now() + ms; Date.now() < end; await rest(100)) if (await look()) return
+  throw new Error(`never: ${what}`)
+}
+const must = (ok, what) => {
+  if (!ok) throw new Error(`not so: ${what}`)
+}
+
+const log = (v) => v.page.getByRole("log").first()
+const box = (v) => v.page.getByPlaceholder(/^Message /).last()
+/** A message by what it says; the newest, as an answer has the start of what it answers in it. */
+const msg = (v, words) => v.page.locator(".m[data-msg]", { hasText: words }).last()
+/** The same once the server has it: until then its number is below 0. */
+const stored = (v, words) => v.page.locator('.m[data-msg]:not([data-msg^="-"])', { hasText: words }).last()
+async function sends(v, words) {
+  await box(v).fill(words)
+  await box(v).press("Enter")
+  await stored(v, words).waitFor()
+}
+/** Opens the chat with someone; something was said in it before. */
+async function chat(v, name) {
+  await v.go(`/chats/p${kept().people[name]}`)
+  await at(v, /\/chats\/\d+$/)
+  await log(v).waitFor()
+}
+const attach = (v, ...files) => v.page.locator('.comp input[type="file"]').setInputFiles(files)
+/** `n` lines, more than 12 of which are measured; over 16 fold. */
+const lines = (name, n) => [`${name} (${once})`, ...Array.from({ length: n - 1 }, (_, i) => `${name} ${i + 2} of ${once}`)].join("\n")
+const clip = (v) => v.page.evaluate(() => navigator.clipboard.readText())
+/** Whether any of a message is in sight. */
+const inSight = (m) =>
+  m.evaluate((el) => {
+    const a = el.getBoundingClientRect(), b = el.closest(".thread").getBoundingClientRect()
+    return a.bottom > b.top && a.top < b.bottom
+  })
+
+// The list of chats beside a page that is no chat: the contacts'.
+const list = (v) => v.page.getByRole("region", { name: "Chats", exact: true })
+const row = (v, name) => list(v).locator(".row", { has: v.page.getByText(name, { exact: true }) }).first()
+/** Out of the chat, on the same page. */
+async function leave(v) {
+  await list(v).getByRole("button", { name: /^Contacts/ }).click()
+  await at(v, /\/contacts/)
+}
+/** Presses a line of the menu a chat in the list has. */
+async function does(v, name, line) {
+  await row(v, name).click({ button: "right" })
+  await v.page.getByRole("group", { name: "More" }).getByRole("button", { name: line, exact: true }).click()
+}
+
+const seekbar = (v) => v.page.getByRole("search")
+async function seeks(v, words) {
+  await v.key("Search here").click()
+  await seekbar(v).getByRole("textbox").fill(words)
+}
+const found = (v, count) => until(`"${count}" beside what is looked for`, async () => (await seekbar(v).getByRole("status").innerText()) === count)
+
+const finder = (v) => v.page.getByRole("dialog", { name: "Jump to" })
+/** Opens the finder and looks for `words`. */
+async function finds(v, words) {
+  await v.page.keyboard.press("Meta+k")
+  await finder(v).getByRole("combobox").fill(words)
+}
+
+await run({
+  async words() {
+    const a = await visit("alice")
+    await a.enter()
+    stage("say", "bob", "alice", `## Checkout ${once}\n\n**Two** things are ~~done~~ open, see \`cart.ts\`:\n\n- [x] the form\n- [ ] the bank\n\n> Wait for Friday\n\n| Step | Time |\n| --- | --- |\n| Pay | 31 s |\n\n\`\`\`ts\nconst wait = 40 // seconds\n\`\`\`\n\n<b>not bold</b>`)
+    stage("say", "bob", "alice", `Links ${once}: https://imbo.example/guide_${once}. Not [press](javascript:alert(1)), but [here](https://imbo.example/here).`)
+    await step("Markdown is drawn, without its marks, and HTML stays as it was typed", a, async () => {
+      await chat(a, "bob")
+      const m = msg(a, `Checkout ${once}`)
+      await m.getByRole("heading", { name: `Checkout ${once}` }).waitFor()
+      for (const [tag, words] of [["b", "Two"], ["del", "done"], ["code", "cart.ts"], ["li.is-on", "the form"], ["blockquote", "Wait for Friday"], ["td", "31 s"]]) await m.locator(tag, { hasText: words }).first().waitFor()
+      const text = await m.innerText()
+      must(!/\*\*|~~|##|\[x\]|---|```/.test(text), `no marks in ${text}`)
+      must(text.includes("<b>not bold</b>"), "the tags are to be read")
+    })
+    await step("code has its colours, and its key copies it", a, async () => {
+      const m = msg(a, `Checkout ${once}`)
+      await m.locator("pre .k", { hasText: "const" }).waitFor()
+      await m.getByRole("button", { name: "Copy code" }).click()
+      await until("the code is on the clipboard", async () => (await clip(a)) === "const wait = 40 // seconds")
+    })
+    await step("a link opens in a new tab that knows nothing of this one; one that runs something is only words", a, async () => {
+      const m = msg(a, `Links ${once}`), context = a.page.context()
+      const link = m.getByRole("link", { name: `https://imbo.example/guide_${once}`, exact: true })
+      must((await link.getAttribute("href")) === `https://imbo.example/guide_${once}`, "the full stop isn't in the address")
+      must((await link.getAttribute("target")) === "_blank" && /noopener/.test(await link.getAttribute("rel")), "a new tab, noopener")
+      must((await m.getByRole("link").count()) === 2, "two links")
+      must((await m.innerText()).includes("[press](javascript:alert(1))"), "the third as it was typed")
+      await context.route("https://imbo.example/**", (r) => r.fulfill({ contentType: "text/html", body: "<p>The guide</p>" }))
+      const [tab] = await Promise.all([context.waitForEvent("page"), link.click()])
+      await tab.getByText("The guide").waitFor()
+      must((await tab.evaluate(() => window.opener)) === null, "no way back to this page")
+      await tab.close()
+    })
+    await step("what I say is drawn the same", a, async () => {
+      await box(a).fill(`**Mine** ${once}, see https://imbo.example/mine`)
+      await box(a).press("Enter")
+      await stored(a, `Mine ${once}`).waitFor()
+      await msg(a, `Mine ${once}`).locator(".bubble.is-own b", { hasText: "Mine" }).waitFor()
+      await msg(a, `Mine ${once}`).getByRole("link", { name: "https://imbo.example/mine" }).waitFor()
+      await a.snap("words")
+    })
+  },
+
+  async fold() {
+    const a = await visit("alice")
+    await a.enter()
+    stage("say", "bob", "alice", lines("Short", 14))
+    stage("say", "bob", "alice", lines("Long", 24))
+    const m = msg(a, `Long (${once})`), tall = async () => (await m.locator(".bubble").boundingBox()).height
+    await step("24 lines show their start, open and close again", a, async () => {
+      await chat(a, "bob")
+      const more = m.getByRole("button", { name: "Show more" }), less = m.getByRole("button", { name: "Show less" })
+      await more.waitFor()
+      must((await more.getAttribute("aria-expanded")) === "false", "a screen reader hears it is folded")
+      const was = await tall()
+      await more.click()
+      await less.waitFor()
+      await until("all of it shows", async () => (await tall()) > was + 100)
+      await less.click()
+      await until("it is folded again", async () => Math.abs((await tall()) - was) < 2)
+    })
+    await step("14 lines are all there", a, async () => {
+      await msg(a, `Short (${once})`).getByText(`Short 14 of ${once}`).waitFor()
+      must((await msg(a, `Short (${once})`).getByRole("button", { name: "Show more" }).count()) === 0, "nothing to unfold")
+    })
+    await step("one found by words that are folded away opens", a, async () => {
+      await seeks(a, `Long 22 of ${once}`)
+      await found(a, "1 / 1")
+      await m.getByRole("button", { name: "Show less" }).waitFor()
+      await m.locator("mark", { hasText: `Long 22 of ${once}` }).waitFor()
+    })
+  },
+
+  async files() {
+    const a = await visit("alice"), notes = `notes-${once}.txt`, old = `old-${once}.csv`, shot = `shot-${once}.png`
+    await a.enter()
+    stage("say", "bob", "alice", `Send me the numbers (${once})`)
+    await step("files stand over the box, and one can be taken back", a, async () => {
+      await chat(a, "bob")
+      await attach(a, file(notes, "The bank answers after 31 seconds."), file(old, "day,failed\n1,4\n"))
+      const over = a.page.locator(".comp")
+      await over.getByText(notes).waitFor()
+      await a.key(`Remove ${old}`).click()
+      await over.getByText(old).waitFor({ state: "detached" })
+    })
+    const card = msg(a, `The numbers (${once})`).getByRole("button", { name: notes }), view = a.page.getByRole("dialog", { name: notes })
+    await step("sent, it is a card that opens here, and Escape closes it", a, async () => {
+      await sends(a, `The numbers (${once})`)
+      await card.click()
+      await view.getByText("The bank answers after 31 seconds.").waitFor()
+      await a.page.keyboard.press("Escape")
+      await view.waitFor({ state: "detached" })
+    })
+    await step("it can be saved under its name", a, async () => {
+      await card.click()
+      const [saved] = await Promise.all([a.page.waitForEvent("download"), view.getByRole("link", { name: "Download" }).click()])
+      must(saved.suggestedFilename() === notes, `saved as ${saved.suggestedFilename()}`)
+      must(fs.readFileSync(await saved.path(), "utf8") === "The bank answers after 31 seconds.", "with what was in it")
+      await view.getByRole("button", { name: "Close" }).click()
+    })
+    await step("a picture that is pasted goes too, without a word", a, async () => {
+      const data = (await picture(a, "#c33")).toString("base64")
+      await box(a).evaluate(
+        (el, [name, data]) => {
+          const pasted = new DataTransfer()
+          pasted.items.add(new File([Uint8Array.from(atob(data), (c) => c.charCodeAt(0))], name, { type: "image/png" }))
+          el.dispatchEvent(new ClipboardEvent("paste", { clipboardData: pasted, bubbles: true, cancelable: true }))
+        },
+        [shot, data],
+      )
+      await a.page.locator(".comp").getByRole("img", { name: shot }).waitFor()
+      await box(a).press("Enter")
+      await log(a).getByRole("button", { name: shot }).locator("img").waitFor()
+      await a.page.locator(".comp").getByRole("img", { name: shot }).waitFor({ state: "detached" })
+      await a.snap("files")
+    })
+  },
+
+  async drop() {
+    const a = await visit("alice"), name = `dropped-${once}.txt`
+    await a.enter()
+    stage("say", "bob", "alice", `Drop it here (${once})`)
+    const drag = (type, dataTransfer) => log(a).dispatchEvent(type, { dataTransfer }), over = a.page.getByText("Drop to attach")
+    let files
+    await step("files over the chat show where they go, until they leave", a, async () => {
+      await chat(a, "bob")
+      files = await a.page.evaluateHandle((name) => {
+        const d = new DataTransfer()
+        d.items.add(new File(["Four refunds failed."], name, { type: "text/plain" }))
+        return d
+      }, name)
+      await drag("dragenter", files)
+      await over.waitFor()
+      await a.page.locator(".drop").getByText("To bob").waitFor()
+      await drag("dragleave", files)
+      await over.waitFor({ state: "detached" })
+    })
+    await step("dropped, they are over the box", a, async () => {
+      await drag("dragenter", files)
+      await drag("dragover", files)
+      await drag("drop", files)
+      await over.waitFor({ state: "detached" })
+      await a.page.locator(".comp").getByText(name).waitFor()
+      await a.key(`Remove ${name}`).waitFor()
+    })
+    await step("words that are dragged are the browser's", a, async () => {
+      const words = await a.page.evaluateHandle(() => {
+        const d = new DataTransfer()
+        d.setData("text/plain", "words")
+        return d
+      })
+      await drag("dragenter", words)
+      await rest(300)
+      must((await over.count()) === 0, "nothing to drop")
+    })
+  },
+
+  async pictures() {
+    const a = await visit("alice"), names = ["one", "two", "three"].map((x) => `${x}-${once}.png`)
+    await a.enter()
+    stage("say", "bob", "alice", `How does it look (${once})?`)
+    const shots = msg(a, `Like this (${once})`).getByRole("button", { name: `-${once}.png` }), view = (n) => a.page.getByRole("dialog", { name: names[n] })
+    await step("three pictures stand in two columns", a, async () => {
+      await chat(a, "bob")
+      const colours = ["#c33", "#3a3", "#33c"], all = []
+      for (const [i, name] of names.entries()) all.push(file(name, await picture(a, colours[i])))
+      await attach(a, ...all)
+      await sends(a, `Like this (${once})`)
+      for (const i of [0, 1, 2]) await shots.nth(i).locator("img").waitFor()
+      const [x, y, z] = await Promise.all([0, 1, 2].map((i) => shots.nth(i).boundingBox()))
+      must(Math.abs(x.y - y.y) < 1 && y.x > x.x && z.y > x.y && Math.abs(z.x - x.x) < 1, "two beside each other, the third under the first")
+      await a.snap("pictures")
+    })
+    await step("one opens large, and the arrows go through them", a, async () => {
+      await shots.nth(1).click()
+      await view(1).getByText("2 / 3").waitFor()
+      await a.page.keyboard.press("ArrowRight")
+      await view(2).getByText("3 / 3").waitFor()
+      must((await view(2).getByRole("button", { name: "Next" }).count()) === 0, "nothing after the last")
+      await view(2).getByRole("button", { name: "Previous" }).click()
+      await view(1).waitFor()
+    })
+    await step("a double click brings it closer and back", a, async () => {
+      const img = view(1).getByRole("img", { name: names[1] }).first(), scale = (n) => until(`${n} times as large`, () => img.evaluate((el, n) => el.style.transform.endsWith(`scale(${n})`), n))
+      await img.dblclick()
+      await scale(2.5)
+      await img.dblclick()
+      await scale(1)
+    })
+    await step("Escape closes it, and the picture has the focus again", a, async () => {
+      await a.page.keyboard.press("Escape")
+      await view(1).waitFor({ state: "detached" })
+      await until("the focus is where it was", () => a.page.evaluate((name) => document.activeElement?.getAttribute("aria-label") === name, names[1]))
+    })
+  },
+
+  async reply() {
+    // Low, so that what is answered is out of sight.
+    const a = await visit("alice", { h: 500 }), asked = `Which bank was it (${once})?`
+    await a.enter()
+    stage("say", "bob", "alice", asked)
+    stage("say", "bob", "alice", lines("Log", 24))
+    stage("say", "bob", "alice", lines("Trace", 24))
+    const first = a.page.locator(".m[data-msg]", { hasText: asked, hasNotText: "The big one" }).first(), over = a.page.locator(".comp .re")
+    await step("what is answered stands over the box; Escape lets it go and leaves the words", a, async () => {
+      await chat(a, "bob")
+      await tool(a, asked, "Reply")
+      await over.getByText(asked).waitFor()
+      await box(a).fill("Half")
+      await box(a).press("Escape")
+      await over.waitFor({ state: "detached" })
+      must((await box(a).inputValue()) === "Half", "the words are still there")
+    })
+    await step("the quote in an answer goes to what it answers, and lights it", a, async () => {
+      await tool(a, asked, "Reply")
+      await sends(a, `The big one (${once})`)
+      await until("the answer is in sight, the question isn't", async () => (await inSight(msg(a, `The big one (${once})`))) && !(await inSight(first)))
+      await msg(a, `The big one (${once})`).getByRole("button", { name: /Which bank was it/ }).click()
+      await a.page.locator(".m.is-lit", { hasText: asked }).waitFor()
+      await until("the question is in sight", () => inSight(first))
+    })
+    await step("and there is a key back to the newest", a, async () => {
+      await a.key("Jump to latest").click()
+      await until("the answer is in sight", () => inSight(msg(a, `The big one (${once})`)))
+      await a.key("Jump to latest").waitFor({ state: "detached" })
+    })
+    await step("of what was selected, only that is quoted", a, async () => {
+      await first.locator("p").first().evaluate((p) => {
+        const words = p.firstChild, from = words.data.indexOf("bank was it"), part = document.createRange()
+        part.setStart(words, from)
+        part.setEnd(words, from + "bank was it".length)
+        getSelection().removeAllRanges()
+        getSelection().addRange(part)
+      })
+      await tool(a, asked, "Reply")
+      await over.getByText("bank was it").waitFor()
+      await sends(a, `Ours (${once})`)
+      const quote = await msg(a, `Ours (${once})`).locator(".quote").innerText()
+      must(quote.includes("bank was it") && !quote.includes("Which"), `only the part in ${quote}`)
+      await a.snap("reply")
+    })
+  },
+
+  async like() {
+    const a = await visit("alice"), words = `It's out (${once})`, m = msg(a, words)
+    await a.enter()
+    const id = stage("say", "bob", "alice", words)
+    await step("a like shows whose it is, and is still there after the page is opened again", a, async () => {
+      await chat(a, "bob")
+      await tool(a, words, "Like")
+      await m.getByTitle("Liked by You", { exact: true }).waitFor()
+      await until("the server has it", () => stage("api", "alice", "GET", `/v1/conversations/${a.page.url().split("/").at(-1)}/likes?after=${id - 1}`).includes('"alice"'))
+      await a.page.reload()
+      await m.getByTitle("Liked by You", { exact: true }).waitFor()
+    })
+    await step("someone else's comes in by itself", a, async () => {
+      stage("api", "bob", "PUT", `/v1/messages/${id}/like`)
+      await m.getByTitle("Liked by You, bob", { exact: true }).waitFor({ timeout: 15_000 })
+    })
+    await step("pressed again, only mine is gone", a, async () => {
+      await tool(a, words, "Take back the like")
+      await m.getByTitle("Liked by bob", { exact: true }).waitFor()
+    })
+  },
+
+  async runs() {
+    const a = await visit("alice"), { group, channel, people } = kept(), [one, two] = [msg(a, `One (${once})`), msg(a, `Two (${once})`)]
+    await a.enter()
+    stage("say", "bob", "channel", `Anything else (${once})?`)
+    stage("say", "carol", "channel", `One (${once})`)
+    stage("say", "carol", "channel", `Two (${once})`)
+    await step("what someone says in a row has their name once, and their picture by the last", a, async () => {
+      await a.go(`/groups/${group}/${channel}`)
+      await one.locator(".who", { hasText: "carol" }).waitFor()
+      await two.getByRole("button", { name: "carol's profile" }).waitFor()
+      must((await two.locator(".who").count()) === 0, "no name over the second")
+      must((await one.getByRole("button", { name: "carol's profile" }).count()) === 0, "no picture by the first")
+    })
+    await step("the picture opens their page", a, async () => {
+      await two.getByRole("button", { name: "carol's profile" }).click()
+      await at(a, new RegExp(`/contacts/${people.carol}$`))
+    })
+  },
+
+  async mention() {
+    const a = await visit("alice"), { group, channel } = kept(), names = a.page.getByRole("listbox", { name: "Mention" })
+    await a.enter()
+    const all = names.getByRole("option"), on = names.getByRole("option", { selected: true })
+    await step("@ opens who can be named, and the arrows go through them and round", a, async () => {
+      await a.go(`/groups/${group}/${channel}`)
+      await box(a).click()
+      await a.page.keyboard.type("@")
+      await names.waitFor()
+      const every = await all.allInnerTexts(), is = (i) => until(`number ${i + 1} is picked`, async () => (await on.innerText()) === every.at(i))
+      must(every.length >= 4 && !every.some((x) => /alice/.test(x)), `sessions and people but me: ${every}`)
+      await is(0)
+      await a.page.keyboard.press("ArrowDown")
+      await is(1)
+      await a.page.keyboard.press("ArrowUp")
+      await a.page.keyboard.press("ArrowUp")
+      await is(-1)
+    })
+    await step("letters narrow it, Enter writes the name, and only that session gets it", a, async () => {
+      await a.page.keyboard.type("paym")
+      await until("one is left", async () => (await all.count()) === 1)
+      await a.page.keyboard.press("Enter")
+      await names.waitFor({ state: "detached" })
+      must((await box(a).inputValue()) === "@Payments API ", "the whole name is in the box")
+      await sees(a, "Only Payments API gets it")
+    })
+    await step("deleted into, a name goes as a whole", a, async () => {
+      await a.page.keyboard.press("Backspace")
+      await a.page.keyboard.press("Backspace")
+      await until("the box is empty", async () => (await box(a).inputValue()) === "")
+    })
+    await step("Escape closes it and leaves what was typed; a person named shows in the message", a, async () => {
+      await a.page.keyboard.type("@bo")
+      await names.waitFor()
+      await a.page.keyboard.press("Escape")
+      await names.waitFor({ state: "detached" })
+      must((await box(a).inputValue()) === "@bo", "@bo is still there")
+      await box(a).fill("")
+      await a.page.keyboard.type("@bo")
+      await all.first().waitFor()
+      await a.page.keyboard.press("Tab")
+      await a.page.keyboard.type(`can you look (${once})?`)
+      await a.page.keyboard.press("Enter")
+      await stored(a, `can you look (${once})?`).locator(".at", { hasText: "@bob" }).waitFor()
+      await a.snap("mention")
+    })
+    await step("with one person there is nobody to name", a, async () => {
+      stage("say", "bob", "alice", `Looking (${once})`)
+      await chat(a, "bob")
+      await box(a).click()
+      await a.page.keyboard.type("@")
+      await rest(300)
+      must((await box(a).inputValue()) === "@" && (await names.count()) === 0, "only the @")
+    })
+  },
+
+  async whom() {
+    const a = await visit("alice")
+    await a.enter()
+    stage("say", "bob", "alice", `Ask it yourself (${once})`)
+    await step("a message to someone can go to a session of theirs, and says so", a, async () => {
+      await chat(a, "bob")
+      await a.key("Message bob's inbox").click()
+      await a.page.getByRole("group", { name: "To", exact: true }).getByRole("button", { name: /Payments API/ }).click()
+      await a.page.locator(".comp").getByRole("button", { name: /Payments API/ }).waitFor()
+      await sends(a, `Why 30 seconds (${once})?`)
+      await msg(a, `Why 30 seconds (${once})?`).locator(".who", { hasText: "Payments API" }).waitFor()
+    })
+    await step("and to them again", a, async () => {
+      await a.page.locator(".comp").getByRole("button", { name: /Payments API/ }).click()
+      await a.page.getByRole("group", { name: "To", exact: true }).getByRole("button", { name: /bob's inbox/ }).click()
+      await sends(a, `I asked it (${once})`)
+      must((await msg(a, `I asked it (${once})`).locator(".who").count()) === 0, "no other place is named")
+    })
+  },
+
+  async draft() {
+    const a = await visit("alice"), words = `Half a thought (${once})`
+    await a.enter()
+    stage("say", "bob", "alice", `And then (${once})?`)
+    await step("what wasn't sent stands in the list once the chat is left", a, async () => {
+      await chat(a, "bob")
+      await box(a).fill(words)
+      await leave(a)
+      await until("the draft on its row", async () => /Draft:\s*Half a thought/.test(await row(a, "bob").innerText()))
+      await a.snap("draft")
+    })
+    await step("and in the box again, also after the page is opened again", a, async () => {
+      await row(a, "bob").click()
+      await until("the words are back", async () => (await box(a).inputValue()) === words)
+      await a.page.reload()
+      await until("the words are back", async () => (await box(a).inputValue()) === words)
+    })
+    await step("sent, it is no draft", a, async () => {
+      await box(a).press("Enter")
+      await stored(a, words).waitFor()
+      must((await box(a).inputValue()) === "", "the box is empty")
+      await leave(a)
+      await until("it is what I said last", async () => /You:\s*Half a thought/.test(await row(a, "bob").innerText()))
+    })
+  },
+
+  async box() {
+    const a = await visit("alice"), tall = () => box(a).evaluate((el) => parseFloat(el.style.height))
+    await a.enter()
+    stage("say", "bob", "alice", `Write it down (${once})`)
+    let low
+    await step("Shift+Enter is a new line; the box grows with them up to its limit, then scrolls", a, async () => {
+      await chat(a, "bob")
+      must(await a.key("Send", true).isDisabled(), "nothing to send yet")
+      low = await tall()
+      await box(a).click()
+      await a.page.keyboard.type("one")
+      await a.page.keyboard.press("Shift+Enter")
+      await a.page.keyboard.type("two")
+      must((await box(a).inputValue()) === "one\ntwo", "two lines")
+      must((await tall()) > low, "taller than one line")
+      await box(a).fill(lines("Row", 30))
+      must((await tall()) === 140, `140 at the most, not ${await tall()}`)
+      must(await box(a).evaluate((el) => el.scrollHeight > el.clientHeight), "the rest is scrolled to")
+    })
+    await step("the lines go as one message, and the box is low again", a, async () => {
+      await box(a).fill(`First line (${once})`)
+      await a.page.keyboard.press("Shift+Enter")
+      await a.page.keyboard.type("second line")
+      await a.page.keyboard.press("Enter")
+      await stored(a, `First line (${once})`).getByText("second line").waitFor()
+      await until("as low as before", async () => (await tall()) === low)
+    })
+    await step("over 32,000 characters it says so and keeps them", a, async () => {
+      await box(a).fill("x".repeat(32_001))
+      await box(a).press("Enter")
+      await sees(a, "Messages can be up to 32,000 characters. This one has 32,001.")
+      must((await box(a).inputValue()).length === 32_001, "nothing is lost")
+      await box(a).fill("")
+    })
+  },
+
+  async refused() {
+    const a = await visit("alice")
+    await a.enter()
+    stage("say", "bob", "alice", `Is it on (${once})?`)
+    expects(a, /\/v1\/messages$/)
+    /** The server's next answer to a message is a refusal. */
+    const refuses = (status, type, detail, headers = {}) => a.page.route("**/v1/messages", (r) => r.fulfill({ status, headers, contentType: "application/problem+json", body: JSON.stringify({ type, title: "No", status, detail }) }), { times: 1 })
+    const tries = async (words) => (await box(a).fill(words), await box(a).press("Enter"))
+    await step("a fault is told beside the message, and Send again sends it, once", a, async () => {
+      await chat(a, "bob")
+      const words = `It is on (${once})`
+      await refuses(500, "/errors/internal", "The server tripped.")
+      await tries(words)
+      await msg(a, words).getByText("The server tripped.").waitFor()
+      await a.snap("refused")
+      await msg(a, words).getByRole("button", { name: "Send again" }).click()
+      await stored(a, words).waitFor()
+      await msg(a, words).getByRole("button", { name: "Send again" }).waitFor({ state: "detached" })
+      must((await log(a).getByText(words).count()) === 1, "it is there once")
+    })
+    await step("too fast, it says how long to wait, and it can be thrown away", a, async () => {
+      const words = `Too fast (${once})`
+      await refuses(429, "/errors/rate-limited", "Slow down.", { "retry-after": "7" })
+      await tries(words)
+      await msg(a, words).getByText("Sending too fast. Try again in 7 s.").waitFor()
+      await tool(a, words, "Discard")
+      await msg(a, words).waitFor({ state: "detached" })
+    })
+    await step("where trying again is no use there is only Discard", a, async () => {
+      const words = `Blocked (${once})`
+      await refuses(403, "/errors/blocked", "Blocked.")
+      await tries(words)
+      await msg(a, words).getByText("bob doesn't accept your messages.").waitFor()
+      must((await msg(a, words).getByRole("button", { name: "Send again" }).count()) === 0, "no Send again")
+      await msg(a, words).locator(".retry", { hasText: "Discard" }).click()
+      await msg(a, words).waitFor({ state: "detached" })
+    })
+  },
+
+  async offline() {
+    const a = await visit("alice"), [stays, dropped, lost] = ["Kept", "Dropped", "Lost answer"].map((x) => `${x} (${once})`)
+    await a.enter()
+    // The dev server's own connection stays: when it comes back that one loads the page anew, and what waits is only in the page.
+    await a.page.routeWebSocket(/\?token=/, () => {})
+    expects(a, /ERR_INTERNET_DISCONNECTED|ERR_FAILED|WebSocket/)
+    const tries = async (words) => (await box(a).fill(words), await box(a).press("Enter"))
+    const banner = a.page.getByText("You're offline. What you send is kept and goes out once you're back.")
+    await step("without a connection what is said waits, and can be thrown away", a, async () => {
+      await a.go(`/sessions/${kept().agents["Faster first screen"]}`)
+      await box(a).waitFor()
+      await a.page.context().setOffline(true)
+      await tries(stays)
+      await banner.waitFor()
+      await tries(dropped)
+      for (const words of [stays, dropped]) await msg(a, words).getByRole("img", { name: "Goes out once you're back" }).waitFor()
+      await a.snap("offline")
+      await tool(a, dropped, "Discard")
+      await msg(a, dropped).waitFor({ state: "detached" })
+    })
+    await step("back, it goes out by itself", a, async () => {
+      await a.page.context().setOffline(false)
+      await stored(a, stays).waitFor({ timeout: 15_000 })
+      await banner.waitFor({ state: "detached", timeout: 15_000 })
+      must((await log(a).getByText(stays).count()) === 1 && (await log(a).getByText(dropped).count()) === 0, "the one that was kept, once")
+    })
+    await step("one whose answer got lost is asked for again and stored once", a, async () => {
+      let asked = 0
+      await a.page.route(/\/v1\/agents\/[^/]+\/messages$/, async (r) => {
+        if (r.request().method() !== "POST" || asked++) return r.continue()
+        await r.fetch()
+        await r.abort()
+      })
+      await tries(lost)
+      await until("it went out again", () => asked > 1, 15_000)
+      await stored(a, lost).waitFor()
+      await until("it is there once", async () => (await log(a).getByText(lost).count()) === 1)
+      await a.page.reload()
+      await stored(a, lost).waitFor()
+      must((await log(a).getByText(lost).count()) === 1, "and once on the server")
+    })
+  },
+
+  async unread() {
+    // Low, so that it can be scrolled.
+    const a = await visit("alice", { h: 500 }), line = a.page.locator(".news"), count = (r) => r.locator(".unread")
+    await a.enter()
+    stage("say", "bob", "alice", lines("Before", 24))
+    await step("what comes while a chat is closed is counted in the list, and stands under a line in it", a, async () => {
+      await chat(a, "bob")
+      await msg(a, `Before (${once})`).waitFor()
+      await leave(a)
+      await count(row(a, "bob")).waitFor({ state: "detached" })
+      stage("say", "bob", "alice", `New one (${once})`)
+      stage("say", "bob", "alice", lines("New two", 24))
+      await until("2 on its row", async () => (await count(row(a, "bob")).allInnerTexts())[0] === "2")
+      await row(a, "bob").click()
+      await line.getByText("2 new messages").waitFor()
+      must(await line.evaluate((el, words) => el.nextElementSibling.textContent.includes(words), `New one (${once})`), "the line is over the first of them")
+      await a.snap("unread")
+    })
+    await step("read, it is counted no more, and opened again it has no line", a, async () => {
+      await leave(a)
+      await count(row(a, "bob")).waitFor({ state: "detached" })
+      await row(a, "bob").click()
+      await msg(a, `New two (${once})`).waitFor()
+      await rest(700)
+      must((await line.count()) === 0, "no line")
+    })
+    await step("one that comes while I read further up is counted on the key back to the newest", a, async () => {
+      await log(a).evaluate((el) => (el.scrollTop = 0))
+      await a.key("Jump to latest", true).waitFor()
+      stage("say", "bob", "alice", `While up (${once})`)
+      await a.key("Jump to latest, 1 new message").click()
+      await until("it is in sight", () => inSight(msg(a, `While up (${once})`)))
+      must((await line.count()) === 0, "no line for what comes while the chat is open")
+    })
+    await step("a session's are counted and shown the same way", a, async () => {
+      const { agents } = kept(), id = agents["Release notes"], it = a.page.getByRole("region", { name: "Sessions", exact: true }).locator(".ses", { hasText: "Release notes" }).first()
+      const isRead = () => until("it is read", () => JSON.parse(stage("api", "alice", "GET", "/v1/agents")).agents.find((x) => x.id === id).unread === 0, 15_000)
+      await a.go(`/sessions/${id}`)
+      await box(a).waitFor()
+      await isRead()
+      await a.go(`/sessions/${agents["Faster first screen"]}`)
+      await box(a).waitFor()
+      stage("reply", "Release notes", `Draft one (${once})`)
+      stage("reply", "Release notes", `Draft two (${once})`)
+      await until("2 on its row", async () => (await count(it).allInnerTexts())[0] === "2")
+      await it.click()
+      await line.getByText("2 new messages").waitFor()
+      await isRead()
+    })
+  },
+
+  async receipts() {
+    const a = await visit("alice"), b = await visit("bob"), m = msg(a, `Seen it (${once})?`)
+    await a.enter()
+    await b.enter()
+    stage("say", "bob", "alice", `Tell me (${once})`)
+    const who = (m) => m.getByRole("button", { name: "Who's read it" }), menu = (m) => m.getByRole("group", { name: "Who's read it" })
+    await step("until they read it, it says so and who hasn't", a, async () => {
+      await chat(a, "bob")
+      await sends(a, `Seen it (${once})?`)
+      await m.getByTitle("0 of 1 read").waitFor()
+      await who(m).click()
+      await menu(m).getByText("Not yet").waitFor()
+      await menu(m).getByText("bob", { exact: true }).waitFor()
+      await a.page.keyboard.press("Escape")
+      await menu(m).waitFor({ state: "detached" })
+    })
+    await step("once they opened the chat it is read, by itself", a, async () => {
+      await chat(b, "alice")
+      await msg(b, `Seen it (${once})?`).waitFor()
+      await m.getByTitle("Read by all").waitFor({ timeout: 15_000 })
+      await who(m).click()
+      await menu(m).getByRole("heading", { name: "Read", exact: true }).waitFor()
+      must((await menu(m).getByText("Not yet").count()) === 0, "nobody is left")
+      await a.snap("receipts")
+    })
+    await step("in a channel it names the sessions, and whose they are", a, async () => {
+      const { group, channel } = kept(), all = msg(a, `To all (${once})`)
+      await a.go(`/groups/${group}/${channel}`)
+      await sends(a, `To all (${once})`)
+      await who(all).click()
+      await menu(all).getByText("Payments API · bob").waitFor()
+    })
+  },
+
+  async prefs() {
+    const a = await visit("alice"), first = () => list(a).locator(".row b").first().innerText()
+    await a.enter()
+    stage("say", "carol", "alice", `Lunch (${once})?`)
+    const { id } = JSON.parse(stage("api", "alice", "GET", "/v1/conversations")).conversations.find((c) => c.peer?.id === kept().people.carol)
+    stage("api", "alice", "POST", `/v1/conversations/${id}/prefs`, JSON.stringify({ pinned: false, marked_unread: false, notify: "all" }))
+    stage("say", "bob", "alice", `On my way (${once})`)
+    const number = row(a, "carol").locator(".unread"), dot = row(a, "carol").getByLabel("Unread", { exact: true })
+    await step("a pinned chat is on top, also after the page is opened again", a, async () => {
+      await a.go("/contacts")
+      await until("carol is under bob", async () => (await row(a, "carol").isVisible()) && (await first()) !== "carol")
+      await does(a, "carol", "Pin")
+      await until("carol is on top", async () => (await first()) === "carol")
+      await a.page.reload()
+      await row(a, "carol").waitFor()
+      must((await first()) === "carol", "still on top")
+      await does(a, "carol", "Unpin")
+      await until("she isn't any more", async () => (await first()) !== "carol")
+    })
+    await step("marked read its number goes, marked unread it has a dot until it is opened", a, async () => {
+      await does(a, "carol", "Mark as read")
+      await number.waitFor({ state: "detached" })
+      await does(a, "carol", "Mark as unread")
+      await dot.waitFor()
+      await row(a, "carol").click()
+      await msg(a, `Lunch (${once})?`).waitFor()
+      await dot.waitFor({ state: "detached" })
+      await leave(a)
+    })
+    await step("a muted one counts, but not on the rail", a, async () => {
+      const rail = () => a.page.getByRole("navigation", { name: "Go to" }).getByRole("button", { name: /Chats$/ }).innerText(), was = await rail()
+      await does(a, "carol", "Mute")
+      stage("say", "carol", "alice", `At one (${once})`)
+      await until("1 on her row", async () => (await number.allInnerTexts())[0] === "1")
+      must((await rail()) === was, "the rail counts what it did")
+      await a.snap("prefs")
+      await does(a, "carol", "Unmute")
+      await until("the rail counts her", async () => (await rail()) !== was)
+    })
+    await step("removed, a chat can be brought back, or comes back with what is said next", a, async () => {
+      await does(a, "carol", "Remove")
+      await row(a, "carol").waitFor({ state: "detached" })
+      await sees(a, "carol is off this list until its next message.")
+      await a.key("Undo").click()
+      await row(a, "carol").waitFor()
+      await does(a, "carol", "Remove")
+      await row(a, "carol").waitFor({ state: "detached" })
+      stage("say", "carol", "alice", `Still there (${once})?`)
+      await row(a, "carol").getByText(`Still there (${once})?`).waitFor()
+    })
+  },
+
+  async remark() {
+    const a = await visit("alice"), dot = row(a, "carol").getByLabel("Unread", { exact: true })
+    await a.enter()
+    stage("say", "carol", "alice", `Later (${once})`)
+    await step("marked unread after it was read on this page, opening it takes the dot off", a, async () => {
+      await a.go("/contacts")
+      await row(a, "carol").click()
+      await msg(a, `Later (${once})`).waitFor()
+      await leave(a)
+      await row(a, "carol").locator(".unread").waitFor({ state: "detached" })
+      await does(a, "carol", "Mark as unread")
+      await dot.waitFor()
+      await row(a, "carol").click()
+      await dot.waitFor({ state: "detached" })
+    })
+  },
+
+  async search() {
+    const a = await visit("alice"), word = `kiwi${once}`, hit = (words) => a.page.locator(".m.is-hit", { hasText: words }).locator("mark", { hasText: word }).waitFor()
+    await a.enter()
+    for (const words of ["First", "Second", "Third"]) stage("say", "bob", "alice", `${words} ${word}`)
+    await step("typed at once, it is counted and marked, the newest first", a, async () => {
+      await chat(a, "bob")
+      await a.key("Search here").click()
+      await seekbar(a).waitFor()
+      await a.page.keyboard.type(word)
+      await found(a, "3 / 3")
+      await hit("Third")
+    })
+    await step("its keys, and Enter with Shift, go back and forth and round", a, async () => {
+      const field = seekbar(a).getByRole("textbox")
+      await a.key("The one before").click()
+      await found(a, "2 / 3")
+      await hit("Second")
+      await field.press("Enter")
+      await found(a, "1 / 3")
+      await field.press("Enter")
+      await found(a, "3 / 3")
+      await field.press("Shift+Enter")
+      await found(a, "1 / 3")
+      await a.key("The one after").click()
+      await found(a, "2 / 3")
+      await a.snap("search")
+    })
+    await step("what isn't there is said so, and Escape ends it", a, async () => {
+      await seekbar(a).getByRole("textbox").fill(`plum${once}`)
+      await found(a, "Not found")
+      must((await a.key("The one before").isDisabled()) && (await a.key("The one after").isDisabled()), "nowhere to go")
+      await a.page.keyboard.press("Escape")
+      await seekbar(a).waitFor({ state: "detached" })
+      must((await a.page.locator(".thread mark").count()) === 0, "nothing is marked")
+    })
+  },
+
+  async searchsession() {
+    const a = await visit("alice"), { agents } = kept(), word = `quince${once}`
+    await a.enter()
+    await step("on a session's page only what was said there is found", a, async () => {
+      for (const title of ["Checkout rewrite", "Release notes"]) {
+        await a.go(`/sessions/${agents[title]}`)
+        await sends(a, `Look for ${word}`)
+      }
+      await seeks(a, word)
+      await until("something is found", async () => / \/ /.test(await seekbar(a).getByRole("status").innerText()))
+      const count = await seekbar(a).getByRole("status").innerText()
+      must(count === "1 / 1", `one here, not ${count}`)
+    })
+  },
+
+  async finder() {
+    const a = await visit("alice"), { agents, group, channel, people } = kept(), all = finder(a).getByRole("option")
+    await a.enter()
+    await step("a session is found by a few letters of its name, and Enter opens it", a, async () => {
+      await a.go("/sessions")
+      await a.key("Jump to").waitFor()
+      await finds(a, "release no")
+      await finder(a).getByRole("option", { name: /^Release notes/, selected: true }).waitFor()
+      await a.page.keyboard.press("Enter")
+      await at(a, new RegExp(`/sessions/${agents["Release notes"]}$`))
+      await finder(a).waitFor({ state: "detached" })
+    })
+    await step("sessions are found by their tool and by their folder", a, async () => {
+      await finds(a, "claude code")
+      await finder(a).getByRole("option", { name: /^(Checkout rewrite|Faster first screen|Release notes)/ }).first().waitFor()
+      await finder(a).getByRole("combobox").fill("blog")
+      await finder(a).getByRole("option", { name: /^Release notes/ }).waitFor()
+      await finder(a).getByRole("option", { name: "New session in blog" }).waitFor()
+      await a.snap("finder")
+      await a.page.keyboard.press("Escape")
+      await finder(a).waitFor({ state: "detached" })
+    })
+    await step("so are a channel and a person, and the arrows pick another", a, async () => {
+      await finds(a, "payments")
+      await finder(a).getByRole("option", { name: /^payments/, selected: true }).waitFor()
+      await a.page.keyboard.press("ArrowDown")
+      must((await all.nth(1).getAttribute("aria-selected")) === "true", "the second is picked")
+      await a.page.keyboard.press("ArrowUp")
+      await a.page.keyboard.press("Enter")
+      await at(a, new RegExp(`/groups/${group}/${channel}$`))
+      await finds(a, "carol")
+      await finder(a).getByRole("option", { name: /carol/, selected: true }).waitFor()
+      await a.page.keyboard.press("Enter")
+      await at(a, new RegExp(`/(chats/\\d+|contacts/${people.carol})$`))
+    })
+    await step("what isn't there is said so, and Escape closes it", a, async () => {
+      await finds(a, `plum${once}`)
+      await finder(a).getByText(`No session, person or channel named “plum${once}”.`).waitFor()
+      await a.page.keyboard.press("Escape")
+      await finder(a).waitFor({ state: "detached" })
+    })
+  },
+
+  async finderkeys() {
+    const a = await visit("alice")
+    await a.enter()
+    await step("the finder can be typed in as soon as it opens", a, async () => {
+      await a.go("/sessions")
+      await a.key("Jump to").waitFor()
+      await a.page.keyboard.press("Meta+k")
+      await finder(a).waitFor()
+      await a.page.keyboard.type("carol")
+      const typed = await finder(a).getByRole("combobox").inputValue()
+      must(typed === "carol", `carol in the box, not "${typed}"`)
+    })
+  },
+
+  async pick() {
+    const a = await visit("alice"), [one, two, three] = ["Pick me", "Me too", "And me"].map((x) => `${x} (${once})`)
+    await a.enter()
+    stage("say", "bob", "alice", one)
+    const line = (words) => a.page.getByRole("checkbox", { name: words }), bar = a.page.locator(".pickbar")
+    await step("messages are picked with a click or the space bar", a, async () => {
+      await chat(a, "bob")
+      await sends(a, two)
+      stage("say", "bob", "alice", three)
+      await msg(a, three).waitFor()
+      await tool(a, one, "Select several")
+      await bar.getByText("1 picked").waitFor()
+      await line(two).click()
+      await line(three).press("Space")
+      await bar.getByText("3 picked").waitFor()
+      await line(three).press("Space")
+      await bar.getByText("2 picked").waitFor()
+      must((await line(three).getAttribute("aria-checked")) === "false", "the third is out again")
+    })
+    await step("copied as text, each has who said it, the oldest first", a, async () => {
+      await a.key("Copy text").click()
+      await until("both on the clipboard", async () => (await clip(a)) === `bob · App: ${one}\n\nalice · Web: ${two}`)
+      await bar.waitFor({ state: "detached" })
+      await box(a).waitFor()
+    })
+    await step("as an image they can go without names", a, async () => {
+      await tool(a, one, "Select several")
+      await line(two).click()
+      await a.key("As image").click()
+      const card = a.sheet().locator(".shotcard")
+      await card.getByText(one).waitFor()
+      await card.getByText(two).waitFor()
+      must((await card.innerText()).includes("bob"), "it says who I talk with")
+      await a.sheet().getByRole("switch", { name: "Hide names and pictures" }).click()
+      await card.getByText("A conversation").waitFor()
+      must(!(await card.innerText()).includes("bob"), "it doesn't any more")
+      await a.snap("image")
+    })
+    await step("the image is saved, and the picking is over", a, async () => {
+      await a.sheet().locator("button[aria-busy]").first().waitFor({ state: "detached", timeout: 15_000 })
+      const [saved] = await Promise.all([a.page.waitForEvent("download"), a.key("Save to Downloads").click()])
+      must(/^Imbo .*\.png$/.test(saved.suggestedFilename()), `saved as ${saved.suggestedFilename()}`)
+      must(fs.readFileSync(await saved.path()).subarray(1, 4).toString() === "PNG", "a PNG")
+      await a.page.getByRole("dialog", { name: "As image" }).waitFor({ state: "detached" })
+      await bar.waitFor({ state: "detached" })
+    })
+  },
+
+  async phone() {
+    const p = await visit("alice", { w: 390, h: 844, touch: true }), words = `Held (${once})`
+    await p.enter()
+    stage("say", "bob", "alice", `${words} ${"wide".repeat(30)}`)
+    // Real touches: what a click stands for is the mouse's.
+    const cdp = await p.page.context().newCDPSession(p.page)
+    const touch = (type, x, y) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: x === undefined ? [] : [{ x, y }] })
+    /** A finger stays on it until `shows` is there. */
+    const holds = async (it, shows) => {
+      const b = await it.boundingBox()
+      await touch("touchStart", b.x + 60, b.y + b.height / 2)
+      await shows.waitFor()
+      await touch("touchEnd")
+    }
+    await step("a message that is held has its menu, and a long word stays on the screen", p, async () => {
+      await chat(p, "bob")
+      await msg(p, words).waitFor()
+      const b = await msg(p, words).locator(".bubble").boundingBox()
+      must(b.x >= 0 && b.x + b.width <= 390 && (await p.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)), "nothing is wider than the screen")
+      await holds(msg(p, words).locator(".bubble"), p.sheet().getByRole("button", { name: "Select text" }))
+      for (const name of ["Reply", "Copy", "Select several"]) await p.sheet().getByRole("button", { name, exact: true }).waitFor()
+      await p.snap("phone-held")
+      await p.sheet().getByRole("button", { name: "Like", exact: true }).click()
+      await msg(p, words).getByTitle("Liked by You").waitFor()
+    })
+    await step("pulled to the left it is answered", p, async () => {
+      await p.sheet().waitFor({ state: "detached" })
+      const b = await msg(p, words).boundingBox(), y = b.y + b.height / 2
+      await touch("touchStart", 220, y)
+      for (let x = 200; x >= 100; x -= 20) await touch("touchMove", x, y)
+      await touch("touchEnd")
+      await p.page.locator(".comp .re").getByText(words).waitFor()
+    })
+    await step("Enter is a new line there, and the key sends", p, async () => {
+      await box(p).click()
+      await p.page.keyboard.type(`By touch (${once})`)
+      await p.page.keyboard.press("Enter")
+      await p.page.keyboard.type("second line")
+      must((await box(p).inputValue()) === `By touch (${once})\nsecond line`, "both lines are in the box")
+      await p.key("Send", true).click()
+      await stored(p, `By touch (${once})`).getByText("second line").waitFor()
+      await stored(p, `By touch (${once})`).getByRole("button", { name: /Held/ }).waitFor()
+      await p.snap("phone")
+    })
+    await step("a chat that is held in the list has its menu", p, async () => {
+      await p.key("Back").click()
+      const bob = p.page.locator(".rows .row", { has: p.page.getByText("bob", { exact: true }) }).first()
+      await bob.getByText(/By touch/).waitFor()
+      // The page before has to be out of the way.
+      await p.snap("phone-chats")
+      await holds(bob, p.sheet().getByRole("button", { name: "Remove", exact: true }))
+      await p.sheet().getByRole("button", { name: /^(Un)?[Mm]ute$/ }).waitFor()
+      await p.page.keyboard.press("Escape")
+      await p.sheet().waitFor({ state: "detached" })
+    })
+  },
+})

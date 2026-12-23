@@ -49,7 +49,7 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; scrollba
 .mem-none.is-failed { display: grid; justify-items: start; gap: 8px; } .scroll [aria-current="page"] { scroll-margin-block: 8px 32px; } .seat { position: relative; } .seat-stage { position: absolute; left: 50%; top: 50%; width: 400px; height: 200px; margin: -100px 0 0 -200px; } .nothing p { max-width: 360px; white-space: pre-line; text-wrap: balance; }
 .scroll > .mem-none.is-failed { padding: 8px 10px; } .mem-none.is-failed.is-mid { justify-items: center; margin: auto; text-align: center; }
 .older { display: grid; place-items: center; min-height: 32px; margin-bottom: 8px; color: var(--semantic-color-icon-muted); font-size: var(--t-sub); }
-.toast { position: absolute; z-index: 95; left: 50%; top: 20px; display: flex; align-items: center; gap: 12px; max-width: min(420px, calc(100% - 40px)); padding: 10px 14px; translate: -50% 0; line-height: 1.5; } .phone .toast { top: calc(env(safe-area-inset-top) + 10px); width: max-content; }
+.toast { position: absolute; z-index: 95; left: 50%; top: 20px; display: flex; align-items: center; gap: 12px; max-width: min(420px, calc(100% - 40px)); padding: 10px 14px; translate: -50% 0; line-height: 1.5; } .phone .toast { top: calc(env(safe-area-inset-top) + 64px); width: max-content; }
 
 /* 点一条菜单之外的地方 */
 .catch { position: absolute; z-index: 60; inset: 0; }
@@ -132,3 +132,9 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; scrollba
 .seekbar .retry { flex: none; margin: 0 !important; } .seekbar .retry + *, .seekbar small:empty { display: none; }
 /* 顶栏里头像的间距留在外圈，在线的点才贴着头像 */
 .with-dot > .avatar { margin: 0 !important; } .bar .with-dot { margin-right: 8px; }
+/* 名字很长时：名字自己收短，后面那句在哪儿始终看得到 */
+.wide .proj header b, .proj header b, .pal b { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.proj header span, .pal small { flex: 1 0 auto; max-width: 50%; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } 
+.proj header .ghost { margin-left: auto; } .proj header > :is(svg, .ghost), .pal > :is(.avatar, .tile, .pal-i, kbd) { flex: none; }
+.is-set nav { grid-template-columns: minmax(0, 1fr); }
+.comp textarea::placeholder { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

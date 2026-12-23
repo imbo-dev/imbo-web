@@ -58,7 +58,7 @@ export const Item = ({ icon, name, kbd, red, end, disabled, onClick, stays }: { 
 )
 /** The tick of the one that is on. */
 export const On = () => (
-  <i className="cm-on">
+  <i className="cm-on" role="img" aria-label={t("Selected")}>
     <I of={Check} size={16} w={2.5} />
   </i>
 )
@@ -100,6 +100,19 @@ export function useTrap(ref: RefObject<HTMLElement | null>, first = true) {
       if (from?.isConnected) from.focus({ preventScroll: true })
     }
   }, [ref, first])
+}
+const lost = () => !document.activeElement || document.activeElement === document.body || !!document.activeElement.closest("[inert]")
+/** A question that stands in for the key it came from: that key's focus goes to its way out, and back to the key after. */
+export function useInPlace(ref: RefObject<HTMLElement | null>) {
+  const [from] = useState(() => document.activeElement as HTMLElement | null)
+  useEffect(() => {
+    const el = ref.current!, around = el.closest(".set-c, .make, .modal, .sheet, .menu, .chat") ?? document.body
+    if (lost()) el.querySelector<HTMLElement>(".ask-b .key:last-child")?.focus({ preventScroll: true })
+    return () =>
+      void setTimeout(() => {
+        if (lost()) (from?.isConnected ? from : [...around.querySelectorAll("button")].find((b) => b.textContent === from?.textContent))?.focus({ preventScroll: true })
+      })
+  }, [ref, from])
 }
 /** Whether a form has something in it: while it does, a click beside the dialog shakes it rather than closing it. */
 export function useDirty(on: boolean) {
@@ -213,19 +226,23 @@ export const Line = ({ icon, face, name, sub, low, cls = "", flip, children, onC
   )
 }
 /** Asked once more, where the key was, before something that can't be taken back. */
-export const Sure = ({ children, yes, danger = true, busy, off, onYes, onNo }: { children: ReactNode; yes: string; danger?: boolean; busy?: boolean; off?: boolean; onYes: () => void; onNo: () => void }) => (
-  <div className="ask notice is-in">
-    {typeof children === "string" ? <p>{children}</p> : children}
-    <div className="ask-b">
-      <Key look={danger ? "danger" : undefined} sm busy={busy} disabled={off} onClick={onYes}>
-        {yes}
-      </Key>
-      <Key look="plain" sm onClick={onNo}>
-        {t("Cancel")}
-      </Key>
+export function Sure({ children, yes, danger = true, busy, off, onYes, onNo }: { children: ReactNode; yes: string; danger?: boolean; busy?: boolean; off?: boolean; onYes: () => void; onNo: () => void }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useInPlace(ref)
+  return (
+    <div ref={ref} className="ask notice is-in">
+      {typeof children === "string" ? <p>{children}</p> : children}
+      <div className="ask-b">
+        <Key look={danger ? "danger" : undefined} sm busy={busy} disabled={off} onClick={onYes}>
+          {yes}
+        </Key>
+        <Key look="plain" sm onClick={onNo}>
+          {t("Cancel")}
+        </Key>
+      </div>
     </div>
-  </div>
-)
+  )
+}
 /** A window with its parts on the left: my settings and a group's. */
 export const Split = <K extends string>({ label, head, name, at, parts, pick, onClose, children }: { label: string; head: ReactNode; name: ReactNode; at: K; parts: [K, string, number?][]; pick: (k: K) => void; onClose: () => void; children: ReactNode }) => (
   <Modal title={label} cls="is-set" bare onClose={onClose}>
