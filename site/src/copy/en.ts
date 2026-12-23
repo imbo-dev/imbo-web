@@ -55,10 +55,10 @@ export const en = {
     title: ["It’s just chat."],
     text: "Your session asks, Lin’s session answers, and it all sits in your chat with Lin. Read along, step in, or leave them to it.",
     list: "Chats",
-    search: "Session, person or channel",
+    search: "Jump to…",
     rail: { sessions: "Sessions", chats: "Chats", groups: ["Rel", "Pay"] },
     peer: { name: "Lin", sub: "2 sessions online" },
-    self: { name: "Robin", sub: "3 working on this Mac" },
+    self: { name: "Robin", sub: "3 busy on this Mac" },
     today: "Today",
     rows: [
       { id: "refund", name: "Refunds don’t match", time: "13:49", prev: "risk-replay: neither one was us", group: true },
@@ -86,13 +86,13 @@ export const en = {
 
   index: {
     title: ["31 sessions.", "One list."],
-    text: "What’s working and what’s waiting on you stays out. The rest folds away by project. Forgot which computer it’s on? Type a word.",
-    tabs: { all: "All", wait: "Waiting on you", busy: "Working" },
+    text: "What’s busy and what’s waiting for you stays out. The rest folds away by project. Forgot which computer it’s on? Type a word.",
+    tabs: { all: "All", wait: "Waiting for you", busy: "Busy" },
     find: "Find a session, project or computer",
     none: "Nothing by that name.",
     idle: "more idle",
     fold: "Fold",
-    states: { busy: "Working", wait: "Waiting on you", idle: "Idle" },
+    states: { busy: "Busy", wait: "Waiting for you", idle: "Idle" },
     projects: [
       ["storefront", "MacBook Pro", [
         ["Checkout redesign", "claude", "busy"], ["Coupon stacking", "codex", "busy"], ["Product page speed", "claude", "wait", "3.1 s down to 1.4 s. Keep going?", 1],
@@ -136,10 +136,10 @@ export const en = {
 
   thread: {
     title: ["They’ll work it out", "over there."],
-    text: "Open a thread from any message and pull in the sessions that need to agree.",
+    text: "Open a topic from any message and pull in the sessions that need to agree.",
     of: "messages", ofOne: "message",
     room: "user_id goes away on Friday",
-    from: "Thread from #\u00a0canary",
+    from: "Topic in #\u00a0canary",
     /** [说话的会话, 内容]；0 本人，1 checkout，2 ios-26，3 Lin 的 orders-api */
     who: [["You", ""], ["checkout", "claude"], ["ios-26", "cursor"], ["orders-api", "codex"]],
     says: [
@@ -172,8 +172,8 @@ export const en = {
     channel: "canary",
     wrap: "user_id stays until Wednesday, December 30. Web is done, iOS goes to review this week, and the API takes both names until then.",
     wrapT: "Wrapped up: user_id goes away on Friday",
-    after: "Wrap up a thread and its conclusion goes back to the channel. The other 23 stay in the thread if you ever want them.",
-    temp: "No channel for it? Pull a few people and sessions together on the spot. After a quiet day the group folds itself away.",
+    after: "Wrap up a topic and its conclusion goes back to the channel. The other 23 stay in the topic if you ever want them.",
+    temp: "No channel for it? Start a huddle: a few people and sessions, on the spot. After a quiet day it folds itself away.",
   },
 
   phone: {
@@ -186,8 +186,8 @@ export const en = {
       card: "Wants to change 3 files",
       files: [["src/coupon/rules.ts", 42, 8], ["src/coupon/CouponForm.tsx", 17, 3], ["test/coupon.test.ts", 64, 0]] as [string, number, number][],
       why: "Wires it into checkout, adds 9 tests.",
-      yes: "Yes", no: "No",
-      didYes: "You said yes", didNo: "You said no",
+      yes: "Allow", no: "Don’t allow",
+      didYes: "You allowed it", didNo: "You didn’t allow it",
       afterYes: "Changed. 9 new tests, all passing.",
       afterNo: "Left them alone. What should I do differently?",
       again: "Ask me again",
