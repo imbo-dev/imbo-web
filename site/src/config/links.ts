@@ -10,8 +10,8 @@ export const links = {
   ios: "https://testflight.apple.com/join/et9J8G5m",
   /** 安卓安装包，App 仓库的 scripts/android.sh 传上去的 */
   android: `${latest}/download/Imbo-android.apk`,
-  /** 占位：命令行的自架说明，2.0 文档站有了再换 */
-  selfHost: "https://github.com/imbo-dev/imbo#self-hosting",
+  /** 自架说明，两种语言的 README 各有一节 */
+  selfHost: { en: "https://github.com/imbo-dev/imbo#self-hosting", zh: "https://github.com/imbo-dev/imbo/blob/main/README.zh.md#自己架服务器" },
   github: "https://github.com/imbo-dev/imbo",
   license: "https://github.com/imbo-dev/imbo/blob/main/LICENSE",
   support: "support@imbo.dev",

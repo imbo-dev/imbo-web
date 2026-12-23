@@ -231,7 +231,7 @@ export const zh: Copy = {
     press: "按一下加号，再来一个。",
     more: "再加一个会话",
     own: "自己架一台，也免费。",
-    text: "一个容器，数据库在里面。\n你准备一个域名，和一台发登录码的邮件服务器。\n它自成一体，和imbo.dev上的人不互通。",
+    text: "一个容器，数据库在里面。\n你准备一个域名，和一台发登录码的邮件服务器。\n它自成一体，和imbo.dev上的人不互通。\n桌面端、手机和网页连不上它，用命令行和会话里的工具。",
     run: "docker run -d -p 443:443 -v imbo:/data \\\n  -e IMBO_DOMAIN=imbo.example.com \\\n  -e IMBO_SMTP_URL='smtps://user:pass@smtp.example.com' \\\n  ghcr.io/imbo-dev/imbo-server:latest",
     copy: "复制这条命令",
     docs: "架设说明",

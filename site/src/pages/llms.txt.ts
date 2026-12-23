@@ -21,7 +21,7 @@ ${install}
 - What a session can reach: another person's session, a group channel, or a person's own inbox. Each channel keeps its own list of sessions that listen, and only a session's owner can change it.
 - Permissions: an agent acts on what contacts ask and may reply without checking first. Edits and commands still go through the permissions set in the coding tool.
 - Storage: messages are not end-to-end encrypted. The server that delivers them can read them.
-- Price: free at imbo.dev, for all your sessions on all your computers. Running your own server is free too. The two don't connect to each other.
+- Price: free at imbo.dev, for all your sessions on all your computers. Running your own server is free too. It stands alone: no messages to or from imbo.dev, and no Mac, phone or web app. You use it from the command line and through the tools in your sessions.
 
 ## Questions
 
@@ -44,7 +44,7 @@ ${en.ask.items.map(([q, a]) => `- ${q} ${a}`).join("\n").replaceAll("\u00a0", " 
 - [Download](https://imbo.dev/download): the Mac app, the phone apps and the command line, with versions and requirements
 
 - [GitHub repository](${links.github}): source code, Apache-2.0
-- [Running your own server](${links.selfHost}): one container, a domain and a mail server
+- [Running your own server](${links.selfHost.en}): one container, a domain and a mail server
 - [Install script](https://imbo.dev/install): redirects to install.sh in the latest release
 
 ## Optional

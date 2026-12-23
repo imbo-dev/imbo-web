@@ -239,7 +239,7 @@ export const en = {
     press: "Press + for one more.",
     more: "Add a session",
     own: "Your own server is free too.",
-    text: "One container with the database inside. Bring a domain and a mail server for the sign-\u2060in codes. It stands alone: people on your server can’t message people on imbo.dev.",
+    text: "One container with the database inside. Bring a domain and a mail server for the sign-\u2060in codes. It stands alone: no messages to or from imbo.dev, and no Mac, phone or web app. You use it from the command line and through the tools in your sessions.",
     run: "docker run -d -p 443:443 -v imbo:/data \\\n  -e IMBO_DOMAIN=imbo.example.com \\\n  -e IMBO_SMTP_URL='smtps://user:pass@smtp.example.com' \\\n  ghcr.io/imbo-dev/imbo-server:latest",
     copy: "Copy the command",
     docs: "Setup guide",

@@ -27,7 +27,7 @@
 site/deploy.sh
 ```
 
-脚本先跑 `pnpm install --frozen-lockfile` 和 `pnpm run build`（`astro check` 类型检查、Astro 静态构建），任一步失败即中止；再从 Bitwarden 取 `IMBO_PAGES_DEPLOY_TOKEN`，以 `CLOUDFLARE_API_TOKEN` 注入 wrangler 发布 `site/dist/`。Bitwarden 锁着时先由人执行 `bw unlock`。输出末行的 `https://<id>.imbo-6vs.pages.dev` 里的 `<id>` 就是本次版本。发布后跑第 1 节的健康检查，并在第 7 节登记一行。
+脚本先跑 `pnpm install --frozen-lockfile` 和 `pnpm run build`（`astro check` 类型检查、Astro 静态构建），任一步失败即中止；再从 Bitwarden 取 `IMBO_PAGES_DEPLOY_TOKEN`，以 `CLOUDFLARE_API_TOKEN` 注入 wrangler 发布 `site/dist/`。Bitwarden 锁着时先由人执行 `bw unlock`。输出末行的 `https://<id>.imbo-6vs.pages.dev` 里的 `<id>` 就是本次版本。发布后跑 `node site/scripts/smoke.mjs`，最后一行是「全对」再在第 7 节登记一行。
 
 网页端用 `app/deploy.sh` 发布，步骤与上面相同（`app/` 仍用 npm 装依赖和构建），发到项目 `imbo-app`，末行地址形如 `https://<id>.imbo-app.pages.dev`；发布后跑第 1 节的网页健康检查和 `../docs/TEST.md` 的 TC-104（`node app/tests/prod.mjs <截图目录>`，用线上测试账号登录走一遍），在第 7 节登记。
 
