@@ -6,6 +6,10 @@
 .ground { position: fixed; inset: 0 0 auto; height: var(--screen, 100dvh); overflow: hidden; color: var(--semantic-color-text-primary); background: var(--semantic-color-surface-raised); font-size: var(--t-body); user-select: none; -webkit-user-select: none; }
 .ground :is(input, textarea, .bubble, .num, .v-doc, .nod pre, .nod ul, .info dd, .is-text) { user-select: text; -webkit-user-select: text; }
 .ground :is(.bubble button, .bubble time) { user-select: none; -webkit-user-select: none; }
+
+/* iPhone 的 Safari 拿顶边、底边那个固定元素的底色涂状态栏和工具栏，8 高的不认，20 高的认。这两条自己不画出来，只报颜色：单子、大图盖上来时跟着变，收起时一起变回。颜色由程序标，写成 :has() 收起时 Safari 不重算。压暗的比例跟着 --semantic-color-surface-scrim */
+.edge { position: fixed; z-index: 99; inset: 0 0 auto; box-sizing: border-box; height: 20px; padding-bottom: 20px; pointer-events: none; background: var(--semantic-color-surface-raised) content-box; transition: background-color .3s; } .edge.is-low { inset: auto 0 0; } .edge.is-view { background-color: var(--semantic-color-surface-background); }
+.edge.is-dim { background-color: color-mix(in srgb, var(--semantic-color-surface-raised) 68%, #000); } [data-theme="dark"] .edge.is-dim { background-color: color-mix(in srgb, var(--semantic-color-surface-raised) 44%, #000); } .edge.is-low.is-dim { background-color: var(--semantic-color-surface-overlay); }
 .fi { display: inline-grid; } .fi svg { width: var(--fi); height: var(--fi); fill: currentColor; }
 :where(.wide, .phone) a { color: inherit; text-decoration: none; }
 .link { color: var(--semantic-color-text-link); }

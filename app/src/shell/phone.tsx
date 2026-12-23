@@ -13,7 +13,7 @@ import { goUp, groupPath, groupSetPath, navigate, parentOf, placeOf, type Place 
 import { AddContact } from "@/people/add"
 import { ContactRows } from "@/people/contacts"
 import { PersonPage } from "@/people/person"
-import { B, BarBones, Bones, Failed, Ghost, layer, sideOf, Stay, Swap, useStay } from "@/ui/bits"
+import { B, BarBones, Bones, Edges, Failed, Ghost, layer, sideOf, Stay, Swap, useStay } from "@/ui/bits"
 import { Place as Badge, TalkFace, Tile } from "@/ui/faces"
 import { BottomSheet } from "@/ui/frame"
 import { F, I } from "@/ui/icons"
@@ -424,6 +424,7 @@ export function Mobile({ s, u, dev, path }: View & { path: string }) {
       <Stay on={!!u.view} ms={240}>
         {u.view && <Viewer dev={dev} view={u.view} />}
       </Stay>
+      <Edges is={u.view ? "is-view" : u.sheet ? "is-dim" : ""} />
     </div>
   )
 }

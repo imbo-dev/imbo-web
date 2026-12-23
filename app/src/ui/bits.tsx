@@ -179,6 +179,14 @@ export const layer = (x: Layer) => (
 /** One layer: without `on` it plays its way out and goes. Another `k` is another one. */
 export const Stay = ({ on, k = "x", ms = 480, children }: { on: boolean; k?: string; ms?: number; children: ReactNode }) => useStay(on ? [{ key: k, node: children }] : [], ms).map(layer)
 
+/** What Safari colours its bars by, above and below the page: what lies over the page changes them too. */
+export const Edges = ({ is }: { is: "" | "is-dim" | "is-view" }) => (
+  <>
+    <i className={`edge ${is}`} />
+    <i className={`edge is-low ${is}`} />
+  </>
+)
+
 /** A frame whose content changed grows from its old height to the new one: that of the last thing in it. */
 export function useHeight(ref: RefObject<HTMLElement | null>, also?: Keyframe) {
   const was = useRef(0)

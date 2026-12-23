@@ -1113,6 +1113,21 @@ await run({
       must(await msg(p, words).locator(".bubble").evaluate((el) => [el, ...el.querySelectorAll("*")].every((x) => getComputedStyle(x).userSelect === "none")), "holding it selects no words")
       await p.snap("phone-held")
     })
+    // Safari on an iPhone paints what is above and below the page in the colours of these two.
+    await step("the bars around the page are as dark as the page under a sheet, by day and by night", p, async () => {
+      const off = () =>
+        p.page.evaluate(() => {
+          const c = document.createElement("canvas").getContext("2d", { willReadFrequently: true }), of = (q) => getComputedStyle(document.querySelector(q)).backgroundColor
+          const px = (...on) => (on.forEach((x) => ((c.fillStyle = x), c.fillRect(0, 0, 1, 1))), [...c.getImageData(0, 0, 1, 1).data])
+          const far = (a, b) => Math.max(...a.map((x, i) => Math.abs(x - b[i])))
+          return Math.max(far(px(of(".edge")), px(of(".root"), of(".scrim"))), far(px(of(".edge.is-low")), px(of(".sheet"))))
+        })
+      for (const colorScheme of ["dark", "light"]) {
+        await p.page.emulateMedia({ colorScheme })
+        await p.page.locator(`.phone[data-theme=${colorScheme}]`).waitFor()
+        await until(`the same when it is ${colorScheme}`, async () => (await off()) <= 2)
+      }
+    })
     await step("Back closes what lies over the chat, then leaves picking, and the chat stays", p, async () => {
       const at = p.page.url(), picking = p.page.getByText("1 picked"), back = () => p.page.goBack()
       await back()
