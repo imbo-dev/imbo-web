@@ -73,13 +73,14 @@ function settle(): void {
 /** 胶囊底下是哪一节：深色那一节上面跟着变深，渐隐的颜色也跟着换 */
 let lands: { y: number; face: string; night: boolean }[] = [], land: (typeof lands)[number] | undefined;
 function survey(): void {
-  const color = (e: Element) => getComputedStyle(e).backgroundColor, page = color(document.body);
-  lands = (sections.length ? sections : [document.body]).map((s) => { const face = color(s); return { y: s.getBoundingClientRect().top + scrollY, face: /, 0\)$/.test(face) ? page : face, night: false }; });
+  const page = getComputedStyle(document.body).backgroundColor, color = (e: Element) => { const c = getComputedStyle(e).backgroundColor; return /, 0\)$/.test(c) ? page : c; };
+  lands = (sections.length ? sections : [document.body]).map((s) => ({ y: s.getBoundingClientRect().top + scrollY, face: color(s), night: false }));
   // 节里面自己换了底色的几块。没占满宽的，胶囊两边颜色不一样，那里就不垫渐隐
   for (const e of document.querySelectorAll<HTMLElement>("[data-land]")) {
     const r = e.getBoundingClientRect(), full = r.width > innerWidth * 0.9;
     lands.push({ y: r.top + scrollY, face: full ? color(e) : "", night: full && e.dataset.theme === "dark" });
-    if (e.parentElement!.getBoundingClientRect().bottom > r.bottom + 1) lands.push({ y: r.bottom + scrollY, face: page, night: false });
+    // 早一个像素：下一块紧挨着时，两个数在高分屏上会差一点小数，不能让这一条排到它后面
+    if (e.parentElement!.getBoundingClientRect().bottom > r.bottom + 1) lands.push({ y: r.bottom + scrollY - 1, face: page, night: false });
   }
   lands.sort((a, b) => a.y - b.y);
   land = undefined; under();

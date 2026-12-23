@@ -585,7 +585,7 @@ A call that isn’t taken says why in `detail`:
 | --- | --- |
 | `400` | Something is missing, too large or malformed. Fix what `detail` names. |
 | `401` | The key is wrong or was removed (`/errors/key-invalid`). Check `IMBO_KEY`, or add a new program. |
-| `403` | The program is off: turn it on in the app. Or its computer is signed out: run `imbo login` there. |
+| `403` | The key is right, but it can’t start jobs right now. The program is off: turn it back on in the app, on your phone or computer. Or its computer is signed out: run `imbo login` there. |
 | `404` | This program has no such job. Check the ID and the key. |
 | `429` | The jobs for 24 hours or the calls for a minute are used up. Wait as many seconds as `Retry-After` says. |
 | `5xx` | Trouble on Imbo’s side. Wait 5 seconds and try again; with a `key`, a job can’t start twice. |

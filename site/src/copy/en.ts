@@ -90,8 +90,9 @@ export const en = {
     tabs: { all: "All", wait: "Waiting for you", busy: "Busy" },
     find: "Find a session, project or computer",
     none: "Nothing by that name.",
-    idle: "more idle",
-    fold: "Fold",
+    /** 折起来的那几个。sure 是里头每一个都说得准闲着 */
+    rest: (n: number, sure: boolean) => `${n} more${sure ? " idle" : ""}`,
+    fold: (sure: boolean): string => (sure ? "Hide idle ones" : "Show less"),
     states: { busy: "Busy", wait: "Waiting for you", idle: "Idle" },
     projects: [
       ["storefront", "MacBook Pro", [
@@ -99,11 +100,11 @@ export const en = {
         ["Translations", "opencode"], ["Analytics check", "claude"], ["Accessibility pass", "claude"], ["Old browsers", "cursor"]]],
       ["pay-gateway", "Mac mini", [
         ["p95 hunt", "codex", "busy"], ["Refund check", "claude", "wait", "2 don’t match. How do I book them?", 2], ["Risk rule replay", "codex", "busy"],
-        ["Certificate swap", "antigravity", "wait", "Sign in again on the computer"], ["Sandbox", "claude"]]],
+        ["Certificate swap", "opencode", "wait", "Sign in again on the computer"], ["Sandbox", "claude"]]],
       ["ledger", "build-box", [
         ["v2 migration", "claude", "busy"], ["Nightly run", "antigravity"], ["Migration 0042", "codex"], ["Stuck export", "claude"], ["Slow queries", "codex"]]],
       ["ios-app", "MacBook Pro", [
-        ["iOS 26", "cursor", "busy"], ["Push certificates", "claude"], ["Launch time", "claude"], ["Screenshot tests", "antigravity"]]],
+        ["Launch time", "claude", "busy"], ["iOS 26", "cursor"], ["Push certificates", "claude"], ["Screenshot tests", "antigravity"]]],
       ["infra", "build-box", [
         ["Release script", "claude", "busy"], ["Log archive", "codex"], ["Backup drill", "claude"], ["Alert noise", "opencode"]]],
       ["growth-lab", "Mac mini", [

@@ -5,7 +5,7 @@ export const roster = [
   "a001", "a008", "a015", "a030", "a109", "a020", "a067", // storefront
   "a006", "a057", "a016", "a071", "a074", // pay-gateway
   "a130", "a005", "a104", "a152", "a086", // ledger
-  "a068", "a055", "a129", "a111", // ios-app
+  "a129", "a068", "a055", "a111", // ios-app
   "a024", "a144", "a087", "a153", // infra
   "a094", "a033", "a115", "a046", // growth-lab
   "a093", "a010", // docs-site

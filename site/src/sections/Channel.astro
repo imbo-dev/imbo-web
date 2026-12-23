@@ -18,7 +18,7 @@ const { t } = Astro.props, c = t.channel, all = c.sessions.length, on = c.sessio
       <button class="key is-send state-layer focus-ring" type="button" data-send><span>{c.send}</span><Icon name="arrow-up" size={20} /></button>
     </div>
     <p class="hint post-n"><b data-count aria-live="polite">{c.count(on, all)}</b><span>{c.hint}</span></p>
-    <ul class="ui ears">
+    <ul class="ui ears" data-land>
       {c.sessions.map((s, i) => <li class="ear" data-ear data-ink={i % 2 ? "" : undefined}>
         <span class="slot-h" data-head><span class="up"><Duo kind={i % 2 ? "ink" : "white"} /></span><span class="down"><Duo kind={i % 2 ? "ink-asleep" : "white-asleep"} /></span></span>
         <p class="bubble is-tail reply" data-reply aria-hidden="true">{s.says}</p>

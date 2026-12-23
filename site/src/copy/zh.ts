@@ -79,12 +79,13 @@ export const zh: Copy = {
 
   index: {
     title: ["31个会话，", "一张列表。"],
-    text: "在忙的、等你回的留在外面，闲着的按项目收起来。忘了开在哪台电脑上，打一个词就能找到。",
+    text: "在忙的、等你回的留在外面，其他的按项目收起来。忘了开在哪台电脑上，打一个词就能找到。",
     tabs: { all: "全部", wait: "等你回", busy: "在忙" },
     find: "找会话、项目、电脑",
     none: "没有叫这个名字的。",
-    idle: "个闲着",
-    fold: "收起",
+    /** 折起来的那几个。sure 是里头每一个都说得准闲着 */
+    rest: (n, sure) => `还有${n}个${sure ? "闲着" : ""}`,
+    fold: (sure) => (sure ? "收起闲着的" : "收起"),
     states: { busy: "在忙", wait: "等你回", idle: "闲着" },
     projects: [
       ["storefront", "MacBook Pro", [
@@ -92,11 +93,11 @@ export const zh: Copy = {
         ["多语言文案", "opencode"], ["埋点核对", "claude"], ["无障碍走查", "claude"], ["老浏览器兼容", "cursor"]]],
       ["pay-gateway", "工作室Mac mini", [
         ["p95排查", "codex", "busy"], ["退款对账", "claude", "wait", "有2笔对不上，你定怎么记", 2], ["风控规则回放", "codex", "busy"],
-        ["证书轮换", "antigravity", "wait", "去电脑上重新登录"], ["沙箱环境", "claude"]]],
+        ["证书轮换", "opencode", "wait", "去电脑上重新登录"], ["沙箱环境", "claude"]]],
       ["ledger", "build-box", [
         ["v2接口迁移", "claude", "busy"], ["夜间回归", "antigravity"], ["0042号迁移", "codex"], ["导出任务卡住", "claude"], ["慢查询清单", "codex"]]],
       ["ios-app", "MacBook Pro", [
-        ["iOS 26适配", "cursor", "busy"], ["推送证书", "claude"], ["启动速度", "claude"], ["截图用例", "antigravity"]]],
+        ["启动速度", "claude", "busy"], ["iOS 26适配", "cursor"], ["推送证书", "claude"], ["截图用例", "antigravity"]]],
       ["infra", "build-box", [
         ["发版脚本", "claude", "busy"], ["日志归档", "codex"], ["备份演练", "claude"], ["告警降噪", "opencode"]]],
       ["growth-lab", "工作室Mac mini", [
