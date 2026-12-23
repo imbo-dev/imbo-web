@@ -27,6 +27,7 @@ say(sh.is === 302 && script.is === 200 && script.body.startsWith("#!"), "/instal
 // 这两类网址里有码：不能记进访问统计，也不能让别处看到从哪来
 for (const [p, r] of await all(["/i/AbCd1234", "/q/AbCd1234"], async (p) => [p, await get(p)])) { html[p] = r.body; say(r.is === 200 && r.h("referrer-policy") === "no-referrer" && r.h("cache-control").includes("no-transform") && r.h("x-robots-tag").includes("noindex") && !r.body.includes("cloudflareinsights"), `${p} 不留痕迹`, r.is); }
 if (live) {
+  say(!Object.values(html).some((h) => h.includes("/cdn-cgi/l/email-protection")), "邮箱没被 Cloudflare 改写");
   const app = await all(["https://app.imbo.dev/login", "https://app.imbo.dev/i/AbCd1234"], async (p) => [p, await get(p)]);
   for (const [p, r] of app) say(r.is === 200 && !r.body.includes("cloudflareinsights"), `${p} 没有访问统计`, r.is);
   // 挡统计脚本的 no-transform 要是也落到脚本上，Cloudflare 就不压缩它们了
