@@ -128,7 +128,7 @@ const SCENES: Record<string, Scene> = {
     path: "/groups/new",
     before: (w) => {
       w.requests.push({ id: 903, kind: "group", from: ref("sasha"), group: { id: 6121204, name: "Sandbox 联调", avatar_url: undefined }, note: "回调的问题都在这个群里对。", status: "pending", member_count: 3 })
-      w.sent.push({ id: 904, kind: "join", from: ref("me"), group: { id: 6120931, name: "灰度与回滚 · 支付", avatar_url: undefined }, status: "pending", member_count: 9 })
+      w.sent.push({ id: 904, kind: "join", from: ref("me"), group: { id: 6120931, name: "灰度与回滚 · 支付", avatar_url: undefined }, status: "pending", member_count: 9, group_owner: ref("he") })
     },
   },
   invite: { path: "/groups/5530276/invite" },

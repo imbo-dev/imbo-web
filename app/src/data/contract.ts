@@ -628,9 +628,10 @@ export const linkJoined = z.object({ group: groupRef })
 /**
  * API-009 with `include=join`: a contact request (`kind` contact, maybe with a note), a group invitation (`kind` group, with
  * its group), or a request to join a group I own or am an admin of (`kind` join, to the group, so without `to`).
+ * `group_owner`: of a group I asked to join.
  */
 export const request = z
-  .object({ id: z.number(), kind: z.string(), from: accountRef, to: accountRef.optional(), group: groupRef.optional(), note: z.string().optional(), status: z.string(), created_at: time.optional(), avatar_url: avatarUrl, group_avatar_url: avatarUrl, member_count: z.number().optional() })
+  .object({ id: z.number(), kind: z.string(), from: accountRef, to: accountRef.optional(), group: groupRef.optional(), note: z.string().optional(), status: z.string(), created_at: time.optional(), avatar_url: avatarUrl, group_avatar_url: avatarUrl, member_count: z.number().optional(), group_owner: accountRef.optional() })
   // The pictures come beside the names they belong to.
   .transform(({ avatar_url, group_avatar_url, ...r }): typeof r => ({ ...r, from: { ...r.from, avatar_url: r.from.avatar_url ?? avatar_url }, group: r.group && { ...r.group, avatar_url: r.group.avatar_url ?? group_avatar_url } }))
 export const requests = z.object({ requests: z.array(request) })

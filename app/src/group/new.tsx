@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react"
 import { Hash, Search } from "lucide-react"
-import type { GroupHit, LinkPreview } from "@/data/contract"
+import type { AccountRef, GroupHit, LinkPreview } from "@/data/contract"
 import { applyToGroup, createGroup, dataOf, getState, groupOf, joinLink, link, nameOf, retry, searchGroups, type State } from "@/data/store"
 import { ApiError, isOver, messageOf } from "@/data/layer"
 import { t } from "@/i18n"
@@ -22,12 +22,15 @@ const FIRST = { tab: "find" as "find" | "make", find: "", name: "", pick: [] as 
 type Kept = typeof FIRST
 type Part = { s: State; f: Kept; put: (change: Partial<Kept>) => void }
 
+/** "9 people · Owner Ada", or what of it is known. */
+const about = (n?: number, owner?: AccountRef) =>
+  [n === undefined ? "" : n === 1 ? t("1 person") : t("{n} people", { n }), owner ? t("Owner {name}", { name: owner.name }) : ""].filter(Boolean).join(" · ")
+
 /** A group that was found: open it when I'm in it, else ask to join. */
 function Hit({ s, g, onAsked }: { s: State; g: GroupHit; onAsked: (g: GroupHit) => void }) {
   const [open, setOpen] = useState(false), [note, setNote] = useState("")
   const { error, busy, run } = useTry()
   const end = g.joined || groupOf(s, g.id) ? "in" : g.applied ? "wait" : open ? "" : "ask"
-  const n = g.member_count === 1 ? t("1 person") : t("{n} people", { n: g.member_count })
   const ask = () =>
     run(async () => {
       try {
@@ -53,7 +56,7 @@ function Hit({ s, g, onAsked }: { s: State; g: GroupHit; onAsked: (g: GroupHit) 
         <Place name={g.name} src={g.avatar_url} size={48} />
         <span className="line-t">
           <b title={g.name}>{g.name}</b>
-          <small>{`${n} · ${t("Owner {name}", { name: g.owner.name })}`}</small>
+          <small>{about(g.member_count, g.owner)}</small>
         </span>
         <Swap k={end} cls="hit-end">
           {end === "in" ? (
@@ -202,13 +205,13 @@ function Find({ s, f, put }: Part) {
           {s.joinRequests.length > 0 && (
             <div className="g-hits">
               <h4>{t("Requested")}</h4>
-              {s.joinRequests.map(({ id, group: g, member_count: n }) => (
+              {s.joinRequests.map(({ id, group: g, member_count: n, group_owner: owner }) => (
                 <div key={id} className="hit">
                   <div className="line">
                     <Place name={g!.name} src={g!.avatar_url} size={48} />
                     <span className="line-t">
                       <b title={g!.name}>{g!.name}</b>
-                      {n !== undefined && <small>{n === 1 ? t("1 person") : t("{n} people", { n })}</small>}
+                      <small>{about(n, owner)}</small>
                     </span>
                   </div>
                 </div>

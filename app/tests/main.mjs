@@ -311,9 +311,12 @@ await run({
     const b = await visit("bob")
     stage("many", "bob", "40")
     await b.enter()
-    await step("of dozens of sessions some stand in the list, and the rest are a press away", b, async () => {
+    await step("dozens that were just opened are all in the list, which scrolls", b, async () => {
       await b.go("/sessions")
-      await b.key(/^\d+ more/).first().waitFor()
+      const first = b.page.locator(".dir").getByRole("button", { name: /Shard 01/ })
+      await first.scrollIntoViewIfNeeded()
+      await first.click()
+      await b.page.getByPlaceholder("Message Shard 01").waitFor()
       await b.snap("many")
     })
     await step("one of them is found by its name", b, async () => {

@@ -152,12 +152,12 @@ def reply(title, *words):
 
 
 def closed(title):
-    """A Codex session of alice's that is over, and that her computer doesn't open again. Prints its agent ID."""
+    """A Cursor session of alice's that is over, and that her computer doesn't open again. Prints its agent ID."""
     at, alice = str(uuid.uuid5(uuid.NAMESPACE_URL, title)), app("alice")
     now = lambda on: until(lambda: next((a["id"] for a in do("GET", "/v1/agents", alice)["agents"] if a["title"] == title and a["online"] == on), None), 15)
-    P.imbo("alice", "dev", "fake-session", at, "--title", title, "--tool", "codex")
+    P.imbo("alice", "dev", "fake-session", at, "--title", title, "--tool", "cursor")
     now(True)
-    P.imbo("alice", "dev", "fake-session", at, "--title", title, "--tool", "codex", "--remove")
+    P.imbo("alice", "dev", "fake-session", at, "--title", title, "--tool", "cursor", "--remove")
     print(now(False))
 
 
