@@ -85,11 +85,11 @@ export function journey(root: HTMLElement, hero: Hero, courier: Courier, stops: 
       const dive = smooth(span(q1, 0.76, 1)), size = mix(mix(u0, mid, smooth(span(q1, 0, 0.5))), 0.05, dive);
       Object.assign(b, {
         ...m, x: mix(m.x, x + Math.sin(q1 * Math.PI) * innerWidth * 0.05, w), y: mix(m.y, py, w) - y,
-        unit: mix(m.unit, size, w), show: Math.max(m.show, w), dots: mix(m.dots, 1, w), hw: mix(m.hw, 46, w), hh: mix(m.hh, 29, w),
+        unit: mix(m.unit, size, w), show: Math.max(m.show, w), dots: mix(m.dots, 1, span(w, 0.45, 1)), hw: mix(m.hw, 46, w), hh: mix(m.hh, 29, w),
         side: m.side, roll: mix(m.roll, -0.12 + 0.55 * Math.sin(q1 * 5.2) + dive * 1.2, w), yaw: mix(m.yaw, 0.35 * Math.sin(q1 * 6), w), pitch: mix(m.pitch, 0.1 - tip, w),
       });
       if (w > 0) b.hop = hops(t, w);
-      words = 1 - w;
+      words = 1 - span(w, 0, 0.45); // 字先淡掉，点再出来，两样不叠在一起
       courier.show(b, dark, w * smooth(span(u0 - b.unit, 0, u0 * 0.35)));
       if (onHero) hero.draw({ ...b, y: b.y + y }, dark, 1 - w * 0.6);
     } else {

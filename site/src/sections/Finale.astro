@@ -43,7 +43,7 @@ const { t } = Astro.props, a = t.ask, e = t.end, name = { white: a.white, ink: a
   .ln { display: flex; align-items: end; gap: calc(var(--u) * 1.1); } .ln:is(.white, .you) { flex-direction: row-reverse; }
   .face-d { --d: clamp(38px, calc(var(--u) * 5.6), 104px); position: relative; flex: none; width: var(--d); height: var(--d); scale: -1 1; } .face-d .duo img { position: absolute; left: 50%; top: 50%; width: 165%; max-width: none; height: auto; translate: -50% -50%; }
   .st { position: relative; isolation: isolate; display: grid; justify-items: start; gap: .5em; min-width: 0; } .ln:is(.white, .you) .st { justify-items: end; }
-  .nm { margin: 0 1em; font-size: clamp(12.5px, calc(var(--u) * 1.06), 17px); font-weight: 500; line-height: 1.2; color: var(--fg3); } .last .nm { justify-self: end; }
+  .nm { margin: 0 1em; font-size: clamp(12.5px, calc(var(--u) * 1.06), 17px); font-weight: 500; line-height: 1.2; color: var(--fg3); } .last .nm { justify-self: end; } .log > .last { gap: .5em; padding-top: calc(var(--u) * 1.5 - .5em); }
   .blob { position: relative; box-sizing: border-box; width: fit-content; max-width: calc(var(--u) * 80); border-radius: var(--rc); background: var(--face); color: var(--semantic-color-message-on-other); }
   .ln { --face: var(--semantic-color-message-other); } .ln.white { --face: var(--semantic-color-message-agent); } .ln.you { --face: var(--semantic-color-message-own); } .white .blob { color: var(--semantic-color-message-on-agent); } .you .blob { color: var(--semantic-color-message-on-own); }
   .tx { font-size: 1em; font-weight: 700; text-wrap: pretty; } .blob[data-hug] .tx { text-wrap: balance; } .s .tx, .a .tx { font-weight: 600; }
@@ -88,7 +88,7 @@ const { t } = Astro.props, a = t.ask, e = t.end, name = { white: a.white, ink: a
   @media (min-width: 761px) and (max-aspect-ratio: 1) { [data-play] .big h2 .ph { display: block; } [data-play] .big h2 { font-size: min(25vw, var(--h) * .29); } :lang(zh)[data-play] .big h2 { font-size: min(15.6vw, var(--h) * .27); } }
   @media (max-width: 1000px) { .foot nav { display: grid; grid-template-columns: auto auto; gap: 2px 40px; } }
   @media (max-width: 760px) {
-    .fin { --u: min(1.9vw, 1.12svh); } .fin-room { padding-inline: 14px; } .log { gap: 14px; } .log > li { gap: 10px; } .ln { gap: 7px; }
+    .fin { --u: min(1.9vw, 1.12svh); } .fin-room { padding-inline: 14px; } .log { gap: 14px; } .log > li { gap: 10px; } .log > .last { gap: 6px; padding-top: 4px; } .ln { gap: 7px; }
     .ln.s { --rc: 20px; } .ln.l { --rc: 28px; } .ln.xl { --rc: 38px; } .ln.a { --rc: 24px; } .s .blob { padding: 9px 15px; } .l .blob { padding: 14px 20px 17px; font-size: min(11.2vw, 6.4svh); } :lang(zh) .l .blob { font-size: min(9.6vw, 5.6svh); } .xl .blob { padding: 12px 24px 21px; font-size: min(18.4vw, 10.4svh); } :lang(zh) .xl .blob { padding: 14px 24px 18px; font-size: min(14vw, 8svh); } .xl .dots { padding-block: 16px; } .a .blob { padding: 13px 18px 15px; } [data-play] .a .blob { font-size: max(19px, calc(var(--u) * var(--k) * .8)); } .a .blob, .s .blob { max-width: 100%; }
     .a .w { white-space: normal; } .a .v { white-space: nowrap; }
     .face-d { --d: 34px; } .big h2 { font-size: min(20vw, 13svh); } :lang(zh) .big h2 { font-size: min(15.4vw, 11svh); } .big-b { display: grid; justify-items: start; gap: 12px; margin-top: 20px; }
