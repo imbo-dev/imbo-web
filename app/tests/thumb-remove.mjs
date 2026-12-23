@@ -1,6 +1,6 @@
 // TC-624 (docs/TEST.md): the × on a picture attached in the web composer is on top of the thumbnail and takes it off,
 // against the local test server (`IMBO_WEB_ORIGIN=http://localhost:5190 crates/scripts/local-env.sh up alice:bob`); the
-// page must be http://localhost:5190 (`npm run dev`) and the files in ~/.cache/imbo-test/media. Sets up the 前置 itself.
+// page must be http://localhost:5190 (`pnpm dev`) and the files in ~/.cache/imbo-test/media. Sets up the 前置 itself.
 // Prints PASS/FAIL per step, then any console errors the steps don't expect. Codes are read from $L/server.log and never
 // printed.
 // usage: node web/app/tests/thumb-remove.mjs <screenshot dir>

@@ -1,5 +1,5 @@
 // TC-518 (docs/TEST.md): the Account page selling Alipay time packs (FLOW-ALIPAY-PACK), against the local test server
-// with billing on and the fake Alipay (§3「支付宝时长包」, seeded). The page must be http://localhost:5190 (`npm run dev`).
+// with billing on and the fake Alipay (§3「支付宝时长包」, seeded). The page must be http://localhost:5190 (`pnpm dev`).
 // It ends alice's and bob's trials itself and pays on the fake cashier, then prints PASS/FAIL per step and any console
 // errors. Codes are read from $L/server.log and never printed; neither are the signatures of orders.
 // usage: node web/app/tests/alipay.mjs <screenshot dir>

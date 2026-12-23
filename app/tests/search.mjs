@@ -1,5 +1,5 @@
 // TC-569 (docs/TEST.md): finding messages in a chat on the web against the local test server, started with
-// `crates/scripts/local-env.sh up alice:bob`; the page must be http://localhost:5190 (`npm run dev`). Sets up the 前置 itself:
+// `crates/scripts/local-env.sh up alice:bob`; the page must be http://localhost:5190 (`pnpm dev`). Sets up the 前置 itself:
 // bob sends 62 messages, 29 a minute under the rate limit (about 2 minutes). Prints PASS/FAIL per step, then any unexpected
 // console errors. Codes are read from $L/server.log and never printed.
 // usage: node web/app/tests/search.mjs <screenshot dir>

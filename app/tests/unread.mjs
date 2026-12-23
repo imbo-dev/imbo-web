@@ -2,7 +2,7 @@
 // and the count on it (RULE-031) — in a pane this page has shown before, when messages leave one right after another as
 // the chat opens, and when the chat list's answers come late — against the local test server. Setup is the TCs' 前置:
 // `crates/scripts/local-env.sh up alice:bob,alice:carol`, then tests/seed.sh. The page is $IMBO_WEB,
-// http://localhost:5190 (`npm run dev`) when that isn't set, and the server's IMBO_WEB_ORIGIN must be the same address.
+// http://localhost:5190 (`pnpm dev`) when that isn't set, and the server's IMBO_WEB_ORIGIN must be the same address.
 // bob's messages go through the API with his computer's token, so eleven leave within 0.2 s; the server takes 30 a
 // minute in one chat, the seed's included, so the steps wait for room. Prints PASS/FAIL per step, then any console errors the steps
 // don't expect. Codes are read from $L/server.log and never printed. Optional TC numbers after the directory run only

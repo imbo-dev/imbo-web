@@ -1,6 +1,6 @@
 // TC-572 (docs/TEST.md): the message box is one line tall when empty, grows with its text up to four lines, then
 // scrolls inside without a scrollbar, against the local test server, started with `crates/scripts/local-env.sh up
-// alice:bob`; the page must be http://localhost:5190 (`npm run dev`). Sets up the rest of the 前置 itself.
+// alice:bob`; the page must be http://localhost:5190 (`pnpm dev`). Sets up the rest of the 前置 itself.
 // Prints PASS/FAIL per step, then any console errors the steps don't expect. Codes are read from $L/server.log and never
 // printed.
 // usage: node web/app/tests/composer.mjs <screenshot dir>

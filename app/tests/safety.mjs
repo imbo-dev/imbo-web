@@ -1,5 +1,5 @@
 // TC-221~TC-237 (docs/TEST.md): pictures, blocking, reporting and the admin pages in the web app, against the local test
-// server started as §3「网页举报、屏蔽、封禁与头像」says. The page must be http://localhost:5190 (`npm run dev`). The cases
+// server started as §3「网页举报、屏蔽、封禁与头像」says. The page must be http://localhost:5190 (`pnpm dev`). The cases
 // build on each other and run in order on one set of data. Prints PASS/FAIL per step, the report IDs it made, then any
 // unexpected console errors.
 // usage: node web/app/tests/safety.mjs <screenshot dir>

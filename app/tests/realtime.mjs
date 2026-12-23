@@ -1,6 +1,6 @@
 // TC-464 (docs/TEST.md): the web page shows a new session and new messages without a reload, as the server tells it what
 // changed (FLOW-LIVE, API-079), against the local test server. Setup is the TC's 前置 (§3「网页和 App 实时更新」); the page
-// must be http://localhost:5190 (`npm run dev`). Step 5 stops the server and starts it again on the same data; step 6
+// must be http://localhost:5190 (`pnpm dev`). Step 5 stops the server and starts it again on the same data; step 6
 // sends the tab to the background by setting document.hidden and firing visibilitychange, as a headless browser has no
 // other tab to switch to. Prints PASS/FAIL per step with how long each change took to show, then any console errors the
 // steps don't expect. Codes are read from $L/server.log and never printed.

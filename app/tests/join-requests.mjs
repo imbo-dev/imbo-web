@@ -1,6 +1,6 @@
 // TC-615 (docs/TEST.md): accepting or declining requests to join a group in the web's request list (FLOW-GROUP-APPROVE),
 // against the local test server started with `crates/scripts/local-env.sh up alice:bob,alice:carol`; the page
-// must be http://localhost:5190 (`npm run dev`). Sets up the 前置 itself: alice makes t615 and lets anyone find it, and
+// must be http://localhost:5190 (`pnpm dev`). Sets up the 前置 itself: alice makes t615 and lets anyone find it, and
 // carol asks to join with the note T615 carol; dave, whom local-env.sh doesn't make, is seeded into $L/extra/dave. Prints PASS/FAIL per step, then any unexpected console errors. Codes are
 // read from $L/server.log and never printed.
 // usage: node web/app/tests/join-requests.mjs <screenshot dir>

@@ -3,7 +3,7 @@
 // Jump to latest (RULE-032), messages one after another from one sender and source to one place under one heading
 // (RULE-030), emoji on their own drawn large (RULE-033), long text folded (RULE-034), a file's kind on its card
 // (RULE-035), and a bubble as wide as its widest line (RULE-036). Setup is the TCs' 前置: `crates/scripts/local-env.sh up
-// alice:bob,alice:carol`, then tests/seed.sh. The page is $IMBO_WEB, http://localhost:5190 (`npm run dev`) when that
+// alice:bob,alice:carol`, then tests/seed.sh. The page is $IMBO_WEB, http://localhost:5190 (`pnpm dev`) when that
 // isn't set, and the server's IMBO_WEB_ORIGIN must be the same address. Prints PASS/FAIL per step, then any console
 // errors the steps don't expect. Codes are read from $L/server.log and never printed. Optional TC numbers after the
 // directory run only those (in the order above, each after the ones before it, which make its data).

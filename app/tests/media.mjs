@@ -1,5 +1,5 @@
 // TC-533 (docs/TEST.md): pictures and videos in a chat on the web page, against the local test server. Setup is the TC's
-// 前置; the page must be http://localhost:5190 (`npm run dev`) and the files in ~/.cache/imbo-test/media. Runs in
+// 前置; the page must be http://localhost:5190 (`pnpm dev`) and the files in ~/.cache/imbo-test/media. Runs in
 // Playwright's own Chromium: it plays the webm and the H.264 mp4, not the ProRes mov.
 // Prints PASS/FAIL per step, then any console errors the steps don't expect. Codes are read from $L/server.log and never
 // printed.

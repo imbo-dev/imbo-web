@@ -1,6 +1,6 @@
 // TC-717~TC-719 (docs/TEST.md): a picture alone in its own shape, and videos with and without a cover, on the web page
 // against the local test server (REQ-153, RULE-020, RULE-021). Setup is the TCs' 前置; the page must be
-// http://localhost:5190 (`npm run dev`) and the files in ~/.cache/imbo-test/media. Runs in Playwright's own Chromium,
+// http://localhost:5190 (`pnpm dev`) and the files in ~/.cache/imbo-test/media. Runs in Playwright's own Chromium,
 // which plays the webm and so can take a frame of it.
 // Prints PASS/FAIL per step, then any console errors the steps don't expect. Codes are read from $L/server.log and never
 // printed.

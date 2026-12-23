@@ -1,5 +1,5 @@
 // TC-513 (docs/TEST.md): the Sessions list when alice has thousands of sessions (PAGE-WEB-SESSIONS), against the local test
-// server (seeded). The page must be http://localhost:5190 (`npm run dev`). It adds alice's 4000 sessions itself, then prints
+// server (seeded). The page must be http://localhost:5190 (`pnpm dev`). It adds alice's 4000 sessions itself, then prints
 // PASS/FAIL per step and any console errors. Codes are read from $L/server.log and never printed.
 // usage: node web/app/tests/many-sessions.mjs <screenshot dir>
 import { execFileSync } from 'node:child_process';

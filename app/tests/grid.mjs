@@ -1,6 +1,6 @@
 // TC-565 (docs/TEST.md): several pictures in one message as a grid, and attached pictures as thumbnails in the box,
 // on the web page against the local test server (`crates/scripts/local-env.sh up alice:bob`); the page must be
-// http://localhost:5190 (`npm run dev`) and the files in ~/.cache/imbo-test/media. Sets up the 前置 itself.
+// http://localhost:5190 (`pnpm dev`) and the files in ~/.cache/imbo-test/media. Sets up the 前置 itself.
 // Prints PASS/FAIL per step, then any console errors the steps don't expect. Codes are read from $L/server.log and never
 // printed.
 // usage: node web/app/tests/grid.mjs <screenshot dir>

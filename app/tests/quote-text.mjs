@@ -1,5 +1,5 @@
 // TC-596 (docs/TEST.md): replying to a passage selected in a message on the web, against the local test server started
-// with `crates/scripts/local-env.sh up alice:bob`; the page must be http://localhost:5190 (`npm run dev`). Sets up the
+// with `crates/scripts/local-env.sh up alice:bob`; the page must be http://localhost:5190 (`pnpm dev`). Sets up the
 // 前置 itself: bob sends T596 今天先发安卓,明天发 iPhone, T596 另一条 and T596 长 with 600 「字」. Prints PASS/FAIL per
 // step, then any unexpected console errors. Codes are read from $L/server.log and never printed.
 // usage: node web/app/tests/quote-text.mjs <screenshot dir>

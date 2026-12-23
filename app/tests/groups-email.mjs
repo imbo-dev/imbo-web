@@ -1,6 +1,6 @@
 // TC-330~TC-333 and TC-342 (docs/TEST.md): groups, requests and changing the email on the web, against the local test
 // server. Setup is the TCs' 前置 (§3「网页建群、处理申请与换邮箱」); the page must be http://localhost:5190
-// (`npm run dev`). The five cases build on each other and run in order. Prints PASS/FAIL per step, then any console
+// (`pnpm dev`). The five cases build on each other and run in order. Prints PASS/FAIL per step, then any console
 // errors the steps don't expect. Codes are read from $L/server.log and never printed.
 // usage: node web/app/tests/groups-email.mjs <screenshot dir>
 import { execFileSync } from 'node:child_process';

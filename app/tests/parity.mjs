@@ -1,5 +1,5 @@
 // TC-380~TC-396 (docs/TEST.md): what the web can now do that only the terminal could, against the local test server.
-// Setup is the TCs' 前置 (§3「网页补齐终端功能」); the page must be http://localhost:5190 (`npm run dev`). The cases build
+// Setup is the TCs' 前置 (§3「网页补齐终端功能」); the page must be http://localhost:5190 (`pnpm dev`). The cases build
 // on each other and run in order. Prints PASS/FAIL per step, then any console errors the steps don't expect. Codes are
 // read from $L/server.log and never printed.
 // usage: node web/app/tests/parity.mjs <screenshot dir>

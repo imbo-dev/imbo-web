@@ -1,6 +1,6 @@
 // TC-440 (docs/TEST.md): the group details drawer fetches the group again each time it opens, so a rename and a session picked
 // from the terminal show without reloading the page. Against the local test server, setup as TC-440's 前置; the page must be
-// http://localhost:5190 (`npm run dev`). Prints PASS/FAIL per step, then any console errors. Codes are read from
+// http://localhost:5190 (`pnpm dev`). Prints PASS/FAIL per step, then any console errors. Codes are read from
 // $L/server.log and never printed.
 // usage: node web/app/tests/group-refresh.mjs <screenshot dir>
 import { execFileSync } from 'node:child_process';

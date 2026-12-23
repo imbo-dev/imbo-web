@@ -1,5 +1,5 @@
 // TC-351 (docs/TEST.md): sessions in Kimi Code, pi, Hermes Agent, DeepSeek Harness and Antigravity CLI show the tool's name,
-// not its ID. Setup is §3「网页」, the page http://localhost:5190 (`npm run dev`). Prints PASS/FAIL per step. Codes are read
+// not its ID. Setup is §3「网页」, the page http://localhost:5190 (`pnpm dev`). Prints PASS/FAIL per step. Codes are read
 // from $L/server.log and never printed.
 // usage: node web/app/tests/tool-names.mjs <screenshot dir>
 import { execFileSync } from 'node:child_process';

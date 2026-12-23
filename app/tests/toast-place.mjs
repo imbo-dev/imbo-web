@@ -1,6 +1,6 @@
 // TC-346 (docs/TEST.md): on a phone-wide window a notice doesn't cover the buttons of the group's details (Close in its
 // top bar, Invite contacts); on a wide window notices sit under the top bar. Setup is §3「网页建群、处理申请与换邮箱」, the page
-// http://localhost:5190 (`npm run dev`). Prints PASS/FAIL per step. Codes are read from $L/server.log and never printed.
+// http://localhost:5190 (`pnpm dev`). Prints PASS/FAIL per step. Codes are read from $L/server.log and never printed.
 // usage: node web/app/tests/toast-place.mjs <screenshot dir>
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';

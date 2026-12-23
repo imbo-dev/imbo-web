@@ -1,6 +1,6 @@
 // TC-460, TC-471 and TC-476 (docs/TEST.md): typing @ in a group chat lists the other members and the sessions that get the group's
 // messages, filters them, puts in a name, highlights it and takes it out whole, against the local test server. Setup is the TC's 前置 (§3「群里 @ 人与 @ 列表」); the
-// page must be http://localhost:5190 (`npm run dev`). Prints PASS/FAIL per step, then any console errors the steps don't
+// page must be http://localhost:5190 (`pnpm dev`). Prints PASS/FAIL per step, then any console errors the steps don't
 // expect; carol's second session is removed when done. Codes are read from $L/server.log and never printed.
 // usage: node web/app/tests/mention.mjs <screenshot dir>
 import { execFileSync } from 'node:child_process';

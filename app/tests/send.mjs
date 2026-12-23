@@ -1,5 +1,5 @@
 // TC-428, TC-162, TC-163 (docs/TEST.md): sending from the web against the local test server. Setup is the TCs' 前置; the page
-// must be http://localhost:5190 (`npm run dev`). Prints PASS/FAIL per step, then any unexpected console errors.
+// must be http://localhost:5190 (`pnpm dev`). Prints PASS/FAIL per step, then any unexpected console errors.
 // IMBO_TEST_HOME and IMBO_TEST_PORT name another environment, as for crates/scripts/local-env.sh.
 // usage: node web/app/tests/send.mjs <screenshot dir>
 import { execFileSync } from 'node:child_process';

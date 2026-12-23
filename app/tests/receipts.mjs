@@ -1,6 +1,6 @@
 // TC-730, TC-731 (docs/TEST.md): the read mark beside what I sent (RULE-041) — an empty ring, a ring filling
 // up, a disc with a check — and the list it opens, in a group and in a direct chat, against the local test server.
-// Setup is §3「网页已读标记」; the page must be http://localhost:5190 (`npm run dev`). TC-730 runs first, then TC-731 on
+// Setup is §3「网页已读标记」; the page must be http://localhost:5190 (`pnpm dev`). TC-730 runs first, then TC-731 on
 // the same data; give TC numbers to run only those. Prints PASS/FAIL per step, then any console errors the steps don't
 // expect. Codes are read from $L/server.log and never printed. IMBO_TEST_HOME names another environment, as for
 // crates/scripts/local-env.sh.

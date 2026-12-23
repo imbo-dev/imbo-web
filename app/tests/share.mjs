@@ -2,7 +2,7 @@
 // Setup is the TCs' 前置 (§3「网页分享图片」): after seed.sh, alice posts a 2,100-character message to release-team,
 // bob's and carol's seeded group messages move back a day, and carol sends alice 53 messages (the first 29 moved back a
 // day, which also keeps the chat under 30 messages a minute); before TC-430 alice's terminal sends bob one more. Days
-// are moved in the server's embedded Postgres. The page must be http://localhost:5190 (`npm run dev`). The cases build
+// are moved in the server's embedded Postgres. The page must be http://localhost:5190 (`pnpm dev`). The cases build
 // on each other and run in order. Prints PASS/FAIL per step, then any console errors the steps don't expect. Codes are
 // read from $L/server.log and never printed.
 // usage: node web/app/tests/share.mjs <screenshot dir>

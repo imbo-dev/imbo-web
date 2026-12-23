@@ -2,7 +2,7 @@
 // the admin does what the owner does but hand it on and dissolve it: makes another admin, removes that admin, turns the
 // switch off and renames the group (FLOW-GROUP-ADMIN, FLOW-GROUP-DISCOVER S1, FLOW-GROUP-REMOVE), against the local test
 // server started with `crates/scripts/local-env.sh up alice:bob,alice:carol`; the page must be
-// http://localhost:5190 (`npm run dev`). Sets up the 前置 itself: alice makes t632 with bob and carol in it. Prints
+// http://localhost:5190 (`pnpm dev`). Sets up the 前置 itself: alice makes t632 with bob and carol in it. Prints
 // PASS/FAIL per step, then any unexpected console errors. Codes are read from $L/server.log and never printed.
 // usage: node web/app/tests/group-admin.mjs <screenshot dir>
 import { execFileSync } from 'node:child_process';

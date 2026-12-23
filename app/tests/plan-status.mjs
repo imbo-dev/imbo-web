@@ -1,6 +1,6 @@
 // TC-723 (docs/TEST.md): the plan status at the foot of the rail, its end date on a second line. Steps 1–3 run on the mock
-// page (`npm run dev:mock`, port 5191); steps 4–6 against the local test server with billing on (§3「开计费」), the page on
-// http://localhost:5190 (`npm run dev`). Prints PASS/FAIL per step with the measured widths, and any console errors.
+// page (`pnpm dev:mock`, port 5191); steps 4–6 against the local test server with billing on (§3「开计费」), the page on
+// http://localhost:5190 (`pnpm dev`). Prints PASS/FAIL per step with the measured widths, and any console errors.
 // Codes are read from $L/server.log and never printed.
 // usage: node web/app/tests/plan-status.mjs <screenshot dir>
 import { execFileSync } from 'node:child_process';

@@ -1,5 +1,5 @@
 // TC-102 (docs/TEST.md): walks the web app against the local test server. Setup is the TC's 前置; the page must be
-// http://localhost:5190 (`npm run dev`). Prints PASS/FAIL per check, then any unexpected console errors.
+// http://localhost:5190 (`pnpm dev`). Prints PASS/FAIL per check, then any unexpected console errors.
 // usage: node web/app/tests/live.mjs <screenshot dir>
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';

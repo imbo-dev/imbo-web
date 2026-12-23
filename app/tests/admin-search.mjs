@@ -1,5 +1,5 @@
 // TC-560 (docs/TEST.md): on the admin Users page, a search keeps its result when the list of every account, asked for
-// first, answers last. Runs against the local test server; the page must be http://localhost:5190 (`npm run dev`).
+// first, answers last. Runs against the local test server; the page must be http://localhost:5190 (`pnpm dev`).
 // The list without `q` (API-065) is held back 3 s here. Prints PASS/FAIL per step, then any console errors.
 // Codes are read from $L/server.log and never printed.
 // usage: node web/app/tests/admin-search.mjs <screenshot dir>

@@ -1,6 +1,6 @@
 // TC-270, TC-283, TC-284, TC-294 and TC-299 (docs/TEST.md, 应用内购买): App Store subscriptions on the web app's
 // Account page and admin pages, against the local test server started as §3「应用内购买」says for the web. The page
-// must be http://localhost:5190 (`npm run dev`). It signs up dave and erin in the App, takes the App tokens, makes
+// must be http://localhost:5190 (`pnpm dev`). It signs up dave and erin in the App, takes the App tokens, makes
 // the subscriptions and alice's report itself, then prints PASS/FAIL per step and any unexpected console errors.
 // Numbers after the directory run only those cases.
 // usage: node web/app/tests/iap.mjs <screenshot dir> [270 283 284 294 299]

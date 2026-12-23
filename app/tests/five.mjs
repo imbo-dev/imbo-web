@@ -1,6 +1,6 @@
 // TC-420~TC-426 (docs/TEST.md): input panels as drawers, sessions 20 at a time, the account ID only on Account, and the
 // page in Chinese, against the local test server; TC-427 is a typecheck, not run here. Setup is the TCs' 前置
-// (§3「网页抽屉、会话分页与中文界面」); the page must be http://localhost:5190 (`npm run dev`). The cases build on each
+// (§3「网页抽屉、会话分页与中文界面」); the page must be http://localhost:5190 (`pnpm dev`). The cases build on each
 // other and run in order. Prints PASS/FAIL per step, then any console errors the steps don't expect. Codes are read from
 // $L/server.log and never printed.
 // usage: node web/app/tests/five.mjs <screenshot dir>

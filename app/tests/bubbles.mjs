@@ -1,6 +1,6 @@
 // TC-682, TC-438 (docs/TEST.md): the chat page's bubbles, mine on the right and everyone else's on the left, and sessions'
 // product marks, against the local test server. Setup is the TCs' 前置 (§3「网页对话页的气泡与会话图标」); the page must be
-// http://localhost:5190 (`npm run dev`). TC-682 runs first, then TC-438 adds its sessions and removes them when done.
+// http://localhost:5190 (`pnpm dev`). TC-682 runs first, then TC-438 adds its sessions and removes them when done.
 // Prints PASS/FAIL per step, then any console errors the steps don't expect. Codes are read from $L/server.log and never
 // printed. IMBO_TEST_HOME names another environment, as for crates/scripts/local-env.sh.
 // usage: node web/app/tests/bubbles.mjs <screenshot dir>

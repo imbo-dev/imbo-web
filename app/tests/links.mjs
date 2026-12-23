@@ -1,6 +1,6 @@
 // TC-556 and TC-558 (docs/TEST.md): addresses in messages as links, and the full-screen picture closed by a click on the
 // space around it, against the local test server. Setup is the TCs' 前置; the page must be http://localhost:5190
-// (`npm run dev`) and T531-small.png in ~/.cache/imbo-test/media. Requests to imbo.dev and en.wikipedia.org get a stub
+// (`pnpm dev`) and T531-small.png in ~/.cache/imbo-test/media. Requests to imbo.dev and en.wikipedia.org get a stub
 // reply here, so nothing leaves the machine. Prints PASS/FAIL per step, then any console errors the steps don't expect.
 // Codes are read from $L/server.log and never printed.
 // usage: node web/app/tests/links.mjs <screenshot dir>

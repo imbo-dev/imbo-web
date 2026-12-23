@@ -1,5 +1,5 @@
 // TC-495~TC-500 (docs/TEST.md): which of alice's sessions a contact can see, set on the contact's page (FLOW-CONTACT-SHARE),
-// against the local test server (§3「联系人能看到的会话(网页)」, seeded). The page must be http://localhost:5190 (`npm run dev`).
+// against the local test server (§3「联系人能看到的会话(网页)」, seeded). The page must be http://localhost:5190 (`pnpm dev`).
 // Each case sets its own 前置 through the API first, so any of them can run alone. TC-497 stops the server and starts it
 // again on the same data. Prints PASS/FAIL per step, then any console errors the steps don't expect. Codes are read from
 // $L/server.log and never printed.

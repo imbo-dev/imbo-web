@@ -1,6 +1,6 @@
 // The web workbench (DESIGN.md §13「网页工作台」, REQ-151) against the local test server, started with
 // `crates/scripts/local-env.sh up alice:bob,alice:carol` and `web/app/tests/seed.sh`. The page is $IMBO_WEB, by default
-// http://localhost:5190 (`npm run dev`). Signs alice in once, then looks at 1440, 1024 and 390 wide.
+// http://localhost:5190 (`pnpm dev`). Signs alice in once, then looks at 1440, 1024 and 390 wide.
 // Phase 1 (TC-716 frame and list): the rail, the list column, the "+" menu, the chat filters, the phone's bottom tabs.
 // Prints PASS/FAIL per step, then any unexpected console errors. Codes are read from $L/server.log and never printed.
 // usage: node web/app/tests/workbench.mjs <screenshot dir>

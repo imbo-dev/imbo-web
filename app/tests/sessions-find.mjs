@@ -1,6 +1,6 @@
 // TC-648 (docs/TEST.md): the web session list puts the session talked to last on top and finds sessions by session, tool
 // or computer name, against the local test server, started with `crates/scripts/local-env.sh up alice:bob,alice:carol` and
-// seeded with `sh web/app/tests/seed.sh`; the page must be http://localhost:5190 (`npm run dev`). Registers t648-agy and
+// seeded with `sh web/app/tests/seed.sh`; the page must be http://localhost:5190 (`pnpm dev`). Registers t648-agy and
 // t648-codex itself. Prints PASS/FAIL per step, then any unexpected console errors. Codes are read from $L/server.log and
 // never printed.
 // usage: node web/app/tests/sessions-find.mjs <screenshot dir>

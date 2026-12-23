@@ -1,7 +1,7 @@
 // TC-451, TC-454, TC-455, TC-645 and TC-729 (docs/TEST.md): pasting files into the text box, the chat list's red dot
 // for what I haven't read, gone on opening a chat, the read mark on what my sessions haven't read, where an in-person
 // message was sent from, and the inbox wording, against the local test server. Setup is §3「网页红点、消息来源与粘贴附件」;
-// the page must be http://localhost:5190 (`npm run dev`). TC-645, TC-729, TC-454 and TC-455 run in order on the same
+// the page must be http://localhost:5190 (`pnpm dev`). TC-645, TC-729, TC-454 and TC-455 run in order on the same
 // data, then TC-451; give TC numbers to run only those (in this order). Prints PASS/FAIL per step, then any console
 // errors the steps don't expect. Codes are read from $L/server.log and never printed. IMBO_TEST_HOME and IMBO_TEST_PORT
 // name another environment, as for crates/scripts/local-env.sh.

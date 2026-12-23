@@ -1,6 +1,6 @@
 // TC-614 (docs/TEST.md): finding a group on the web and asking to join it (FLOW-GROUP-DISCOVER), against the local test
 // server started with `crates/scripts/local-env.sh up alice:bob,alice:carol`; the page must be
-// http://localhost:5190 (`npm run dev`). Sets up the 前置 itself: alice makes t614 with bob in it and lets anyone find it,
+// http://localhost:5190 (`pnpm dev`). Sets up the 前置 itself: alice makes t614 with bob in it and lets anyone find it,
 // and t614-closed, which nobody can find. Prints PASS/FAIL per step, then any unexpected console errors. Codes are read
 // from $L/server.log and never printed.
 // usage: node web/app/tests/group-find.mjs <screenshot dir>

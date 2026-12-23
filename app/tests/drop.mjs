@@ -1,7 +1,7 @@
 // TC-638 (docs/TEST.md): files dragged onto the page while a chat or a session is open — the text box lights up, dropping
 // them anywhere attaches them like picked ones, a drag of text is left alone (REQ-105, FLOW-WEB-CHAT S3, FLOW-WEB-SEND S3),
 // against the local test server. Setup is §3「网页红点、消息来源与粘贴附件」; the page must be http://localhost:5190
-// (`npm run dev`). Prints PASS/FAIL per step, then any console errors the steps don't expect. Codes are read from
+// (`pnpm dev`). Prints PASS/FAIL per step, then any console errors the steps don't expect. Codes are read from
 // $L/server.log and never printed.
 // usage: node web/app/tests/drop.mjs <screenshot dir>
 import { execFileSync } from 'node:child_process';

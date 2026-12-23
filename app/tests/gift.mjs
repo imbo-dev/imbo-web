@@ -1,5 +1,5 @@
 // TC-482 (docs/TEST.md): the Account page with a gift (ADR-060), against the local test server with billing on (§3「开计费」,
-// seeded). The page must be http://localhost:5190 (`npm run dev`). It records alice's gift itself, then prints PASS/FAIL per
+// seeded). The page must be http://localhost:5190 (`pnpm dev`). It records alice's gift itself, then prints PASS/FAIL per
 // step and any console errors. Codes are read from $L/server.log and never printed.
 // usage: node web/app/tests/gift.mjs <screenshot dir>
 import { execFileSync } from 'node:child_process';

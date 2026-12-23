@@ -1,6 +1,6 @@
 // RULE-034, RULE-036 (docs/DESIGN.md): a long text right at the fold, its text 16 lines and its last line too full for
 // the time to follow it, settles: folded or not by its text alone, at a width that stays put. On the mock page
-// (`npm run dev:mock`, port 5191, $IMBO_MOCK otherwise), as Dana in chat 2. The page's width is stepped until the text
+// (`pnpm dev:mock`, port 5191, $IMBO_MOCK otherwise), as Dana in chat 2. The page's width is stepped until the text
 // is 16 lines with the time on a 17th; at those widths and two others, for 2 s, the text must not fold or unfold and
 // the bubble's width must not be set again, and the text is folded only when it is over 16 lines without the time.
 // Prints PASS/FAIL per width with what it measured, then any console errors.

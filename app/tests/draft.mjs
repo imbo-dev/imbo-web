@@ -1,5 +1,5 @@
 // TC-570 (docs/TEST.md): unsent text shown as a draft in the web chat list, against the local test server, started with
-// `crates/scripts/local-env.sh up alice:bob,alice:carol`; the page must be http://localhost:5190 (`npm run dev`). Sets up
+// `crates/scripts/local-env.sh up alice:bob,alice:carol`; the page must be http://localhost:5190 (`pnpm dev`). Sets up
 // the 前置 itself. Prints PASS/FAIL per step, then any unexpected console errors. Codes are read from $L/server.log and
 // never printed.
 // usage: node web/app/tests/draft.mjs <screenshot dir>

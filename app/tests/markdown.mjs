@@ -1,6 +1,6 @@
 // TC-668 (docs/TEST.md): a message's text drawn as Markdown on the web (RULE-026), against the local test server. Setup
 // is the TC's 前置: `crates/scripts/local-env.sh up alice:bob,alice:carol`, then tests/seed.sh. The page is $IMBO_WEB,
-// http://localhost:5190 (`npm run dev`) when that isn't set, and the server's IMBO_WEB_ORIGIN must be the same address.
+// http://localhost:5190 (`pnpm dev`) when that isn't set, and the server's IMBO_WEB_ORIGIN must be the same address.
 // Requests to imbo.dev get a stub reply here and any other address off this computer is refused, so nothing leaves the
 // machine. Prints PASS/FAIL per step, then any console errors the steps don't expect. Codes are read from
 // $L/server.log and never printed.

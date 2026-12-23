@@ -1,7 +1,7 @@
 // TC-652 (docs/TEST.md): the web page has no 👍 — no Thumbs up button beside Reply, none in the right-click menu — and a 👍
 // an older App gives through the API (API-091) shows nowhere, while new messages still arrive without a reload
 // (FLOW-LIVE, ADR-070), against the local test server started with `crates/scripts/local-env.sh up alice:bob,alice:carol`;
-// the page must be http://localhost:5190 (`npm run dev`). Sets up the 前置 itself: t652 with bob and carol in it and
+// the page must be http://localhost:5190 (`pnpm dev`). Sets up the 前置 itself: t652 with bob and carol in it and
 // bob's T652 群一. Prints PASS/FAIL per step, then any unexpected console errors. Codes are read from $L/server.log and
 // never printed.
 // usage: node web/app/tests/like.mjs <screenshot dir>
