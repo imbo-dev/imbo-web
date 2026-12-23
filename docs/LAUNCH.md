@@ -56,7 +56,7 @@ node site/scripts/smoke.mjs
 
 第一次之前：
 
-- [ ] 在 `main` 上依次 `git merge --no-ff v2-site`、`git merge --no-ff v2-web`，推到 GitHub（A）
+- [ ] 在 `main` 上 `git merge --ff-only v2`，把 `main` 快进到 `v2`，推到 GitHub。官网和网页端都在 `v2` 里（A）
 - [ ] `site/src/config/links.ts` 的 `lawDate` 写成当天，照 `December 23, 2026` 这个写法，去掉「占位」（A）
 - [ ] `site/public/.well-known/assetlinks.json` 加上安卓新钥匙的指纹。老的留着，装着旧包的手机点邀请链接还靠它（A）
 - [ ] `site/scripts/try-docs.py` 对着要上线的那版服务端把接入说明的代码中英各跑一遍，用法在它开头（A）
