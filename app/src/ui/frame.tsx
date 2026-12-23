@@ -26,27 +26,30 @@ const onKeys = (e: React.KeyboardEvent<HTMLElement>) => {
  * The menu called `name`, while it is the one open (`toggleMenu`). It stands in a `.has-menu` beside the key that opens it.
  * `within`: one that opens upwards goes down instead when there is no room up to the top of that.
  */
-export function Menu({ name, label, cls = "", style, within, children }: { name: string; label: string; cls?: string; style?: CSSProperties; within?: string; children: ReactNode }) {
-  const on = useUi().menu?.name === name
+type MenuProps = { name: string; label: string; cls?: string; style?: CSSProperties; within?: string; children: ReactNode }
+export const Menu = ({ name, ...it }: MenuProps) => useUi().menu?.name === name && <Opened {...it} />
+/** By itself: the focus is given back as this goes, while what has it is still there. */
+function Opened({ label, cls = "", style, within, children }: Omit<MenuProps, "name">) {
   const ref = useRef<HTMLDivElement>(null)
+  // Taken now: what is in it may take the focus itself.
+  const [from] = useState(() => document.activeElement as HTMLElement | null)
   useLayoutEffect(() => {
-    if (!on) return
-    const el = ref.current!, from = document.activeElement as HTMLElement | null
+    const el = ref.current!
     const up = within && el.closest(within)
     if (up && el.getBoundingClientRect().top < up.getBoundingClientRect().top) el.classList.add("is-below")
     // Never out of the window: up to the edge at the most.
     const b = el.getBoundingClientRect(), x = Math.min(0, innerWidth - 8 - b.right) || Math.max(0, 8 - b.left), y = Math.min(0, innerHeight - 8 - b.bottom)
     if (x || y) el.style.translate = `${x}px ${y}px`
-    if (from?.matches(":focus-visible") && !el.contains(from)) el.querySelector<HTMLElement>("button:not(:disabled), input")?.focus()
+    if (from?.matches(":focus-visible")) el.querySelector<HTMLElement>("button:not(:disabled), input")?.focus()
     return () => {
       if (el.contains(document.activeElement)) from?.focus()
     }
-  }, [on, within])
-  return on ? (
+  }, [within, from])
+  return (
     <div ref={ref} className={`menu is-pop ${cls}`} style={style} role="group" aria-label={label} onKeyDown={onKeys}>
       {children}
     </div>
-  ) : null
+  )
 }
 /** A line of a menu. `end`: what stands at its right, a tick or what it is now. */
 export const Item = ({ icon, name, kbd, red, end, disabled, onClick, stays }: { icon?: ReactNode; name: string; kbd?: string; red?: boolean; end?: ReactNode; disabled?: boolean; onClick: () => void; stays?: boolean }) => (

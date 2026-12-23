@@ -728,6 +728,45 @@ await run({
     })
   },
 
+  // Two minutes: a page is 50 messages, and a chat takes 30 a minute.
+  async past() {
+    const a = await visit("alice", { h: 500 })
+    await a.enter()
+    // Every fifth one folds, which is known only once it is laid out.
+    const some = (from) => Array.from({ length: 28 }, (_, i) => stage("say", "carol", "alice", lines(`Past ${from + i}`, (from + i) % 5 ? 3 : 24)))
+    some(1)
+    await chat(a, "carol")
+    await msg(a, `Past 28 (${once})`).waitFor()
+    await leave(a)
+    await rest(61_000)
+    some(29)
+    await step("it opens on the line over what is unread, and stays on it", a, async () => {
+      await chat(a, "carol")
+      const line = a.page.locator(".news")
+      await line.getByText("28 new messages").waitFor()
+      await rest(1000)
+      const over = await line.evaluate((el) => el.getBoundingClientRect().top - el.closest(".thread").getBoundingClientRect().top)
+      must(over >= 0 && over < 40, `it is at the top: ${over}`)
+    })
+    await step("older ones come in over what is read, which stays where it is", a, async () => {
+      const moved = await log(a).evaluate(async (el) => {
+        const drawn = () => new Promise((f) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(f))))
+        const rows = () => [...el.querySelectorAll("[data-msg]")], top = (x) => x.getBoundingClientRect().top - el.getBoundingClientRect().top
+        const was = rows().length, off = []
+        for (let i = 0; i < 200 && el.scrollTop > 0; i++) {
+          const row = rows().find((x) => top(x) + x.offsetHeight > 0), at = top(row)
+          for (let n = 0; n < 4; n++) await drawn()
+          const by = top(el.querySelector(`[data-msg="${row.dataset.msg}"]`)) - at
+          if (Math.abs(by) > 1) off.push(Math.round(by))
+          el.scrollTop -= 120
+        }
+        return { more: rows().length - was, off }
+      })
+      must(moved.more > 0, "older ones came in")
+      must(!moved.off.length, `nothing moved: ${moved.off}`)
+    })
+  },
+
   async receipts() {
     const a = await visit("alice"), b = await visit("bob"), m = msg(a, `Seen it (${once})?`)
     await a.enter()

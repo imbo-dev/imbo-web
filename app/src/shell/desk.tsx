@@ -21,7 +21,7 @@ import { PersonMenu } from "@/people/menu"
 import { PersonPage } from "@/people/person"
 import { Info } from "@/session/info"
 import { SessionMenu } from "@/session/menu"
-import { B, BarBones, Bones, Failed, Ghost, Key, Search, Tabs } from "@/ui/bits"
+import { B, BarBones, Bones, Failed, Ghost, Key, Search, Swap, Tabs } from "@/ui/bits"
 import { Avatar, Place as Badge, TalkFace, Tile } from "@/ui/faces"
 import { Item, Menu, Modal } from "@/ui/frame"
 import { F, I } from "@/ui/icons"
@@ -327,7 +327,9 @@ function Side({ s, u, dev, sub }: View & { sub: Subject }) {
           ]}
         />
       </header>
-      <div className="scroll">{u.side === "who" ? <Members s={s} u={u} dev={dev} c={c} /> : u.side === "topics" ? <TopicList s={s} u={u} dev={dev} c={c} /> : <FileList s={s} u={u} dev={dev} c={c} />}</div>
+      <div className="scroll">
+        <Swap k={`${c.id}/${u.side}`}>{u.side === "who" ? <Members s={s} u={u} dev={dev} c={c} /> : u.side === "topics" ? <TopicList s={s} u={u} dev={dev} c={c} /> : <FileList s={s} u={u} dev={dev} c={c} />}</Swap>
+      </div>
     </aside>
   )
 }

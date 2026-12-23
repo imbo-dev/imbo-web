@@ -151,8 +151,25 @@ export function Thread({ s, u, sub, dev, slim, says, branches, empty, foot }: { 
   const [known, setKnown] = useState<number>()
   if (known === undefined && thread) setKnown(newest)
 
-  /** It stands at its end; how tall it was then, for older ones put in over what shows. */
-  const at = useRef({ end: true, tall: 0, first: undefined as number | undefined, high: 0, wide: 0, placed: undefined as number | undefined })
+  /** It stands at its end; or else on a message at its top, and where that was, for what comes in or changes over it. */
+  const at = useRef({ end: true, top: 0, on: undefined as { id?: string; at: number } | undefined, first: undefined as number | undefined, high: 0, wide: 0, placed: undefined as number | undefined })
+  const pin = () => {
+    const el = box.current!, rows = el.querySelectorAll<HTMLElement>("[data-msg]")
+    let lo = 0, hi = rows.length
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1
+      if (rows[mid].offsetTop + rows[mid].offsetHeight > el.scrollTop) hi = mid
+      else lo = mid + 1
+    }
+    at.current.on = rows[lo] && { id: rows[lo].dataset.msg, at: rows[lo].offsetTop }
+  }
+  /** What shows stays where it is as what is over it changes: a browser that does so by itself (web.css: not here) is off now and then. */
+  const hold = (up = 0) => {
+    const el = box.current!, { on } = at.current, row = on && el.querySelector<HTMLElement>(`[data-msg="${on.id}"]`)
+    const by = (row ? row.offsetTop - on.at : 0) + up
+    if (by) el.scrollTop += by
+    pin()
+  }
   const ready = !!thread
   const first = messages?.[0]?.id
   useLayoutEffect(() => {
@@ -160,9 +177,8 @@ export function Thread({ s, u, sub, dev, slim, says, branches, empty, foot }: { 
     if (!el || !ready) return
     fit(el)
     const was = at.current
-    if (was.first !== undefined && first !== undefined && first < was.first) el.scrollTop += el.scrollHeight - was.tall
+    if (was.first !== undefined && first !== undefined && first < was.first) hold()
     was.first = first
-    was.tall = el.scrollHeight
   })
   // As it opens: on what is unread, or on the newest.
   useLayoutEffect(() => {
@@ -178,6 +194,7 @@ export function Thread({ s, u, sub, dev, slim, says, branches, empty, foot }: { 
     if (el.scrollHeight - line.offsetTop <= el.clientHeight) return
     el.scrollTop = line.offsetTop - UNREAD_TOP
     at.current.end = false
+    pin()
     setLeft(unread.id - 1)
     setFar(true)
   }, [unread, items])
@@ -202,16 +219,21 @@ export function Thread({ s, u, sub, dev, slim, says, branches, empty, foot }: { 
       if (el.clientWidth !== was.wide) fit(el, true)
       if (!gliding(el)) {
         if (was.end) el.scrollTop = el.scrollHeight
-        else el.scrollTop += was.high - el.clientHeight
+        else hold(was.high - el.clientHeight)
       }
       was.high = el.clientHeight
       was.wide = el.clientWidth
-      was.tall = el.scrollHeight
     })
     watch.observe(el)
     watch.observe(el.firstElementChild!)
     let on = true
-    void document.fonts.ready.then(() => on && fit(el, true))
+    void document.fonts.ready.then(() => {
+      if (!on) return
+      fit(el, true)
+      if (gliding(el)) return
+      if (was.end) el.scrollTop = el.scrollHeight
+      else hold()
+    })
     return () => {
       on = false
       watch.disconnect()
@@ -221,7 +243,12 @@ export function Thread({ s, u, sub, dev, slim, says, branches, empty, foot }: { 
   const more = !!thread?.hasMore && thread.older === "idle"
   const onScroll = () => {
     const el = box.current!, up = el.scrollHeight - el.scrollTop - el.clientHeight
-    at.current.end = up < 8
+    // What grows as it is put at its end leaves it short of it with nobody having scrolled: only going up is leaving it.
+    if (up < 8) at.current.end = true
+    else if (el.scrollTop < at.current.top) at.current.end = false
+    if (at.current.end || gliding(el)) pin()
+    else hold()
+    at.current.top = el.scrollTop
     if (up > FAR !== far) {
       setFar(up > FAR)
       setLeft(up > FAR ? newest : undefined)

@@ -3,7 +3,7 @@ import { Component, createRef, type ReactNode } from "react"
 // Transitions. The screen is measured just before a change is drawn and again after, and what changed gets the way
 // between. What appears brings its own (`is-pop`, `is-in` in the styles); here is moving, growing, changing between light
 // and dark, going and being replaced.
-//   data-flip   a row: from where it was to where it is
+//   data-flip   a row: from where it was to where it is; one that changed places with others fades out and in again there
 //   data-grow   a box: from its old height to its new one; the value says what is in it
 // Menus, dialogs and rows taken away leave a copy that fades; when a column shows something else, the old goes first and
 // the new comes after. On a phone only rows, cards and `data-out`: whole pages and sheets are screens/phone.tsx's.
@@ -112,6 +112,30 @@ function leave(dev: Element, e: HTMLElement, { r, up, roll }: Was, dx = 0, cut?:
   return true
 }
 
+/**
+ * The rows that changed places: they don't pass over others, but fade out where they were and in where they are. As many as
+ * can keep their order among those beside them only slide.
+ */
+function hops(flip: Look["flip"], at: (e: Element) => Rect) {
+  type Row = { e: HTMLElement; was: number; y: number; n: number; up?: Row }
+  const beside = new Map<Element | null, Row[]>(), out = new Set<HTMLElement>()
+  for (const [e, r] of flip) if (shown(e) && e.matches("[data-flip]")) beside.set(e.parentElement, [...(beside.get(e.parentElement) ?? []), { e, was: r.y, y: at(e).y, n: 1 }])
+  for (const l of beside.values()) {
+    l.sort((a, b) => a.was - b.was)
+    if (l.every((x, i) => !i || x.y >= l[i - 1].y)) continue
+    // The longest run that is still in order.
+    let last = l[0]
+    l.forEach((x, i) => {
+      for (const a of l.slice(0, i)) if (a.y <= x.y && a.n >= x.n) (x.up = a), (x.n = a.n + 1)
+      if (x.n > last.n) last = x
+    })
+    const keep = new Set<Row>()
+    for (let x: Row | undefined = last; x; x = x.up) keep.add(x)
+    for (const x of l) if (!keep.has(x)) out.add(x.e)
+  }
+  return out
+}
+
 /** Light to dark and back: the old one lies on top and fades. */
 function skin(dev: HTMLElement, old?: string) {
   const g = dev.cloneNode(true) as HTMLElement, a = dev.querySelectorAll("*"), b = g.querySelectorAll("*")
@@ -148,10 +172,15 @@ function settle({ dev, skin: tone, wide, flip, rows, grow, there, end }: Look) {
     e.animate([a, b].map((h) => ({ height: `${h - pad}px`, maxHeight: "none", overflow: "hidden" })), { id: "grow", duration: 260, easing: EASE })
   }
   const at = ruler(dev)
-  // On a phone what goes fades a little first, then the rows close up, and what is new comes last.
-  const gap = !wide && [...there].some(([e, x]) => x.up?.isConnected && !shown(e)) ? 70 : 0
+  // Rows that go or change places fade a little first, then the others close up, and what is new comes last.
+  const hop = hops(flip, at), gap = hop.size || [...there].some(([e, x]) => x.up?.isConnected && !shown(e) && (!wide || e.matches("[data-flip]"))) ? 70 : 0
+  for (const e of hop) leave(dev, e, there.get(e)!)
   for (const [e, r] of flip) {
     if (!shown(e)) continue
+    if (hop.has(e)) {
+      e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, delay: gap + 80, fill: "backwards" })
+      continue
+    }
     const n = at(e), y = r.y - n.y
     // Another width is the text folding with the window: that goes with the window, not by sliding.
     if (Math.abs(y) > 1 && Math.abs(r.w - n.w) < 1) e.animate([{ transform: `translateY(${y}px)` }, { transform: "translateY(0)" }], { ...SLIDE, delay: gap, composite: "add" })

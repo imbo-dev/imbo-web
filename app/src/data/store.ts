@@ -1236,13 +1236,15 @@ function refetch({ area, conversation, group }: Moved) {
   if (area === "conversations") load("groups", true)
   // What a contact can see changed here or elsewhere, or one of my sessions messaged them (RULE-019). Not for someone
   // no longer a contact: the server refuses.
-  // Whom I block changed on another device, too: contacts don't say it of someone who isn't one.
-  if (area === "contacts") load("blocks", true)
-  if (area === "contacts")
+  if (area === "contacts") {
+    // Changed on another device, both are told as this, too: whom I block, and my own name and photo.
+    load("blocks", true)
+    void loadMe()
     void loaded.then(() => {
       const contacts = dataOf(state.contacts)
       for (const id of Object.keys(state.shares).map(Number)) if (!contacts || contacts.some((p) => p.id === id)) loadShare(id, true)
     })
+  }
   if (area === "conversations") open.forEach(newer)
   if (area === "agents") open.filter((k) => k.startsWith("a:")).forEach(newer)
 }
@@ -1413,6 +1415,15 @@ export async function changeEmail(email: string, code: string) {
   }
   set({ account: a })
   return a
+}
+
+async function loadMe() {
+  try {
+    const { account } = await api.me()
+    if (state.account?.id === account.id) set({ account })
+  } catch (e) {
+    expired(e)
+  }
 }
 
 /** API-005: the account page shows the new name at once; contacts see it next time they look. Throws ApiError when refused. */

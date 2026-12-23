@@ -15,7 +15,7 @@
 .rail { padding-top: 14px; overflow-y: auto; scrollbar-width: none; } .rail > * { flex: none; } .rail .rail-add { margin-bottom: 4px; }
 .wide .viewer header { padding-left: 24px; }
 /* 滚动条占的地方一直留着，有没有内容、开不开弹框都不会把里面的东西顶歪 */
-.thread { scrollbar-gutter: stable; scrollbar-width: thin; }
+.thread { scrollbar-gutter: stable; scrollbar-width: thin; overflow-anchor: none; }
 .wide :is(.is-set, .palette) { max-height: calc(100% - 48px); max-width: calc(100vw - 48px); box-sizing: border-box; } .wide .modal:not(.is-set) { max-height: calc(100% - 92px); max-width: calc(100vw - 96px); } .wide .modal:not(.is-set) { display: flex; flex-direction: column; } .wide .modal:not(.is-set) > :not(header) { min-height: 0; overflow-y: auto; scrollbar-width: none; margin: -4px -8px; padding: 4px 8px; }
 [data-theme="dark"] .drop { background: color-mix(in srgb, var(--semantic-color-surface-raised) 94%, transparent); }
 

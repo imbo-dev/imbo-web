@@ -594,6 +594,47 @@ await run({
     })
   },
 
+  async told() {
+    const sam = await person("sam"), tess = await person("tess"), uma = await person("uma"), name = `Orchard ${once}`
+    friends(sam, tess)
+    friends(sam, uma)
+    const g = group(sam, name, [tess, uma]), hello = `Morning (${once})`
+    for (const who of [tess, uma]) stage("say", sam, String(idOf(who)), hello)
+    const s = await inside(sam), t = await inside(tess), u = await inside(uma)
+    const row = (v, who) => v.page.getByRole("region", { name: "Chats", exact: true }).locator(".row", { hasText: named(who) })
+    const says = (v, words) => v.page.getByRole("log").getByText(words)
+    await step("taken out of a group, they are told in the chat with who did it, and it isn't unread", t, async () => {
+      await t.go("/chats")
+      await row(t, sam).getByText(hello).waitFor()
+      await row(t, sam).click()
+      await says(t, hello).waitFor()
+      await t.go("/chats")
+      await gone(row(t, sam).locator(".unread"))
+      stage("api", sam, "DELETE", `/v1/groups/${g.id}/members/${idOf(tess)}`)
+      const words = `${named(sam)} took you out of “${name}”`
+      await row(t, sam).getByText(words).waitFor()
+      await none(row(t, sam).locator(".unread"))
+      await row(t, sam).click()
+      await says(t, words).waitFor()
+      await t.snap("told")
+    })
+    await step("dissolved, the ones in it are told the same way", u, async () => {
+      stage("api", sam, "DELETE", `/v1/groups/${g.id}`)
+      await u.go("/chats")
+      await row(u, sam).getByText(`${named(sam)} dissolved “${name}”`).waitFor()
+      await row(u, sam).click()
+      await says(u, `${named(sam)} dissolved “${name}”`).waitFor()
+    })
+    await step("who did it reads it from their side, and the list still says what was said last", s, async () => {
+      await s.go("/chats")
+      for (const [who, words] of [[tess, `You took ${named(tess)} out of “${name}”`], [uma, `You dissolved “${name}”`]]) {
+        await row(s, who).getByText(hello).waitFor()
+        await row(s, who).click()
+        await says(s, words).waitFor()
+      }
+    })
+  },
+
   // ── Reports and the admin pages ────────────────────────────────────────────
 
   async report() {
@@ -789,6 +830,10 @@ await run({
       await r.sheet().getByText(name).first().waitFor()
       await r.page.reload()
       await r.sheet().getByText(name).first().waitFor()
+    })
+    await step("changed on another device, it shows here at once", r, async () => {
+      api(ruth, "PATCH", "/v1/me", { name: `Ruth L ${once}` })
+      await r.sheet().getByText(`Ruth L ${once}`).first().waitFor({ timeout: 3000 })
     })
     await step("a picture is put up", r, async () => {
       const png = path.join(tmp, "me.png")
