@@ -53,6 +53,8 @@ img, svg, canvas { display: block; }
   position: absolute; z-index: 50; inset: 12px 0 auto; container-type: inline-size; height: var(--h); font-size: clamp(15px, .95vw, 18px); line-height: 1; color: var(--fg); pointer-events: none; transition: translate .4s var(--out);
 }
 .top[data-live] { position: fixed; }
+/* iPhone 的 Safari 拿顶上这个固定元素的背景色给状态栏上色，元素没有背景色就只在头一回取一次样，滚到别的节也不换。这里把底下那一节的颜色给它；内容区是零高，所以页面上不画出来 */
+.top { box-sizing: border-box; padding-bottom: var(--h); background: var(--under, var(--bg)) content-box; }
 /* 收放时胶囊的宽一直在变，但排版位置不变：整组用位移居中，右边那几样挂在 .end 上，.end 平移一整条胶囊宽，跟着右缘走。位移不算版面跳动 */
 .top-in { position: absolute; left: 50%; display: flex; align-items: start; width: max-content; max-width: 100cqw; translate: -50% 0; } .isle, .top-get { pointer-events: auto; }
 .end { position: absolute; inset: 0; translate: 100% 0; } .here, .side { position: absolute; top: var(--in); right: calc(100% + var(--in)); } .side { display: flex; height: calc(var(--h) - 2 * var(--in)); }
@@ -87,8 +89,9 @@ img, svg, canvas { display: block; }
 .top-get { flex: none; display: grid; justify-items: start; width: 0; opacity: 0; scale: 0; visibility: hidden; transform-origin: 0 50%; transition: width .5s var(--fold), margin .5s var(--fold), opacity .2s, scale .5s var(--spring), visibility .2s; }
 .top-get .key { min-height: var(--h); margin: 0; padding: 0 1.4em; border-radius: calc(var(--h) / 2); font-size: 1em; white-space: nowrap; }
 .top:is([data-bare], [data-get]) .top-get { width: var(--w-get, auto); margin-left: .6em; opacity: 1; scale: 1; visibility: visible; }
+.top[data-top] .top-get:empty { width: 0; margin: 0; }
 /* 法律页和 404 没有第一屏，下载键一开始就在，两样合起来占一整条 */
-.top[data-bare] { padding: 0 calc(var(--pad) - 1.45em); } .top[data-bare] .isle { flex-shrink: 1; } .top[data-bare][data-at="wide"] .isle { width: 100cqw; }
+.top[data-bare] { padding-inline: calc(var(--pad) - 1.45em); } .top[data-bare] .isle { flex-shrink: 1; } .top[data-bare][data-at="wide"] .isle { width: 100cqw; }
 /* 第一屏往下滚先走开，到第二屏再落下来；最后一屏整个让给对话 */
 .top[data-at="small"]:is([data-end], :not([data-on], [data-bare])) { translate: 0 calc(-100% - 40px); }
 
@@ -96,7 +99,7 @@ img, svg, canvas { display: block; }
 @media (prefers-reduced-motion: reduce) { .top, .top * { transition-duration: .01ms !important; animation: none !important; } }
 
 [data-for] { display: none !important; }
-[data-os="mac"] [data-for="mac"], [data-os="ios"] [data-for="ios"], [data-os="android"] [data-for="android"], [data-os="linux"] [data-for="linux"] { display: inline-flex !important; }
+[data-os="mac"] [data-for="mac"], [data-os="ios"] [data-for="ios"], [data-os="android"] [data-for="android"], [data-os="linux"] [data-for="linux"], [data-os="win"] [data-for="win"] { display: inline-flex !important; } [data-os="mac"] p[data-for="mac"], [data-os="win"] p[data-for="win"] { display: block !important; }
 .key.is-lg { min-height: clamp(54px, 3.4vw, 70px); padding: 0 1.53em; border-radius: clamp(14px, .88vw, 18px); font-size: clamp(17px, 1.06vw, 22px); }
 .cmd { display: inline-flex; align-items: center; gap: 10px; margin: 0; padding: 6px 0; border: 0; border-radius: 6px; background: none; font: 500 13px/1 var(--code); color: var(--fg3); cursor: pointer; transition: color .12s; }
 .cmd code { font: inherit; }
@@ -106,7 +109,7 @@ img, svg, canvas { display: block; }
 @media (max-width: 760px) {
   .top { --h: 3em; font-size: 16px; } .top::before { height: calc(var(--h) + 28px); }
   .isle, .top[data-at="open"] .isle { width: calc(100cqw - 24px); } .mark { translate: 1.2em 0; }
-  .top[data-bare] { padding: 0 12px; } .top[data-bare]:not([data-at="small"]) .isle { width: 100cqw; }
+  .top[data-bare] { padding-inline: 12px; } .top[data-bare]:not([data-at="small"]) .isle { width: 100cqw; }
   /* 目录在胶囊下面长出来，两列 */
   .toc { position: absolute; right: calc(.5em - var(--in)); width: calc(100vw - 24px - 1em); top: calc(var(--h) + .1em - var(--in)); display: grid; grid-template-columns: 1fr 1fr; gap: 2px; }
   .toc a { min-height: 48px; padding: 0 .7em; justify-items: start; border-radius: 14px; font-size: 17px; } .toc i { border-radius: 14px; }

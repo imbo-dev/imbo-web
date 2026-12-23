@@ -13,7 +13,7 @@ const zh = t.lang !== "en";
   <h1><Title lines={h.title} /></h1>
   <div class="row0">
     <p class="lede"><T s={h.lede} /></p>
-    <div class="act"><span class="get"><Get t={t} /></span><Cmd t={t} /><p class="hint"><T s={t.get.terms} /></p></div>
+    <div class="act"><span class="get"><Get t={t} /></span><Cmd t={t} /><p class="hint"><T s={t.get.terms} /></p><p class="hint need" data-for="mac"><T s={t.get.need} /></p><p class="hint need" data-for="win"><T s={t.get.noWin} /></p></div>
   </div>
   <div class="pit" role="img" aria-label={h.alt}>
     <span class="slot white" data-slot><Duo kind="white" eager /></span>
@@ -30,8 +30,10 @@ const zh = t.lang !== "en";
   .hero { position: relative; display: grid; grid-template-rows: auto auto minmax(0, 1fr); height: 100svh; min-height: 620px; overflow: clip; box-sizing: border-box; padding: calc(var(--bar) + 20px) 0 0; }
   .hero h1 { margin: 0 var(--pad) 0 calc(var(--pad) - .04em); font-size: min(14.2vw, 25svh); font-weight: 700; line-height: .98; letter-spacing: -.036em; white-space: nowrap; }
   .row0 { grid-row: 2; grid-column: 1; display: flex; justify-content: space-between; align-items: start; gap: 40px; margin: min(3.4svh, 34px) var(--pad) 0; }
-  .act { position: relative; z-index: 7; display: grid; justify-items: end; gap: 12px; } .act .hint { font-size: 14px; }
+  .act { position: relative; z-index: 7; display: grid; justify-items: end; gap: 12px; } .act .hint { font-size: 14px; text-align: end; } .act .need { margin-top: -7px; text-wrap: balance; }
   .hero .act { grid-template-columns: auto; }
+  /* 这条命令在 Windows 上跑不了 */
+  [data-os="win"] .hero .cmd { display: none; }
   .pit { position: relative; grid-row: 3; grid-column: 1; min-height: 0; container-type: size; }
   .over { z-index: 7; pointer-events: none; }
   .slot { --r: min(27cqw, 79cqh); position: absolute; width: calc(var(--r) * 2); height: calc(var(--r) * 2); translate: -50% -50%; pointer-events: none; }
@@ -61,7 +63,9 @@ const zh = t.lang !== "en";
     .hero { padding-top: calc(var(--bar) + 12px); }
     .hero h1 { font-size: 23vw; white-space: normal; line-height: .92; max-width: 4.6em; }
     :lang(zh) .hero h1 { font-size: 21vw; line-height: 1.04; }
-    .row0 { display: grid; gap: min(18px, 2.5svh); margin-top: min(20px, 2.6svh); } .act { display: flex; align-items: center; gap: 14px; } .act .hint { max-width: 8.6em; font-size: 13px; line-height: 1.35; text-wrap: wrap; word-break: keep-all; }
+    .row0 { display: grid; gap: min(18px, 2.5svh); margin-top: min(20px, 2.6svh); } .act { display: flex; align-items: center; gap: 14px; } .act .hint { max-width: 8.6em; text-align: start; font-size: 13px; line-height: 1.35; text-wrap: wrap; word-break: keep-all; }
+    /* 窄窗口里的 Mac 多一行要求，按钮和两行小字上下排 */
+    [data-os="mac"] .act { display: grid; justify-items: start; gap: 8px; } [data-os="mac"] .act .hint { max-width: none; text-align: start; } .act .need { margin-top: -4px; }
     /* 气泡要整只待在这块里，不碰上面的字 */
     .slot, .who { --r: min(47cqw, 47cqh); }
     .slot.white { left: calc(50% - var(--r) * 1.02); top: 79%; } .slot.ink { left: calc(50% + var(--r) * 1.0); top: 79%; }
@@ -69,6 +73,7 @@ const zh = t.lang !== "en";
     .who { bottom: 16px; font-size: 12px; } .who b { font-size: 12px; }
     .hush { position: relative; grid-row: 2; grid-column: 1; align-self: end; justify-self: end; left: auto; bottom: 8px; margin-right: calc(var(--pad) - 10px); translate: none; }
   }
+  @media (max-width: 340px) { .act { flex-wrap: wrap; gap: 8px 14px; } .act .hint { max-width: none; } }
   /* 窄屏上那行小字会伸到按钮底下（英文长，更早碰上），按钮挪到它下面一行 */
   @media (max-width: 389px) { :lang(en) .hush { grid-row: 3; align-self: start; bottom: 0; } }
   @media (max-width: 340px) { .hush { grid-row: 3; align-self: start; bottom: 0; } }

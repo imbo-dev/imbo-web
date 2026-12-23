@@ -32,11 +32,11 @@ export default function channel(root: HTMLElement): void {
     crowd.drops = go.map((g) => g.d);
     crowd.before = (t) => {
       let near: { x: number; y: number } | null = null;
-      for (const g of go) { const a = all[g.i]!, k = Math.min((t - g.at) / 0.95, 1); if (k >= 0) drop(g.d.b, from, { x: a.x, y: a.y - a.r * (list() ? 0.2 : 0.95) }, k, size, list() ? 0.1 : 0.16); if (k >= 1 && a.hit < g.at) { a.hit = t; a.joy = 1; } if (k > 0 && k < 1) a.look = { x: g.d.b.x, y: g.d.b.y }; else a.look = null; near ??= k > 0 && k < 1 ? g.d.b : null; }
+      for (const g of go) { const a = all[g.i]!, k = Math.min((t - g.at) / 0.95, 1); if (k >= 0) drop(g.d.b, from, { x: a.x, y: a.y - a.r * (list() ? 0.2 : 0.95) }, k, size, list() ? 0.1 : 0.16); if (k >= 1 && a.hit < g.at) { a.hit = t; a.joy = +boxes[g.i]!.checked; } if (k > 0 && k < 1) a.look = { x: g.d.b.x, y: g.d.b.y }; else a.look = null; near ??= k > 0 && k < 1 ? g.d.b : null; }
     };
     stop = cue(
       [0.9, () => post.classList.remove("is-sent")],
-      ...to.flatMap((i, n): [number, () => void][] => [[1.55 + n * 0.32, () => { all[i]!.joy = 0; ears[i]!.classList.add("is-said"); all[i]!.hit = crowd.t; }]]),
+      ...to.flatMap((i, n): [number, () => void][] => [[1.55 + n * 0.32, () => { all[i]!.joy = 0; ears[i]!.classList.toggle("is-said", boxes[i]!.checked); all[i]!.hit = crowd.t; }]]),
     );
   }
 

@@ -1,0 +1,205 @@
+---
+/** 下载页。一块键盘：来的是什么设备，哪颗键就最大、排第一；两个头扒在后面，看着你按哪颗 */
+import Page from "./Page.astro";
+import Duo from "../components/Duo.astro";
+import Foot from "../components/Foot.astro";
+import Icon from "../components/Icon.astro";
+import T from "../components/T.astro";
+import Title from "../components/Title.astro";
+import { download as jsonld } from "../config/jsonld";
+import { install, links } from "../config/links";
+import { facts, release } from "../config/release";
+import { download } from "../copy/download";
+import type { Copy } from "../copy/en";
+interface Props { t: Copy }
+const { t } = Astro.props, lang = t.lang === "en" ? "en" : "zh", c = download[lang], s = c.steps, cli = c.caps.cli, cliHas = facts(release.cli), url = `https://imbo.dev${c.path}`;
+
+/** file 有值的按一下就直接下来；auto 是构建那天真见过这个包，带着 ?get= 来的就自动下。桌面端还没有包的时候那颗键去发布页 */
+const at = {
+  mac: { href: release.mac ? links.mac : links.latest, file: release.mac && "auto", has: facts(release.mac ?? {}) },
+  ios: { href: links.ios, file: null, has: facts(release.ios) },
+  android: { href: links.android, file: release.android.bytes ? "auto" : "", has: facts(release.android) },
+  web: { href: links.web, file: null, has: [] },
+};
+/** 大键上的字按长短定大小，中文一个字算两个 */
+const long = (name: string) => `--len: ${[...name].reduce((n, x) => n + (x > "\u2e80" ? 2 : 1), 0)}`;
+
+const day = new Intl.DateTimeFormat(lang === "en" ? "en-US" : "zh-CN", { dateStyle: "long" }).format(release.on);
+const notes = { now: [...Object.values(at).map((x) => x.has), cliHas].some((x) => x.length) ? c.now(day) : "", mac: c.mac, android: c.android, intel: c.intel, cli: c.pasted };
+const more = [[c.all, `${links.github}/releases`], [c.sums, `${links.latest}/download/checksums.txt`], [c.web, links.web]];
+
+/** 后两步的图是真桌面端的截图：2480×1520 的原图，从左上角裁 1080×840。换图只换同名文件 */
+const files = import.meta.glob<string>("../assets/download/*", { eager: true, query: "?url", import: "default" });
+const pic = (name: string) => files[`../assets/download/${name}`];
+const shots = [{ ...s.sign, id: `step-sign-in-${lang}` }, { ...s.tools, id: `step-tools-${lang}` }];
+---
+<Page t={t} title={c.tab} share={c.share} description={c.description} path={c.path} alternates={{ en: download.en.path, zh: download.zh.path }} jsonld={jsonld(t, { title: c.tab, description: c.description, path: c.path })} bare noGet>
+  <script slot="head" is:inline>if (/MicroMessenger|\bQQ\/|Weibo|DingTalk|Lark|Feishu|AlipayClient|aweme|xhsdiscover/i.test(navigator.userAgent)) document.documentElement.dataset.inside = "";</script>
+  <main id="main" class="dl" data-dl>
+    <section class="dl-a">
+      <div class="dl-i notice is-info"><Icon name="arrow-up" size={16} /><p><T s={c.inside} /></p><button class="key is-plain state-layer focus-ring" type="button" data-copy={url} data-done={c.copied}><span>{c.copy}</span></button></div>
+      <header class="dl-h"><h1 class="h"><Title lines={c.title} /></h1><p class="lede"><T s={c.lede} /></p></header>
+      <div class="dl-b">
+        <div class="dl-y"><canvas aria-hidden="true"></canvas>{(["white", "ink"] as const).map((k) => <span class="slot-h" data-head={k}><Duo kind={k} eager /></span>)}</div>
+        <div class="dl-d">
+          <ul class="dl-k" role="list" aria-label={c.list} data-caps>
+            {(["mac", "ios", "android", "web"] as const).map((id) => { const x = c.caps[id], { href, file, has } = at[id], li = (
+              <li data-cap={id} style={long(x.name)}><a class="dl-c state-layer focus-ring" href={href} data-file={file}>
+                <b class="dl-t"><span class="sr">{x.sr} </span>{x.name}</b>
+                <span class="dl-q"><T s={x.need} /></span>{has.length > 0 && <span class="dl-v">{has.map((x, i) => <>{i > 0 && " "}<span>{x}</span></>)}</span>}
+                <span class:list={["dl-g", { "is-down": file !== null }]} aria-hidden="true"><b>{x.go}</b><Icon name={file !== null ? "arrow-up" : "arrow-right"} /></span>
+              </a></li>); return id === "web" ? <template>{li}</template> : li; })}
+            <li data-cap="qr"><div class="dl-r"><img src={pic(`qr-${lang}.svg`)} alt={c.qr} width="33" height="33" /><p>{c.scan}</p></div></li>
+            <li data-cap="cli" style={long(cli.name)}><div class="dl-c state-layer focus-ring is-field">
+              <b class="dl-t">{cli.name}</b><code class="dl-m" id="dl-m">{install}</code>
+              <span class="dl-q"><T s={cli.need} /></span>{cliHas.length > 0 && <span class="dl-v">{cliHas.map((x, i) => <>{i > 0 && " "}<span>{x}</span></>)}</span>}
+              <button class="dl-g" type="button" data-copy={install} data-done={t.get.copied} aria-describedby="dl-m"><span>{cli.go}</span><i class="cmd-i"><Icon name="copy" /><Icon name="check" /></i></button>
+            </div></li>
+          </ul>
+          {/* 来的是哪种设备，它那颗排第一。画第一笔之前就排好，键盘和读屏走的也是这个顺序。网页版只给 Windows */}
+          <script is:inline>
+            (() => {
+              const order = { linux: "cli ios android qr mac", win: "web ios android qr mac cli", ios: "ios android mac cli", android: "android ios mac cli" }[document.documentElement.dataset.os];
+              if (!order) return;
+              const ul = document.querySelector("[data-caps]"), web = ul.querySelector("template").content.firstElementChild;
+              ul.replaceChildren(...order.split(" ").map((id) => ul.querySelector(`[data-cap="${id}"]`) ?? web));
+            })();
+          </script>
+        </div>
+      </div>
+      <div class="dl-s">
+        <p class="dl-o" role="status">{Object.entries(notes).map(([id, text]) => <span data-note={id} hidden={id !== "now"}><T s={text} /></span>)}</p>
+        <ul class="dl-l" role="list">{more.map(([name, href]) => <li><a class="focus-ring" href={href}>{name}</a></li>)}</ul>
+      </div>
+      <div class="dl-p"><p><T s={c.desk} /></p><p class="dl-u"><T s={c.push} /></p><button class="key is-plain is-lg state-layer focus-ring" type="button" data-send={url} data-done={c.sent}><span>{c.send}</span></button></div>
+    </section>
+
+    <section class="dl-n">
+      <div class="dl-w">
+        <h2 class="h-s"><Title lines={s.title} /></h2>
+        <ol role="list">
+          <li>
+            <h3>{s.open.name}</h3><p><T s={s.open.text} /></p>
+            <figure class="dl-f" data-drag>
+              <svg viewBox="10 0 540 420" role="img" aria-label={s.open.alt}>
+                <defs>
+                  <linearGradient id="dl-1" x2="0" y2="1"><stop stop-color="#5c8fff" /><stop offset="1" stop-color="#2a62fb" /></linearGradient>
+                  <linearGradient id="dl-2" x2="0" y2="1"><stop stop-color="#9dbfff" /><stop offset="1" stop-color="#4f86ff" /></linearGradient>
+                </defs>
+                <g class="dl-from"><rect x="58" y="176" width="112" height="112" rx="26" stroke-dasharray="6 7" /><path d="M186 190C214 130 262 96 318 96" stroke-dasharray="6 7" /><path d="m305 85 13 11-13 11" /></g>
+                <text x="114" y="328">{s.open.from}</text><text x="402" y="328">{s.open.to}</text>
+                <path d="M310 154a14 14 0 0 1 14-14h42c4 0 8 2 11 5l9 10c3 3 6 4 10 4h84a14 14 0 0 1 14 14v100H310z" fill="url(#dl-1)" />
+                <g class="dl-x"><image class="dl-up" href="/favicon.svg" x="346" y="92" width="112" height="112" /></g>
+                <rect x="302" y="190" width="200" height="98" rx="18" fill="url(#dl-2)" />
+                <g class="dl-x"><path class="dl-up dl-ptr" d="M432 156v34l8-7 5 12 6-3-5-11h11z" /></g>
+              </svg>
+            </figure>
+          </li>
+          {shots.map(({ name, text, alt, id }) => (
+            <li>
+              <h3>{name}</h3><p><T s={text} /></p>
+              <figure class="dl-f"><picture><source media="(prefers-color-scheme: dark)" srcset={pic(`${id}-dark.avif`)} type="image/avif" /><source media="(prefers-color-scheme: dark)" srcset={pic(`${id}-dark.webp`)} /><source srcset={pic(`${id}.avif`)} type="image/avif" /><img src={pic(`${id}.webp`)} width="1480" height="1150" alt={alt} loading="lazy" decoding="async" /></picture></figure>
+            </li>))}
+        </ol>
+        <div class="dl-e"><p><T s={s.more} /></p><p>{s.again.map((x, i) => i % 2 ? <code>{x}</code> : <T s={x} />)}</p></div>
+      </div>
+    </section>
+  </main>
+  <Foot t={t} />
+  <script>import download from "../scenes/download"; download(document.querySelector<HTMLElement>("[data-dl]")!);</script>
+</Page>
+<style is:global>
+  .dl { padding-bottom: clamp(22px, 2.4vw, 44px); overflow: clip; }
+  /* --r 头的半径；--k 键盘的尺子，边框、圆角、键的厚薄都按它算；--over 一屏里除了键以外占掉的高度 */
+  .dl-a { --r: min(8.3vw, 15.5svh); --k: clamp(68px, min(7vw, 12svh), 126px); --g: calc(var(--k) * .12); --over: calc(7vw + 360px); padding: calc(var(--bar) + clamp(28px, 4.6svh, 76px)) var(--pad) clamp(40px, 4.4vw, 88px); } :lang(zh) .dl-a { --over: calc(8.4vw + 372px); }
+  .dl-h { display: grid; gap: clamp(12px, 1.4vw, 26px); } :lang(zh) .dl .h { font-size: clamp(56px, 7.6vw, 140px); } @media (min-width: 1001px) { .dl-h .lede { max-width: none; } }
+  .dl-b { position: relative; margin-top: clamp(28px, 4.4svh, 60px); }
+
+  /* 两个头扒在键盘后面，刚打开时从后面冒上来 */
+  .dl-y { position: absolute; z-index: 1; right: 0; top: calc(var(--r) * -1.3); width: calc(var(--r) * 4.1); height: calc(var(--r) * 2); pointer-events: none; } [data-play] .dl-y { animation: dl-rise .7s .12s var(--pop) backwards; } @keyframes dl-rise { from { translate: 0 calc(var(--r) * 1.6); } }
+  .dl-y canvas { position: absolute; right: calc(var(--pad) * -1); top: calc(var(--r) * -.9); width: calc(var(--r) * 5 + var(--pad)); height: calc(var(--r) * 3.6); }
+  .dl-y .slot-h { position: absolute; left: 0; top: 0; width: calc(var(--r) * 2); height: calc(var(--r) * 2); } .dl-y .slot-h + .slot-h { left: calc(var(--r) * 1.94); top: calc(var(--r) * .07); } .dl[data-live] .slot-h > * { visibility: hidden; }
+  /* 首屏最大的一块要是标题，图来得晚也不拖累它：静态图裁到只剩露出来的一截，标题的几个短语连成一块 */
+  .dl-y .duo { position: absolute; inset: calc(var(--r) * -.34) calc(var(--r) * -.34) calc(var(--r) * .5); overflow: clip; } .dl-y .duo img { position: absolute; left: 50%; top: calc(var(--r) * 1.34); width: calc(var(--r) * 3.3); max-width: none; height: auto; translate: -50% -50%; }
+  .dl .h .ph { display: inline; white-space: nowrap; }
+
+  /* 键盘和首页「工具」那块是一套，键比那边大。深色主题里整块变暗，最大的那颗反过来最亮 */
+  .dl-d {
+    --face: linear-gradient(#fff, #f6f6f8); --lip: #c3c3ca; --edge: #0000000f; --rim: #fff; --shade: #00000038; --on: #1b1b1e; --on2: #55555b;
+    position: relative; z-index: 2; margin-bottom: calc(var(--k) * .09); padding: calc(var(--k) * .25); border-radius: calc(var(--k) * .44); background: linear-gradient(#e6e6ea, #d9d9de);
+    box-shadow: inset 0 0 0 1px #0000000d, inset 0 2px 0 #fff, 0 calc(var(--k) * .09) 0 #bcbcc3, 0 calc(var(--k) * .3) calc(var(--k) * .45) calc(var(--k) * -.16) rgb(20 22 40 / .3);
+  }
+  [data-theme="dark"] .dl-d { --face: linear-gradient(#36363b, #2d2d32); --lip: #09090b; --edge: #ffffff17; --rim: #ffffff1f; --shade: #000; --on: #ececee; --on2: #bebec4; background: linear-gradient(#232326, #1b1b1e); box-shadow: inset 0 0 0 1px #ffffff12, inset 0 2px 0 #ffffff14, 0 calc(var(--k) * .09) 0 #0b0b0d, 0 calc(var(--k) * .3) calc(var(--k) * .45) calc(var(--k) * -.16) #000; }
+  .dl-k { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-rows: repeat(2, 1fr); gap: var(--g); min-height: clamp(300px, 100svh - var(--over), 600px); }
+  .dl-k > li { grid-column: span 2; display: grid; min-width: 0; container-type: inline-size; } .dl-k > li:last-child { grid-column: span 6; } .dl-k > li:first-child { grid-column: span 6; grid-row: span 2; }
+  [data-os="win"] .dl-k > li:last-child { grid-column: span 4; } :is([data-os="ios"], [data-os="android"]) .dl-k > li:is(:nth-child(2), :nth-child(3)) { grid-column: span 3; }
+
+  .dl-c {
+    --h: calc(var(--k) * .11); position: relative; box-sizing: border-box; display: grid; grid-template: "t g" auto "m m" minmax(0, 1fr) "q q" auto "v v" auto / minmax(0, 1fr) auto; column-gap: 12px; min-width: 0; min-height: 0; margin-bottom: var(--h); padding: calc(var(--k) * .2) calc(var(--k) * .22) calc(var(--k) * .19); border-radius: calc(var(--k) * .23);
+    background: var(--face); box-shadow: inset 0 0 0 1px var(--edge), inset 0 2px 0 -1px var(--rim), inset 0 calc(var(--k) * -.03) 0 #0000000a, 0 var(--h) 0 var(--lip), 0 calc(var(--h) + 2px) calc(var(--k) * .09) var(--shade); color: var(--on); text-decoration: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; transition: translate .1s var(--out), box-shadow .1s var(--out);
+  }
+  .dl-c:active { translate: 0 calc(var(--h) * .7); box-shadow: inset 0 0 0 1px var(--edge), inset 0 2px 0 -1px var(--rim), 0 calc(var(--h) * .3) 0 var(--lip), 0 calc(var(--h) * .3 + 1px) 3px var(--shade); } html:not([data-play]) .dl-c { transition: none; }
+  .dl-t { grid-area: t; font-size: clamp(19px, 1.65vw, 32px); font-weight: 700; line-height: 1.1; letter-spacing: -.025em; white-space: nowrap; } :lang(zh) .dl-t { letter-spacing: 0; }
+  .dl-g { grid-area: g; place-self: start end; display: flex; align-items: center; gap: .45em; margin: 0; padding: 0; border: 0; background: none; font: inherit; font-size: clamp(14px, 1.05vw, 20px); font-weight: 600; line-height: 1.6; color: var(--on2); } .dl-g b { display: none; font-weight: inherit; } .dl-g svg { width: 1.35em; height: 1.35em; stroke-width: 2; } .dl-g.is-down svg { rotate: 180deg; }
+  .dl-q, .dl-v { font-size: clamp(13px, .95vw, 17px); line-height: 1.4; color: var(--on2); } .dl-q { grid-area: q; align-self: end; text-wrap: balance; } .dl-v { grid-area: v; align-self: end; display: flex; gap: .8em; font-variant-numeric: tabular-nums; }
+  .dl-m { grid-area: m; place-self: center start; position: relative; z-index: 1; font: 500 max(12px, min(3.5cqw, 22px))/1.5 var(--code); overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; cursor: text; }
+  /* 占一整排的那颗宽，要求和版本分在两头 */
+  .dl-k > li:last-child .dl-c { grid-template: "t g" auto "m m" minmax(0, 1fr) "q v" auto / minmax(0, 1fr) auto; }
+
+  /* 命令行那颗整颗都能按，命令本身还能选中 */
+  button.dl-g { cursor: pointer; outline: 0; } button.dl-g::after { content: ""; position: absolute; inset: 0; border-radius: inherit; } .dl-g.is-done .cmd-i svg { opacity: 0; scale: .4; } .dl-g.is-done .cmd-i svg + svg { opacity: 1; scale: 1; }
+  .dl-c.is-hint { --face: linear-gradient(#e9f0ff, #dbe6ff); --lip: #a9c2f5; --edge: #2f6bff40; --on2: #3d4c70; } [data-theme="dark"] .dl-c.is-hint { --face: linear-gradient(#2c3d63, #243250); --lip: #0a0e18; --edge: #80aaff59; --on2: #c3d3f5; }
+
+  /* 最大的那颗：墨黑，更厚，名字占一排，动作在右下角 */
+  .dl-k > li:first-child > .dl-c {
+    --h: calc(var(--k) * .16); --face: linear-gradient(#3b3b42, #29292e 46%, #202024); --lip: #050506; --edge: transparent; --rim: #ffffff70; --shade: #00000059; --on: #fff; --on2: #c4c4cb; grid-template: "t t" auto "m m" minmax(0, 1fr) "q g" auto "v g" auto / minmax(0, 1fr) auto; padding: calc(var(--k) * .3) calc(var(--k) * .36); border-radius: calc(var(--k) * .29);
+    box-shadow: inset 0 0 0 1px var(--edge), inset 0 2px 0 -1px var(--rim), inset 0 calc(var(--k) * .5) calc(var(--k) * .4) calc(var(--k) * -.4) #ffffff26, 0 var(--h) 0 var(--lip), 0 calc(var(--h) + 5px) calc(var(--k) * .2) var(--shade);
+  }
+  [data-theme="dark"] .dl-k > li:first-child > .dl-c { --face: linear-gradient(#fff, #ececee 50%, #dfdfe3); --lip: #8f8f97; --rim: #fff; --shade: #000; --on: #161618; --on2: #4d4d53; }
+  .dl-k > li:first-child > .dl-c:active { box-shadow: inset 0 2px 0 -1px var(--rim), 0 calc(var(--h) * .3) 0 var(--lip), 0 calc(var(--h) * .3 + 2px) 5px var(--shade); }
+  .dl-k > li:first-child .dl-t { margin-left: -.04em; font-size: min(130cqw / var(--len), 22cqw, 16svh); line-height: 1; letter-spacing: -.045em; } :lang(zh) .dl-k > li:first-child .dl-t { letter-spacing: -.02em; }
+  .dl-k > li:first-child .dl-g { align-self: end; font-size: clamp(16px, 1.25vw, 24px); line-height: 1.3; color: var(--on); } .dl-k > li:first-child .dl-g b { display: inline; }
+  .dl-k > li:first-child :is(.dl-q, .dl-v) { font-size: clamp(15px, 1.15vw, 21px); } .dl-k > li:first-child .dl-q { max-width: 26em; }
+
+  /* 二维码那格是凹进去的，不能按。它跟着别的键多高就多高，自己不撑高 */
+  .dl-r { contain: size; box-sizing: border-box; display: grid; grid-template-rows: minmax(0, 1fr) auto; justify-items: center; gap: calc(var(--k) * .08); min-height: 0; margin-bottom: calc(var(--k) * .11); padding: calc(var(--k) * .15) calc(var(--k) * .1) calc(var(--k) * .12); border-radius: calc(var(--k) * .23); background: #0000000a; box-shadow: inset 0 2px 5px #0000002b, 0 1px 0 #ffffffa6; } [data-theme="dark"] .dl-r { background: #0000003d; box-shadow: inset 0 2px 5px #000, 0 1px 0 #ffffff14; }
+  .dl-r img { width: auto; height: 100%; min-height: 0; aspect-ratio: 1; border-radius: calc(var(--k) * .09); } .dl-r p { font-size: clamp(13px, .92vw, 16px); font-weight: 500; line-height: 1.3; text-align: center; color: var(--on2); text-wrap: balance; }
+
+  /* 键盘下面那一行：留够最长那句的高度，换哪一句都不顶动别的 */
+  .dl-s { display: flex; justify-content: space-between; gap: 0 40px; min-height: 58px; margin-top: calc(var(--k) * .24); font-size: 15px; line-height: 1.5; color: var(--fg2); } .dl-o { max-width: 46em; padding-top: 11px; scroll-margin-bottom: 24px; text-wrap: pretty; }
+  .dl-l { flex: none; display: flex; flex-wrap: wrap; gap: 0 24px; } .dl-l a { display: block; padding: 11px 0; border-radius: 4px; color: inherit; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); transition: color .12s; } @media (hover: hover) { .dl-l a:hover { color: var(--fg); } }
+  /* 手机来的多这一块 */
+  .dl-p { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 24px; margin-top: 22px; padding: 20px 22px; border-radius: 24px; background: var(--paper); font-size: 17px; line-height: 1.5; } .dl-p > :first-child { font-weight: 600; } .dl-u { margin-top: 4px; font-size: 15px; color: var(--fg2); } .dl-p .key { grid-column: 2; grid-row: 1 / span 2; } html:not([data-os="ios"], [data-os="android"]) .dl-p, html:not([data-os="android"]) .dl-u { display: none; }
+  .dl-i { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px; width: fit-content; max-width: 100%; margin-bottom: 26px; padding: 14px 16px; font-size: 16px; line-height: 1.5; } .dl-i > svg > path { transform: rotate(45deg); transform-origin: 12px 12px; } .dl-i .key { grid-column: 2; justify-self: start; } html:not([data-inside]) .dl-i { display: none; }
+
+  /* 三步是往右上走的台阶：左上角空出来放标题，右下角放最后那句 */
+  .dl-n { --step: clamp(56px, 6.4vw, 124px); --gap3: clamp(20px, 2.6vw, 52px); --one: calc((100% - var(--gap3) * 2) * .31); --two: calc((100% - var(--gap3) * 2) * .345); padding: calc(var(--gap) * .8) var(--pad); background: var(--paper); }
+  .dl-w { display: grid; } .dl-w > * { grid-area: 1 / 1; } .dl-w h2 { position: relative; z-index: 1; align-self: start; width: var(--one); }
+  .dl-w ol { display: grid; grid-template: auto auto auto / var(--one) var(--two) var(--two); column-gap: var(--gap3); padding-bottom: max(calc(var(--step) * 2 + 24px), 250px); }
+  .dl-w li { position: relative; display: grid; grid-template-rows: subgrid; grid-row: span 3; } .dl-w li:nth-child(1) { top: calc(var(--step) * 2); } .dl-w li:nth-child(2) { top: var(--step); }
+  .dl-w h3 { font-size: clamp(22px, 1.95vw, 36px); font-weight: 700; line-height: 1.2; letter-spacing: -.022em; } :lang(zh) .dl-w h3 { letter-spacing: 0; } .dl-w p { font-size: clamp(16px, 1.15vw, 20px); line-height: 1.5; color: var(--fg2); text-wrap: pretty; } :lang(zh) .dl-w p { line-height: 1.65; } .dl-w li p { margin: .5em 0 1.3em; }
+  .dl-w .dl-e { display: grid; gap: .7em; place-self: end; width: var(--two); } .dl-e code { font: 500 .92em/1 var(--code); color: var(--fg); white-space: nowrap; } :lang(zh) .dl-e .t:not(:last-child) { margin-right: .25em; }
+  .dl-f { position: relative; height: min(25vw, 480px); border-radius: clamp(18px, 1.7vw, 30px); background: var(--bg); overflow: clip; }
+  .dl-f picture { position: absolute; left: 7%; top: 10%; width: 102%; } .dl-f img { width: 100%; height: auto; border-radius: 12px 0 0; box-shadow: 0 0 0 1px var(--semantic-color-border-subtle), 0 26px 50px -18px #00000047; }
+  .dl-f svg { width: 100%; height: 100%; } .dl-f text { font-size: 21px; font-weight: 500; text-anchor: middle; fill: var(--fg2); } .dl-from { fill: none; stroke: var(--fg3); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; opacity: .6; } .dl-ptr { fill: #161618; stroke: #fff; stroke-width: 2.4; stroke-linejoin: round; paint-order: stroke; }
+  /* 看到了才拖，只拖一次。横着和竖着分开走，合起来是一条弧 */
+  [data-play] :is(.dl-x, .dl-up) { animation: dl-x 1.15s .25s var(--move) backwards paused; } [data-play] .dl-up { animation-name: dl-up; animation-timing-function: ease-in-out; } [data-play] .is-on :is(.dl-x, .dl-up) { animation-play-state: running; } @keyframes dl-x { from { transform: translateX(-288px); } } @keyframes dl-up { from { transform: translateY(84px); } 62% { transform: translateY(-30px); } }
+
+  @media (max-width: 1240px) { .dl-f text { font-size: 27px; } .dl-f picture { width: 150%; } }
+  /* 横着放不下六格：大键占一排，下面三格一排 */
+  @media (max-width: 1000px) {
+    .dl-a { --r: 10vw; } :lang(zh) .dl .h { font-size: 9vw; } .dl-b { margin-top: calc(var(--r) * .72); }
+    .dl-k { grid-template-rows: none; min-height: 0; } .dl-k > li { grid-column: span 4; min-height: 176px; } .dl-k > li:first-child { grid-column: 1 / -1; grid-row: auto; min-height: 236px; } .dl-k > li:last-child { grid-column: 1 / -1; min-height: 150px; } [data-os="win"] .dl-k > li:last-child { grid-column: span 8; } :is([data-os="ios"], [data-os="android"]) .dl-k > li:is(:nth-child(2), :nth-child(3)) { grid-column: span 6; }
+    /* 空着的那几行归到下面的留白里 */
+    .dl-s { flex-direction: column-reverse; justify-content: start; } .dl-o { min-height: 3em; padding: 0; }
+    .dl-w ol { padding-bottom: calc(var(--step) * 2); } .dl-w .dl-e { grid-area: auto; place-self: start; width: auto; margin-top: 36px; } .dl-f text { font-size: 31px; }
+  }
+  @media (max-width: 760px) {
+    .dl-a { --r: 14.5vw; --k: 62px; padding: calc(var(--bar) + 26px) var(--pad) 44px; } .dl .h { font-size: min(17vw, 92px); } :lang(zh) .dl .h { font-size: min(14vw, 92px); } .dl-h { gap: 14px; } .dl-b { margin-top: calc(var(--r) * 1.46); }
+    .dl-d { margin-inline: -8px; padding: 11px; border-radius: 27px; } .dl-k { gap: 9px; } .dl-k > li { grid-column: span 6; min-height: 128px; } .dl-k > li:first-child { min-height: 172px; } .dl-k > li:last-child { min-height: 132px; } .dl-k > [data-cap="qr"] { display: none; } [data-os="win"] .dl-k > li:is(:nth-child(5), :last-child) { grid-column: 1 / -1; min-height: 116px; }
+    .dl-c { padding: 13px 14px 12px; } .dl-k > li:first-child > .dl-c { padding: 18px 20px; } .dl-k > li:last-child .dl-c { row-gap: 8px; padding: 14px 16px; }
+    .dl-s { margin-top: 12px; } .dl-l { gap: 0 20px; } .dl-o { min-height: 4.5em; }
+    .dl-p { grid-template-columns: minmax(0, 1fr); margin-top: 12px; } .dl-p .key { grid-area: auto; justify-self: start; margin-top: 14px; }
+    .dl-n { padding: 72px var(--pad) 56px; } .dl-w { gap: 34px; } .dl-w > * { grid-area: auto; } .dl-w h2 { width: auto; } .dl-w ol { grid-template: none / minmax(0, 1fr); gap: 44px; padding: 0; } .dl-w li:nth-child(n) { top: 0; display: block; grid-row: auto; } .dl-w .dl-e { margin: 0; } .dl-f { height: 76vw; } .dl-f text { font-size: 25px; }
+  }
+</style>

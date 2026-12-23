@@ -3,11 +3,16 @@
 `site/`：官网 imbo.dev，Astro 静态站，没有前端框架和动画库。`cd site && pnpm dev` 在 4391 端口打开，`pnpm build` 先做类型检查再出静态文件。
 
 - `/` 英文、`/zh/` 中文，版块共用 `src/sections/`，文案各写各的，在 `src/copy/en.ts` 和 `src/copy/zh.ts`。法律页正文在 `src/legal/*.html`，只有英文；`404.html` 两种语言各一份。
-- 外链、安装命令、法律页的日期只写在 `src/config/links.ts`，注释里标「占位」的在 2.0 上线那天换；工具名单只写在 `src/config/tools.ts`，页面上的数量从它算。
-- 立体的头和气泡是 `src/gl/` 里手写的 WebGL2 着色器。`src/assets/duo/` 是同一套造型的静态图，没有显卡、关掉脚本或「减少动态效果」时用；改了着色器或造型，按 `scripts/posters.mjs` 开头的说明重出，分享图也一起出。
+- 外链、安装命令、桌面端最低的系统版本、法律页的日期只写在 `src/config/links.ts`，注释里标「占位」的在 2.0 上线那天换；工具名单只写在 `src/config/tools.ts`，页面上的数量从它算；哪几种能在手机上点头、能从手机开新会话、会报自己在忙还是闲着也标在那里，前两样跟着主仓 README 里那张表改，后一样看主仓 `imbo/src/adapters/`。
+- 立体的头和气泡是 `src/gl/` 里手写的 WebGL2 着色器。`src/assets/duo/` 是同一套造型的静态图，没有显卡、关掉脚本或「减少动态效果」时用；改了着色器、造型或表情，按 `scripts/posters.mjs` 开头的说明重出，分享图也一起出。
+- 两个头的表情和 App、桌面端是同一套，源头在吉祥物的仓库 `mascot/`，要改先改那边再搬过来：`src/gl/shader.ts` 的正文整份取自它的 `kit/native/shader.ts`；怎么演在 `src/gl/act.ts`，和它的 `src/act.js` 算法一致；`src/gl/faces.ts`、`eyes.ts` 由 `node scripts/faces.mjs <它的 kit/faces.json>` 写出，不手改。场景里给 `Actor.face` 写表情的名字就会演，去掉就收回平常的样子。
 - 各版块的动画在 `src/scenes/`，由 `src/main.ts` 在快滚到时才加载。页面不等脚本就能读完，新加的内容也要这样。
 - 品牌的 token、字体、图标由 `pnpm brand` 从 `../../brand/next/` 抄进 `src/brand/` 和 `public/`，副本不要手改。会话头像只抄 `src/config/faces.ts` 里写到的编号，换编号以后再跑一次。
 - 中文正文用 `<T s={…} />` 输出，它按词换行。各版块的样式是全局的，类名不要和别的版块重。
+- 邀请页 `/i/<码>` 和扫码页 `/q/<码>` 在 `src/door/`，文案在 `src/copy/door.ts`。两种语言在同一个网址里，进来时按浏览器的语言露一种；哪块什么时候露，写在元素的 `when("…")` 里。网址里有码，所以这两页不写 canonical 和 og:url，不带引用来源，也不进访问统计（`public/_headers`）。`/i/*` 靠 `_redirects` 应答，开发服务器不认，要看就先构建，再 `pnpm dlx wrangler@4 pages dev dist`。
+- `public/.well-known/` 里两个文件让装了 App 的手机点这两类链接直接进 App。
+- 下载页 `/download`：文案在 `src/copy/download.ts`；版本和大小由 `src/config/release.ts` 在构建时从 GitHub 最新发布读，页面写明是哪天的，所以发了新的桌面端、安卓包或命令行以后要重新部署一次官网。首页写明平台的下载键指到 `/download?get=mac|android`，一到就开始下；安卓 App 里的「去下载」也打开 `/download?get=android`（中文加 `/zh`），这个地址和做法要留着。
+- 接入说明 `/docs/jobs`：正文只有 `src/docs/jobs.{en,zh}.md` 两份，网页和给 agent 读的 `/docs/jobs.md` 都从它出。中英标题一一对应，中文的锚点用英文的；连着的 sh、js、python 三块在网页上合成一组。改了代码要真跑一遍：`scripts/try-docs.py`。改了内容把开头的 `updated` 换成当天。
 - `public/_redirects` 把 `/install` 跳到 GitHub 最新 release 的 `install.sh`，安装命令 `curl -fsSL https://imbo.dev/install | sh` 靠它，改页面时保留。
 
 部署在 Cloudflare Pages 项目 `imbo`，发布、回滚、排障见 `docs/DEPLOY.md`（入口 `site/deploy.sh`）。

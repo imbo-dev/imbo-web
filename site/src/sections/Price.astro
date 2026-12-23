@@ -9,8 +9,8 @@ interface Props { t: Copy }
 const { t } = Astro.props, c = t.price;
 /** 隔一个取一个，一圈里颜色错得开；按加号时接着往下取 */
 const faces = roster.map((_, i) => pic(roster[(i * 2) % roster.length]!));
-/** 命令一行一块，折下来的往里缩；窄屏上先断在 @ 后面 */
-const lines = c.run.split("\n").map((l) => { const [head, tail] = l.split(/(?<=@)/); return { head: head!, tail }; });
+/** 命令一行一块，折下来的往里缩；窄屏上先断在 @ 后面，行尾的反斜杠不单独掉下来 */
+const lines = c.run.split("\n").map((l) => { const at = l.indexOf("@") + 1, end = l.endsWith(" \\") ? l.length - 3 : l.length; return [l.slice(0, at), l.slice(at, end), l.slice(end)] as const; });
 const spot = (i: number) => { const p = at((i + 0.5) / FIRST); return `translate(${p.x.toFixed(4)}em, ${p.y.toFixed(4)}em) scale(${fit(FIRST).toFixed(4)})`; };
 ---
 <section class="price" id="pricing" data-price>
@@ -31,8 +31,8 @@ const spot = (i: number) => { const p = at((i + 0.5) / FIRST); return `translate
       <div class="own">
         <h3 class="per"><T s={c.own} /></h3>
         <p class="lede">{c.text.split("\n").map((s, i) => <>{i > 0 && <br />}<T s={s} /></>)}</p>
-        <div class="run-cmd"><code>{lines.map(({ head, tail }) => <span class="run-l">{tail ? <><span class="run-k">{head}</span><wbr />{tail}</> : head}</span>)}</code><button class="focus-ring" type="button" data-copy={c.run} aria-label={c.copy} data-done={t.get.copied}><Icon name="copy" size={18} /><Icon name="check" size={18} /></button></div>
-        <p class="hint"><a class="focus-ring" href={links.selfHost}>{c.docs}</a><a class="focus-ring" href={links.license}>{c.source}</a></p>
+        <div class="run-cmd"><code>{lines.map(([head, text, end]) => <span class="run-l">{head && <><span class="run-k">{head}</span><wbr /></>}{text}{end && <span class="run-k">{end}</span>}</span>)}</code><button class="focus-ring" type="button" data-copy={c.run} aria-label={c.copy} data-done={t.get.copied}><Icon name="copy" size={18} /><Icon name="check" size={18} /></button></div>
+        <p class="hint"><a class="focus-ring" href={t.lang === "en" ? links.selfHost.en : links.selfHost.zh}>{c.docs}</a><a class="focus-ring" href={links.license}>{c.source}</a></p>
       </div>
     </div>
   </div>
@@ -48,6 +48,7 @@ const spot = (i: number) => { const p = at((i + 0.5) / FIRST); return `translate
   .zero .key { position: absolute; left: 50%; top: 50%; width: max(.17em, 44px); min-height: max(.17em, 44px); margin: 0; padding: 0; border-radius: .05em; font-size: inherit; translate: -50% -50%; touch-action: manipulation; box-shadow: inset 0 1px 0 var(--semantic-color-key-ink-rim), inset 0 .05em .04em -.04em var(--semantic-color-key-ink-glow), 0 .012em 0 var(--semantic-color-key-ink-lip), 0 .024em .03em -.006em var(--semantic-color-key-contact); } .zero .key:is(:active, .is-pressed) { box-shadow: inset 0 1px 0 var(--semantic-color-key-ink-rim), 0 1px 0 var(--semantic-color-key-ink-lip); } @media (prefers-reduced-motion: no-preference) { .zero .key:is(:active, .is-pressed) { transform: translateY(calc(.012em - 1px)); } } .zero .key svg { width: .085em; height: .085em; stroke-width: 2; }
   .deal { display: grid; align-content: space-between; gap: clamp(28px, 3vw, 60px); }
   .deal > div { display: grid; align-content: start; justify-items: start; gap: clamp(12px, 1.1vw, 20px); } .per { font-size: clamp(26px, 2.9vw, 56px); font-weight: 700; letter-spacing: -.03em; line-height: 1.12; text-wrap: balance; } :lang(zh) .per { letter-spacing: -.01em; line-height: 1.24; } .tally { font-variant-numeric: tabular-nums; }
+  @media (min-width: 761px) and (max-height: 800px) { .deal { gap: 28px; } }
   .own .hint { display: flex; flex-wrap: wrap; gap: 4px 20px; } .own .hint a { color: inherit; text-underline-offset: 3px; text-decoration-thickness: 1px; }
   .run-cmd { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: start; box-sizing: border-box; width: 100%; margin: 4px 0 0; padding: 16px 14px 16px 18px; border-radius: 14px; background: var(--ink); color: var(--on-ink); font: 400 clamp(12px, .92vw, 16px)/1.7 var(--code); } .run-cmd code { font: inherit; } .run-l { display: block; padding-left: 4ch; text-indent: -4ch; white-space: pre-wrap; overflow-wrap: anywhere; } .run-k { white-space: pre; }
   /* 点整块都算点右上角这颗键 */
@@ -55,5 +56,5 @@ const spot = (i: number) => { const p = at((i + 0.5) / FIRST); return `translate
   [data-theme="dark"] .run-cmd { background: #232327; }
   /* 竖着的平板：大字占满一行，两段话并排在下面 */
   @media (min-width: 761px) and (max-aspect-ratio: 1) { .price { --tall: 116vw; } .price-in { grid-template-columns: 1fr; gap: 5vw; margin-top: 3vw; } .cost { font-size: min((100vw - 2 * var(--pad)) / var(--row), 62svh); } .deal { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 5vw; } .per { font-size: 3.6vw; } }
-  @media (max-width: 760px) { .price { --tall: 100svh; } .price-in { grid-template-columns: 1fr; gap: 28px; margin-top: 36px; } .cost { font-size: calc((100vw - 2 * var(--pad)) / var(--row)); } .deal { gap: 44px; } .run-cmd { gap: 6px; padding: 14px 10px 14px 16px; font-size: 12px; } }
+  @media (max-width: 760px) { .price { --tall: 100svh; } .price-in { grid-template-columns: 1fr; gap: 28px; margin-top: 36px; } .cost { font-size: calc((100vw - 2 * var(--pad)) / var(--row)); } .deal { gap: 44px; } .run-cmd { gap: 6px; padding: 14px 10px 14px 16px; font-size: min(12px, 3.4vw); } }
 </style>

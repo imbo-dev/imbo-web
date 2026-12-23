@@ -1,0 +1,160 @@
+---
+/** 接入说明。正文是 src/docs/ 里的 Markdown，网页和纯文本版都从那一份出 */
+import mono from "../brand/fonts/JetBrainsMono-Ascii.woff2?url";
+import Page from "./Page.astro";
+import Duo from "../components/Duo.astro";
+import Foot from "../components/Foot.astro";
+import Icon from "../components/Icon.astro";
+import T from "../components/T.astro";
+import { guide } from "../config/jsonld";
+import type { Copy } from "../copy/en";
+import { docs } from "../copy/docs";
+import { read, type Front, type Guide } from "../lib/doc";
+interface Props { t: Copy; md: Guide; /** 英文那份正文；英文页传的就是同一份 */ en: Guide }
+const { t, md, en } = Astro.props, zh = t.lang !== "en", c = docs[zh ? "zh" : "en"], front = md.frontmatter as Front, path = `${t.path}docs/jobs`;
+const { lede, turns, toc, body } = await read(md, en, c.langs);
+const [, before, link, gap, after] = c.line.match(/^(.*?)(https:\S+\.md)(\s*)(.*)$/)!;
+const day = new Date(front.updated), iso = day.toISOString().slice(0, 10), date = new Intl.DateTimeFormat(t.lang, { dateStyle: "long", timeZone: "UTC" }).format(day);
+---
+<Page t={t} title={front.tab} description={front.description} path={path} alternates={{ en: "/docs/jobs", zh: "/zh/docs/jobs" }} jsonld={guide(t, { title: front.tab, description: front.description, path }, front.title, iso)} bare>
+  <Fragment slot="head">
+    <link rel="alternate" type="text/markdown" href={`${path}.md`} />
+    <link rel="preload" href={mono} as="font" type="font/woff2" crossorigin />
+    {/* 有脚本才有的几样（页签、搜索、复制）看这个属性露不露，画第一笔之前就定好，后面不跳 */}
+    <script is:inline>document.documentElement.dataset.code = "sh";</script>
+  </Fragment>
+  <main id="main" class="doc" data-doc>
+    <header class="doc-h">
+      <div class="doc-t">
+        <h1><T s={front.title} /></h1>
+        <p class="lede"><T s={lede} /></p>
+        <div class="doc-a">
+          <p class="hint"><T s={c.agent} /></p>
+          <p class="doc-l" id="agent-line"><T s={before!} /><span>{link}</span>{gap}<T s={after!} /></p>
+          <button class="key is-plain state-layer focus-ring" type="button" aria-describedby="agent-line" data-copy={c.line.replaceAll("\u2060", "")} data-done={c.copied}><Icon name="copy" size={17} /><span>{c.copyLine}</span></button>
+        </div>
+      </div>
+      <div class="turns">
+        {turns.map(({ say, code }, i) => <div class:list={["turn", i > 0 && "is-back"]}>
+          <p set:html={say} />
+          <div class="turn-b">{i > 0 && <span class="turn-d"><Duo kind="ink" /></span>}<Fragment set:html={code} /></div>
+        </div>)}
+      </div>
+    </header>
+    <div class="doc-n">
+      <details open data-fold data-snap>
+        <summary class="focus-ring"><Icon name="chevron-down" size={18} />{c.toc}</summary>
+        <div class="doc-q well focus-ring is-field" role="search">
+          <Icon name="search" size={17} />
+          <input type="search" placeholder={c.find} aria-label={c.find} role="combobox" aria-expanded="false" aria-controls="hits" aria-autocomplete="list" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" aria-keyshortcuts="/" data-ask />
+          <kbd aria-hidden="true">/</kbd>
+          <button class="focus-ring" type="button" aria-label={c.clear} data-wipe hidden><Icon name="x" size={16} /></button>
+        </div>
+        <nav aria-label={c.toc} data-toc><ol>
+          {toc.map((h) => <li><a class="focus-ring" href={`#${h.id}`}><T s={h.text} /></a>{h.sub.length > 0 && <div class="doc-u"><ol>{h.sub.map((x) => <li><a class="focus-ring" href={`#${x.id}`}><T s={x.text} /></a></li>)}</ol></div>}</li>)}
+        </ol></nav>
+        <ul class="doc-r" id="hits" role="listbox" aria-label={c.find} data-hits hidden></ul>
+        <p class="hint" data-none={c.none} hidden></p>
+      </details>
+    </div>
+    <script is:inline>if (!matchMedia("(min-width: 1000px)").matches) document.querySelector("[data-fold]").open = false;</script>
+    <article class="doc-b" data-body set:html={body} />
+    <p class="doc-f" data-end><span>{c.updated} <time datetime={iso}>{date}</time></span><a class="focus-ring" href={`${path}.md`}><T s={c.md} /></a></p>
+    <template data-key><button class="doc-k focus-ring" type="button" aria-label={c.copy}><Icon name="copy" size={17} /><Icon name="check" size={17} /></button></template>
+    <p class="sr" aria-live="polite" data-voice data-copied={c.copied} data-failed={c.failed} data-count={c.count}></p>
+  </main>
+  <Foot t={t} />
+  <script>import doc from "../scenes/doc"; doc(document.querySelector<HTMLElement>("[data-doc]")!);</script>
+</Page>
+<style is:global>
+  .doc { display: grid; grid-template-columns: minmax(0, 23fr) minmax(0, 77fr); gap: 0 clamp(32px, 5vw, 96px); padding: 0 var(--pad) var(--gap); }
+
+  /* 开场：左边说这是什么，右边是派出去的和拿回来的，一来一回两只气泡。屏幕矮时右边会超出一屏，左边仍按第一屏居中 */
+  .doc-h { --one: min(100svh, 1040px); --up: calc(var(--bar) + 28px); --low: clamp(36px, 3.4vw, 72px); grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 44px clamp(36px, 5vw, 104px); box-sizing: border-box; min-height: var(--one); padding: var(--up) 0 var(--low); }
+  .doc-t { display: grid; align-content: center; justify-items: start; gap: clamp(16px, 1.6vw, 30px); align-self: start; box-sizing: border-box; min-height: calc(var(--one) - var(--up) - var(--low)); } .doc-t h1 { font-size: clamp(40px, 5vw, 96px); font-weight: 700; line-height: 1; letter-spacing: -.038em; } :lang(zh) .doc-t h1 { font-size: clamp(38px, 4.7vw, 90px); line-height: 1.14; letter-spacing: -.02em; }
+  .doc-a { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 5px 18px; box-sizing: border-box; width: 100%; max-width: 36.5em; margin-top: clamp(4px, .8vw, 16px); padding: 15px 16px 15px 20px; border-radius: 20px 20px 20px 7px; background: var(--paper); }
+  .doc-a .hint { grid-column: 1 / -1; } .doc-l { align-self: center; line-height: 1.45; -webkit-user-select: all; user-select: all; } .doc-l > span:not(.t) { white-space: nowrap; } :lang(zh) .doc-l { line-height: 1.6; }
+  .doc-a .key { min-width: 7.5em; } html:not([data-code]) .doc-a .key { display: none; }
+  .turns { display: grid; align-self: center; gap: clamp(16px, 1.4vw, 28px); min-width: 0; } .turn { display: grid; gap: 8px; min-width: 0; padding-left: 9%; } .turn.is-back { padding: 0 15% 0 0; }
+  .turn > p { margin: 0 1.4em; font-size: 15px; line-height: 1.4; color: var(--fg3); text-align: end; } .turn.is-back > p { margin-left: calc(clamp(40px, 3.6vw, 64px) + 12px + 1.4em); text-align: start; }
+  /* 中英文之间的空由 lib/doc.ts 加好了 */
+  :lang(zh) :is(.turn > p, .turn > p *, .doc-b, .doc-b *) { text-autospace: no-autospace; }
+  .turn-b { display: flex; align-items: end; gap: 12px; } .turn-b .code { flex: 1; min-width: 0; }
+  .turn-d { position: relative; flex: none; width: clamp(40px, 3.6vw, 64px); aspect-ratio: 1; scale: -1 1; } .turn-d .duo img { position: absolute; left: 50%; top: 50%; width: 165%; max-width: none; height: auto; translate: -50% -50%; }
+  .turns .code pre { padding: 14px 18px; font-size: clamp(12px, .87vw, 15px); line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; } .turns .line { display: block; padding-left: calc((var(--i) + 2) * 1ch); text-indent: calc((var(--i) + 2) * -1ch); }
+  [data-play] .turn.is-back { transform-origin: 0 100%; animation: doc-back .55s var(--pop) .7s both; } @keyframes doc-back { from { opacity: 0; translate: 0 18px; scale: .94; } }
+
+  /* 代码块。墨黑的是要跑的，白的是它回的 */
+  .code {
+    --face: var(--paper); --focus-ring-color: var(--semantic-state-focus-ring);
+    --astro-code-background: transparent; --astro-code-foreground: var(--fg); --astro-code-token-comment: var(--semantic-color-syntax-comment); --astro-code-token-keyword: var(--semantic-color-syntax-keyword); --astro-code-token-string: var(--semantic-color-syntax-string); --astro-code-token-string-expression: var(--semantic-color-syntax-string); --astro-code-token-constant: var(--semantic-color-syntax-number); --astro-code-token-function: var(--semantic-color-syntax-title); --astro-code-token-parameter: var(--fg); --astro-code-token-punctuation: var(--fg2); --astro-code-token-link: var(--semantic-color-syntax-type);
+    position: relative; isolation: isolate; border-radius: 16px; background: var(--face); color: var(--fg);
+  }
+  .code.is-ink { --face: var(--ink); } :root[data-theme="dark"] .code.is-ink { --face: #232327; } :root[data-theme="dark"] .code:not(.is-ink) { box-shadow: inset 0 0 0 1px var(--semantic-color-border-subtle); }
+  .code pre { margin: 0; padding: 15px 20px 17px; border-radius: inherit; font: 400 clamp(13px, .95vw, 16px)/1.7 var(--code); tab-size: 2; overscroll-behavior-x: contain; } .code pre:focus-visible { outline: 2px solid var(--focus-ring-color); outline-offset: -3px; } .code code { font: inherit; }
+  /* 尾巴和 site.css 的 --tail 是同一条，跟着圆角放大 */
+  .code.is-tail { --rc: 24px; --te: calc(var(--rc) * .444); margin-bottom: var(--te); border-radius: var(--rc); } .code.is-tail::after { content: ""; position: absolute; z-index: -1; right: 0; bottom: calc(var(--te) * -1); width: calc(var(--rc) * 1.222); height: var(--rc); background: var(--face); mask: var(--tail) 0 0 / 100% 100% no-repeat; transform: scaleX(-1); } .is-back .code.is-tail::after { right: auto; left: 0; transform: none; }
+  .code-h { display: flex; height: 50px; padding: 0 9px; border-bottom: 1px solid var(--semantic-color-border-subtle); } html:not([data-code]) .code-h { display: none; }
+  .code-t { display: flex; } .code-t button { position: relative; isolation: isolate; height: 32px; margin: 9px 0; padding: 0 13px; border: 0; border-radius: 10px; background: none; color: var(--fg3); font-family: inherit; font-size: 15px; font-weight: 600; line-height: 1; cursor: pointer; --focus-ring-offset: 1px; transition: color .16s; } .code-t button::after { content: ""; position: absolute; inset: -9px 0; }
+  .code-t button::before { content: ""; position: absolute; z-index: -1; inset: 0; border-radius: inherit; background: var(--semantic-color-surface-selected); opacity: 0; scale: .84; transition: opacity .2s, scale .28s var(--pop); } .code-t [aria-selected="true"] { color: var(--fg); } .code-t [aria-selected="true"]::before { opacity: 1; scale: 1; } @media (hover: hover) { .code-t button:hover { color: var(--fg); } }
+  .code-n { padding: 14px 20px 0; font: 400 13px/1.5 var(--code); color: var(--fg3); } [data-code] .is-group .code-n { position: absolute; top: 0; right: 54px; padding: 0; line-height: 50px; } html:not([data-code]) .is-group .code-n::before { content: attr(data-as) " "; }
+  [data-code="sh"] [data-lang]:not([data-lang="sh"]), [data-code="js"] [data-lang]:not([data-lang="js"]), [data-code="python"] [data-lang]:not([data-lang="python"]) { display: none; }
+  .doc-k { position: absolute; z-index: 1; top: 7px; right: 7px; display: grid; place-items: center; width: 40px; height: 40px; margin: 0; padding: 0; border: 0; border-radius: 11px; background: var(--face); color: var(--fg3); cursor: pointer; --focus-ring-offset: -4px; transition: color .12s; } .doc-k::after { content: ""; position: absolute; inset: -3px; } .code-h .doc-k { top: 5px; }
+  /* 一行的代码块，键压在代码上面：左边留一段渐隐，滚到头也不挡 */
+  .code > .doc-k::before { content: ""; position: absolute; z-index: -1; inset: 0 -6px 0 -24px; border-top-right-radius: 10px; background: linear-gradient(to right, transparent, var(--face) 24px); pointer-events: none; } .code .doc-k + pre { padding-right: 54px; }
+  .doc-k svg { grid-area: 1 / 1; transition: opacity .15s, scale .2s var(--pop); } .doc-k svg + svg, .doc-k.is-done svg { opacity: 0; scale: .5; } .doc-k.is-done svg + svg { opacity: 1; scale: 1; } .doc-k.is-done { color: var(--fg); } @media (hover: hover) { .doc-k:hover { color: var(--fg); } }
+
+  /* 正文。代码和表格比字宽一点 */
+  .doc-b { grid-column: 2; min-width: 0; container-type: inline-size; font-size: clamp(16px, 1.2vw, 20px); line-height: 1.65; color: var(--fg2); } :lang(zh) .doc-b { line-height: 1.85; }
+  .doc-b :is(p, li, td) { text-wrap: pretty; } .doc-b :is(p, ul, ol) { max-width: 42em; } .doc-b :is(.code, table, blockquote) { max-width: 47em; }
+  .doc-b section + section { margin-top: 5.4em; } .doc-b section > [data-sec] { margin-top: 3.2em; } .doc-b [data-sec] > * + * { margin-top: 1.1em; } .doc-b [data-sec] > * + :is(.code, table, blockquote), .doc-b [data-sec] > :is(.code, table, blockquote) + :not([data-sec]) { margin-top: 1.5em; } .doc-b [data-sec] > .code + .code { margin-top: .8em; }
+  .doc-b h2 { font-size: clamp(28px, 2.6vw, 46px); font-weight: 700; line-height: 1.12; letter-spacing: -.03em; color: var(--fg); scroll-margin-top: 14px; } .doc-b h3 { font-size: 1.28em; font-weight: 700; line-height: 1.3; letter-spacing: -.02em; color: var(--fg); scroll-margin-top: 14px; } :lang(zh) .doc-b h2 { font-size: clamp(26px, 2.3vw, 41px); line-height: 1.3; letter-spacing: -.01em; } :lang(zh) .doc-b h3 { line-height: 1.45; letter-spacing: 0; }
+  .doc-b :is(h2, h3) a { border-radius: 5px; color: inherit; text-decoration: none; } .doc-hash { margin-left: .32em; font-weight: 500; color: var(--fg3); opacity: 0; transition: opacity .12s; } .doc-b a:focus-visible .doc-hash { opacity: 1; } @media (hover: hover) { .doc-b a:hover .doc-hash { opacity: 1; } }
+  .doc-b :is(p, li, td) a, .doc-f a { border-radius: 3px; color: var(--fg); text-underline-offset: 3px; text-decoration-thickness: 1px; } .doc-b strong { font-weight: 600; color: var(--fg); }
+  .doc-b ul { padding-left: 1.2em; list-style: disc; } .doc-b ol { padding-left: 1.5em; list-style: decimal; } .doc-b li + li { margin-top: .5em; } .doc-b li::marker { color: var(--fg3); }
+  .doc-b :not(pre) > code { padding: .1em .36em .12em; border-radius: .4em; background: color-mix(in srgb, var(--fg) 7%, transparent); color: var(--fg); font: 400 .875em/1.4 var(--code); -webkit-box-decoration-break: clone; box-decoration-break: clone; } :lang(zh) .doc-b :is(p, li, td + td) > code { margin: 0 .14em; }
+  .doc-b blockquote { box-sizing: border-box; margin: 0; padding: 1em 1.35em 1.05em; border-radius: 1.15em 1.15em 1.15em .4em; background: var(--semantic-color-feedback-info-soft); color: var(--fg); } .doc-b blockquote p + p { margin-top: .7em; }
+  .doc-b table { width: 100%; border-collapse: collapse; font-size: .95em; line-height: 1.6; } .doc-b th { padding: 0 1.6em .65em 0; font-size: .92em; font-weight: 500; text-align: left; color: var(--fg3); } .doc-b td { padding: .85em 1.6em .9em 0; border-top: 1px solid var(--semantic-color-border-subtle); vertical-align: top; overflow-wrap: break-word; } .doc-b tr > :last-child { padding-right: 0; } .doc-b td:first-child { width: 28%; } .doc-b td:first-child code { white-space: nowrap; }
+  /* 窄的地方一行排成一块：代码在上，说明在下。表头只留给读屏 */
+  @container (width < 760px) { .doc-b td:first-child { width: 36%; } .doc-b td:first-child code { white-space: normal; } }
+  @container (width < 560px) { .doc-b :is(table, tbody, tr, td) { display: block; } .doc-b thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .doc-b tr { padding: .85em 0 .95em; border-top: 1px solid var(--semantic-color-border-subtle); } .doc-b td { padding: 0; border: 0; } .doc-b td:first-child { width: auto; } .doc-b td + td { margin-top: .35em; } }
+  /* 页签和复制键占满了一行，文件名挪到下一行 */
+  @media screen { @container (width < 560px) { [data-code] .is-group .code-n { position: static; padding: 12px 20px 0; line-height: 1.5; } [data-code] .is-group .code-n:empty { display: none; } } }
+  .doc-f { grid-column: 2; display: flex; flex-wrap: wrap; gap: 4px 26px; max-width: 47em; margin-top: clamp(64px, 7vw, 120px); padding-top: 18px; border-top: 1px solid var(--semantic-color-border-subtle); font-size: 15px; color: var(--fg3); font-variant-numeric: tabular-nums; } .doc-f a { position: relative; } .doc-f a::after { content: ""; position: absolute; inset: -12px -6px; }
+
+  /* 目录和搜索。左边多留一截，当前那一项前面的蓝条才不被裁掉 */
+  .doc-n { position: sticky; top: calc(var(--bar) + 22px); align-self: start; max-height: calc(100svh - var(--bar) - 44px); box-sizing: border-box; margin: 0 -6px 0 -20px; padding: 6px 6px 6px 20px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; } .doc-n::-webkit-scrollbar { display: none; } .doc-n summary { display: none; }
+  .doc-q { position: sticky; z-index: 1; top: 0; min-height: 40px; font-size: 15px; } html:not([data-code]) .doc-q { display: none; } .doc-q > svg { flex: none; color: var(--fg3); } .doc-q input { appearance: none; } .doc-q input::-webkit-search-cancel-button { display: none; }
+  .doc-q kbd { flex: none; min-width: 1.6em; border-radius: 5px; background: var(--paper); box-shadow: inset 0 0 0 1px var(--semantic-color-border-subtle); color: var(--fg3); font: 500 12px/1.65 var(--code); text-align: center; } .doc-q:focus-within kbd, .doc-q input:not(:placeholder-shown) ~ kbd { display: none; } @media (pointer: coarse) { .doc-q kbd { display: none; } }
+  .doc-q button { position: relative; flex: none; display: grid; margin: 0 -3px 0 0; padding: 4px; border: 0; border-radius: 6px; background: none; color: var(--fg3); cursor: pointer; } .doc-q button::after { content: ""; position: absolute; inset: -10px; }
+  .doc-n nav { margin-top: 16px; } .doc-n ol { display: grid; gap: 1px; min-width: 0; } .doc-n a { position: relative; display: block; padding: 6px 0; border-radius: 5px; font-size: 15px; font-weight: 500; line-height: 1.35; color: var(--fg3); text-decoration: none; transition: color .16s; } .doc-n :is(a[aria-current], .is-in > a) { color: var(--fg); } @media (hover: hover) { .doc-n a:hover { color: var(--fg); } }
+  .doc-n a::before { content: ""; position: absolute; left: -15px; top: 50%; width: 4px; height: 1.2em; border-radius: 2px; background: var(--blue); translate: 0 -50%; scale: 1 0; transition: scale .28s var(--pop); } .doc-n a[aria-current]::before { scale: 1; }
+  .doc-u { display: grid; grid-template-rows: 1fr; transition: grid-template-rows .28s var(--out); } .doc-u ol { min-height: 0; overflow-y: clip; transition: visibility .28s, opacity .2s; } .doc-u a { --focus-ring-offset: -2px; padding: 5px 0 5px 14px; font-size: 14px; } [data-code] li:not(.is-in) > .doc-u { grid-template-rows: 0fr; } [data-code] li:not(.is-in) > .doc-u ol { visibility: hidden; opacity: 0; }
+  .doc-r { display: grid; gap: 2px; margin: 12px -6px 0 -12px; } .doc-r li { scroll-margin: 60px 0 10px; display: grid; gap: 1px; padding: 9px 12px 10px; border-radius: 11px; font-size: 14.5px; line-height: 1.45; color: var(--fg2); cursor: pointer; } .doc-r small { font-size: 13px; color: var(--fg3); } .doc-r .is-code { font: 400 12.5px/1.55 var(--code); } .doc-r mark { background: none; color: var(--semantic-color-text-link); font-weight: 600; } .doc-r [aria-selected="true"] { background: var(--semantic-color-surface-selected); color: var(--fg); }
+  .doc-n .hint { margin-top: 16px; }
+
+  /* 左边一栏窄了，复制键放到那句话下面 */
+  @media (max-width: 1239px) { .doc-a { grid-template-columns: minmax(0, 1fr); row-gap: 6px; } .doc-a .key { justify-self: start; margin-top: 6px; } }
+  @media (max-width: 999px) {
+    .doc { grid-template-columns: minmax(0, 1fr); } .doc-h { --one: 0px; --up: calc(var(--bar) + 48px); grid-template-columns: minmax(0, 1fr); } .doc-t h1 { font-size: clamp(42px, 8.4vw, 72px); } :lang(zh) .doc-t h1 { font-size: clamp(38px, 7.8vw, 66px); } .doc-b, .doc-f { grid-column: 1; }
+    .doc-n { position: static; max-height: none; margin: 0 0 clamp(52px, 8vw, 80px); padding: 0 18px; overflow: visible; border-radius: 18px; background: var(--paper); }
+    .doc-n summary { display: flex; align-items: center; gap: 10px; min-height: 56px; border-radius: 12px; font-size: 16px; font-weight: 600; list-style: none; cursor: pointer; } .doc-n summary::-webkit-details-marker { display: none; } .doc-n summary svg { flex: none; rotate: -90deg; transition: rotate .24s var(--out); } .doc-n [open] summary svg { rotate: none; }
+    .doc-q { position: relative; } .doc-n :is(nav, .doc-r, .hint) { margin: 8px 0 0; padding-bottom: 14px; } .doc-n a { font-size: 16px; } .doc-u a { font-size: 15px; } .doc-n a::before { display: none; } .doc-n a[aria-current] { font-weight: 600; color: var(--semantic-color-text-link); }
+  }
+  @media (max-width: 999px), (pointer: coarse) { .doc-q { min-height: 46px; } .doc-n a { display: flex; align-items: center; min-height: 44px; box-sizing: border-box; } }
+  @media (max-width: 999px) and (prefers-reduced-motion: no-preference) {
+    /* 四边多留一点，搜索框的焦点框才不被裁掉 */
+    .doc-n details::details-content { interpolate-size: allow-keywords; overflow: clip; margin: -4px -6px 0; padding: 4px 6px 0; block-size: 0; transition: block-size .28s var(--out), content-visibility .28s; transition-behavior: allow-discrete; } .doc-n [open]::details-content { block-size: auto; } .doc-n [data-snap]::details-content { transition: none; }
+  }
+  @media (max-width: 760px) {
+    .doc-h { --low: 60px; gap: 40px; } .turn { padding-left: 5%; } .turn.is-back { padding-right: 0; } .turn-b { gap: 9px; } .turn > p { margin: 0 .9em; } .turn.is-back > p { margin-left: calc(40px + 9px + .9em); }
+    .code pre { padding: 14px 16px 16px; } .code-n { padding-inline: 16px; } .doc-a { padding: 15px 18px 17px; }
+    .doc-b section + section { margin-top: 4.4em; } .doc-b section > [data-sec] { margin-top: 2.6em; }
+  }
+  @media (prefers-reduced-motion: reduce) { .doc *, .doc *::before { transition-duration: .01ms !important; } }
+  @media print {
+    :root, body { background: #fff !important; } :is(.top, .skip, .foot-s, .doc-n, .doc-a, .doc-k, .code-h) { display: none !important; } .doc { --fg: #000; --fg2: #222; --fg3: #555; --semantic-color-border-subtle: #bbb; --semantic-color-feedback-info-soft: #eef3ff; color: #000; } .doc, .doc-h { --one: 0px; display: block; min-height: 0; padding: 0; } .turns { margin: 2em 0; } [data-play] .turn.is-back { animation: none; }
+    .code { --astro-code-foreground: #000; --astro-code-token-comment: #444; --astro-code-token-keyword: #000; --astro-code-token-string: #000; --astro-code-token-string-expression: #000; --astro-code-token-constant: #000; --astro-code-token-function: #000; --astro-code-token-parameter: #000; --astro-code-token-punctuation: #000; --astro-code-token-link: #000; background: none !important; box-shadow: inset 0 0 0 1px #999 !important; break-inside: avoid; color: #000; } .code pre { white-space: pre-wrap; overflow-wrap: anywhere; } .code.is-tail::after { display: none; }
+    [data-lang] { display: block !important; } [data-code] .is-group .code-n { position: static; display: block; padding: 12px 20px 0; line-height: 1.5; color: #444; } [data-code] .is-group .code-n::before { content: attr(data-as) " "; }
+  }
+</style>

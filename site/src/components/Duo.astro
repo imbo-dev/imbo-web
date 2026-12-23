@@ -1,6 +1,6 @@
 ---
 /** 静态的头和气泡。深浅跟随系统，只下载用得上的那一张 */
-interface Props { kind: "white" | "ink" | "bubble" | "white-asleep" | "ink-asleep"; eager?: boolean; size?: [number, number];
+interface Props { kind: "white" | "ink" | "bubble" | "white-asleep" | "ink-asleep" | "white-sorry" | "ink-sorry" | "ink-lost" | "ink-cut"; eager?: boolean; size?: [number, number];
   /** 待在一直是墨黑的地方，浅色主题下也用深色那张 */
   ink?: boolean }
 const files = import.meta.glob<string>("../assets/duo/*", { eager: true, query: "?url", import: "default" });

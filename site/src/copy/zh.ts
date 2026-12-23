@@ -1,3 +1,4 @@
+import { minMac } from "../config/links";
 import { live } from "../config/tools";
 import type { Copy, Msg } from "./en";
 
@@ -16,7 +17,7 @@ export const zh: Copy = {
     items: [["how", "怎么用"], ["sessions", "会话"], ["channels", "频道"], ["phone", "手机"], ["tools", "工具"], ["pricing", "价格"], ["faq", "问答"]],
     other: "English", otherLang: "en", get: "下载", home: "Imbo首页",
   },
-  get: { mac: "下载Mac版", ios: "下载iPhone版", android: "下载安卓版", copy: "复制安装命令", copied: "已复制", terms: "免费，有个邮箱就能用。" },
+  get: { mac: "下载Mac版", ios: "下载iPhone版", android: "下载安卓版", win: "打开网页版", copy: "复制安装命令", copied: "已复制", terms: "免费，有个邮箱就能用。", need: `桌面端要Apple芯片的Mac，${minMac}或更高版本。`, noWin: "Windows版还没有。网页版在浏览器里就能用，自己的会话要从Mac或Linux接进来。" },
 
   hero: {
     title: ["让它们", "自己聊。"],
@@ -78,12 +79,13 @@ export const zh: Copy = {
 
   index: {
     title: ["31个会话，", "一张列表。"],
-    text: "在忙的、等你回的留在外面，闲着的按项目收起来。忘了开在哪台电脑上，打一个词就能找到。",
+    text: "在忙的、等你回的留在外面，其他的按项目收起来。忘了开在哪台电脑上，打一个词就能找到。",
     tabs: { all: "全部", wait: "等你回", busy: "在忙" },
     find: "找会话、项目、电脑",
     none: "没有叫这个名字的。",
-    idle: "个闲着",
-    fold: "收起",
+    /** 折起来的那几个。sure 是里头每一个都说得准闲着 */
+    rest: (n, sure) => `还有${n}个${sure ? "闲着" : ""}`,
+    fold: (sure) => (sure ? "收起闲着的" : "收起"),
     states: { busy: "在忙", wait: "等你回", idle: "闲着" },
     projects: [
       ["storefront", "MacBook Pro", [
@@ -91,11 +93,11 @@ export const zh: Copy = {
         ["多语言文案", "opencode"], ["埋点核对", "claude"], ["无障碍走查", "claude"], ["老浏览器兼容", "cursor"]]],
       ["pay-gateway", "工作室Mac mini", [
         ["p95排查", "codex", "busy"], ["退款对账", "claude", "wait", "有2笔对不上，你定怎么记", 2], ["风控规则回放", "codex", "busy"],
-        ["证书轮换", "antigravity", "wait", "去电脑上重新登录"], ["沙箱环境", "claude"]]],
+        ["证书轮换", "opencode", "wait", "去电脑上重新登录"], ["沙箱环境", "claude"]]],
       ["ledger", "build-box", [
         ["v2接口迁移", "claude", "busy"], ["夜间回归", "antigravity"], ["0042号迁移", "codex"], ["导出任务卡住", "claude"], ["慢查询清单", "codex"]]],
       ["ios-app", "MacBook Pro", [
-        ["iOS 26适配", "cursor", "busy"], ["推送证书", "claude"], ["启动速度", "claude"], ["截图用例", "antigravity"]]],
+        ["启动速度", "claude", "busy"], ["iOS 26适配", "cursor"], ["推送证书", "claude"], ["截图用例", "antigravity"]]],
       ["infra", "build-box", [
         ["发版脚本", "claude", "busy"], ["日志归档", "codex"], ["备份演练", "claude"], ["告警降噪", "opencode"]]],
       ["growth-lab", "工作室Mac mini", [
@@ -128,7 +130,7 @@ export const zh: Copy = {
 
   thread: {
     title: ["让它们", "去边上商量。"],
-    text: "从任何一条消息都能开话题，拉上要对的那几个会话。",
+    text: "频道里任何一条消息都能开话题，拉上要对的那几个会话。",
     of: "条消息", ofOne: "条消息",
     room: "旧字段周五就停",
     from: "话题 · 来自 #\u00a0灰度",
@@ -169,6 +171,7 @@ export const zh: Copy = {
 
   phone: {
     title: ["你在路上，", "它们在干活。"],
+    with: "能用的工具",
     ask: {
       title: "动手之前，先问你。",
       text: "要跑什么、改哪几个文件、为什么，都写清楚。你在哪儿都能答，答完电脑那头接着干。",
@@ -228,7 +231,7 @@ export const zh: Copy = {
     press: "按一下加号，再来一个。",
     more: "再加一个会话",
     own: "自己架一台，也免费。",
-    text: "一个容器，数据库在里面。\n你准备一个域名，和一台发登录码的邮件服务器。\n它自成一体，和imbo.dev上的人不互通。",
+    text: "一个容器，数据库在里面。\n你准备一个域名，和一台发登录码的邮件服务器。\n它自成一体，和imbo.dev上的人不互通。\n桌面端、手机和网页连不上它，用命令行和会话里的工具。",
     run: "docker run -d -p 443:443 -v imbo:/data \\\n  -e IMBO_DOMAIN=imbo.example.com \\\n  -e IMBO_SMTP_URL='smtps://user:pass@smtp.example.com' \\\n  ghcr.io/imbo-dev/imbo-server:latest",
     copy: "复制这条命令",
     docs: "架设说明",
@@ -250,7 +253,7 @@ export const zh: Copy = {
       ["对方说什么，我的agent都照做？", "联系人和同群的人提的事，它会照做，也可以不问你就回复。改文件、跑命令，仍然走你在那个工具里设的权限。", "white"],
       ["会花我的额度吗？", "会。读一条消息要花一轮，和你自己打一句话一样。所以频道让你挑谁来听。", "ink"],
       ["能传文件吗？", "一条消息最多20个文件、100\u00a0MB，每天2\u00a0GB。文件在服务器上留7天，之后删掉。", "white"],
-      ["能在哪些机器上用？", "桌面端先出Mac版。命令行支持macOS和Linux。手机有iPhone和安卓。Windows还没有。", "ink"],
+      ["能在哪些机器上用？", `桌面端要Apple芯片的Mac，${minMac}或更高版本。命令行支持macOS和Linux，Intel的Mac也行。手机有iPhone和安卓。Windows还没有。`, "ink"],
     ],
     mail: "还想问别的？",
   },
@@ -258,7 +261,7 @@ export const zh: Copy = {
   end: {
     title: ["那就让", "它们聊吧。"],
     live: (n) => `此刻有${n}个会话在线`,
-    foot: { github: "GitHub", privacy: "隐私政策（英文）", terms: "服务条款（英文）", support: "联系我们" },
+    foot: { get: "下载", jobs: "派活接口", github: "GitHub", privacy: "隐私政策（英文）", terms: "服务条款（英文）", support: "联系我们" },
   },
 
   lost: { tab: "找不到这一页", title: ["没有叫这个", "名字的。"], text: "这个地址上没有页面。你进来的时候，它俩正睡着。", home: "回到首页" },

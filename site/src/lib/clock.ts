@@ -29,7 +29,9 @@ if (rec) {
   window.__step = (t) => {
     run(t);
     for (const a of document.getAnimations()) {
-      if (!(a.timeline instanceof DocumentTimeline)) continue;
+      const { target, pseudoElement } = a.effect as KeyframeEffect;
+      // 样式里还让它停着的，等放开了再从头推
+      if (!(a.timeline instanceof DocumentTimeline) || (target && getComputedStyle(target, pseudoElement).animationPlayState.startsWith("paused"))) continue;
       if (!born.has(a)) { born.set(a, t); a.pause(); }
       const ms = (t - born.get(a)!) * 1000;
       if (ms < Number(a.effect!.getComputedTiming().endTime)) a.currentTime = ms; else a.finish();

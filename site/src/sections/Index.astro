@@ -5,6 +5,7 @@ import Icon from "../components/Icon.astro";
 import T from "../components/T.astro";
 import Title from "../components/Title.astro";
 import { roster } from "../config/faces";
+import { byId } from "../config/tools";
 import type { Copy } from "../copy/en";
 interface Props { t: Copy }
 const { t } = Astro.props, c = t.index, all = c.projects;
@@ -23,14 +24,14 @@ const at = all.map((_, n) => all.slice(0, n).reduce((k, p) => k + p[2].length, 0
     </div>
   </div></div>
   <div class="ui idx-cols" data-cols>
-    {cols.map((col) => <div class="idx-col">{col.map((n) => { const [name, pc, list] = all[n]!, idle = list.filter((s) => !s[2]).length; return (
+    {cols.map((col) => <div class="idx-col">{col.map((n) => { const [name, pc, list] = all[n]!, rest = list.filter((s) => !s[2]), sure = rest.every((s) => byId(s[1]).tells); return (
       <section class="proj" data-proj={`${name} ${pc}`}>
         <h3><Icon name="folder" size={18} /><b>{name}</b><small>{pc}</small></h3>
         <ul>{list.map(([s, tool, state, note, unread], i) => <li class:list={["sess", !state && "is-idle", state === "wait" && !unread && "is-stuck"]} data-sess={s} data-state={state ?? "idle"} data-hide={state ? undefined : ""}><div>
           <Face id={roster[at[n]! + i]!} tool={tool} busy={state === "busy"} />
-          <span class="sess-t"><b>{s}</b>{note && <small>{note}</small>}</span>{unread && <i class="unread">{unread}</i>}<span class="sr">{c.states[state ?? "idle"]}</span>
+          <span class="sess-t"><b>{s}</b>{note && <small>{note}</small>}</span>{unread && <i class="unread">{unread}</i>}{(state || byId(tool).tells) && <span class="sr">{c.states[state ?? "idle"]}</span>}
         </div></li>)}</ul>
-        {idle > 0 && <button class="more focus-ring" type="button" aria-expanded="false" data-more data-fold={c.fold} data-open={`${idle}${/^[a-z]/i.test(c.idle) ? " " : ""}${c.idle}`}><Icon name="chevron-right" size={16} /><span>{idle}{/^[a-z]/i.test(c.idle) ? " " : ""}{c.idle}</span></button>}
+        {rest.length > 0 && <button class="more focus-ring" type="button" aria-expanded="false" data-more data-fold={c.fold(sure)} data-open={c.rest(rest.length, sure)}><Icon name="chevron-right" size={16} /><span>{c.rest(rest.length, sure)}</span></button>}
       </section>); })}</div>)}
     <p class="none" data-none hidden>{c.none}</p>
   </div>

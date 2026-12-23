@@ -18,7 +18,7 @@ export default function index(root: HTMLElement): void {
         const b = r.querySelector("b")!;
         if (at >= 0) { const m = document.createElement("mark"); m.textContent = name.slice(at, at + q.length); b.replaceChildren(name.slice(0, at), m, name.slice(at + q.length)); } else if (b.firstElementChild) b.textContent = name;
       }
-      p.hidden = left === 0; any ||= left > 0;
+      p.hidden = !free && left === 0; any ||= !p.hidden;
       const more = p.querySelector<HTMLElement>("[data-more]"); if (more) more.hidden = !free;
     }
     none.hidden = any;

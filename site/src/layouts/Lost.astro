@@ -19,7 +19,7 @@ const { t } = Astro.props, c = t.lost;
 <style is:global>
   .lost { display: grid; grid-template-rows: auto auto auto minmax(0, 1fr); justify-items: start; min-height: max(100svh, 600px); box-sizing: border-box; padding: calc(var(--bar) + clamp(32px, 6svh, 96px)) var(--pad) 0; overflow: clip; }
   .lost .h { font-size: min(10.4vw, 21svh); } :lang(zh) .lost .h { font-size: min(11vw, 22svh); } .lost .lede { margin-top: clamp(18px, 2vw, 32px); } .lost-k { position: relative; z-index: 2; margin-top: clamp(22px, 2.4vw, 36px); }
-  .lost-d { --r: min(19vw, 36svh); position: relative; width: 100%; min-height: calc(var(--r) * .9); } .lost-d canvas { position: absolute; z-index: 1; left: calc(var(--pad) * -1); bottom: 0; width: 100vw; height: calc(100% + var(--r) * .7); pointer-events: none; }
+  .lost-d { --r: min(19vw, 36svh); position: relative; width: 100%; min-height: calc(var(--r) * .9); } .lost-d canvas { position: absolute; z-index: 1; left: calc(var(--pad) * -1); bottom: 0; width: 100vw; height: calc(var(--r) * 2.4); pointer-events: none; }
   .lost-d .slot-h { position: absolute; left: calc(100% - var(--r) * 3.8); bottom: calc(var(--r) * -.6); width: calc(var(--r) * 2); height: calc(var(--r) * 2); } .lost-d .slot-h + .slot-h { left: calc(100% - var(--r) * 1.98); bottom: calc(var(--r) * -.72); } .lost[data-live] .slot-h > * { visibility: hidden; }
   @media (max-width: 760px) { .lost .h { font-size: 15.4vw; } :lang(zh) .lost .h { font-size: 17vw; } .lost-d { --r: 33vw; } .lost-d .slot-h { left: calc(50% - var(--r) * 1.7); bottom: calc(var(--r) * -.5); } .lost-d .slot-h + .slot-h { left: calc(50% - var(--r) * .12); bottom: calc(var(--r) * -.62); } }
 </style>
