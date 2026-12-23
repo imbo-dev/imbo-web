@@ -54,7 +54,8 @@ const og = `${origin}/og-${t.lang === "en" ? "en" : "zh"}.png`;
         f(); m.addEventListener("change", f);
         const p = (navigator.userAgentData?.platform || navigator.platform || "") + navigator.userAgent, touch = navigator.maxTouchPoints > 1;
         r.dataset.os = /Android/i.test(p) ? "android" : /iPhone|iPad|iPod/.test(p) || (/Mac/.test(p) && touch) ? "ios" : /Linux|X11/i.test(p) ? "linux" : "mac";
-        if (!location.hash) r.dataset.lazy = "";
+        // 刷新和后退会回到原来的位置，那时先排好版，不然各节的高度一变，人就落到别处去了
+        if (!location.hash && performance.getEntriesByType("navigation")[0]?.type === "navigate") r.dataset.lazy = "";
         if (!matchMedia("(prefers-reduced-motion: reduce)").matches) r.dataset.play = "";
       })();
     </script>

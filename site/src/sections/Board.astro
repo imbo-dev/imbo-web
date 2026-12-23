@@ -17,7 +17,7 @@ const jacks: [string, string][] = [
 ---
 <section class="desk" id="how" data-desk>
   <div class="words">
-    <h2 class="h"><Title lines={c.title} /></h2>
+    <h2 class="h" data-quiet><Title lines={c.title} /></h2>
     <p class="lede" data-quiet><T s={c.text} /></p>
     <p class="desk-act" data-quiet><button class="key is-plain state-layer focus-ring" type="button" data-redo data-reset={c.reset} data-again={c.redo}>{c.reset}</button><span class="hint">{c.hint}</span></p>
   </div>

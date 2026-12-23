@@ -42,7 +42,9 @@ export function journey(root: HTMLElement, hero: Hero, courier: Courier, stops: 
     hero.measure(); courier.resize(hero.home.w);
     const vh = innerHeight;
     end = root.offsetHeight; mid = clamp(hero.home.w * 0.46, 118, 230) / 92; into = place(stops.board?.into); from = place(stops.board?.from); slot = place(stops.chat?.slot);
-    a1 = 4; b1 = Math.max(into.y - vh * 0.52, vh * 0.4);
+    // 从目录跳到接线板，停下来时它一定已经进了插孔：矮屏上插孔靠下，按插孔的位置算会差一点，卡在标题后面
+    const desk = stops.board?.into.closest("section"), stop = desk ? desk.getBoundingClientRect().top + scrollY - parseFloat(getComputedStyle(desk).scrollMarginTop) - parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) : Infinity;
+    a1 = 4; b1 = Math.max(Math.min(into.y - vh * 0.52, a1 + (stop - a1) / (LAST + 0.03)), vh * 0.4);
     a2 = Math.max(b1 + 60, from.y - vh * 0.3); const win = place(stops.chat?.slot.closest<HTMLElement>(".win") ?? undefined);
     // 整个窗口都看得见的时候，正好落进去
     b2 = Math.max(a2 + vh * 0.5, win.y - win.h / 2 - Math.max((vh - win.h) / 2, 76) - 40);

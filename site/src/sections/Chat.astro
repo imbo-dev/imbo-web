@@ -13,7 +13,7 @@ const { t } = Astro.props, c = t.chat;
 const lin = c.peer.name;
 ---
 <section class="chat" data-chat data-echo={JSON.stringify(c.echo)} data-you={c.you}>
-  <header class="head"><h2 class="h"><Title lines={c.title} /></h2><p class="lede" data-quiet><T s={c.text} /></p></header>
+  <header class="head"><h2 class="h" data-quiet><Title lines={c.title} /></h2><p class="lede" data-quiet><T s={c.text} /></p></header>
   <p class="sr">{c.alt}</p>
   <div class="stage"><div class="ui win">
     <div class="rail" aria-hidden="true">

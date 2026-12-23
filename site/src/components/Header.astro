@@ -13,7 +13,7 @@ const { t, other, bare } = Astro.props;
       <div class="end">
         <button class="here focus-ring" type="button" aria-expanded="false" aria-controls="toc" aria-label={t.nav.open} data-here><span data-here-t>{t.nav.items[0]![1]}</span></button>
         <div class="side">
-          <nav class="toc" id="toc" aria-label={bare ? t.nav.away : t.nav.label} data-toc><i data-thumb></i>{t.nav.items.map(([id, name]) => <a class="focus-ring" href={`${t.path}#${id}`} data-t={name}>{name}</a>)}</nav>
+          <nav class="toc" id="toc" aria-label={bare ? t.nav.away : t.nav.label} data-toc><i data-thumb></i>{t.nav.items.map(([id, name]) => <a class="focus-ring" href={`${bare ? t.path : ""}#${id}`} data-t={name}>{name}</a>)}</nav>
           {other && <a class="lang focus-ring" href={other} lang={t.nav.otherLang} hreflang={t.nav.otherLang}>{t.nav.other}</a>}
         </div>
       </div>
