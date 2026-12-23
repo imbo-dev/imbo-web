@@ -101,7 +101,7 @@ const shots = [{ ...s.sign, id: `step-sign-in-${lang}` }, { ...s.tools, id: `ste
               <figure class="dl-f"><picture><source media="(prefers-color-scheme: dark)" srcset={pic(`${id}-dark.avif`)} type="image/avif" /><source media="(prefers-color-scheme: dark)" srcset={pic(`${id}-dark.webp`)} /><source srcset={pic(`${id}.avif`)} type="image/avif" /><img src={pic(`${id}.webp`)} width="1480" height="1150" alt={alt} loading="lazy" decoding="async" /></picture></figure>
             </li>))}
         </ol>
-        <p class="dl-e"><T s={s.more} /></p>
+        <div class="dl-e"><p><T s={s.more} /></p><p>{s.again.map((x, i) => i % 2 ? <code>{x}</code> : <T s={x} />)}</p></div>
       </div>
     </section>
   </main>
@@ -175,10 +175,10 @@ const shots = [{ ...s.sign, id: `step-sign-in-${lang}` }, { ...s.tools, id: `ste
   /* 三步是往右上走的台阶：左上角空出来放标题，右下角放最后那句 */
   .dl-n { --step: clamp(56px, 6.4vw, 124px); --gap3: clamp(20px, 2.6vw, 52px); --one: calc((100% - var(--gap3) * 2) * .31); --two: calc((100% - var(--gap3) * 2) * .345); padding: calc(var(--gap) * .8) var(--pad); background: var(--paper); }
   .dl-w { display: grid; } .dl-w > * { grid-area: 1 / 1; } .dl-w h2 { position: relative; z-index: 1; align-self: start; width: var(--one); }
-  .dl-w ol { display: grid; grid-template: auto auto auto / var(--one) var(--two) var(--two); column-gap: var(--gap3); padding-bottom: calc(var(--step) * 2 + 24px); }
+  .dl-w ol { display: grid; grid-template: auto auto auto / var(--one) var(--two) var(--two); column-gap: var(--gap3); padding-bottom: max(calc(var(--step) * 2 + 24px), 250px); }
   .dl-w li { position: relative; display: grid; grid-template-rows: subgrid; grid-row: span 3; } .dl-w li:nth-child(1) { top: calc(var(--step) * 2); } .dl-w li:nth-child(2) { top: var(--step); }
   .dl-w h3 { font-size: clamp(22px, 1.95vw, 36px); font-weight: 700; line-height: 1.2; letter-spacing: -.022em; } :lang(zh) .dl-w h3 { letter-spacing: 0; } .dl-w p { font-size: clamp(16px, 1.15vw, 20px); line-height: 1.5; color: var(--fg2); text-wrap: pretty; } :lang(zh) .dl-w p { line-height: 1.65; } .dl-w li p { margin: .5em 0 1.3em; }
-  .dl-w .dl-e { place-self: end; width: var(--two); }
+  .dl-w .dl-e { display: grid; gap: .7em; place-self: end; width: var(--two); } .dl-e code { font: 500 .92em/1 var(--code); color: var(--fg); white-space: nowrap; } :lang(zh) .dl-e .t:not(:last-child) { margin-right: .25em; }
   .dl-f { position: relative; height: min(25vw, 480px); border-radius: clamp(18px, 1.7vw, 30px); background: var(--bg); overflow: clip; }
   .dl-f picture { position: absolute; left: 7%; top: 10%; width: 102%; } .dl-f img { width: 100%; height: auto; border-radius: 12px 0 0; box-shadow: 0 0 0 1px var(--semantic-color-border-subtle), 0 26px 50px -18px #00000047; }
   .dl-f svg { width: 100%; height: 100%; } .dl-f text { font-size: 21px; font-weight: 500; text-anchor: middle; fill: var(--fg2); } .dl-from { fill: none; stroke: var(--fg3); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; opacity: .6; } .dl-ptr { fill: #161618; stroke: #fff; stroke-width: 2.4; stroke-linejoin: round; paint-order: stroke; }

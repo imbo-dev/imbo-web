@@ -33,7 +33,7 @@ const zh: DocCopy = {
   copied: "已复制",
   failed: "没能复制。这段代码已经选中了，按复制的快捷键就行。",
   agent: "也可以直接交给你的agent",
-  line: "先读 https://imbo.dev/zh/docs/jobs.md 这份说明，再给这个项目接上Imbo的派活接口。",
+  line: "先读 https://imbo.dev/zh/docs/jobs.md 这份\u2060说明，再给这个项目接上Imbo的派活接口。",
   copyLine: "复制",
   updated: "最后更新",
   md: "看Markdown版",

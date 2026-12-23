@@ -31,7 +31,7 @@ const day = new Date(front.updated), iso = day.toISOString().slice(0, 10), date 
         <div class="doc-a">
           <p class="hint"><T s={c.agent} /></p>
           <p class="doc-l" id="agent-line"><T s={before!} /><span>{link}</span>{gap}<T s={after!} /></p>
-          <button class="key is-plain state-layer focus-ring" type="button" aria-describedby="agent-line" data-copy={c.line} data-done={c.copied}><Icon name="copy" size={17} /><span>{c.copyLine}</span></button>
+          <button class="key is-plain state-layer focus-ring" type="button" aria-describedby="agent-line" data-copy={c.line.replaceAll("\u2060", "")} data-done={c.copied}><Icon name="copy" size={17} /><span>{c.copyLine}</span></button>
         </div>
       </div>
       <div class="turns">
@@ -72,9 +72,9 @@ const day = new Date(front.updated), iso = day.toISOString().slice(0, 10), date 
   /* 开场：左边说这是什么，右边是派出去的和拿回来的，一来一回两只气泡。屏幕矮时右边会超出一屏，左边仍按第一屏居中 */
   .doc-h { --one: min(100svh, 1040px); --up: calc(var(--bar) + 28px); --low: clamp(36px, 3.4vw, 72px); grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 44px clamp(36px, 5vw, 104px); box-sizing: border-box; min-height: var(--one); padding: var(--up) 0 var(--low); }
   .doc-t { display: grid; align-content: center; justify-items: start; gap: clamp(16px, 1.6vw, 30px); align-self: start; box-sizing: border-box; min-height: calc(var(--one) - var(--up) - var(--low)); } .doc-t h1 { font-size: clamp(40px, 5vw, 96px); font-weight: 700; line-height: 1; letter-spacing: -.038em; } :lang(zh) .doc-t h1 { font-size: clamp(38px, 4.7vw, 90px); line-height: 1.14; letter-spacing: -.02em; }
-  .doc-a { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 5px 18px; box-sizing: border-box; width: 100%; max-width: 35em; margin-top: clamp(4px, .8vw, 16px); padding: 15px 16px 15px 20px; border-radius: 20px 20px 20px 7px; background: var(--paper); }
+  .doc-a { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 5px 18px; box-sizing: border-box; width: 100%; max-width: 36.5em; margin-top: clamp(4px, .8vw, 16px); padding: 15px 16px 15px 20px; border-radius: 20px 20px 20px 7px; background: var(--paper); }
   .doc-a .hint { grid-column: 1 / -1; } .doc-l { align-self: center; line-height: 1.45; -webkit-user-select: all; user-select: all; } .doc-l > span:not(.t) { white-space: nowrap; } :lang(zh) .doc-l { line-height: 1.6; }
-  .doc-a .key { min-width: 6.4em; } html:not([data-code]) .doc-a .key { display: none; }
+  .doc-a .key { min-width: 7.5em; } html:not([data-code]) .doc-a .key { display: none; }
   .turns { display: grid; align-self: center; gap: clamp(16px, 1.4vw, 28px); min-width: 0; } .turn { display: grid; gap: 8px; min-width: 0; padding-left: 9%; } .turn.is-back { padding: 0 15% 0 0; }
   .turn > p { margin: 0 1.4em; font-size: 15px; line-height: 1.4; color: var(--fg3); text-align: end; } .turn.is-back > p { margin-left: calc(clamp(40px, 3.6vw, 64px) + 12px + 1.4em); text-align: start; }
   /* 中英文之间的空由 lib/doc.ts 加好了 */
