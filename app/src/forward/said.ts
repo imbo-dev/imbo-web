@@ -17,8 +17,8 @@ export function whence({ kind, group = "", channel, title, people = [], sessions
   if (kind === "channel" || kind === "topic") return `${group} # ${channel || t("General")}${kind === "topic" && title ? ` · ${title}` : ""}`
   if (kind === "temp") return title ? t("Huddle “{title}”", { title }) : t("Huddle")
   const [a, b] = people
-  if (kind === "session") return sessions?.length ? t("{name} with {sessions}", { name: a, sessions: sessions.join(t(", ")) }) : t("{name}'s notices", { name: a })
-  return !a ? t("A conversation") : b ? t("Chat between {a} and {b}", { a, b }) : t("Chat with {name}", { name: a })
+  if (kind === "session") return sessions?.length ? t("{name}'s conversation with {sessions}", { name: a, sessions: sessions.join(t(", ")) }) : t("{name}'s notices", { name: a })
+  return !a ? t("A conversation") : b ? t("{a} and {b}'s chat", { a, b }) : t("Chat with {name}", { name: a })
 }
 function sourceOf(s: State, { kind, name, group, channel, c }: Subject): Forward["source"] {
   const me = s.account!.name

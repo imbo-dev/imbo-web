@@ -119,7 +119,7 @@ await run({
       await a.key(`Manage ${named(erin)}`).waitFor()
     })
     await step("who asked gets in from where they asked", e, async () => {
-      await press(e, "Open it").click()
+      await press(e, "Open").click()
       await at(e, new RegExp(`/groups/${g.id}`))
       await one(e, "region", name).waitFor()
     })

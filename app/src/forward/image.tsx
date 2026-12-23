@@ -88,7 +88,7 @@ function Head({ s, sub, hide, list }: { s: State; sub: Subject; hide: boolean; l
         !hide && (c ? <TalkFace s={s} c={c} size={26} /> : x && <Tile of={x} tool={x.tool} size={26} />)
       )}
       <b>{hide && kind !== "g" ? t("A conversation") : name}</b>
-      <small>{sameDay(a, b) ? (a.slice(0, 4) === String(new Date().getFullYear()) ? shortDate(a) : longDate(a)) : t("{from} to {to}", { from: longDate(a), to: longDate(b) })}</small>
+      <small>{sameDay(a, b) ? (a.slice(0, 4) === String(new Date().getFullYear()) ? shortDate(a) : longDate(a)) : t("{from} – {to}", { from: longDate(a), to: longDate(b) })}</small>
     </header>
   )
 }

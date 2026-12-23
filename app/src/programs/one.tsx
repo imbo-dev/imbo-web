@@ -12,7 +12,7 @@ import { glide } from "@/ui/glide"
 import { I } from "@/ui/icons"
 import { attempt, type Dev } from "@/ui/state"
 import { JobRow, Waits } from "./job"
-import { Ask, Coming, go, lastOf, STATE, Step, useAsked } from "./parts"
+import { Ask, Coming, go, lastOf, placeOf, STATE, Step, useAsked } from "./parts"
 
 type Of = { s: State; dev: Dev; p: Program }
 
@@ -198,7 +198,7 @@ function Page({ s, dev, p: kept }: Of) {
   const [want, setWant] = useState<Partial<Pick<Program, "on" | "access">>>({})
   const [sure, setSure] = useState<"off" | "full" | "revoke" | null>(null)
   const [busy, setBusy] = useState(false)
-  const p = { ...kept, ...want }, { open } = p
+  const p = { ...kept, ...want }, { open } = p, to = p.callback && placeOf(p.callback)
   const save = async <K extends "on" | "access">(k: K, to: Program[K]) => {
     setSure(null)
     setWant((w) => ({ ...w, [k]: to }))
@@ -279,8 +279,8 @@ function Page({ s, dev, p: kept }: Of) {
       </div>
       <div className="field" data-flip="f3">
         <span>{t("Sent to")}</span>
-        <b className="num pr-url" title={p.callback}>
-          {p.callback?.replace(/^https:\/\//, "") ?? t("The program picks it up")}
+        <b className="num pr-url" title={to}>
+          {to ?? t("The program picks it up")}
         </b>
       </div>
       {p.key_hint && (

@@ -110,7 +110,7 @@ function Mine({ s, g, first }: { s: State; g: Group; first: boolean }) {
       </div>
       <Fold open={open}>
         <div className="g-mine">
-          {s.agents.status === "loading" ? <Bones n={3} kind="list" /> : s.agents.status === "error" ? <Failed why={s.agents.error.message} again={() => retry("agents")} /> : <Finder groups={[[m.title, m.all]]} picked={m.picked} onPick={m.flip} place={t("Search your sessions")} none={t("No session is open.")} />}
+          {s.agents.status === "loading" ? <Bones n={3} kind="list" /> : s.agents.status === "error" ? <Failed why={s.agents.error.message} again={() => retry("agents")} /> : <Finder groups={[[m.title, m.all]]} picked={m.picked} onPick={m.flip} place={t("Search your sessions")} none={t("No sessions are open.")} />}
           <Oops>{m.error}</Oops>
           <div>
             <small>{t("They get what is said there and can reply.")}</small>
@@ -137,7 +137,7 @@ export function MinePage({ s, g }: { s: State; g: Group }): ReactNode {
   if (s.agents.status === "error") return <Failed why={s.agents.error.message} again={() => retry("agents")} />
   return (
     <div className="make">
-      <Finder groups={[[m.title, rows]]} picked={m.picked} chips={false} onPick={m.flip} place={t("Search your sessions")} none={t("No session is open.")} />
+      <Finder groups={[[m.title, rows]]} picked={m.picked} chips={false} onPick={m.flip} place={t("Search your sessions")} none={t("No sessions are open.")} />
       <Oops>{m.error}</Oops>
       <footer>
         <Key look="send" busy={m.busy} disabled={m.same} onClick={() => void m.save().then((ok) => ok && goUp(parentOf(location.pathname)))}>

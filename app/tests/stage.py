@@ -203,7 +203,7 @@ def job(*task):
     def stops():
         card = str(uuid.uuid4())
         pc.send({"type": "ask", "ask_id": card, "tool": "claude-code", "session_id": session, "about": "command",
-                 "content": {"command": "fly logs --app shop"}, "partial": False})
+                 "content": {"command": "fly logs --app shop", "why": "To see what fails since 14:20."}, "partial": False})
         stuck({"question": "Claude Code: approve Bash: fly logs --app shop"}, ask_id=card)
         return card
 

@@ -61,7 +61,7 @@ function Hit({ s, g, onAsked }: { s: State; g: GroupHit; onAsked: (g: GroupHit) 
         <Swap k={end} cls="hit-end">
           {end === "in" ? (
             <Key look="plain" sm onClick={() => navigate(groupPath(g.id))}>
-              {t("Open it")}
+              {t("Open|go")}
             </Key>
           ) : end === "wait" ? (
             <small className="okay">{t("Requested")}</small>
@@ -124,7 +124,7 @@ function Linked({ s, code }: { s: State; code: string }) {
         </span>
         {member || groupOf(s, group.id) ? (
           <Key look="plain" sm onClick={() => navigate(groupPath(group.id))}>
-            {t("Open it")}
+            {t("Open|go")}
           </Key>
         ) : (
           <Key look="send" sm busy={busy} onClick={() => void run(() => joinLink(code).then((main) => navigate(groupPath(group.id, main))))}>

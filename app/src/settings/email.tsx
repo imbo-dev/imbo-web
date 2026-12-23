@@ -79,7 +79,7 @@ function Code({ email, next, onBack }: { email: string; next: number; onBack: (w
       <Oops>{locked ? t("Five wrong tries. This code no longer works.") : error}</Oops>
       <div className="mail-more">
         <button type="button" className="link focus-ring" disabled={busy || wait > 0} onClick={() => void resend()}>
-          {wait > 0 ? t("Send a new code in {n} s", { n: wait }) : t("Send a new code")}
+          {wait > 0 ? t("Send another in {n} s", { n: wait }) : t("Send a new code")}
         </button>
         <button type="button" className="link focus-ring" disabled={busy} onClick={() => onBack()}>
           {t("Use another email")}

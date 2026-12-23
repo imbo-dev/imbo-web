@@ -85,7 +85,7 @@ export function ForwardForm({ s, dev, sheet }: SheetOf<"forward">) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const places = useMemo(() => placesIn(s, key), [key, s.agents.status, s.contacts.status, s.conversations.status, s.groups.status, groupsIn])
   const spots = places.flatMap(([, l]) => l), full = picked.length >= PLACES
-  const groups: Choices = full ? places.map(([name, l]) => [name, l.map((x) => (picked.includes(x.id) ? x : { ...x, off: t("{n} at a time at most", { n: PLACES }) }))]) : places
+  const groups: Choices = full ? places.map(([name, l]) => [name, l.map((x) => (picked.includes(x.id) ? x : { ...x, off: t("Up to {n} at a time", { n: PLACES }) }))]) : places
   const messages = isHere(sub) ? pickedIn(s, key, ids, sub.c?.root === undefined ? undefined : s.roots[sub.c.root]) : []
 
   const go = () => {

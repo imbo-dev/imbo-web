@@ -186,20 +186,20 @@ const failed = ({ reason, session }: Draft) => {
   const tool = toolName(session.tool)
   switch (reason) {
     case "lost":
-      return t("The computer went offline before the draft was done.")
+      return t("That computer went offline before the draft was done.")
     case "slow":
       return t("It took over two minutes, so it was stopped.")
     case "quota":
-      return t("{tool} is out of quota.", { tool })
+      return t("{tool} has used up its limit.", { tool })
     case "signed_out":
       return t("{tool} isn't signed in on that computer.", { tool })
     case "plan":
-      return t("The plan {tool} uses doesn't allow drafting for you.", { tool })
+      return t("The plan {tool} is on doesn't allow this.", { tool })
     default:
       return t("Couldn't write it")
   }
 }
-const CANNOT = { offline: "Offline", outdated: "Imbo there needs an update", tool: "Can't draft yet" } as const
+const CANNOT = { offline: "Offline", outdated: "Needs a newer Imbo", tool: "Can't draft yet" } as const
 
 /** Drafts that went into the box once. */
 const used = new Set<string>()

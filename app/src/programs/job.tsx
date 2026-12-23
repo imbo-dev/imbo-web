@@ -13,7 +13,7 @@ import { Line, useKept } from "@/ui/frame"
 import { I } from "@/ui/icons"
 import { attempt, type Dev } from "@/ui/state"
 import { Text } from "@/ui/text"
-import { go, lastOf, standOf, tookOf, useAsked } from "./parts"
+import { go, lastOf, placeOf, standOf, tookOf, useAsked } from "./parts"
 
 type Row = { s: State; dev: Dev; j: Job }
 const programOf = (s: State, j: Job): Program | undefined => s.programs.find((p) => p.id === j.program.id)
@@ -44,6 +44,8 @@ const MOST = 8000
 /** The card a job stops on until I answer. `onDone` gets the job as it is after; nothing when the answer was refused, as when it was given elsewhere. */
 export function JobAsk({ s, dev, j, bare, onDone }: Row & { bare?: boolean; onDone: (after?: Job) => void }) {
   const q = j.question!, p = programOf(s, j), what = q.ask_id ? CARD : ABOUT[q.about]
+  // Of the computer, the question is the tool's own state, for the program to read. The card in the session says more.
+  const said = q.about === "computer" ? s.asks.find((a) => a.id === q.ask_id)?.content.why : j.content.question
   const [busy, setBusy] = useState(false)
   const [draft, write, forget] = useKept(`job:${j.id}:${q.n}`, { text: "" })
   const text = draft.text.trim()
@@ -68,7 +70,7 @@ export function JobAsk({ s, dev, j, bare, onDone }: Row & { bare?: boolean; onDo
           {plain(j.content.task)}
         </small>
       )}
-      {j.content.question && <p className="is-text">{j.content.question}</p>}
+      {said && <p className="is-text">{said}</p>}
       {j.content.command && <Command text={j.content.command} />}
       {bare && j.due_at && <small className="pr-of">{t("Without an answer by {at}, the job stops.", { at: dueOf(j.due_at) })}</small>}
       {q.ask_id && j.session ? (
@@ -157,7 +159,7 @@ export const JobRow = ({ dev, j }: Omit<Row, "s">) => (
 const WHY: Record<string, (j: Job) => string> = {
   too_long: (j) => (tookOf(j) ? t("Stopped after {time} without finishing.", { time: tookOf(j)! }) : t("It took too long and was stopped.")),
   no_answer: () => t("Asked you and stopped after 24 hours without an answer."),
-  never_started: () => t("Its turn didn't come within 24 hours, so it was dropped."),
+  never_started: () => t("Stopped after 24 hours without getting a turn."),
   by_owner: () => t("You canceled it."),
   by_program: () => t("The program canceled it."),
   program_off: () => t("Canceled when the program was turned off."),
@@ -177,7 +179,7 @@ function howOf(j: Job, p?: Program) {
   if (j.state === "waiting") return ""
   if (j.state === "done") {
     if (p && !p.callback) return t("The result is ready for the program to pick up.")
-    const where = p?.callback?.replace(/^https?:\/\//, "") ?? t("the program"), sent = sentOf(j)
+    const where = p?.callback ? placeOf(p.callback) : t("the program"), sent = sentOf(j)
     return sent === "trying" ? t("Sending the result to {where}", { where }) : sent === "given_up" ? t("The result didn't get to {where}. No answer from there.", { where }) : t("Result sent to {where}", { where })
   }
   return WHY[j.error ?? ""]?.(j) ?? t("Its session is closed.")
@@ -272,14 +274,17 @@ export function JobPage({ s, dev, id }: { s: State; dev: Dev; id: string }) {
       {was.length > 0 && (
         <>
           <h4 data-flip="h2">{t("What it asked you")}</h4>
-          {was.map(({ n, allow, content }) => (
+          {was.map(({ n, about, allow, answered_at, content }) => (
             <div className="pr-q is-in is-text" key={n} data-flip={`q${n}`}>
-              <p>{content.text}</p>
+              <p>{(about !== "computer" && content.text) || ABOUT[about].bare()}</p>
               {content.command && <Command text={content.command} />}
-              <small className={allow === false ? "is-no" : allow === undefined && !content.answer ? "is-none" : ""}>
-                {allow !== undefined && !content.answer && <I of={allow ? Check : X} size={14} w={2.5} />}
-                {content.answer ? t("You said: {text}", { text: content.answer }) : allow === undefined ? t("No answer") : allow ? t("You allowed it") : t("You didn't allow it")}
-              </small>
+              {/* That nobody answered the last one is why it stopped, said at the top. */}
+              {!(j.error === "no_answer" && !answered_at && n === was.at(-1)!.n) && (
+                <small className={allow === false ? "is-no" : allow === undefined && !content.answer ? "is-none" : ""}>
+                  {allow !== undefined && !content.answer && <I of={allow ? Check : X} size={14} w={2.5} />}
+                  {content.answer ? t("You said: {text}", { text: content.answer }) : allow !== undefined ? (allow ? t("You allowed it") : t("You didn't allow it")) : answered_at ? t("Answered on the computer") : t("No answer")}
+                </small>
+              )}
             </div>
           ))}
         </>

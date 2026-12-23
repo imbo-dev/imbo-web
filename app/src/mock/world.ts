@@ -237,7 +237,7 @@ const JOBS: Job[] = [
   job("j1", "mon", "14:01", "working", "回调验签失败", PAY),
   job("k2", "desk-00000001", "13:47", "done", "换地址", { task: "客人要把没发货的订单改到新地址。", input: "order=8852", result: { 改了: "8852 的收货地址" } }, { finished_at: at("13:51") }),
   job("j2", "mon", "13:12", "done", "退款接口报 500", { task: "退款接口返回 500，找出原因。", input: "POST /v2/refund → 500\norder=8841  amount=129.00", result: { 原因: "银行返回的时间没带时区，存库时报错", 改了: "src/refund/parse.ts，补了 2 条测试", 要跟进: "没有" }, note: "只影响今天 12:40 以后的 3 笔，已经补上。" }, { finished_at: at("13:18") }),
-  job("j3", "mon", "11:40", "expired", "对账任务变慢", { task: "对账任务从 4 分钟变成 31 分钟，看是哪一步慢了。", input: "job=reconcile  p50=31m" }, { error: "too_long", finished_at: at("13:40") }),
+  job("j3", "mon", "11:40", "expired", "对账任务变慢", { task: "对账任务从 4 分钟变成 31 分钟，看是哪一步慢了。", input: "job=reconcile  p50=31m" }, { error: "too_long", finished_at: at("13:40"), questions: [{ n: 1, about: "computer", asked_at: at("11:52"), answered_at: at("11:54"), by: "terminal", content: { text: "Claude Code: waiting for approval" } }] }),
   job("j4", "mon", "昨天 09:12", "failed", "沙箱证书", { task: "沙箱环境的证书还有 3 天到期，换掉。", input: "cn=sandbox.pay  notAfter=2026-12-24" }, { error: "no_answer", finished_at: at("09:20"), questions: [{ n: 1, about: "production", asked_at: at("昨天 09:20"), content: { text: "要替换沙箱网关上的证书，会断开大约 5 秒。" } }] }),
   job("j5", "mon", "昨天 08:40", "done", "日志告警", { task: "日志里反复出现 pool exhausted，看要不要调大连接数。", input: "pool=20  waiting=57", result: { 改了: "config/pool.yaml，20 → 40" }, note: "高峰时最多用到 31。" }, { finished_at: at("昨天 08:43"), questions: [{ n: 1, about: "other", asked_at: at("昨天 08:41"), answered_at: at("昨天 08:42"), by: "app", content: { text: "连接数调到 40 还是 60？数据库最多给 200。", answer: "40" } }] }),
 ]
@@ -339,7 +339,7 @@ export function build() {
     g.channels.forEach(([key, id, name, section, about, unread, named, quiet = []], i) => {
       const all = messages.filter((m) => m.conversation.id === id), others = all.filter((m) => m.from.account_id !== ME.id)
       chats.push({
-        id, kind: "channel", to: `#${g.id}/${id}`, unread, at: named, read_up_to: unread ? (others.at(-unread - 1)?.id ?? 0) : (all.at(-1)?.id ?? 0), notify: key === "g:callback" ? "none" : "mentions", group: g.id,
+        id, kind: "channel", to: `#${g.id}/${id}`, unread, at: named, read_up_to: unread ? (others.at(-unread - 1)?.id ?? 0) : (all.at(-1)?.id ?? 0), notify: key === "g:callback" ? "none" : i ? "mentions" : "all", group: g.id,
         name: i ? name : undefined, about, section, main: i === 0, archived: false, last: all.at(-1),
         listening: held(g).filter((x) => !quiet.includes(x.split(/:(.*)/s)[1])).map((x) => sess(x).id),
       })

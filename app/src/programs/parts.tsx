@@ -132,3 +132,5 @@ export function Step({ n, by = 1, max, less, more, save }: { n: number; by?: num
 
 /** A folder by its own name, as sessions' folders are; the whole path is in the program's settings. */
 export const lastOf = (folder?: string) => folder?.split("/").findLast(Boolean)
+/** Where results go, as it is shown: a sign-in or a query in the address may be the program's secret. */
+export const placeOf = (url: string) => url.replace(/^https?:\/\/([^/?#]*@)?/, "").replace(/[?#].*$/, "")

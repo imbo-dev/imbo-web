@@ -121,7 +121,7 @@ function Picks({ s, x, devices, spots, sessions, onDevices, onSpots, onSessions 
             <Switch on={lostOn} label={t("Let them see folders with no session now, too")} onClick={() => onSpots(lostOn ? spots.filter((p) => !lost.some((y) => same(y, p))) : [...spots, ...lost])} />
           </div>
         )}
-        {!shown.length && <p className="mem-none">{v ? t("Nothing named “{word}”.", { word: q.trim() }) : t("No session is open.")}</p>}
+        {!shown.length && <p className="mem-none">{v ? t("Nothing named “{word}”.", { word: q.trim() }) : t("No sessions are open.")}</p>}
       </div>
     </>
   )

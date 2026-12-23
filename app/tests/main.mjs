@@ -103,6 +103,9 @@ await run({
       await pc.said('"card"')
       await a.go("/settings/programs")
       await sees(a, "1 waiting")
+      // In the session's words, not in what the tool's state is called for the program.
+      await sees(a, "To see what fails since 14:20.")
+      if (await a.page.getByText("Claude Code:").count()) throw new Error("it shows what is for the program to read")
       await a.snap("job-card")
       // The page knows of the job by now, so it can't be counted late.
       await a.page.keyboard.press("Escape")
@@ -126,14 +129,17 @@ await run({
       await a.key(/Checkout answers 502.*Done/).click()
       await sees(a, "Rolled back to 420.")
       await sees(a, "The result is ready for the program to pick up.")
+      const asked = (await a.page.locator(".pr-q").allInnerTexts()).map((x) => x.split(/\n+/)), want = ["Stuck at the computer, Answered on the computer", "Stuck at the computer, You allowed it", "The error came with release 421. Roll back to 420?, You allowed it"]
+      if (asked.map((x) => `${x[0]}, ${x.at(-1)}`).join() !== want.join()) throw new Error(`what it asked reads ${asked.join(" / ")}`)
       await a.snap("job")
     })
     await step("whether it got to the program's address is said as it is", a, async () => {
-      // As the server tells it of a program with an address.
-      let state
+      // As the server tells it of a program with an address, which may carry its secrets.
+      let state, id
       await a.page.route(/\/v1\/programs$/, async (r) => {
         const got = await r.fetch(), body = await got.json()
-        for (const p of body.programs) p.callback = "https://ops.example.com/imbo"
+        for (const p of body.programs) p.callback = "https://bot:pw8841@ops.example.com/imbo?key=pw8841#pw8841"
+        id = body.programs[0].id
         await r.fulfill({ response: got, json: body })
       })
       await a.page.route(/\/v1\/programs\/jobs\/[0-9a-f-]+$/, async (r) => {
@@ -146,6 +152,9 @@ await run({
         await a.page.reload()
         await a.page.locator(`.halt.${look}`).getByText(words, { exact: true }).waitFor()
       }
+      await a.go(`/settings/programs/${id}`)
+      await a.page.locator(".pr-url").getByText("ops.example.com/imbo", { exact: true }).waitFor()
+      if ((await a.page.content()).includes("pw8841")) throw new Error("its page gives away what the address carries")
     })
   },
 
