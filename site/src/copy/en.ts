@@ -178,6 +178,7 @@ export const en = {
 
   phone: {
     title: ["Your phone,", "their hands."],
+    with: "Works with",
     ask: {
       title: "It asks before it touches anything.",
       text: "What it wants to run, which files, and why. Answer from wherever you are and the terminal carries on.",
