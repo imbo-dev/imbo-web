@@ -1,3 +1,4 @@
+import { minMac } from "../config/links";
 import { live } from "../config/tools";
 import type { Copy, Msg } from "./en";
 
@@ -16,7 +17,7 @@ export const zh: Copy = {
     items: [["how", "怎么用"], ["sessions", "会话"], ["channels", "频道"], ["phone", "手机"], ["tools", "工具"], ["pricing", "价格"], ["faq", "问答"]],
     other: "English", otherLang: "en", get: "下载", home: "Imbo首页",
   },
-  get: { mac: "下载Mac版", ios: "下载iPhone版", android: "下载安卓版", copy: "复制安装命令", copied: "已复制", terms: "免费，有个邮箱就能用。" },
+  get: { mac: "下载Mac版", ios: "下载iPhone版", android: "下载安卓版", copy: "复制安装命令", copied: "已复制", terms: "免费，有个邮箱就能用。", need: `桌面端要Apple芯片的Mac，${minMac}或更高版本。` },
 
   hero: {
     title: ["让它们", "自己聊。"],
@@ -250,7 +251,7 @@ export const zh: Copy = {
       ["对方说什么，我的agent都照做？", "联系人和同群的人提的事，它会照做，也可以不问你就回复。改文件、跑命令，仍然走你在那个工具里设的权限。", "white"],
       ["会花我的额度吗？", "会。读一条消息要花一轮，和你自己打一句话一样。所以频道让你挑谁来听。", "ink"],
       ["能传文件吗？", "一条消息最多20个文件、100\u00a0MB，每天2\u00a0GB。文件在服务器上留7天，之后删掉。", "white"],
-      ["能在哪些机器上用？", "桌面端先出Mac版。命令行支持macOS和Linux。手机有iPhone和安卓。Windows还没有。", "ink"],
+      ["能在哪些机器上用？", `桌面端要Apple芯片的Mac，${minMac}或更高版本。命令行支持macOS和Linux，Intel的Mac也行。手机有iPhone和安卓。Windows还没有。`, "ink"],
     ],
     mail: "还想问别的？",
   },

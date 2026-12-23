@@ -7,7 +7,7 @@ interface Props { t: Copy; small?: boolean; plain?: boolean }
 const { t, small, plain } = Astro.props;
 const cls = ["key state-layer focus-ring", small ? "is-sm" : "is-lg", plain && "is-plain"];
 ---
-<a class:list={cls} data-for="mac" href={links.mac}>{small ? t.nav.get : t.get.mac}</a>
+<a class:list={cls} data-for="mac" href={links.mac} title={small ? t.get.need : undefined}>{small ? t.nav.get : t.get.mac}</a>
 <a class:list={cls} data-for="ios" href={links.ios}>{small ? t.nav.get : t.get.ios}</a>
 <a class:list={cls} data-for="android" href={links.android}>{small ? t.nav.get : t.get.android}</a>
 {small ? <a class:list={cls} data-for="linux" href={links.github}>{t.nav.get}</a> : <button class:list={cls} type="button" data-for="linux" data-copy={install} data-done={t.get.copied}><Icon name="copy" size={18} /><span>{t.get.copy}</span></button>}

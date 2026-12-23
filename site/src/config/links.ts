@@ -14,6 +14,9 @@ export const links = {
   stats: "https://api.imbo.dev/v1/stats",
 } as const;
 
+/** 桌面端最低的系统版本，照 imbo-desktop 的 scripts/pack.sh 写。桌面端只有 Apple 芯片的包，命令行两种 Mac 都有 */
+export const minMac = "macOS\u00a012";
+
 /** 占位：隐私政策和服务条款页首的日期，写 2.0 上线那天 */
 export const lawDate = "December 23, 2026";
 

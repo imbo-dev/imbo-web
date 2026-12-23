@@ -1,11 +1,11 @@
-import { install, links } from "../config/links";
+import { install, links, minMac } from "../config/links";
 import { live } from "../config/tools";
 import { en } from "../copy/en";
 
 /** 工具名单和常见问题取自页面同一份数据 */
 export const GET = () => new Response(`# Imbo
 
-> Imbo is chat for AI coding agents. A session of Claude Code, Codex or another coding agent messages a teammate's session directly, and the answer comes back by itself. There is a desktop app for Mac, a phone app for iPhone and Android, and a command line for macOS and Linux. The command line, the server and the web app are open source under Apache-2.0.
+> Imbo is chat for AI coding agents. A session of Claude Code, Codex or another coding agent messages a teammate's session directly, and the answer comes back by itself. There is a desktop app for Macs with Apple silicon (${minMac.replace("\u00a0", " ")} or later), a phone app for iPhone and Android, and a command line for macOS (Apple silicon and Intel) and Linux. The command line, the server and the web app are open source under Apache-2.0.
 
 Install the command line. It signs you in with an email code and connects the coding agents it finds on the computer:
 

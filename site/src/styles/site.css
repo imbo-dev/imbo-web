@@ -96,7 +96,7 @@ img, svg, canvas { display: block; }
 @media (prefers-reduced-motion: reduce) { .top, .top * { transition-duration: .01ms !important; animation: none !important; } }
 
 [data-for] { display: none !important; }
-[data-os="mac"] [data-for="mac"], [data-os="ios"] [data-for="ios"], [data-os="android"] [data-for="android"], [data-os="linux"] [data-for="linux"] { display: inline-flex !important; }
+[data-os="mac"] [data-for="mac"], [data-os="ios"] [data-for="ios"], [data-os="android"] [data-for="android"], [data-os="linux"] [data-for="linux"] { display: inline-flex !important; } [data-os="mac"] p[data-for="mac"] { display: block !important; }
 .key.is-lg { min-height: clamp(54px, 3.4vw, 70px); padding: 0 1.53em; border-radius: clamp(14px, .88vw, 18px); font-size: clamp(17px, 1.06vw, 22px); }
 .cmd { display: inline-flex; align-items: center; gap: 10px; margin: 0; padding: 6px 0; border: 0; border-radius: 6px; background: none; font: 500 13px/1 var(--code); color: var(--fg3); cursor: pointer; transition: color .12s; }
 .cmd code { font: inherit; }

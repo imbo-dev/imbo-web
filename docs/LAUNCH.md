@@ -39,7 +39,7 @@
 
 ## 5. 官网 2.0 上线前
 
-- [ ] 换掉 `site/src/config/links.ts` 里标「占位」的五处：Mac 安装包、iPhone 下载页、安卓下载页、自架服务器说明（U 给地址，A 改），两张法律页的日期写发布当天（A）
+- [ ] 换掉 `site/src/config/links.ts` 里标「占位」的五处：Mac 安装包、iPhone 下载页、安卓下载页、自架服务器说明（U 给地址，A 改），两张法律页的日期写发布当天（A）；同一个文件里的 `minMac` 和桌面端 `scripts/pack.sh` 的最低系统版本对一遍
 - [ ] `site/src/config/tools.ts` 的名单与上线当天真能用的工具一致；页面写的是免费，`../docs/DESIGN.md`、网页端和 GitHub 仓库 `imbo` 的 README 也都是免费（A）
 - [ ] 网页端和官网一起发布：隐私政策写了不统计网页端的访问，靠 `app/public/_headers` 里的 `no-transform` 挡住 Cloudflare 自动塞的统计脚本。发布后在浏览器里打开 app.imbo.dev 核一遍：没有请求 `cloudflareinsights.com`，`/assets/` 下的脚本还是压缩过的（A）
 - [ ] 在 `site/` 跑一次 `pnpm brand`，没有新变化（A）
