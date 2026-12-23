@@ -39,9 +39,9 @@
 
 ## 5. 官网 2.0 上线前
 
-- [ ] 换掉 `site/src/config/links.ts` 里标「占位」的四个地址：Mac 安装包、iPhone 下载页、安卓下载页、自架服务器说明（U 给地址，A 改）
-- [ ] 隐私政策和服务条款换成 2.0 的新稿，`site/src/pages/privacy.astro`、`terms.astro` 里的日期和简介一起改（U 看过稿子，A 换）
-- [ ] `site/src/config/tools.ts` 的名单与上线当天真能用的工具一致，价格与 `../docs/DESIGN.md` 一致（A）
+- [ ] 换掉 `site/src/config/links.ts` 里标「占位」的五处：Mac 安装包、iPhone 下载页、安卓下载页、自架服务器说明（U 给地址，A 改），两张法律页的日期写发布当天（A）
+- [ ] `site/src/config/tools.ts` 的名单与上线当天真能用的工具一致；页面写的是免费，`../docs/DESIGN.md`、网页端和 GitHub 仓库 `imbo` 的 README 也都是免费（A）
+- [ ] 隐私政策写了不统计网页端的访问，可是 Cloudflare 现在会往 app.imbo.dev 的页面里塞统计脚本。免费套餐不能按域名排除，要在 `app/public/_headers` 给网页写上带 `no-transform` 的 `Cache-Control`；`/assets/` 下的文件不能写，写了就不压缩。发布后在浏览器里核一遍，没有请求 `cloudflareinsights.com`（A）
 - [ ] 在 `site/` 跑一次 `pnpm brand`，没有新变化（A）
 - [ ] 发布后把 `../docs/SEO.md` 的站点事实、基线和变更日志补上（A）
 - [ ] 以后做邀请页 `/i/` 和扫码页 `/q/`：网址里有邀请码，不能被访问统计记下来。Cloudflare 会自动往每个页面里塞统计脚本，在 `site/public/_headers` 给这两类地址写上 `Cache-Control: public, max-age=0, must-revalidate, no-transform` 就不塞；上线后在浏览器里核一遍，没有请求 `cloudflareinsights.com`（A）
@@ -53,4 +53,4 @@
 3. `/robots.txt`、`/sitemap.xml`、`/llms.txt`、`/og-en.png`、`/og-zh.png` 返回 200。
 4. 1440 和 390 宽各打开 `/` 和 `/zh/`，从头滚到尾：首屏两个头和蓝气泡都在，气泡跟着滚动往下送，控制台没有报错，页面不能左右拖动。
 5. 点导航栏里的每一项，那一节从标题开始露出来，上一节不露头；手机上点节名能展开目录、按 Esc 或点外面能收起。
-6. 复制安装命令后按钮显示已复制；切换付款方式，价格跟着变；页尾的问题点一个，会有回答。
+6. 复制安装命令后按钮显示已复制；价格那一节按加号，圈里多一个头像，旁边的个数跟着加；页尾的问题点一个，会有回答。
