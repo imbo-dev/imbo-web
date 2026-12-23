@@ -39,7 +39,9 @@
 
 ## 5. 官网 2.0 上线前
 
-- [ ] 换掉 `site/src/config/links.ts` 里标「占位」的五处：Mac 安装包、iPhone 下载页、安卓下载页、自架服务器说明（U 给地址，A 改），两张法律页的日期写发布当天（A）；同一个文件里的 `minMac` 和桌面端 `scripts/pack.sh` 的最低系统版本对一遍
+- [ ] 换掉 `site/src/config/links.ts` 里标「占位」的三处：iPhone 下载页、自架服务器说明（U 给地址，A 改），两张法律页的日期写发布当天（A）；同一个文件里的 `minMac` 和桌面端 `scripts/pack.sh`、`minIos` 和 `minAndroid` 和 App 仓库对一遍
+- [ ] 桌面端、安卓包、命令行、`desktop.json` 和 `android.json` 都传完以后，官网再构建、部署一次：下载页上的版本和大小是构建那一刻从 GitHub 最新发布读的。`/download` 上 Mac 和安卓两颗键都写着版本和大小才算对；Mac 那颗没写就是构建时还没有桌面端的包，这时它只会带人去 GitHub 的发布页（A）
+- [ ] 接入说明 `/docs/jobs` 里的代码对着要上线的那版服务端再跑一遍：`site/scripts/try-docs.py`，用法在它开头（A）
 - [ ] `site/src/config/tools.ts` 的名单与上线当天真能用的工具一致；页面写的是免费，`../docs/DESIGN.md`、网页端和 GitHub 仓库 `imbo` 的 README 也都是免费（A）
 - [ ] 网页端和官网一起发布：隐私政策写了不统计网页端的访问，靠 `app/public/_headers` 里的 `no-transform` 挡住 Cloudflare 自动塞的统计脚本。发布后在浏览器里打开 app.imbo.dev 核一遍：没有请求 `cloudflareinsights.com`，`/assets/` 下的脚本还是压缩过的（A）
 - [ ] 在 `site/` 跑一次 `pnpm brand`，没有新变化（A）
@@ -50,11 +52,13 @@
 
 2.0 的冒烟集，替代第 2 节那一套。发布前可以在 `site/` 用 `pnpm dlx wrangler@4 pages dev dist` 在本机按 Pages 的规则先走一遍：
 
-1. `/`、`/zh/`、`/privacy`、`/terms` 返回 200；`/zh`、`/privacy/` 一跳到规范写法；不存在的地址返回 404，`/zh/` 下面的是中文 404 页。
+1. `/`、`/zh/`、`/privacy`、`/terms`、`/download`、`/zh/download`、`/docs/jobs`、`/zh/docs/jobs` 返回 200；`/docs` 302 到 `/docs/jobs`；`/zh`、`/privacy/` 一跳到规范写法；不存在的地址返回 404，`/zh/` 下面的是中文 404 页。
 2. `/install` 返回 302，跟过去是 shell 脚本。
-3. `/robots.txt`、`/sitemap.xml`、`/llms.txt`、`/og-en.png`、`/og-zh.png` 返回 200。
+3. `/robots.txt`、`/sitemap.xml`、`/llms.txt`、`/og-en.png`、`/og-zh.png` 返回 200；`/docs/jobs.md`、`/zh/docs/jobs.md` 返回 200，类型是 `text/markdown`。
 4. 1440 和 390 宽各打开 `/` 和 `/zh/`，从头滚到尾：首屏两个头和蓝气泡都在，气泡跟着滚动往下送，控制台没有报错，页面不能左右拖动。
 5. 点导航栏里的每一项，那一节从标题开始露出来，上一节不露头；手机上点节名能展开目录、按 Esc 或点外面能收起。
 6. 复制安装命令后按钮显示已复制；价格那一节按加号，圈里多一个头像，旁边的个数跟着加；「整条消息」那只蓝气泡自己卷起来，卷筒拽得动；页尾的问题点一个，会有回答。
 7. 用一个真的邀请链接打开 `/i/<码>`：看得到谁请的、哪个群、几个人。手机上点「下载Imbo」再回来，主按钮变成「装好了，打开Imbo进群」；电脑上点「在网页上进群」到网页端的入群那一步。随便改一个字符，显示「没有这个邀请」。
 8. 打开 `/q/随便什么`：地址栏马上变成 `/q`，页面教人装好 App 再扫，没有任何能登录的按钮。
+9. 首页按「下载 Mac 版」：到下载页，文件自己开始下，地址栏里没有 `?get=mac`；刷新不会再下一次。安卓手机按「下载安卓版」也一样。
+10. `/docs/jobs` 换一种语言，全页的代码一起换；按 `/` 能搜，回车跳过去；复制一段代码，粘出来的和页面上一样。
