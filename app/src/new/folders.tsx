@@ -21,7 +21,7 @@ export function whyNot(e: unknown, computer: string) {
   if (e.reason === "missing") return t("This folder is gone")
   if (e.reason === "permission") return t("macOS hasn't let Imbo see this folder. It may be asking on the computer.")
   if (e.type === "/errors/body-invalid") return t("Messages are 1 to 32,000 characters.")
-  if (e.status === 403) return t("{computer} doesn't allow new sessions from elsewhere. Turn it on at that computer.", { computer })
+  if (e.status === 403) return t("“Allow new sessions from your phone” is off. Turn it on at that computer.")
   if (e.status === 503) return t("{computer} didn't answer. Try again in a moment.", { computer })
   return messageOf(e)
 }

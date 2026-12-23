@@ -1,7 +1,7 @@
 /* 网页自己加的：群、联系人、设置 */
 
 /* 设置的一栏：名字、邮箱、一串人名再长也只占一行；没存上的原因写在下面 */
-.field > b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .field > .key { flex: none; } .set-c > .oops, .g-mine .oops { margin: 0 8px 10px; }
+.field > b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .field > .key { flex: none; } .field > .is-long { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; line-height: 1.4; overflow-wrap: anywhere; text-wrap: balance; } .set-c > .oops, .g-mine .oops { margin: 0 8px 10px; }
 .set-c > .mem-q { margin: 0 8px 8px; } .phone .rows > .mem-q { margin: 4px 10px 8px; } .make > .mem-q { margin: 0; }
 .g-mine { display: grid; gap: 8px; padding: 0 8px 16px; } .g-mine > div:last-child { display: flex; align-items: center; gap: 12px; } .g-mine > div:last-child > small { flex: 1; font-size: var(--t-sub); color: var(--semantic-color-text-tertiary); }
 
@@ -18,11 +18,14 @@ button.grip { flex: none; margin: 0 -12px 0 -6px; padding: 12px 6px !important; 
 
 /* 找群和邀请链接 */
 .hit-end { text-align: right; } .hit .folds .oops { margin: 0 0 12px 60px; } .phone .hit .folds .oops { margin-left: 0; }
-.inv-l p { gap: 12px; } .inv-l p > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .inv-l p > .link { flex: none; } .inv-l .ask { margin: 0; }
-.is-add + .folds .hit-ask { margin: 4px 0 8px 48px; } .is-add + .folds .oops { margin: 0 0 8px 48px; } .phone .is-add + .folds :is(.hit-ask, .oops) { margin-left: 0; }
+.inv-l p { gap: 12px; } .inv-l p > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .inv-l p > .link { flex: none; } .inv-l .ask { margin: 0; } .inv-l .inv-n { display: block; line-height: 1.6; color: var(--semantic-color-text-secondary); overflow-wrap: anywhere; }
+.invs { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; } .phone .invs { gap: 20px; } .inv-m > div:first-child { display: flex; align-items: center; } .inv-m .line { flex: 1; min-width: 0; } .inv-m .ghost { margin-right: -4px; color: var(--semantic-color-icon-muted) !important; } .inv-m .ghost[aria-expanded="true"] { color: var(--semantic-color-text-primary) !important; } .phone .inv-m .ghost { margin-right: -6px; } .inv-m .folds .well { margin-top: 8px; }
+.hit .hit-n { margin: 0 0 12px 60px; font-size: var(--t-body); line-height: 1.6; color: var(--semantic-color-text-secondary); overflow-wrap: anywhere; }
+.set-more { margin: 18px 8px 0; padding-top: 8px; border-top: .5px solid var(--semantic-color-border-subtle); } .set-more .line { width: calc(100% + 16px); margin-inline: -8px; } .set-more + .set-end { margin-top: 8px; }
+
 
 /* 个人页：名字再长折行；能看到的写得多了，收到四行 */
-.card-p { grid-template-columns: minmax(0, 1fr); } .card-p h3 { max-width: 100%; text-align: center; overflow-wrap: anywhere; } .card-p > :is(.folds, .slot, .ask, .halt) { justify-self: stretch; } .card-p > .mem-none { text-align: center; }
+.card-p { grid-template-columns: minmax(0, 1fr); } .card-p.on-d { width: min(380px, 100% - 40px); } .card-p h3 { max-width: 100%; text-align: center; overflow-wrap: anywhere; } .card-p > :is(.folds, .slot, .ask, .halt) { justify-self: stretch; } .card-p > .mem-none { text-align: center; }
 .card-p .hit-ask { margin: 0 0 8px; } .card-p .folds .oops { margin-bottom: 8px; } .card-p section > .link { margin-top: 4px; font-size: var(--t-body); } .card-p .bones { padding: 0; } .card-p .line-t b > span { white-space: nowrap; }
 [data-share] .line-t > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; overflow-wrap: anywhere; }
 
@@ -36,3 +39,4 @@ button.grip { flex: none; margin: 0 -12px 0 -6px; padding: 12px 6px !important; 
 .me-card span:not(.avatar) { min-width: 0; } .me-card b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wide .comp-c + .comp-c > .line { width: calc(100% + 16px); } .wide .set-c > .mem-none { padding-inline: 8px; } .phone .set-c > .halt { margin: 0 8px 16px; }
 .slot { scroll-margin-block: 12px; }
+.phone .field > span:first-child { width: 104px; } .field > span:first-child:has(+ .grow) { flex: 0 1 auto; width: auto; }

@@ -101,6 +101,7 @@ export function parentOf(path: string) {
   const p = placeOf(path)
   if (!p) return "/sessions"
   if ((p.set?.length && p.tab !== "groups") || p.topic || p.who) return path.slice(0, path.lastIndexOf("/"))
+  if (p.set?.[0] === "sessions") return groupSetPath(p.group!)
   if (p.tab === "groups") return p.page === "invite" ? groupSetPath(p.group!, "members") : p.group && (p.key || p.set) ? `/groups/${p.group}` : "/groups"
   return p.tab === "people" ? (p.person || p.page ? "/contacts" : "/chats") : `/${p.tab === "me" ? "settings" : p.tab}`
 }

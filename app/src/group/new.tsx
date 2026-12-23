@@ -1,8 +1,8 @@
 import { useEffect, useState, type ReactNode } from "react"
 import { Hash, Search } from "lucide-react"
-import type { GroupHit } from "@/data/contract"
-import { applyToGroup, createGroup, dataOf, getState, groupOf, nameOf, retry, searchGroups, type State } from "@/data/store"
-import { ApiError, messageOf } from "@/data/layer"
+import type { GroupHit, LinkPreview } from "@/data/contract"
+import { applyToGroup, createGroup, dataOf, getState, groupOf, joinLink, link, nameOf, retry, searchGroups, type State } from "@/data/store"
+import { ApiError, isOver, messageOf } from "@/data/layer"
 import { t } from "@/i18n"
 import { groupPath, navigate, placeOf } from "@/lib/router"
 import { inWords, Note, onEnter, Requests } from "@/people/parts"
@@ -35,7 +35,7 @@ function Hit({ s, g, onAsked }: { s: State; g: GroupHit; onAsked: (g: GroupHit) 
           () => applyToGroup(g.id, note.trim() || undefined),
           (e) =>
             e.type === "/errors/not-found"
-              ? t("{group} can't be found any more. Its owner may have stopped letting people find it.", { group: g.name })
+              ? t("{group} can't be found any more. Its owner may have turned off “Searchable”.", { group: g.name })
               : e.type === "/errors/rate-limited"
                 ? t("You've asked to join 20 groups today. Try again tomorrow.")
                 : undefined,
@@ -79,11 +79,67 @@ function Hit({ s, g, onAsked }: { s: State; g: GroupHit; onAsked: (g: GroupHit) 
   )
 }
 
+/** The code of an invite link that was pasted. */
+const codeIn = (q: string) => q.match(/(?:^|\/)i\/([\w-]{8,})\/?$/)?.[1]
+/** What an invite link leads to: whose it is, into which group, and what they wrote. */
+function Linked({ s, code }: { s: State; code: string }) {
+  const [got, setGot] = useState<{ to?: LinkPreview; lost?: string }>(), [again, setAgain] = useState(0), { error, busy, run } = useTry()
+  useEffect(() => {
+    let on = true
+    link(code).then(
+      (to) => on && setGot({ to }),
+      (e) => on && setGot({ lost: isOver(e) ? undefined : messageOf(e) }),
+    )
+    return () => void (on = false)
+  }, [code, again])
+  if (!got) return <Bones n={1} kind="list" />
+  if (got.lost)
+    return (
+      <Failed
+        why={got.lost}
+        again={() => {
+          setGot(undefined)
+          setAgain(again + 1)
+        }}
+      />
+    )
+  if (!got.to)
+    return (
+      <div className="no-hit is-in">
+        <Head who="w" face="lost" size={60} />
+        <p className="mem-none" style={{ whiteSpace: "pre-line" }}>{`${t("This invite no longer works")}\n${t("It may be more than 7 days old, or was taken back.\nAsk for a new one.")}`}</p>
+      </div>
+    )
+  const { group, by, member_count: n, note, member } = got.to
+  return (
+    <div className="hit is-in">
+      <div className="line">
+        <Place name={group.name} src={group.avatar_url} size={48} />
+        <span className="line-t">
+          <b title={group.name}>{group.name}</b>
+          <small>{n === 1 ? t("{name} invited you · 1 person", { name: by.name }) : t("{name} invited you · {n} people", { name: by.name, n })}</small>
+        </span>
+        {member || groupOf(s, group.id) ? (
+          <Key look="plain" sm onClick={() => navigate(groupPath(group.id))}>
+            {t("Open it")}
+          </Key>
+        ) : (
+          <Key look="send" sm busy={busy} onClick={() => void run(() => joinLink(code).then((main) => navigate(groupPath(group.id, main))))}>
+            {t("Join")}
+          </Key>
+        )}
+      </div>
+      {note && <p className="hit-n">{note}</p>}
+      <Oops>{error}</Oops>
+    </div>
+  )
+}
+
 function Find({ s, f, put }: Part) {
-  const q = f.find.trim()
+  const q = f.find.trim(), code = codeIn(q)
   const [got, setGot] = useState<{ q: string; hits?: GroupHit[]; error?: string }>(), [again, setAgain] = useState(0)
   useEffect(() => {
-    if (!q) return
+    if (!q || code) return
     let on = true
     const id = setTimeout(() => {
       searchGroups(q).then(
@@ -95,7 +151,7 @@ function Find({ s, f, put }: Part) {
       on = false
       clearTimeout(id)
     }
-  }, [q, again])
+  }, [q, code, again])
   const onAsked = (g: GroupHit) => {
     setGot((x) => x && { ...x, hits: x.hits?.map((y) => (y.id === g.id ? g : y)) })
   }
@@ -106,7 +162,11 @@ function Find({ s, f, put }: Part) {
         <I of={Search} size={18} />
         <input placeholder={t("Group name or ID")} aria-label={t("Group name or ID")} value={f.find} autoComplete="off" spellCheck={false} onChange={(e) => put({ find: e.target.value })} />
       </label>
-      {q ? (
+      {code ? (
+        <div className="g-hits">
+          <Linked key={code} s={s} code={code} />
+        </div>
+      ) : q ? (
         got?.error && got.q === q ? (
           <Failed
             why={got.error}

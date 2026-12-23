@@ -1218,8 +1218,9 @@ function refetch({ area, conversation, group }: Change) {
       return void loadPrograms()
     case "messages":
       here.forEach(newer)
-      // A session's own thread isn't told apart from its conversation: what it shows in the list moved too.
-      load("agents", true)
+      // A session's own thread isn't told apart from its conversation: what it shows in the list moved too. Once a second,
+      // however many conversations are busy: the server takes 600 requests a minute from a sign-in.
+      changed({ area: "agents" })
       return
     case "receipts":
       here.forEach(newer)

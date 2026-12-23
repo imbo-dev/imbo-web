@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import { ApiError, messageOf } from "@/data/layer"
+import { isOver, messageOf } from "@/data/layer"
 import type { LinkPreview } from "@/data/contract"
 import { link, welcomed } from "@/data/store"
 import { t } from "@/i18n"
@@ -22,7 +22,7 @@ function useInvite(code: string | undefined, signedIn: boolean): Invited | undef
     let on = true
     link(code).then(
       (l) => on && (l.member ? navigate(groupPath(l.group.id), { replace: true }) : setGot({ code, link: l })),
-      (e: unknown) => on && setGot({ code, why: e instanceof ApiError && e.status >= 400 && e.status < 500 && e.status !== 429 ? undefined : messageOf(e) }),
+      (e: unknown) => on && setGot({ code, why: isOver(e) ? undefined : messageOf(e) }),
     )
     return () => void (on = false)
   }, [code, signedIn, n])

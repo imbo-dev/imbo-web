@@ -11,10 +11,7 @@ import { Talk } from "@/chat/talk"
 import { Viewer } from "@/chat/viewer"
 import type { Group } from "@/data/contract"
 import { callsOf, conversationOf, cutOff, dataOf, groupOf, iRun, isMe, newsOf, nowOf, pendingTotal, photoOf, questionsTotal, refreshList, retry, retryChannels, waitingTotal, type Load, type State } from "@/data/store"
-import { InvitePage } from "@/group/invite"
 import { GroupMenu } from "@/group/menu"
-import { NewGroup } from "@/group/new"
-import { GroupSet } from "@/group/set"
 import { t } from "@/i18n"
 import { goUp, groupPath, navigate, placeOf, parentOf, personPath, setPath, type Place } from "@/lib/router"
 import { AddContact } from "@/people/add"
@@ -23,17 +20,17 @@ import { PersonMenu } from "@/people/menu"
 import { PersonPage } from "@/people/person"
 import { Info } from "@/session/info"
 import { SessionMenu } from "@/session/menu"
-import { Settings } from "@/settings/set"
 import { B, Bones, Failed, Ghost, Key, Search, Tabs } from "@/ui/bits"
 import { Avatar, Place as Badge, TalkFace, Tile } from "@/ui/faces"
 import { Item, Menu, Modal } from "@/ui/frame"
 import { F, I } from "@/ui/icons"
+import { Part } from "@/ui/part"
 import type { View } from "@/ui/props"
 import { besideShown, getUi, openSheet, setUi, showBeside, toggleMenu, useBand, type Sheet } from "@/ui/state"
 import { ChatRows, chatActs, Directory } from "./lists"
 import { Nothing } from "./nothing"
 import { Palette, PALETTE_KEYS } from "./palette"
-import { SHEETS } from "./sheets"
+import { rest, type Rest } from "./parts"
 
 // The app on a wide window (prototype/screens/d-main.js), four columns: the rail with a place for my sessions, my chats
 // and each group; the list of what is in that place; the chat; and beside it who listens, a topic, or the session.
@@ -433,7 +430,7 @@ function Main({ s, u, dev, at }: View & { at: Place }) {
   if (at.page === "new-group")
     return (
       <Page name={t("Add a group")}>
-        <NewGroup s={s} u={u} dev={dev} />
+        <Part of={rest}>{({ NewGroup }) => <NewGroup s={s} u={u} dev={dev} />}</Part>
       </Page>
     )
   const g = at.group === undefined ? undefined : groupOf(s, at.group)
@@ -444,7 +441,7 @@ function Main({ s, u, dev, at }: View & { at: Place }) {
       <Column s={s} u={u} dev={dev} at={at} />
       {at.page === "invite" && g ? (
         <Page name={t("Invite people to “{group}”", { group: g.name })}>
-          <InvitePage s={s} u={u} dev={dev} g={g} />
+          <Part of={rest}>{({ InvitePage }) => <InvitePage s={s} u={u} dev={dev} g={g} />}</Part>
         </Page>
       ) : at.tab === "people" ? (
         <People s={s} u={u} dev={dev} at={at} />
@@ -479,7 +476,7 @@ function RowMenu({ s, u }: { s: State; u: View["u"] }) {
   ) : null
 }
 
-function Dialog({ s, u, dev, sheet }: View & { sheet: Sheet }) {
+function Dialog({ s, u, dev, sheet, SHEETS }: View & { sheet: Sheet; SHEETS: Rest["SHEETS"] }) {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- each form takes its own sheet, and this one is the one it is named by
   const { title, Body, cls } = SHEETS[sheet.name] as any, x = { s, u, dev, sheet }
   return (
@@ -509,8 +506,8 @@ export function Desk({ s, u, dev, at: asked, over }: View & { at: Place; over?: 
       <Main s={s} u={u} dev={dev} at={at} />
       <RowMenu s={s} u={u} />
       {u.palette !== null && <Palette s={s} q={u.palette} dev={dev} />}
-      {over && (over.tab === "me" ? <Settings s={s} u={u} dev={dev} part={over.set!} /> : g && <GroupSet s={s} u={u} dev={dev} g={g} part={over.set!} />)}
-      {u.sheet && <Dialog s={s} u={u} dev={dev} sheet={u.sheet} />}
+      {over && <Part of={rest}>{({ Settings, GroupSet }) => (over.tab === "me" ? <Settings s={s} u={u} dev={dev} part={over.set!} /> : g && <GroupSet s={s} u={u} dev={dev} g={g} part={over.set!} />)}</Part>}
+      {u.sheet && <Part of={rest}>{({ SHEETS }) => <Dialog s={s} u={u} dev={dev} sheet={u.sheet!} SHEETS={SHEETS} />}</Part>}
       {u.view && <Viewer dev={dev} view={u.view} />}
     </div>
   )

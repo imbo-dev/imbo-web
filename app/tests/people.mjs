@@ -237,19 +237,29 @@ await run({
     let to = ""
     await step("a link into the group opens for anyone", v, async () => {
       await a.go(`/groups/${g.id}/invite`)
-      await a.key(/^Make an(other)? invite link/).click()
-      await field(a, "Note on the link").fill(`For the neighbors (${once})`)
-      await press(a, "Make link").click()
+      await press(a, "Add a note").click()
+      await field(a, "Add a note").fill(`For the neighbors (${once})`)
+      await field(a, "Add a note").press("Enter")
       await sees(a, `For the neighbors (${once})`)
+      await gone(a.key(/^Make an invite link/))
       to = `/i/${(await a.page.locator("text=/imbo.*\\/i\\//").first().innerText()).trim().split("/i/")[1]}`
       await v.go(to)
       await sees(v, `alice invites you to “${name}”`)
     })
+    await step("pasted where groups are found, it says whose it is and what they wrote", b, async () => {
+      await b.go("/groups/new")
+      await field(b, "Group name or ID").fill(`https://imbo.dev${to}`)
+      await sees(b, "alice invited you · 1 person")
+      await sees(b, `For the neighbors (${once})`)
+      await press(b, "Join").waitFor()
+      await b.snap("revoke-paste")
+    })
     await step("turned off, it no longer works, signed in or not", v, async () => {
       await press(a, "Turn off").click()
-      await sees(a, "Revoke this link?")
-      await press(a, "Turn off").click()
+      await sees(a, "Turn off this link?")
+      await a.page.locator(".inv-l .ask").getByRole("button", { name: "Turn off" }).click()
       await gone(a.text(`For the neighbors (${once})`))
+      await a.key(/^Make an invite link/).waitFor()
       for (const x of [v, b]) {
         expects(x, /\/v1\/links\//)
         await x.go(to)
@@ -496,8 +506,7 @@ await run({
     await step("unblocked from the settings, by the old address too, they can write again", i, async () => {
       await i.go("/account/blocks")
       await at(i, /\/settings\/blocked/)
-      await sees(i, named(jack))
-      await press(i, "Unblock").click()
+      await i.sheet().getByRole("button", { name: "Unblock", exact: true }).click()
       await sees(i, "You haven't blocked anyone.")
       await j.says(`Message ${named(ivy)}`, `Me again (${once})`)
       await j.page.keyboard.press("Enter")

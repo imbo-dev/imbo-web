@@ -33,7 +33,7 @@ const same = (a: Spot, b: Spot) => (a.key && b.key ? a.key === b.key : !!a.path 
 function shutOf(d: Device) {
   if (d.spawn?.length) return undefined
   if (d.spawn) return t("No tool on this computer can open sessions yet")
-  return d.online ? t("{computer} doesn't allow new sessions from elsewhere. Turn it on at that computer.", { computer: d.name }) : t("{computer} can't be reached. Wait until it's back.", { computer: d.name })
+  return d.online ? t("“Allow new sessions from your phone” is off. Turn it on at that computer.") : t("Can't be reached. Wait until it's back.")
 }
 
 const lastAt = (a: MyAgent) => a.last_message_at ?? a.state_at ?? a.last_online_at ?? ""
@@ -77,8 +77,6 @@ export function SessionForm({ s, dev, sheet }: SheetOf<"new-session">) {
   const { error, busy, run, clear } = useTry()
   /** The folders are open; each time they are looked at from the start. */
   const [look, setLook] = useState({ on: false, n: 0 })
-  /** The computer that was pressed and can't be used. */
-  const [shut, setShut] = useState<string>()
   const files = filesOf(s, KEY), text = made.text.trim()
   useDirty(!!text || made.had.length > 0 || !!s.attachments[KEY]?.length)
   useLayoutEffect(() => {
@@ -93,15 +91,14 @@ export function SessionForm({ s, dev, sheet }: SheetOf<"new-session">) {
   const can = devices.filter((d) => !shutOf(d)), asked = devices.find((d) => d.id === made.on)
   // Not told where, it goes by the session being looked at.
   const at = placeOf(location.pathname)?.key, seen = agents.find((a) => `a:${a.id}` === at)
-  // One that was asked for and can't be used says so; no other takes its place unasked.
+  // One that was asked for and can't be used says so, and its tools and folders fold up; no other takes its place unasked.
   const on = asked ? can.find((d) => d === asked) : (can.find((d) => d.id === seen?.device_id) ?? can[0])
-  const closed = devices.find((d) => d.id === shut) ?? (on ? undefined : (asked ?? devices[0]))
-  const [why, setWhy] = useState<string>()
-  const now = closed && shutOf(closed)
-  if (now && now !== why) setWhy(now)
+  const closed = on ? undefined : (asked ?? devices[0])
+  const [was, setWas] = useState(on), rows = on ?? was
+  if (on && on !== was) setWas(on)
 
   // The folders used there, for their paths and to fill up what stands ready.
-  const [used, setUsed] = useState<{ on: string; all: Spot[] }>(), id = on?.id
+  const [used, setUsed] = useState<{ on: string; all: Spot[] }>(), id = rows?.id
   useEffect(() => {
     if (!id) return
     let live = true
@@ -117,13 +114,11 @@ export function SessionForm({ s, dev, sheet }: SheetOf<"new-session">) {
   const spots = [...often, ...(made.on === id && made.extra ? [made.extra] : []), ...(spot ? [spot] : [])].map(full).filter((x, i, all) => all.findIndex((y) => same(x, y)) === i)
   // Two of the same name go by the folder they are in, too.
   const labelOf = (x: Spot) => (x.path && spots.filter((y) => y.name === x.name).length > 1 ? x.path.split("/").slice(-2).join("/") : x.name)
-  const tools = on?.spawn ?? [], tool = tools.find((x) => x.tool === made.tool) ?? tools[0]
+  const tools = rows?.spawn ?? [], tool = tools.find((x) => x.tool === made.tool) ?? tools[0]
 
   const change = (x: Partial<Made>) => (clear(), put(x))
   const pick = (spot: Spot | null, extra = made.on === id ? made.extra : undefined) => (change({ on: id, spot, extra }), setLook({ ...look, on: false }))
   const move = (d: Device) => {
-    if (shutOf(d)) return setShut(d.id)
-    setShut(undefined)
     change({ on: d.id, spot: undefined, extra: undefined })
     setLook({ on: false, n: 0 })
   }
@@ -166,53 +161,48 @@ export function SessionForm({ s, dev, sheet }: SheetOf<"new-session">) {
     ) : (
       <div className="make" {...dropsOn(KEY)}>
         <First s={s} k={KEY} text={made.text} rows={3} place={t("What should it do?")} busy={busy} onText={(text) => change({ text })} onGo={go} had={made.had} onHad={(had) => change({ had })} />
-        {on && (
-          <div className="make-row" role="radiogroup" aria-label={t("Tool")} onKeyDown={onArrows}>
-            <span>{t("Tool")}</span>
-            <div className="tools-pick">
-              {tools.map((x) => (
-                <button key={x.tool} type="button" role="radio" aria-checked={x === tool} className="focus-ring" title={x.name} onClick={() => change({ tool: x.tool })}>
-                  <ToolTile tool={x.tool} size={40} />
-                  <small>{x.name.replace(/^GitHub | CLI$/g, "")}</small>
-                </button>
-              ))}
+        <div className="make-g">
+          <Fold open={!!on}>
+            <div className="make-row" role="radiogroup" aria-label={t("Tool")} onKeyDown={onArrows}>
+              <span>{t("Tool")}</span>
+              <div className="tools-pick">
+                {tools.map((x) => (
+                  <button key={x.tool} type="button" role="radio" aria-checked={x === tool} className="focus-ring" title={x.name} onClick={() => change({ tool: x.tool })}>
+                    <ToolTile tool={x.tool} size={40} />
+                    <small>{x.name.replace(/^GitHub | CLI$/g, "")}</small>
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
-        )}
-        <div className="make-row" role="radiogroup" aria-label={t("Computer")} onKeyDown={onArrows}>
-          <span>{t("Computer")}</span>
-          <div>
+          </Fold>
+          <div className="make-row" role="radiogroup" aria-label={t("Computer")} onKeyDown={onArrows}>
+            <span>{t("Computer")}</span>
             <div className="chips">
               {devices.map((d) => (
-                <B key={d.id} cls="chip" role="radio" aria-checked={d === (on ?? asked)} aria-disabled={!!shutOf(d) || undefined} title={d.name} onClick={() => move(d)}>
+                <B key={d.id} cls="chip" role="radio" aria-checked={d === (on ?? closed)} title={d.name} onClick={() => move(d)}>
                   {dev === "d" && <I of={computerIcon(d)} size={16} />}
                   <span>{d.name}</span>
                 </B>
               ))}
             </div>
-            <Fold open={!!now}>
-              <p className="make-why" role="status">
-                {why}
-              </p>
-            </Fold>
           </div>
-        </div>
-        {on && (
-          <div className="make-row">
-            <span>{t("Folder")}</span>
-            <div>
-              <div className="chips" role="radiogroup" aria-label={t("Folder")} onKeyDown={onArrows}>
-                {spots.map((x) => chip(x.key ?? x.path!, !!spot && same(x, spot), <I of={FolderIcon} size={16} />, labelOf(x), () => pick(x), x.path ?? x.name))}
-                {chip("none", !spot, <I of={FolderX} size={16} />, t("None"), () => pick(null))}
-                <B cls="chip is-more" aria-expanded={look.on} onClick={() => setLook({ on: !look.on, n: look.n + Number(!look.on) })}>
-                  {t("Other")}
-                  <I of={ChevronDown} size={14} />
-                </B>
+          <Fold open={!!on}>
+            <div className="make-row">
+              <span>{t("Folder")}</span>
+              <div>
+                <div className="chips" role="radiogroup" aria-label={t("Folder")} onKeyDown={onArrows}>
+                  {spots.map((x) => chip(x.key ?? x.path!, !!spot && same(x, spot), <I of={FolderIcon} size={16} />, labelOf(x), () => pick(x), x.path ?? x.name))}
+                  {chip("none", !spot, <I of={FolderX} size={16} />, t("None"), () => pick(null))}
+                  <B cls="chip is-more" aria-expanded={look.on} onClick={() => setLook({ on: !look.on, n: look.n + Number(!look.on) })}>
+                    {t("Other")}
+                    <I of={ChevronDown} size={14} />
+                  </B>
+                </div>
+                {dev === "d" && <Fold open={look.on}>{look.n > 0 && folders}</Fold>}
               </div>
-              {dev === "d" && <Fold open={look.on}>{look.n > 0 && folders}</Fold>}
             </div>
-          </div>
-        )}
+          </Fold>
+        </div>
         <footer>
           {error ? (
             <small className="oops" role="alert">
@@ -220,15 +210,9 @@ export function SessionForm({ s, dev, sheet }: SheetOf<"new-session">) {
               <span>{error}</span>
             </small>
           ) : (
-            <small>
-              {on && (
-                <>
-                  <I of={ShieldCheck} size={15} />
-                  <span>
-                    <Where spot={spot} on={on} dev={dev} />
-                  </span>
-                </>
-              )}
+            <small role="status">
+              <I of={on ? ShieldCheck : computerIcon(closed!)} size={15} />
+              <span>{on ? <Where spot={spot} on={on} dev={dev} /> : shutOf(closed!)}</span>
             </small>
           )}
           <Key look="send" busy={busy} disabled={!ready} onClick={go}>

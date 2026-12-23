@@ -1,18 +1,14 @@
 import { useEffect } from "react"
-import { AdminPage } from "@/admin/admin"
-import { unpick } from "@/chat/pick"
 import { isHere, subjectOf } from "@/chat/subject"
 import { boot, chatHere, conversationOf, dataOf, getState, onStarted, useStore, type State } from "@/data/store"
-import { useLanguage } from "@/i18n"
-import { groupPath, navigate, parentOf, placeOf, talkPath, usePath, type Place } from "@/lib/router"
-import { Desk } from "@/shell/desk"
-import { Mobile } from "@/shell/phone"
-import { Sign } from "@/sign/sign"
+import { t, useLanguage } from "@/i18n"
+import { navigate, parentOf, placeOf, talkPath, usePath, type Place } from "@/lib/router"
+import { leftIn } from "@/shell/left"
+import { admin, home, sign } from "@/shell/parts"
 import { Failed } from "@/ui/bits"
 import { Toast } from "@/ui/frame"
 import { Ground } from "@/ui/move"
-import { ON_PHONES } from "@/shell/sheets"
-import { closeMenu, closeSheet, getUi, setUi, shutSet, themeOf, useDev, useUi, type Dev, type Ui } from "@/ui/state"
+import { closeMenu, closeSheet, getUi, ON_PHONES, setUi, shutSet, themeOf, unpick, useDev, useUi, type Dev, type Ui } from "@/ui/state"
 
 /** Where the links of Imbo 1.x go now. */
 const MOVED: [RegExp, string][] = [
@@ -26,14 +22,6 @@ const MOVED: [RegExp, string][] = [
 function nextPage(search: string) {
   const next = new URLSearchParams(search).get("next")
   return next?.startsWith("/") && !next.startsWith("//") ? next : "/"
-}
-
-/** The one left open in `at`, unless it is gone by now. */
-function leftIn(s: State, u: Ui, at: "sessions" | "chats") {
-  const path = u.last[at], key = path && placeOf(path)?.key
-  if (!key) return undefined
-  const found = subjectOf(s, key)
-  return found === "gone" || (isHere(found) && found.c && s.removed[found.c.id] !== undefined) ? undefined : path
 }
 
 /** Where this address should be instead: a page that needs signing in, an old link, a chat that lives somewhere else. */
@@ -83,21 +71,17 @@ function escape(u: Ui, at: Place | undefined) {
   return true
 }
 
-/** The app itself, on the layout that fits. */
-function Home({ s, u, dev, path }: { s: State; u: Ui; dev: Dev; path: string }) {
-  const at = placeOf(path)!, before = u.last.main ? placeOf(u.last.main) : undefined
-  if (dev === "p") return <Mobile s={s} u={u} dev={dev} path={path} />
-  if (!at.set) return <Desk s={s} u={u} dev={dev} at={at} />
-  // Settings lie over what was open; a group's over that group.
-  const mine = at.tab === "me", behind = before && (mine || before.group === at.group) ? before : placeOf(mine ? (leftIn(s, u, "sessions") ?? "/sessions") : (u.last[at.group!] ?? groupPath(at.group!)))!
-  return <Desk s={s} u={u} dev={dev} over={at} at={behind} />
-}
-
 function titleOf(s: State, path: string) {
   const at = placeOf(path), key = at?.topic ?? at?.key, found = key && subjectOf(s, key)
   const name = found && isHere(found) ? found.name : at?.group !== undefined ? dataOf(s.groups)?.find((g) => g.id === at.group)?.name : undefined
   return name ? `${name} · Imbo` : "Imbo"
 }
+
+const Stuck = ({ why, again }: { why: string; again: () => void }) => (
+  <div className="mem-none is-failed is-mid is-page">
+    <Failed why={why} again={again} />
+  </div>
+)
 
 export function App() {
   const s = useStore(), u = useUi(), now = usePath() + location.search, dev = useDev(), { lang } = useLanguage()
@@ -169,21 +153,22 @@ export function App() {
     return () => removeEventListener("keydown", onKey)
   }, [])
 
-  const first = path.split("/")[1], page = !known ? "wait" : !s.account || s.isNew || first === "i" ? "sign" : first === "admin" ? "admin" : "home"
+  // While who is signed in is being asked, the file that is most likely wanted is on its way too.
+  const first = path.split("/")[1], out = known ? !s.account || s.isNew : !u.last.main || first === "login"
+  const signs = out || first === "i" ? sign : undefined, admins = !signs && first === "admin" ? admin : undefined
+  const file = (signs ?? admins ?? home).use(), page = !known || !file ? "wait" : signs ? "sign" : admins ? "admin" : "home"
   return (
     <Ground key={lang} dev={dev} theme={theme} size={u.size} still={page}>
-      {!known ? (
-        s.bootError && (
-          <div className="mem-none is-failed is-mid is-page">
-            <Failed why={s.bootError.message} again={() => void boot()} />
-          </div>
-        )
-      ) : page === "sign" ? (
-        <Sign s={s} u={u} dev={dev} next={nextPage(search)} code={first === "i" ? decodeURIComponent(path.split("/")[2] ?? "") : undefined} />
-      ) : page === "admin" ? (
-        <AdminPage s={s} u={u} dev={dev} at={path.split("/")[2]} />
+      {file === null ? (
+        <Stuck why={t("This page couldn't be loaded.")} again={() => location.reload()} />
+      ) : !known ? (
+        s.bootError && <Stuck why={s.bootError.message} again={() => void boot()} />
+      ) : !file ? null : "Sign" in file ? (
+        <file.Sign s={s} u={u} dev={dev} next={nextPage(search)} code={first === "i" ? decodeURIComponent(path.split("/")[2] ?? "") : undefined} />
+      ) : "AdminPage" in file ? (
+        <file.AdminPage s={s} u={u} dev={dev} at={path.split("/")[2]} />
       ) : (
-        <Home s={s} u={u} dev={dev} path={path} />
+        <file.Home s={s} u={u} dev={dev} path={path} />
       )}
       <Toast />
     </Ground>

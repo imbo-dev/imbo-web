@@ -1,13 +1,13 @@
 import { useEffect, useState, type ReactNode } from "react"
-import { Eye, Link } from "lucide-react"
+import { Eye, Link, Pencil } from "lucide-react"
 import type { Group, GroupLink } from "@/data/contract"
 import { messageOf } from "@/data/layer"
 import { createGroupLink, groupLinks, invite, isMe, nameOf, retry, revokeGroupLink, type State } from "@/data/store"
 import { t } from "@/i18n"
 import { daysUntil } from "@/lib/format"
 import { goUp, parentOf, placeOf } from "@/lib/router"
-import { Note } from "@/people/parts"
-import { B, Bones, Copied, CopyKey, Failed, Fold, Key, Oops, Slot, useTry } from "@/ui/bits"
+import { onEnter } from "@/people/parts"
+import { B, Bones, Copied, CopyKey, Failed, Fold, Ghost, Key, Oops, Slot, Swap, useTry } from "@/ui/bits"
 import { choices, Finder, flip, split } from "@/ui/finder"
 import { Sure, useKept } from "@/ui/frame"
 import { I } from "@/ui/icons"
@@ -16,14 +16,15 @@ import { copy, toast } from "@/ui/state"
 
 // Bringing people into a group (prototype/parts/9-pages.js): contacts by an invitation, anyone else by a link.
 
+const isMine = (s: State, l: GroupLink) => !l.by || isMe(s, l.by.id)
+
 function OneLink({ s, g, l, onGone }: { s: State; g: Group; l: GroupLink; onGone: () => void }) {
   const [asking, setAsking] = useState(false), { error, busy, run } = useTry()
-  const left = daysUntil(l.expires_at), by = l.by && !isMe(s, l.by.id) ? l.by.name : undefined
+  const left = daysUntil(l.expires_at), by = isMine(s, l) ? undefined : l.by?.name
   const line = [
+    by && t("From {name}", { name: by }),
     left === 1 ? t("1 day left") : t("{n} days left", { n: left }),
     l.joined > 0 && (l.joined === 1 ? t("1 person joined") : t("{n} people joined", { n: l.joined })),
-    by && t("made by {name}", { name: by }),
-    l.note,
   ]
     .filter(Boolean)
     .join(" · ")
@@ -38,6 +39,7 @@ function OneLink({ s, g, l, onGone }: { s: State; g: Group; l: GroupLink; onGone
           <Copied k={l} size={15} text={t("Copy")} done={t("Done")} />
         </Key>
       </div>
+      {l.note && <p className="inv-n">{l.note}</p>}
       <p>
         <span title={line}>{line}</span>
         <button type="button" className="link is-no focus-ring" aria-expanded={asking} onClick={() => setAsking(!asking)}>
@@ -46,7 +48,7 @@ function OneLink({ s, g, l, onGone }: { s: State; g: Group; l: GroupLink; onGone
       </p>
       <Slot on={asking}>
         <Sure yes={t("Turn off|link")} busy={busy} onYes={() => void run(() => revokeGroupLink(g.id, l.id)).then((ok) => ok && onGone())} onNo={() => setAsking(false)}>
-          <p>{t("Revoke this link? No one can join with it any more. People who already joined stay.")}</p>
+          <p>{t("Turn off this link? Nobody can join with it any more. People who already joined stay.")}</p>
           <Oops>{error}</Oops>
         </Sure>
       </Slot>
@@ -54,7 +56,7 @@ function OneLink({ s, g, l, onGone }: { s: State; g: Group; l: GroupLink; onGone
   )
 }
 
-/** The links into this group: mine, and for those who run it everyone's. */
+/** The links into this group: mine, and for those who run it everyone's, under it. Each of us has one at a time; with another note it is made anew. */
 function Links({ s, g }: { s: State; g: Group }) {
   const [links, setLinks] = useState<GroupLink[]>(), [lost, setLost] = useState<string>(), [again, setAgain] = useState(0)
   const [open, setOpen] = useState(false), [note, setNote] = useState(""), { error, busy, run } = useTry()
@@ -79,31 +81,46 @@ function Links({ s, g }: { s: State; g: Group }) {
   if (!links) return <Bones n={1} kind="list" />
   const make = () =>
     run(async () => {
-      const made = await createGroupLink(g.id, note.trim() || undefined)
+      const made = await createGroupLink(g.id, (open && note.trim()) || undefined)
       if (!made) return
       setLinks([made, ...links])
       setNote("")
       setOpen(false)
     })
+  const own = links.find((l) => isMine(s, l))
+  const one = (l: GroupLink) => <OneLink key={l.id} s={s} g={g} l={l} onGone={() => setLinks((all) => all?.filter((x) => x.id !== l.id))} />
   return (
     <>
-      {links.map((l) => (
-        <OneLink key={l.id} s={s} g={g} l={l} onGone={() => setLinks((all) => all?.filter((x) => x.id !== l.id))} />
-      ))}
-      <div>
-        <B cls="line is-add" data-mklink="" aria-expanded={open} onClick={() => setOpen(!open)}>
-          <span className="act-i">
-            <I of={Link} size={18} />
-          </span>
-          <span className="line-t">
-            <b>{links.length ? t("Make another invite link") : t("Make an invite link")}</b>
-            <small>{t("Good for 7 days. Anyone with it can join. Turn it off at any time.")}</small>
-          </span>
-        </B>
-        <Fold open={open}>
-          <Note label={t("Note on the link")} place={t("Who it's for (optional)")} text={note} onText={setNote} go={t("Make link")} busy={busy} onGo={() => void make()} />
-          <Oops>{error}</Oops>
-        </Fold>
+      <div className="invs">
+        <Swap k={own ? String(own.id) : "make"}>
+          {own ? (
+            one(own)
+          ) : (
+            <div className="inv-m">
+              <div>
+                <B cls="line is-add" data-mklink="" aria-busy={busy || undefined} disabled={busy} onClick={() => void make()}>
+                  <span className="act-i">
+                    <I of={Link} size={18} />
+                  </span>
+                  <span className="line-t">
+                    <b>{t("Make an invite link")}</b>
+                    <small>{t("Good for 7 days. Anyone with it can join. Turn it off at any time.")}</small>
+                  </span>
+                </B>
+                <Ghost label={t("Add a note")} aria-expanded={open} onClick={() => setOpen(!open)}>
+                  <I of={Pencil} size={20} />
+                </Ghost>
+              </div>
+              <Fold open={open}>
+                <label className="well focus-ring is-field">
+                  <input maxLength={200} placeholder={t("A word for whoever opens it (optional)")} aria-label={t("Add a note")} value={note} autoComplete="off" onChange={(e) => setNote(e.target.value)} onKeyDown={onEnter(() => busy || void make())} />
+                </label>
+              </Fold>
+              <Oops>{error}</Oops>
+            </div>
+          )}
+        </Swap>
+        {links.filter((l) => l !== own).map(one)}
       </div>
       {g.discoverable && !links.length && (
         <div className="own-id">

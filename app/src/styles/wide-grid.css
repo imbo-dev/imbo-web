@@ -77,9 +77,8 @@
 /* 列表比一屏长时，底下 24 渐隐，留 24 的空，滚到头最后一行是清楚的 */
 .wide :is(.list, .people, .is-set) .scroll:not(:has(> .pr-win)), .wide .pr-win > div, .wide .finder-l { mask-image: linear-gradient(#000 calc(100% - 24px), transparent); } .wide :is(.list, .people) .scroll { padding-bottom: 12px; } .wide .finder-l { padding-bottom: 16px; }
 
-/* 正被右键的那一行压着底色；按不了的键留一圈边；浮着的圆键和别的键一样有底边 */
+/* 正被右键的那一行压着底色；浮着的圆键和别的键一样有底边 */
 .wide .chan.is-held { background: var(--semantic-color-surface-selected) !important; } .wide .chan.is-muted > span:not(.unread) { opacity: 1; color: var(--semantic-color-text-tertiary); }
-.wide .key:is(.is-plain, .is-danger):disabled { box-shadow: inset 0 0 0 1px var(--semantic-color-key-plain-edge); }
 .wide :is(.v-go, .down) { background: var(--semantic-color-key-plain) !important; box-shadow: var(--key-shadow-plain); } .wide .down { bottom: 16px; }
 
 /* 零散的小间距 */

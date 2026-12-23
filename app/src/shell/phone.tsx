@@ -8,26 +8,23 @@ import { Talk } from "@/chat/talk"
 import { Viewer } from "@/chat/viewer"
 import type { Group } from "@/data/contract"
 import { callsOf, chatsShown, cutOff, dataOf, folderOf, groupOf, iRun, newsOf, nowOf, pendingTotal, questionsTotal, refreshList, retry, retryChannels, waitingTotal, type State } from "@/data/store"
-import { InvitePage } from "@/group/invite"
-import { NewGroup } from "@/group/new"
-import { GroupSet } from "@/group/set"
 import { t } from "@/i18n"
 import { goUp, groupPath, groupSetPath, navigate, parentOf, placeOf, type Place } from "@/lib/router"
 import { AddContact } from "@/people/add"
 import { ContactRows } from "@/people/contacts"
 import { PersonPage } from "@/people/person"
-import { Settings, settingsTitle } from "@/settings/set"
 import { B, Bones, Failed, Ghost, layer, sideOf, Stay, Swap, useStay } from "@/ui/bits"
 import { Place as Badge, TalkFace, Tile } from "@/ui/faces"
 import { BottomSheet } from "@/ui/frame"
 import { F, I } from "@/ui/icons"
+import { Part } from "@/ui/part"
 import type { View } from "@/ui/props"
 import { openSheet, setUi, type Sheet } from "@/ui/state"
 import { groupLine, Listed } from "./desk"
 import { NoChats, NoGroups, NoSessions } from "./empty"
 import { ChatRows, Directory } from "./lists"
 import { Palette } from "./palette"
-import { SHEETS } from "./sheets"
+import { rest, type Rest } from "./parts"
 
 // The app on a phone (prototype/screens/p-main.js): four tabs at the bottom with the key that starts something between
 // them, pages pushed over them from the right, and sheets from the bottom. What is pushed comes from the address: a page
@@ -142,9 +139,7 @@ function Root({ s, u, dev, at, under }: View & { at: Place; under: boolean }) {
   const tab: Record<Place["tab"], () => ReactNode> = {
     sessions: () => (
       <>
-        <Head title={t("Sessions")}>
-          <Find />
-        </Head>
+        <Head title={t("Sessions")}>{dataOf(s.agents)?.length !== 0 && <Find />}</Head>
         <div className="pscroll" key="s">
           <Listed l={s.agents} again={() => retry("agents")}>
             {dataOf(s.agents)?.length ? <Directory s={s} u={u} dev={dev} /> : <NoSessions s={s} />}
@@ -174,7 +169,7 @@ function Root({ s, u, dev, at, under }: View & { at: Place; under: boolean }) {
             </Ghost>
             {callsOf(s).length > 0 && <em className="unread">{callsOf(s).length}</em>}
           </span>
-          <Find />
+          {(s.conversations.status !== "ready" || chatsShown(s).length > 0) && <Find />}
         </Head>
         <div className="pscroll" key="c">
           <Listed l={s.conversations} again={() => retry("conversations")}>
@@ -203,7 +198,7 @@ function Root({ s, u, dev, at, under }: View & { at: Place; under: boolean }) {
       <>
         <Head title={t("Me")} />
         <div className="pscroll me">
-          <Settings s={s} u={u} dev={dev} part={[]} />
+          <Part of={rest}>{({ Settings }) => <Settings s={s} u={u} dev={dev} part={[]} />}</Part>
         </div>
       </>
     ),
@@ -283,7 +278,7 @@ function Page({ s, u, dev, at }: View & { at: Place }) {
     return (
       <Plain title={t("Add a group")} bare>
         <div className="pscroll pgx on-p">
-          <NewGroup {...x} />
+          <Part of={rest}>{({ NewGroup }) => <NewGroup {...x} />}</Part>
         </div>
       </Plain>
     )
@@ -303,9 +298,13 @@ function Page({ s, u, dev, at }: View & { at: Place }) {
     )
   if (at.tab === "me")
     return (
-      <Plain title={settingsTitle(s, at.set!)}>
-        <Settings {...x} part={at.set!} />
-      </Plain>
+      <Part of={rest}>
+        {({ Settings, settingsTitle }) => (
+          <Plain title={settingsTitle(s, at.set!)}>
+            <Settings {...x} part={at.set!} />
+          </Plain>
+        )}
+      </Part>
     )
   if (at.page === "invite" || at.set)
     return !g ? (
@@ -314,14 +313,24 @@ function Page({ s, u, dev, at }: View & { at: Place }) {
           <p className="mem-none">{t("This group is gone, or you're no longer in it.")}</p>
         </Listed>
       </Plain>
+    ) : at.set?.[0] === "sessions" ? (
+      <Part of={rest}>
+        {({ MinePage, mineTitle }) => (
+          <Plain title={mineTitle(s, g)} bare>
+            <div className="pscroll pgx on-p">
+              <MinePage s={s} g={g} />
+            </div>
+          </Plain>
+        )}
+      </Part>
     ) : at.set ? (
       <Plain title={g.name} bare>
-        <GroupSet {...x} g={g} part={at.set} />
+        <Part of={rest}>{({ GroupSet }) => <GroupSet {...x} g={g} part={at.set!} />}</Part>
       </Plain>
     ) : (
       <Plain title={t("Invite people to “{group}”", { group: g.name })} bare>
         <div className="pscroll pgx on-p">
-          <InvitePage {...x} g={g} />
+          <Part of={rest}>{({ InvitePage }) => <InvitePage {...x} g={g} />}</Part>
         </div>
       </Plain>
     )
@@ -342,7 +351,7 @@ export function stackOf(path: string) {
   }
 }
 
-function PhoneSheet({ s, u, dev, sheet }: View & { sheet: Sheet }) {
+function PhoneSheet({ s, u, dev, sheet, SHEETS }: View & { sheet: Sheet; SHEETS: Rest["SHEETS"] }) {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- each form takes its own sheet, and this one is the one it is named by
   const { title, Body, bare } = SHEETS[sheet.name] as any, x = { s, u, dev, sheet }
   return (
@@ -380,7 +389,7 @@ export function Mobile({ s, u, dev, path }: View & { path: string }) {
           <Palette s={s} q={u.palette ?? ""} dev={dev} />
         </section>
       </Stay>
-      <Stay on={!!u.sheet}>{u.sheet && <PhoneSheet {...x} sheet={u.sheet} />}</Stay>
+      <Stay on={!!u.sheet}>{u.sheet && <Part of={rest}>{({ SHEETS }) => <PhoneSheet {...x} sheet={u.sheet!} SHEETS={SHEETS} />}</Part>}</Stay>
       <Stay on={!!u.view} ms={240}>
         {u.view && <Viewer dev={dev} view={u.view} />}
       </Stay>
@@ -388,4 +397,4 @@ export function Mobile({ s, u, dev, path }: View & { path: string }) {
   )
 }
 /** The page stays the same one when the first message gives a chat its number. */
-const keyOf = (path: string, at: Place) => (at.tab === "groups" && at.set ? groupSetPath(at.group!) : (at.topic ?? at.key) && !at.set && !at.who ? `${at.tab}/${stayOf((at.topic ?? at.key)!)}` : path)
+const keyOf = (path: string, at: Place) => (at.tab === "groups" && at.set && at.set[0] !== "sessions" ? groupSetPath(at.group!) : (at.topic ?? at.key) && !at.set && !at.who ? `${at.tab}/${stayOf((at.topic ?? at.key)!)}` : path)

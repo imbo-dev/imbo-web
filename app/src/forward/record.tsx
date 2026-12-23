@@ -52,7 +52,7 @@ export function RecordView({ s, dev, sheet }: SheetOf<"record">) {
             <span>{f ? whence(f.source) : t("Back")}</span>
           </B>
         )}
-        <div className="record" data-at={at} role="log" aria-label={t("Chat history")}>
+        <div className="record" data-at={at} role="log" aria-label={t("Forwarded chat")}>
           {f && (
             <Into value={into}>
               <Record s={s} dev={dev} f={f} />

@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react"
-import { AppWindow, ArrowUpRight, Bell, BellOff, ChevronRight, Info, Laptop, Shield, SunMoon } from "lucide-react"
+import { AppWindow, ArrowUpRight, Bell, BellOff, ChevronRight, Info, Laptop, Share, Shield, SunMoon } from "lucide-react"
 import type { Block } from "@/data/contract"
 import { nameSchema, problem } from "@/data/schema"
 import { contactOf, dataOf, muteGroup, photoOf, questionsTotal, removeAvatar, renameMe, retry, setAvatar, signOut, unblock, type State } from "@/data/store"
@@ -11,7 +11,7 @@ import { Programs, ProgramsHead, programsTitle } from "@/programs/programs"
 import { PALETTE_KEYS } from "@/shell/palette"
 import { bye } from "@/sign/bye"
 import { SITE, WRITE_TO } from "@/sign/parts"
-import { B, Bones, CopyKey, Failed, Key, onArrows, Switch, Tabs } from "@/ui/bits"
+import { B, Bones, CopyKey, Failed, Ghost, Key, onArrows, Switch, Tabs } from "@/ui/bits"
 import { Avatar, Place } from "@/ui/faces"
 import { Line, Split } from "@/ui/frame"
 import { I } from "@/ui/icons"
@@ -23,7 +23,7 @@ import { Computers } from "./computers"
 
 // ── My account ───────────────────────────────────────────────────────────────
 
-function Account({ s }: View) {
+function Account({ s, dev }: View) {
   const me = s.account!, blocks = dataOf(s.blocks), [busy, setBusy] = useState(false)
   const names = blocks && (blocks.map((b) => b.account.name).join(t(", ")) || t("None|yet"))
   const out = async () => {
@@ -40,6 +40,11 @@ function Account({ s }: View) {
         <span>{t("Account ID")}</span>
         <b className="num">{me.id}</b>
         <CopyKey label={t("Copy account ID")} text={String(me.id)} />
+        {dev === "p" && "share" in navigator && (
+          <Ghost label={t("Share account ID")} onClick={() => void navigator.share({ text: t("My Imbo ID: {id}", { id: me.id }) }).catch(() => undefined)}>
+            <I of={Share} size={16} />
+          </Ghost>
+        )}
       </div>
       <div className="field">
         <span>{t("Email")}</span>

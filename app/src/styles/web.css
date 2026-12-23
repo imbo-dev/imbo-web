@@ -47,7 +47,7 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; scrollba
 .key.is-busy { opacity: .6; cursor: progress; }
 .oops { margin: 0; font-size: var(--t-sub); line-height: 1.6; color: var(--semantic-color-feedback-error); } .make > .oops { margin-top: -4px; }
 .mem-none.is-failed { display: grid; justify-items: start; gap: 8px; } .scroll [aria-current="page"] { scroll-margin-block: 8px 32px; } .seat { position: relative; } .seat-stage { position: absolute; left: 50%; top: 50%; width: 400px; height: 200px; margin: -100px 0 0 -200px; } .nothing p { max-width: 360px; white-space: pre-line; text-wrap: balance; }
-.scroll > .mem-none.is-failed { padding: 8px 10px; } .mem-none.is-failed.is-mid { justify-items: center; margin: auto; text-align: center; }
+.scroll > .mem-none.is-failed { padding: 8px 10px; } .mem-none.is-failed.is-mid { justify-items: center; margin: auto; text-align: center; } .is-mid > .is-failed { justify-items: center; }
 .older { display: grid; place-items: center; min-height: 32px; margin-bottom: 8px; color: var(--semantic-color-icon-muted); font-size: var(--t-sub); }
 .toast { position: absolute; z-index: 95; left: 50%; top: 20px; display: flex; align-items: center; gap: 12px; max-width: min(420px, calc(100% - 40px)); padding: 10px 14px; translate: -50% 0; line-height: 1.5; } .phone .toast { top: calc(env(safe-area-inset-top) + 64px); width: max-content; }
 
@@ -110,7 +110,7 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; scrollba
 .v-page { width: 100%; height: 100%; border: 0; border-radius: var(--semantic-radius-lg); background: #fff; } .v-doc.is-code { width: 860px; padding: 24px; line-height: 1.5; }
 .v-img:has(img) { width: 100%; height: 100%; min-height: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; } .v-img img { max-width: 100%; max-height: 100%; border-radius: var(--semantic-radius-md); box-shadow: 0 0 0 .5px var(--semantic-color-border-strong); } video.v-img { width: auto; max-height: 100%; border-radius: var(--semantic-radius-md); }
 .pressed.is-whole { max-height: 50vh; overflow-y: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-size: var(--t-body); line-height: 1.6; }
-.toast .link { font-weight: 600; white-space: nowrap; } .mem-none.is-page { margin: auto; padding: 24px; text-align: center; }
+.toast .link { font-weight: 600; white-space: nowrap; } .mem-none.is-page { place-content: center; height: 100%; box-sizing: border-box; padding: 24px; }
 .record, .shotbox { -webkit-mask-image: linear-gradient(#000 calc(100% - 28px), transparent); }
 
 /* 浏览器自己做了返回手势：页面这边就不再放一遍 */
@@ -138,3 +138,7 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; scrollba
 .proj header .ghost { margin-left: auto; } .proj header > :is(svg, .ghost), .pal > :is(.avatar, .tile, .pal-i, kbd) { flex: none; }
 .is-set nav { grid-template-columns: minmax(0, 1fr); }
 .comp textarea::placeholder { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* 窄到 320（老的小手机，或把宽屏放大到 400%） */
+.mob { --bw: min(292px, 100vw - 68px); } .mob .m.is-pick { --bw: min(292px, 100vw - 104px); } .phone .set-c { grid-template-columns: minmax(0, 1fr); } .phone :is(.field, .seekbar) .well { min-width: 0; } .mob .m.is-pick .m-body { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 359px) { .phone .skin { flex: 1; min-width: 0; } .phone .skin-p { width: 100%; } .phone .tabs.is-flat, .phone .g-top { flex-wrap: wrap; } .phone .pickbar > .key svg, .phone .pickbar > .key .done-i { display: none; } }

@@ -24,7 +24,7 @@ export type Sheet =
   | { name: "share"; account: number }
   | { name: "email" }
   | { name: "delete-account" }
-  // On a phone only.
+  // On a phone only (ON_PHONES).
   | { name: "chat"; id: number }
   | { name: "message"; key: ThreadKey; message: Message }
   | { name: "channel-menu"; id: number }
@@ -33,6 +33,8 @@ export type Sheet =
   | { name: "join"; id: number }
   | { name: "mate"; id: number; session: string }
   | { name: "send-to"; key: ThreadKey }
+/** Those of a phone alone: a wide window has a menu or a column in their place. */
+export const ON_PHONES: readonly Sheet["name"][] = ["plus", "chat", "message", "channel-menu", "session-menu", "hears", "mate", "send-to"]
 
 export type Ui = {
   look: "light" | "dark" | "auto"
@@ -135,6 +137,13 @@ export const toggleMenu = (name: string, at?: { x: number; y: number }) => setUi
 export const closeMenu = () => ui.menu && setUi({ menu: null })
 export const openSheet = (sheet: Sheet) => setUi({ sheet, menu: null, palette: null, dirty: false })
 export const closeSheet = () => setUi({ sheet: null, dirty: false })
+/** Out of picking: the box is back first, and the ticks slide away. */
+export function unpick() {
+  const { pick } = getUi()
+  if (!pick || pick.out) return
+  setUi({ pick: { ...pick, out: true } })
+  setTimeout(() => getUi().pick?.out && setUi({ pick: null }), 240)
+}
 /** Out of the settings, back to what they were opened over; a group's, to that group. */
 export function shutSet() {
   const main = ui.last.main, group = placeOf(location.pathname)?.group

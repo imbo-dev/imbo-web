@@ -6,7 +6,8 @@ import { detach, mediaKind, reupload, type Attachment, type State, type ThreadKe
 import { t } from "@/i18n"
 import { fileSize } from "@/lib/format"
 import { useObjectUrl } from "@/lib/useObjectUrl"
-import { FileArt, Ghost, Oops } from "@/ui/bits"
+import { Ghost, Oops } from "@/ui/bits"
+import { FileArt } from "@/ui/file"
 import { I } from "@/ui/icons"
 
 // The first words of a session or a huddle that isn't there yet, and the files that go with them. The files wait under a

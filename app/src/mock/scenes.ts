@@ -52,6 +52,10 @@ const heavy = (w: World) => {
   for (let i = 0; i < 300; i++) w.messages.push({ ...some[i % some.length], id: 3000 + i, body: i % 3 ? some[i % some.length].body : long.repeat((i % 4) + 1), created_at: new Date(Date.parse(at("14:07")) + i).toISOString(), likes: i % 6 ? [] : Object.values(PEOPLE).map((p) => ({ id: p.id, name: p.name })), quote: undefined, topic: undefined, receipts: undefined })
   Object.assign(c, { last: w.messages.at(-1), unread: 240, read_up_to: 3059 })
 }
+const linkOf = (id: number, group: number, by: "me" | "zhou", left: number, joined: number, note?: string) => {
+  const code = by === "me" ? "7Qk2mX4p" : "Vb93tLw6"
+  return { id, group, code, url: `https://imbo.dev/i/${code}`, by: ref(by), joined, note, created_at: at("昨天 10:00"), expires_at: new Date(Date.now() + left * 86_400_000).toISOString() }
+}
 const set = (...part: string[]) => ["/settings", ...part].join("/")
 
 /** A new account: nobody and nothing yet. */
@@ -82,10 +86,12 @@ const SCENES: Record<string, Scene> = {
   doc: { path: CANARY, after: (w) => setUi({ view: { files: message(w, 1).files, i: 0 } }) },
   offline: { path: "/sessions/refund", after: (w) => ((w.net = "busy"), send("a:refund", "refund", "顺便把上周的也对一遍。"), void setTimeout(() => ((w.net = "down"), hear(false), send("a:refund", "refund", "按银行时间补记。")), 500)) },
   topic: { path: `${CANARY}/143`, before: topic },
+  wrap: { path: `${CANARY}/143`, before: topic, after: () => setUi({ wrap: { id: 143, text: "" } }) },
   "topic-done": { path: `${CANARY}/143`, before: closed },
   sessions: { path: "/sessions/lcp" },
   "session-info": { path: "/sessions/checkout", after: () => setUi({ info: true, ending: "checkout" }) },
   new: { path: CANARY, after: () => openSheet({ name: "new-session", device: "mini", project: { key: "mini:~/work/pay-gateway", name: "pay-gateway" } }) },
+  "new-shut": { path: CANARY, after: () => openSheet({ name: "new-session", device: "box" }) },
   pull: { path: CANARY, after: () => openSheet({ name: "temp" }) },
   temp: { path: "/chats/141" },
   find: { path: CANARY, after: () => setUi({ palette: "pay" }) },
@@ -102,7 +108,13 @@ const SCENES: Record<string, Scene> = {
     },
   },
   invite: { path: "/groups/5530276/invite" },
+  "invite-link": { path: "/groups/5530276/invite", before: (w) => void w.links.push(linkOf(1, 5530276, "me", 5, 2, "支付回调这块请你来跟，沙箱怎么连都写在群里。")) },
+  "invite-links": {
+    path: `${G}/invite`,
+    before: (w) => void w.links.push(linkOf(1, 7042118, "zhou", 3, 4), linkOf(2, 7042118, "me", 5, 0, "2.3 这周灰度，值班怎么排先看「值班」频道。")),
+  },
   set: { path: `${G}/settings` },
+  "set-mine": { path: `${G}/settings/sessions` },
   dissolve: { path: `${G}/settings/leave` },
   "set-folk": { path: `${G}/settings/members` },
   "set-hash": { path: `${G}/settings/channels`, before: (w) => void w.chats.push({ ...w.chats[4], id: 107, name: "2.2 灰度", archived: true, unread: 0, at: 0 }) },

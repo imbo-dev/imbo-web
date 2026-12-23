@@ -210,6 +210,53 @@ await run({
     })
   },
 
+  async video() {
+    const a = await visit("alice"), name = `demo-${once}.webm`, bad = `cut-${once}.webm`, play = (n) => log(a).getByRole("button", { name: new RegExp(`^(Play )?${n}`) }).first()
+    await a.enter()
+    stage("say", "bob", "alice", `Show me (${once})`)
+    // A second of a square that moves, filmed by the page.
+    const film = Buffer.from(
+      await a.page.evaluate(async () => {
+        const el = Object.assign(document.createElement("canvas"), { width: 320, height: 180 }), pen = el.getContext("2d"), parts = []
+        const camera = new MediaRecorder(el.captureStream(20), { mimeType: "video/webm" })
+        camera.ondataavailable = (e) => parts.push(e.data)
+        const done = new Promise((r) => (camera.onstop = r))
+        camera.start()
+        for (let i = 0; i < 20; i++, await new Promise((r) => setTimeout(r, 50))) {
+          pen.fillStyle = "#246"
+          pen.fillRect(0, 0, 320, 180)
+          pen.fillStyle = "#fc3"
+          pen.fillRect(i * 12, 60, 60, 60)
+        }
+        camera.stop()
+        await done
+        const bytes = new Uint8Array(await new Blob(parts).arrayBuffer())
+        return btoa(Array.from(bytes, (b) => String.fromCharCode(b)).join(""))
+      }),
+      "base64",
+    )
+    await step("a video has a picture of itself, and plays large", a, async () => {
+      await chat(a, "bob")
+      await attach(a, file(name, film))
+      await sends(a, `Here (${once})`)
+      await play(name).locator("img").waitFor()
+      await play(name).click()
+      const view = a.page.getByRole("dialog", { name })
+      await until("it plays", () => view.locator("video").evaluate((el) => el.currentTime > 0.2))
+      await a.snap("video")
+      await a.page.keyboard.press("Escape")
+      await view.waitFor({ state: "detached" })
+    })
+    await step("one that is broken goes as a file, and says so when opened", a, async () => {
+      await attach(a, file(bad, film.subarray(0, 40)))
+      await sends(a, `And this (${once})`)
+      await play(bad).click()
+      const view = a.page.getByRole("dialog", { name: bad })
+      await view.getByRole("link", { name: "Download" }).first().waitFor()
+      await view.locator("video").waitFor({ state: "detached" })
+    })
+  },
+
   async drop() {
     const a = await visit("alice"), name = `dropped-${once}.txt`
     await a.enter()

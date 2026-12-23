@@ -180,7 +180,7 @@ function useClock() {
 
 function Session({ s, a, dev, on }: { s: State; a: MyAgent; dev: Dev; on: boolean }) {
   const now = nowOf(s, a), line = waitLine(s, a), at = lastOf(a), cut = cutOff(s, a)
-  const when = now === "opening" ? t("Opening") : now === "off" && !cut ? t("Closed") : (cut || now === "idle" || now === "unknown") && at ? since(at) : ""
+  const when = now === "opening" ? t("Opening") : now === "off" && !cut ? t("Closed") : (cut || now === "idle") && at ? since(at) : ""
   return (
     <B cls={`ses ${on ? "is-on" : ""} ${line ? "has-prev" : ""}`} data-grow={line ? "prev" : ""} data-flip={a.id} aria-current={on ? "page" : undefined} onClick={() => navigate(sessionPath(a.id))}>
       <Tile of={a} tool={a.tool} size={dev === "p" ? 40 : 28} busy={working(s, a)} off={now === "off" && !cut} />
@@ -216,7 +216,7 @@ function Knock({ s }: { s: State }) {
   return (
     <B cls="knock notice is-info is-in" data-flip="jobs" onClick={() => navigate(n === 1 ? setPath("programs", first.id) : setPath("programs"))}>
       <AppTile name={first.name} src={first.avatar_url} size={22} />
-      <span>{n > 1 ? t("Programs have {n} things waiting for your OK", { n }) : t("{name} is waiting for your OK", { name: first.name })}</span>
+      <span>{n > 1 ? t("{n} things need your OK", { n }) : t("{name} needs your OK", { name: first.name })}</span>
       <I of={ChevronRight} size={15} />
     </B>
   )

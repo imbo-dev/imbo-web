@@ -1,4 +1,4 @@
-import type { AgentRef, Ask, Contact, Conversation, FileRef, Group, HeldSession, Job, Member, Message, MyAgent, Program, Request, Someone, TopicCard } from "@/data/contract"
+import type { AgentRef, Ask, Contact, Conversation, FileRef, Group, GroupLink, HeldSession, Job, Member, Message, MyAgent, Program, Request, Someone, TopicCard } from "@/data/contract"
 
 // Made-up people, sessions and chats: those of the prototype (prototype/parts/0-data.js, 1-threads.js), as the server
 // would tell them. The page's clock is taken as 14:08 of today.
@@ -50,19 +50,19 @@ const LAST: Record<string, string> = { lcp: "首屏 3.1 秒降到 1.4 秒，还�
 const DOING: Record<string, MyAgent["doing"]> = {
   checkout: { about: "edit", text: "AddressForm.tsx" },
   coupon: { about: "read", text: "coupon-rules.ts" },
-  p95: { about: "command", text: "bench/p95/run.sh --round 3" },
-  v2: { about: "edit", text: "export/" },
+  p95: { about: "command", text: "k6 run peak.js" },
+  v2: { about: "edit", text: "export.ts" },
   ios26: { about: "command", text: "xcodebuild" },
-  risk: { about: "other" },
+  risk: { about: "command", text: "python replay.py" },
   canary: { about: "command", text: "pnpm test" },
 }
 type S = [id: string, title: string, tool: Tool, state: "busy" | "idle" | "off" | "stuck", minutes: number, unread: number]
 const H = 60, D = 24 * H
 const PROJECTS: [name: string, device: string, path: string, list: S[]][] = [
   ["storefront", "mbp", "~/code/storefront", [["checkout", "结账页改版", "claude", "busy", 0, 0], ["coupon", "优惠券叠加规则", "codex", "busy", 0, 0], ["lcp", "商品页首屏提速", "claude", "idle", 6, 1], ["i18n", "多语言文案", "opencode", "idle", 2 * H, 0], ["track", "埋点核对", "claude", "idle", 5 * H, 0], ["a11y", "无障碍走查", "claude", "idle", D, 0], ["legacy", "老浏览器兼容", "cursor", "idle", D, 0]]],
-  ["pay-gateway", "mini", "~/work/pay-gateway", [["p95", "p95 排查", "codex", "busy", 0, 0], ["refund", "退款对账", "claude", "idle", 14, 2], ["risk", "风控规则回放", "codex", "busy", 0, 0], ["cert", "证书轮换", "agy", "stuck", 0, 0], ["sandbox", "沙箱环境", "claude", "idle", 2 * D, 0]]],
+  ["pay-gateway", "mini", "~/work/pay-gateway", [["p95", "p95 排查", "codex", "busy", 0, 0], ["refund", "退款对账", "claude", "idle", 14, 2], ["risk", "风控规则回放", "codex", "busy", 0, 0], ["cert", "证书轮换", "opencode", "stuck", 0, 0], ["sandbox", "沙箱环境", "claude", "idle", 2 * D, 0]]],
   ["orders-api", "box", "/srv/orders-api", [["v2", "v2 接口迁移", "claude", "busy", 0, 0], ["nightly", "夜间回归", "agy", "idle", 9 * H, 0], ["m42", "0042 号迁移", "codex", "idle", D, 0], ["export", "导出任务卡住", "claude", "idle", D, 0], ["slow", "慢查询清单", "codex", "off", 3 * D, 0]]],
-  ["ios-app", "mbp", "~/code/ios-app", [["ios26", "iOS 26 适配", "cursor", "busy", 0, 0], ["apns", "推送证书", "claude", "idle", 3 * H, 0], ["launch", "启动速度", "claude", "idle", D, 0], ["shots", "截图用例", "agy", "idle", 2 * D, 0]]],
+  ["ios-app", "mbp", "~/code/ios-app", [["ios26", "iOS 26 适配", "codex", "busy", 0, 0], ["apns", "推送证书", "claude", "idle", 3 * H, 0], ["launch", "启动速度", "claude", "idle", D, 0], ["shots", "截图用例", "agy", "idle", 2 * D, 0]]],
   ["infra", "box", "/srv/infra", [["canary", "发版脚本", "claude", "busy", 0, 0], ["logs", "日志归档", "codex", "idle", D, 0], ["drill", "备份演练", "claude", "idle", 2 * D, 0], ["alert", "告警降噪", "opencode", "off", 4 * D, 0]]],
   ["growth-lab", "mini", "~/work/growth-lab", [["funnel", "注册漏斗分析", "claude", "idle", H, 0], ["ab", "落地页第二轮实验的文案与配图", "claude", "idle", D, 0], ["weekly", "周报数据", "codex", "idle", D, 0], ["survey", "问卷归类", "opencode", "off", 5 * D, 0]]],
   ["docs-site", "mbp", "~/code/docs-site", [["notes", "2.3 更新说明", "opencode", "idle", 40, 0], ["proof", "接口文档校对", "claude", "idle", D, 0]]],
@@ -251,7 +251,8 @@ export function build() {
       state: state === "busy" ? ("busy" as const) : state === "stuck" ? ("stuck" as const) : undefined,
       doing: state === "busy" ? DOING[id] : undefined,
       stuck_on: state === "stuck" ? ("login" as const) : undefined,
-      state_at: state === "busy" ? ago(3) : ago(minutes),
+      // Cursor and Antigravity don't say whether they work.
+      state_at: state === "busy" ? ago(3) : tool === "cursor" || tool === "agy" ? undefined : ago(minutes),
       last_message_at: ago(minutes),
     })),
   )
@@ -376,6 +377,8 @@ export function build() {
     /** No computer is connected yet. */
     bare: false,
     account: { ...ref("me"), email: "yuan@example.com", admin: true },
+    /** Invite links that stand, by the group they are into. */
+    links: [] as (GroupLink & { group: number })[],
     agents, messages, chats, groups, contacts, requests,
     sections: Object.fromEntries(GROUPS.map((g) => [g.id, g.sections.map(([id, name]) => ({ id, name }))])) as Record<number, { id: number; name: string }[]>,
     sent: [] as Request[],

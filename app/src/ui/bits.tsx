@@ -1,9 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode, type RefObject } from "react"
 import { Check, Copy, Search as Glass, X } from "lucide-react"
-import type { FileRef } from "@/data/contract"
 import { messageOf } from "@/data/layer"
-import { FileIcon } from "@/components/FileIcon"
-import { kindOf } from "@/lib/file-kind"
 import { t } from "@/i18n"
 import { calm } from "./glide"
 import { I } from "./icons"
@@ -264,10 +261,6 @@ export function Read({ read, total }: { read: number; total: number }) {
   )
 }
 
-export function FileArt({ name }: Pick<FileRef, "name">) {
-  const kind = kindOf(name)
-  return <FileIcon art={kind?.icon ?? "file"} hue={kind?.hue} className="file" />
-}
 /** A bar that is there for a while: it grows from no height, and shrinks away with what was in it. */
 export function Slot({ on, children }: { on: boolean; children: ReactNode }) {
   const kept = useRef<ReactNode>(null), box = useRef<HTMLDivElement>(null), was = useRef(on)

@@ -281,5 +281,8 @@ const COMMON: Record<string, Key> = {
   "/errors/mention-not-here": "Someone you mentioned isn't here.",
 }
 
+/** The server says there is no such thing any more, or not for me; asking again won't help. */
+export const isOver = (e: unknown) => e instanceof ApiError && e.status >= 400 && e.status < 500 && e.status !== 429
+
 /** What to tell the person: the server's own wording (problem+json `detail`), in Chinese where `COMMON` has it, or the no-answer line. */
 export const messageOf = (e: unknown) => (e instanceof ApiError ? (currentLang() === "zh" && COMMON[e.type] ? t(COMMON[e.type]) : e.message) : noAnswer())

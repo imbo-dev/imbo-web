@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from "react"
 import { Ellipsis, KeyRound, Search, Shield, User, UserMinus, UserPlus } from "lucide-react"
+import { seek } from "@/chat/pick"
 import type { Group } from "@/data/contract"
 import {
+  conversationTitle,
   dataOf,
   dissolveGroup,
   getState,
@@ -23,7 +25,9 @@ import {
   type State,
 } from "@/data/store"
 import { t } from "@/i18n"
-import { groupPath, groupSetPath, navigate, personPath } from "@/lib/router"
+import { toolName } from "@/lib/format"
+import { goUp, groupPath, groupSetPath, navigate, parentOf, personPath } from "@/lib/router"
+import { glide } from "@/ui/glide"
 import { NameField, onEnter, Picture, Requests } from "@/people/parts"
 import { B, Bold, Bones, CopyKey, Failed, Fold, Ghost, Key, Oops, sideOf, Slot, Swap, Switch, Tabs, useTry } from "@/ui/bits"
 import { Person, Place, Tile } from "@/ui/faces"
@@ -62,19 +66,42 @@ function Findable({ g }: { g: Group }) {
   )
 }
 
-/** Which of my sessions are in it. */
-function Mine({ s, g, first }: { s: State; g: Group; first: boolean }) {
-  const [open, setOpen] = useState(first), [pick, setPick] = useState<string[]>()
-  const { error, busy, run } = useTry()
+const LOADING = { status: "loading" } as const
+const firstOf = (s: State, g: Group) => dataOf(s.channels[g.id] ?? LOADING)?.channels.find((c) => c.main)
+export const mineTitle = (s: State, g: Group) => {
+  const main = firstOf(s, g)
+  return t("Your sessions in {channel}", { channel: main ? conversationTitle(main) : t("General") })
+}
+
+/** Which of my sessions listen in its first channel; in the others they are turned on beside the chat (channel/hears.tsx). Nothing is changed before it is saved. */
+function useMine(s: State, g: Group) {
+  const [pick, setPick] = useState<string[]>(), { error, busy, run, clear } = useTry()
   const now = g.my_sessions.map((x) => `s:${x.id}`), picked = pick ?? now
   const [title, live] = choices(s, { only: ["mine"] })[0] ?? ["", []]
   const away = g.my_sessions.filter((x) => !live.some((y) => y.id === `s:${x.id}`)).map((x): Choice => ({ id: `s:${x.id}`, name: x.title, sub: t("Offline"), face: (n) => <Tile of={x} tool={x.tool} size={n} off /> }))
+  return {
+    title,
+    all: [...away, ...live],
+    now,
+    picked,
+    error,
+    busy,
+    same: pick === undefined || (pick.length === now.length && pick.every((x) => now.includes(x))),
+    flip: (id: string) => (clear(), setPick(flip(picked, id))),
+    drop: () => (clear(), setPick(undefined)),
+    save: () => run(() => setGroupSessions(g.id, split(picked).sessions)),
+  }
+}
+
+/** On a wide window it unfolds under its row. */
+function Mine({ s, g, first }: { s: State; g: Group; first: boolean }) {
+  const [open, setOpen] = useState(first), m = useMine(s, g), heard = mineTitle(s, g)
   const names = g.my_sessions.map((x) => x.title).join(t(", ")) || t("None|yet")
-  const shut = () => (setPick(undefined), setOpen(false))
+  const shut = () => (m.drop(), setOpen(false))
   return (
     <>
       <div className="field">
-        <span>{t("Your sessions")}</span>
+        <span className="is-long" title={heard}>{heard}</span>
         <b title={names}>{names}</b>
         <i className="grow" />
         <Key look="plain" sm aria-expanded={open} onClick={() => (open ? shut() : setOpen(true))}>
@@ -83,11 +110,11 @@ function Mine({ s, g, first }: { s: State; g: Group; first: boolean }) {
       </div>
       <Fold open={open}>
         <div className="g-mine">
-          {s.agents.status === "loading" ? <Bones n={3} kind="list" /> : s.agents.status === "error" ? <Failed why={s.agents.error.message} again={() => retry("agents")} /> : <Finder groups={[[title, [...away, ...live]]]} picked={picked} onPick={(id) => setPick(flip(picked, id))} place={t("Search your sessions")} none={t("No session is open.")} />}
-          <Oops>{error}</Oops>
+          {s.agents.status === "loading" ? <Bones n={3} kind="list" /> : s.agents.status === "error" ? <Failed why={s.agents.error.message} again={() => retry("agents")} /> : <Finder groups={[[m.title, m.all]]} picked={m.picked} onPick={m.flip} place={t("Search your sessions")} none={t("No session is open.")} />}
+          <Oops>{m.error}</Oops>
           <div>
-            <small>{t("They get the group's messages and can reply.")}</small>
-            <Key sm busy={busy} disabled={!pick || (pick.length === now.length && pick.every((x) => now.includes(x)))} onClick={() => void run(() => setGroupSessions(g.id, split(picked).sessions)).then((ok) => ok && shut())}>
+            <small>{t("They get what is said there and can reply.")}</small>
+            <Key sm busy={m.busy} disabled={m.same} onClick={() => void m.save().then((ok) => ok && shut())}>
               {t("Save")}
             </Key>
           </div>
@@ -97,14 +124,59 @@ function Mine({ s, g, first }: { s: State; g: Group; first: boolean }) {
   )
 }
 
+/** On a phone it is a page over the group's. Those that listen stand first. */
+export function MinePage({ s, g }: { s: State; g: Group }): ReactNode {
+  const m = useMine(s, g), of = new Map(dataOf(s.agents)?.map((a) => [`s:${a.id}`, a]))
+  const rows = m.all
+    .map((x) => {
+      const a = of.get(x.id)
+      return a?.online ? { ...x, sub: `${a.device_name ?? t("Other computer")} · ${toolName(a.tool)}` } : x
+    })
+    .sort((a, b) => Number(m.now.includes(b.id)) - Number(m.now.includes(a.id)))
+  if (s.agents.status === "loading") return <Bones n={7} kind="list" />
+  if (s.agents.status === "error") return <Failed why={s.agents.error.message} again={() => retry("agents")} />
+  return (
+    <div className="make">
+      <Finder groups={[[m.title, rows]]} picked={m.picked} chips={false} onPick={m.flip} place={t("Search your sessions")} none={t("No session is open.")} />
+      <Oops>{m.error}</Oops>
+      <footer>
+        <Key look="send" busy={m.busy} disabled={m.same} onClick={() => void m.save().then((ok) => ok && goUp(parentOf(location.pathname)))}>
+          {t("Save")}
+        </Key>
+      </footer>
+    </div>
+  )
+}
+
+/** What a wide window has in the group's menu and beside the chat. */
+function More({ s, g }: { s: State; g: Group }) {
+  const n = g.my_sessions.length, main = firstOf(s, g)
+  const find = () => {
+    navigate(groupPath(g.id, main!.id))
+    seek(`c:${main!.id}`)
+  }
+  return (
+    <div className="set-more">
+      <Line low name={mineTitle(s, g)} onClick={() => navigate(groupSetPath(g.id, "sessions"))} go>
+        <small>{n === 0 ? t("None|yet") : n === 1 ? t("1 session") : t("{n} sessions", { n })}</small>
+      </Line>
+      <Line low name={t("Mute the whole group")}>
+        <Switch on={g.muted} label={t("Mute the whole group")} onClick={() => void attempt(() => muteGroup(g.id, !g.muted))} />
+      </Line>
+      {main && <Line low name={t("Search this group")} onClick={find} go />}
+    </div>
+  )
+}
+
 /** The way out: I leave, or as the owner end it for everyone. `asked`: it is asked once more. */
 function End({ s, dev, g, asked }: Props & { asked: boolean }) {
   const mine = ownsIt(s, g), [typed, setTyped] = useState(""), box = useRef<HTMLDivElement>(null)
   const { error, busy, run } = useTry()
-  const ask = (on: boolean) => navigate(groupSetPath(g.id, on ? "leave" : "profile"), { replace: true })
-  const ok = !mine || typed.trim() === g.name.trim(), channels = dataOf(s.channels[g.id] ?? { status: "loading" })?.channels.length ?? 0
+  const ask = (on: boolean) => navigate(groupSetPath(g.id, ...(on ? ["leave"] : [])), { replace: true })
+  const ok = !mine || typed.trim() === g.name.trim(), channels = dataOf(s.channels[g.id] ?? LOADING)?.channels.length ?? 0
   useEffect(() => {
-    if (asked) box.current!.scrollIntoView({ block: "nearest" })
+    const page = box.current!.closest<HTMLElement>(".pscroll, .scroll")
+    if (asked && page) glide(page, "end", 300)
   }, [asked])
   const go = () => {
     if (!ok) return
@@ -161,15 +233,9 @@ function Profile({ s, u, dev, g, at }: Props & { at?: string }) {
         <b className="num">{g.id}</b>
         <CopyKey label={t("Copy group ID")} text={String(g.id)} />
       </div>
-      <Mine key={at === "sessions" ? "asked" : "x"} s={s} g={g} first={at === "sessions"} />
-      {dev === "p" && (
-        <div className="field">
-          <span>{t("Mute the whole group")}</span>
-          <i className="grow" />
-          <Switch on={g.muted} label={t("Mute the whole group")} onClick={() => void attempt(() => muteGroup(g.id, !g.muted))} />
-        </div>
-      )}
+      {dev === "d" && <Mine key={at === "sessions" ? "asked" : "x"} s={s} g={g} first={at === "sessions"} />}
       {can && <Findable g={g} />}
+      {dev === "p" && <More s={s} g={g} />}
       <End s={s} u={u} dev={dev} g={g} asked={at === "leave"} />
     </div>
   )
@@ -184,7 +250,7 @@ type Folk = Group["members"][number]
 function Row({ s, u, g, m, dev, up, asks, onAsk }: Props & { m: Folk; up: boolean; asks?: "out" | "give"; onAsk: (what?: "out" | "give") => void }) {
   const me = isMe(s, m.id), owner = g.owner?.id === m.id, name = me ? t("You") : m.name, menu = `folk:${m.id}`
   const { error, busy, run, clear } = useTry()
-  const online = dataOf(s.channels[g.id] ?? { status: "loading" })?.sessions.some((x) => x.account_id === m.id && x.online)
+  const online = dataOf(s.channels[g.id] ?? LOADING)?.sessions.some((x) => x.account_id === m.id && x.online)
   const list = m.sessions.map((x) => x.title), more = list.length - NAMED, all = list.join(t(", "))
   const tags = [owner ? t("Owner") : m.role === "admin" && t("Admin"), !m.active && t("Inactive"), isBlocked(s, m.id) && t("Blocked")]
   const face = <Person s={s} id={m.id} name={m.name} size={36} online={me || !!online} />
@@ -277,7 +343,7 @@ const PARTS: Part[] = ["profile", "members", "channels"]
 export function GroupSet({ part: [k], ...x }: Props & { part: string[] }): ReactNode {
   const { s, g, dev } = x, at = isPart(k) ? k : "profile"
   const body = at === "members" ? <Members {...x} /> : at === "channels" ? <Hashes {...x} /> : <Profile {...x} at={k} />
-  const parts = PARTS.map((p): [Part, string, number] => [p, nameOfPart[p](), p === "members" ? joinsOf(s, g).length : 0]), pick = (p: Part) => navigate(groupSetPath(g.id, p), { replace: true })
+  const parts = PARTS.map((p): [Part, string, number] => [p, nameOfPart[p](), p === "members" ? joinsOf(s, g).length : 0]), pick = (p: Part) => navigate(groupSetPath(g.id, ...(p === "profile" ? [] : [p])), { replace: true })
   if (dev === "p")
     return (
       <>

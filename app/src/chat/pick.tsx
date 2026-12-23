@@ -4,20 +4,13 @@ import type { Message } from "@/data/contract"
 import { dataOf, isMe, searchChat, type State, type ThreadKey } from "@/data/store"
 import { t } from "@/i18n"
 import { Copied, Ghost, Key } from "@/ui/bits"
-import { copy, getUi, openSheet, setUi, toast, type Ui } from "@/ui/state"
+import { copy, getUi, openSheet, setUi, toast, unpick, type Ui } from "@/ui/state"
 import { I } from "@/ui/icons"
 import type { Subject } from "./subject"
 
 // What takes the place of the box while messages are picked, and the bar that finds words in a chat
 // (prototype/parts/9-states.js).
 
-/** Out of picking: the box is back first, and the ticks slide away. */
-export function unpick() {
-  const { pick } = getUi()
-  if (!pick || pick.out) return
-  setUi({ pick: { ...pick, out: true } })
-  setTimeout(() => getUi().pick?.out && setUi({ pick: null }), 240)
-}
 
 const VIA = { app: () => t("App"), web: () => t("Web"), desktop: () => t("computer"), terminal: () => t("terminal") }
 /** Who sent it, as text names them: "bob docs-site", "alice · App"; never "You". */

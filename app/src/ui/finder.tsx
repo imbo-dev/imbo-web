@@ -40,8 +40,8 @@ export function choices(s: State, { group, only = ["mine", "theirs", "people"], 
 export const split = (picked: string[]) => ({ sessions: picked.filter((x) => x.startsWith("s:")).map((x) => x.slice(2)), accounts: picked.filter((x) => x.startsWith("p:")).map((x) => Number(x.slice(2))) })
 export const flip = <T,>(l: T[], x: T) => (l.includes(x) ? l.filter((y) => y !== x) : [...l, x])
 
-/** With `picked` it picks several; without, one press is the pick. */
-export function Finder({ groups, picked, onPick, place = t("Search by name or project"), none = t("Everyone you can bring in is already here."), busy }: { groups: Choices; picked?: string[]; onPick: (id: string) => void; place?: string; none?: string; busy?: string }) {
+/** With `picked` it picks several; without, one press is the pick. `chips`: the picked ones stand in the box, too. */
+export function Finder({ groups, picked, chips = true, onPick, place = t("Search by name or project"), none = t("Everyone you can bring in is already here."), busy }: { groups: Choices; picked?: string[]; chips?: boolean; onPick: (id: string) => void; place?: string; none?: string; busy?: string }) {
   const [q, setQ] = useState(""), phone = useDev() === "p", box = useRef<HTMLDivElement>(null), field = useRef<HTMLInputElement>(null)
   const v = q.trim().toLowerCase(), size = phone ? 32 : 24
   const hit = groups.map(([name, l]): Choices[number] => [name, v ? l.filter((x) => `${x.name} ${x.sub ?? ""}`.toLowerCase().includes(v)) : l]).filter(([, l]) => l.length)
@@ -62,7 +62,7 @@ export function Finder({ groups, picked, onPick, place = t("Search by name or pr
     <div className="finder" ref={box} onKeyDown={onKey}>
       <label className="well focus-ring is-field">
         <I of={Search} size={16} />
-        {picked?.map((id) => {
+        {chips && picked?.map((id) => {
           const name = all.find((x) => x.id === id)?.name
           return (
             name && (
@@ -78,7 +78,7 @@ export function Finder({ groups, picked, onPick, place = t("Search by name or pr
         <input
           ref={field}
           data-first=""
-          placeholder={picked?.length ? t("Add another") : place}
+          placeholder={chips && picked?.length ? t("Add another") : place}
           aria-label={place}
           value={q}
           autoComplete="off"
@@ -90,7 +90,7 @@ export function Finder({ groups, picked, onPick, place = t("Search by name or pr
             if (e.key === "Enter") {
               e.preventDefault()
               if (first) take(first.id)
-            } else if (e.key === "Backspace" && !q && picked?.length) onPick(picked.at(-1)!)
+            } else if (e.key === "Backspace" && !q && chips && picked?.length) onPick(picked.at(-1)!)
           }}
         />
       </label>

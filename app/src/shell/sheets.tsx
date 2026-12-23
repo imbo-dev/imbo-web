@@ -39,9 +39,6 @@ const named = (x: View, id: number) => {
 }
 const titleOf = (x: View, agent: string) => dataOf(x.s.agents)?.find((a) => a.id === agent)?.title ?? ""
 
-/** Those of a phone alone: a wide window has a menu or a column in their place. */
-export const ON_PHONES: readonly Name[] = ["plus", "chat", "message", "channel-menu", "session-menu", "hears", "mate", "send-to"]
-
 export const SHEETS: { [N in Name]: Form<N> } = {
   plus: { title: () => t("New"), Body: Plus, bare: true },
   "new-session": { title: () => t("New session"), Body: SessionForm, bare: true },

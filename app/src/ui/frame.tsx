@@ -273,8 +273,10 @@ export const Split = <K extends string>({ label, head, name, at, parts, pick, on
 
 /** What a page that was left half filled in had in it, for the next time it opens; until it is sent. */
 const left = new Map<string, unknown>()
+/** Fills in some of it before that page opens. */
+export const fillIn = (key: string, change: object) => void left.set(key, { ...(left.get(key) as object | undefined), ...change })
 export function useKept<T>(key: string, first: T): [T, (change: Partial<T>) => void, () => void] {
-  const [now, setNow] = useState<T>(() => (left.get(key) as T | undefined) ?? first)
+  const [now, setNow] = useState<T>(() => ({ ...first, ...(left.get(key) as Partial<T> | undefined) }))
   const put = (change: Partial<T>) =>
     setNow((x) => {
       const next = { ...x, ...change }

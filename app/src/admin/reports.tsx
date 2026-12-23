@@ -8,8 +8,9 @@ import { clock, dateLabel, dateTime, fileSize, langOf, sameDay, shortWhen } from
 import { useQuery } from "@/lib/router"
 import { useAsked } from "@/programs/parts"
 import { Row } from "@/shell/lists"
-import { B, Bones, CopyKey, FileArt, Ghost, Key, Oops, Swap, Tabs, useTry } from "@/ui/bits"
+import { B, Bones, CopyKey, Ghost, Key, Oops, Swap, Tabs, useTry } from "@/ui/bits"
 import { Avatar } from "@/ui/faces"
+import { FileArt } from "@/ui/file"
 import { I } from "@/ui/icons"
 import { toast, type Dev } from "@/ui/state"
 import { Asked, banning, banWords, Broken, Head, isGone, isLong, nameOf, None, numberIn, Pager, scrolls, spanOf, turn, usePages, when } from "./parts"
@@ -98,7 +99,7 @@ export function ReportPage({ id, dev, changed, shut }: { id: number; dev: Dev; c
   useEffect(() => {
     if (mine.current && r?.status !== "open") done.current?.focus()
   }, [r?.status])
-  const link = <CopyKey label={t("Copy the link")} text={`${location.origin}/admin?report=${id}`} />
+  const link = <CopyKey label={t("Copy link")} text={`${location.origin}/admin?report=${id}`} />
   const name = (
     <span className="bar-t">
       <b>{t("Report #{n}", { n: id })}</b>

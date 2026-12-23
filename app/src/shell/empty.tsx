@@ -6,6 +6,7 @@ import { dataOf, type State } from "@/data/store"
 import { t } from "@/i18n"
 import { navigate } from "@/lib/router"
 import { B, Key } from "@/ui/bits"
+import { fillIn } from "@/ui/frame"
 
 // A phone's tab with nothing on it yet (prototype/screens/p-welcome-in.js): who is missing, in one line, and one key.
 
@@ -66,10 +67,17 @@ export const NoChats = ({ s }: { s: State }) =>
       </Key>
     </Page>
   )
+const addGroup = (tab: "find" | "make") => {
+  fillIn("new-group", { tab })
+  navigate("/groups/new")
+}
 export const NoGroups = () => (
   <Page title={t("No groups yet")} body={t("Make one to bring people and sessions together.")}>
-    <Key cls="is-lg" onClick={() => navigate("/groups/new")}>
+    <Key cls="is-lg" onClick={() => addGroup("make")}>
       {t("Make a group")}
     </Key>
+    <B cls="pw-alt" onClick={() => addGroup("find")}>
+      {t("Find a group")}
+    </B>
   </Page>
 )

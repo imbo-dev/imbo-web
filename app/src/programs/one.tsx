@@ -149,14 +149,14 @@ const WHAT: Record<string, (to: string) => string> = {
   per_day: (n) => t("Daily limit set to {n}", { n }),
   renamed: (name) => t("Renamed to “{name}”", { name }),
 }
-const BY: Record<string, () => string> = { app: () => t("on the phone"), web: () => t("on the web"), terminal: () => t("in a terminal") }
+const BY: Record<string, () => string> = { app: () => t("on the phone"), web: () => t("on the web"), terminal: () => t("in the terminal") }
 const LOGGED = 6
 function Log({ s, p }: { s: State; p: Program }) {
   const { data, why, again } = useAsked(() => programPage(p.id), [s.jobsAt])
   const [all, setAll] = useState(false)
   if (!data) return why ? <Failed why={why} again={again} /> : <Bones n={2} kind="list" />
   const row = ({ at, what, to, by }: ProgramChange) => {
-    const said = WHAT[what]?.(to ?? "") ?? t("Settings changed")
+    const said = WHAT[what]?.(to ?? "") ?? t("Changed a setting")
     return (
       <div className="line is-low pr-log" key={at + what} data-flip={at + what}>
         <small>{shortWhen(at)}</small>

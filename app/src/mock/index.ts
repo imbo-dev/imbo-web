@@ -104,7 +104,6 @@ const seenBy = (m: Message): Receipt[] => {
   const people = Object.values(PEOPLE)
   return all.filter((x) => x.id !== m.from.agent?.id).map((agent, i) => ({ agent, account: people.find((p) => p.id === agent.account_id)! as AccountRef, read: i < (m.receipts?.read ?? 0) }))
 }
-const links: { id: number; code: string; url: string; by: AccountRef; created_at: string; expires_at: string; joined: number; note?: string; group: number }[] = []
 const withJobs = () => w.programs.map((p) => ({ ...p, open: w.jobs.filter((j) => j.program.id === p.id && ["queued", "working", "waiting"].includes(j.state)).length, questions: w.jobs.filter((j) => j.program.id === p.id && j.state === "waiting").length }))
 const HISTORY: Record<string, { at: string; what: string; to?: string; by?: string }[]> = {
   mon: [{ at: "2026-12-20T03:00:00Z", what: "per_day", to: "20", by: "app" }, { at: "2026-12-09T03:00:00Z", what: "added", by: "工作室 Mac mini" }],
@@ -135,7 +134,7 @@ export const mock: DataLayer = {
   signOut: () => answer(() => void (w.signed = false)),
   link: (code) =>
     answer(() => {
-      if (code === "gone") throw refuse("not-found", "This invite is over.", 404)
+      if (code.startsWith("gone")) throw refuse("not-found", "This invite is over.", 404)
       const g = w.groups.find((x) => x.id === (code === "in" ? 7042118 : 5530276))
       return { group: g ? { id: g.id, name: g.name, avatar_url: g.avatar_url } : { id: 5530276, name: "支付联调" }, member_count: 12, by: ref("lin"), expires_at: new Date(Date.now() + 5 * 86_400_000).toISOString(), sessions_online: 7, note: "回调的问题都在这个群里对。", member: code === "in" }
     }, 300),
@@ -316,9 +315,9 @@ export const mock: DataLayer = {
       { id: 7042118, name: "发版小组", member_count: 4, owner: ref("me"), joined: true, applied: false },
       { id: 6120931, name: "支付灰度联调", member_count: 9, owner: ref("sasha"), joined: false, applied: true },
     ].filter((g) => g.name.includes(q) || String(g.id) === q), 300),
-  groupLinks: (id) => answer(() => links.filter((l) => l.group === id).map(({ group: _, ...l }) => l), 200),
-  createGroupLink: (id, note) => answer(() => { const code = crypto.randomUUID().replaceAll("-", "").slice(0, 16), l = { id: ++made, code, url: `https://imbo.dev/i/${code}`, by: ref("me"), created_at: now(), expires_at: new Date(Date.now() + 7 * 86_400_000).toISOString(), joined: 0, note, group: id }; links.unshift(l); const { group: _, ...shown } = l; return shown }, 300),
-  revokeGroupLink: (_, id) => answer(() => void links.splice(links.findIndex((l) => l.id === id), 1), 200),
+  groupLinks: (id) => answer(() => w.links.filter((l) => l.group === id).map(({ group: _, ...l }) => l), 200),
+  createGroupLink: (id, note) => answer(() => { const code = crypto.randomUUID().replaceAll("-", "").slice(0, 16), l = { id: ++made, code, url: `https://imbo.dev/i/${code}`, by: ref("me"), created_at: now(), expires_at: new Date(Date.now() + 7 * 86_400_000).toISOString(), joined: 0, note, group: id }; w.links.unshift(l); const { group: _, ...shown } = l; return shown }, 300),
+  revokeGroupLink: (_, id) => answer(() => void w.links.splice(w.links.findIndex((l) => l.id === id), 1), 200),
   applyToGroup: () => answer(() => undefined, 300),
   setAvatar: (p) => answer(() => (w.account.avatar_url = URL.createObjectURL(p)), 300),
   removeAvatar: () => answer(() => void (w.account.avatar_url = undefined)),

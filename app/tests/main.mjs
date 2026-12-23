@@ -61,7 +61,7 @@ await run({
     await step("a program's question is on top of the sessions, and the answer goes back", a, async () => {
       await pc.said('"job"')
       await a.go("/sessions")
-      await a.key("Error watcher is waiting for your OK").click()
+      await a.key("Error watcher needs your OK").click()
       await sees(a, "fly deploy --image shop:420")
       await a.key("Allow").click()
       await pc.said("job_answer")
@@ -143,7 +143,7 @@ await run({
     })
     await step("and becomes a channel of a group", a, async () => {
       await a.key("Make it a channel").click()
-      await a.key("Release team").last().click()
+      await a.page.getByRole("group", { name: "Make it a channel" }).getByRole("button", { name: "Release team" }).click()
       await at(a, new RegExp(`/groups/${group}/`))
       await a.page.getByRole("log").getByText(`Release night (${once})`).waitFor()
     })
@@ -178,8 +178,9 @@ await run({
     let url = ""
     await step("a link into the group is made", a, async () => {
       await a.go(`/groups/${group}/invite`)
-      await a.key(/^Make an(other)? invite link/).click()
-      await a.key("Make link").click()
+      // One at a time: that of the run before may still stand.
+      await a.page.locator("[data-mklink], .inv-l").first().waitFor()
+      if (await a.page.locator("[data-mklink]").count()) await a.key(/^Make an invite link/).click()
       url = await a.page.locator("text=/imbo.*\\/i\\//").first().innerText()
     })
     await step("someone new signs up through it, on a phone, and is in the group", d, async () => {
@@ -244,7 +245,7 @@ await run({
       await a.go(`/sessions/${agents["Release notes"]}`)
       await a.page.getByRole("log").getByText(`For the notes (${once})`).waitFor()
       await a.page.getByRole("button", { name: /From.*payments/ }).last().click()
-      await a.page.getByRole("log", { name: "Chat history" }).getByText("Refunds over 500 fail").waitFor()
+      await a.page.getByRole("log", { name: "Forwarded chat" }).getByText("Refunds over 500 fail").waitFor()
       await a.snap("record")
     })
   },

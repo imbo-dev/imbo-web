@@ -1,4 +1,4 @@
-// What the browser scripts here share (main.mjs, chat.mjs, groups.mjs, safety.mjs): signed-in pages of the people on the
+// What the browser scripts here share (main.mjs, chat.mjs, people.mjs, prod.mjs): signed-in pages of the people on the
 // server tests/stage.py brings up, and steps that say PASS or FAIL.
 //
 //     node tests/<script>.mjs <folder for pictures> [part…]     every part when none is named
@@ -40,6 +40,13 @@ export function going(...args) {
 }
 export const rest = (ms) => new Promise((r) => setTimeout(r, ms))
 const mails = (to) => [...fs.readFileSync(`${L}/server.log`, "utf8").matchAll(/mail-log-only code=(\d{6}) email=(\S+)$/gm)].filter((m) => m[2] === to)
+const fromLog = (email) => {
+  const n = mails(email).length
+  return async () => {
+    for (let i = 0; i < 80 && mails(email).length === n; i++) await rest(100)
+    return mails(email).at(-1)[1]
+  }
+}
 /** What is said is said once: the parts can be run again on the same server. */
 export const once = Date.now().toString(36).slice(-4)
 export const kept = () => JSON.parse(fs.readFileSync(`${L}/stage.json`, "utf8"))
@@ -47,10 +54,18 @@ export const kept = () => JSON.parse(fs.readFileSync(`${L}/stage.json`, "utf8"))
 const browser = await chromium.launch({ args: ["--use-angle=metal"] })
 const failed = [], logged = new Set(), open = []
 let part = ""
+// The server takes 600 requests a minute from one sign-in. A script is faster than a person, and the next one goes on with the
+// same sign-ins, so the last minute's are kept.
+const PACE = `${L}/pace.json`, paced = fs.existsSync(PACE) ? JSON.parse(fs.readFileSync(PACE, "utf8")) : {}
+const lately = (who) => (paced[who] = (paced[who] ?? []).filter((at) => at > Date.now() - 60_000)).length
+async function pace() {
+  while (Object.keys(paced).some((who) => lately(who) > 420)) await rest(500)
+}
 /** A page of someone's; signed in when they were before. */
 export async function visit(who, { w = 1280, h = 800, touch = false } = {}) {
   const at = `${L}/${who}.state.json`
   const context = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch, locale: "en-US", permissions: ["clipboard-read", "clipboard-write"], storageState: fs.existsSync(at) ? at : undefined })
+  context.on("request", (r) => r.url().includes("/v1/") && (paced[who] ??= []).push(Date.now()))
   const page = await context.newPage()
   page.setDefaultTimeout(8000)
   // Expected: who it is before anyone signed in, and a new account that has to give a name first.
@@ -70,14 +85,15 @@ export async function visit(who, { w = 1280, h = 800, touch = false } = {}) {
       await page.evaluate(() => Promise.race([new Promise((r) => setTimeout(r, 1500)), Promise.all(document.getAnimations().map((a) => a.effect?.getComputedTiming().iterations !== Infinity && a.finished.catch(() => {})))]).then(() => {}))
       await page.screenshot({ path: `${out}/${name}.png` })
     },
-    async signIn(email, press = "Send the code") {
-      const n = mails(email).length
+    /** `code`: asked before the mail goes out, gives what then reads the code in it. */
+    async signIn(email, press = "Send the code", code = fromLog) {
+      const read = code(email)
       await page.getByLabel("Email").fill(email)
       await this.key(press).click()
-      for (let i = 0; i < 80 && mails(email).length === n; i++) await rest(100)
+      const digits = await read()
       await page.getByRole("textbox").first().waitFor()
       await rest(600)
-      await page.keyboard.type(mails(email).at(-1)[1], { delay: 30 })
+      await page.keyboard.type(digits, { delay: 30 })
     },
     /** Signs in as `who` unless they are; someone new gets their name. */
     async enter() {
@@ -108,6 +124,7 @@ function brief(message) {
 }
 export async function step(what, v, run) {
   try {
+    await pace()
     await run()
     console.log(`PASS ${part} · ${what}`)
   } catch (e) {
@@ -151,6 +168,7 @@ export async function run(parts) {
     for (const p of kids.splice(0)) p.kill()
   }
   await browser.close()
+  fs.writeFileSync(PACE, JSON.stringify(paced))
   for (const x of logged) console.log(`LOG ${x.slice(0, 300)}`)
   console.log(failed.length ? `${failed.length} failed` : "all passed")
   process.exit(failed.length || logged.size ? 1 : 0)
