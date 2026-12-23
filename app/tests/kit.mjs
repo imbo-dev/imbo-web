@@ -5,7 +5,8 @@
 //
 // Takes the same variables as stage.py: IMBO_TEST_HOME, IMBO_TEST_PORT, WEB_ORIGIN (where `pnpm dev` is open), IMBO_SCRIPTS.
 // ENGINE=webkit or firefox runs them in what Safari or Firefox is made of, once `playwright install` has fetched it. Only
-// Chromium lets a script read what was copied, starts a video by itself, focuses a key that was clicked and has the touches of `phone`.
+// Chromium lets a script read what was copied, starts a video by itself, focuses a key that was clicked and has the touches of `phone`;
+// Firefox takes no file pasted by a script.
 // What the pages logged as errors fails a run too. A step that fails leaves a picture and ends its part. Codes are read from
 // the server's log and never printed.
 import { execFileSync, spawn } from "node:child_process"
