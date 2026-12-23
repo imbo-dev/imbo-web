@@ -1110,6 +1110,7 @@ await run({
       must(lines.join() === "Reply,Copy,Select text,Select several", `those four, not ${lines}`)
       await rest(300)
       must((await p.sheet().locator(".act .lucide-check").count()) === 0, "the finger that lifts presses none of them")
+      must(await msg(p, words).locator(".bubble").evaluate((el) => [el, ...el.querySelectorAll("*")].every((x) => getComputedStyle(x).userSelect === "none")), "holding it selects no words")
       await p.snap("phone-held")
     })
     await step("Back closes what lies over the chat, then leaves picking, and the chat stays", p, async () => {
@@ -1127,6 +1128,24 @@ await run({
       await until("the list is back", () => new URL(p.page.url()).pathname !== new URL(at).pathname)
       await p.page.goForward()
       await until("and the chat again", () => p.page.url() === at)
+    })
+    // As in Safari, whose Back passes over what was opened without a tap and over the page under it.
+    await step("Back that goes past the chat too closes only what lies over it", p, async () => {
+      const at = p.page.url()
+      // From the list, in the same page: what was loaded before it is out of its reach.
+      await p.key("Back").click()
+      await p.page.locator(".rows .row", { has: p.page.getByText("bob", { exact: true }) }).first().click()
+      await until("the chat has slid in", async () => p.page.url() === at && (await msg(p, words).locator(".bubble").boundingBox())?.x < 60 && (await p.page.evaluate(() => document.getAnimations().every((a) => a.playState !== "running"))))
+      await holds(msg(p, words).locator(".bubble"), p.sheet().getByRole("button", { name: "Reply" }))
+      await p.page.evaluate(() => {
+        window.seen = []
+        addEventListener("popstate", () => window.seen.push(location.pathname))
+        history.go(-2)
+      })
+      await p.sheet().waitFor({ state: "detached" })
+      await until("still in the chat", () => p.page.url() === at)
+      const seen = await p.page.evaluate(() => window.seen)
+      must(seen.every((path) => path === new URL(at).pathname), `nobody heard of the list: ${seen}`)
     })
     await step("pulled to the left it is answered", p, async () => {
       await p.sheet().waitFor({ state: "detached" })
@@ -1147,10 +1166,19 @@ await run({
       await stored(p, `By touch (${once})`).getByRole("button", { name: /Held/ }).waitFor()
       await p.snap("phone")
     })
+    await step("a file sent without typing doesn't bring up the keyboard", p, async () => {
+      await p.page.evaluate(() => document.activeElement.blur())
+      await p.page.locator("input[type=file]").setInputFiles({ name: `phone-${once}.txt`, mimeType: "text/plain", buffer: Buffer.from("one line") })
+      await p.page.locator(".comp").getByText(`phone-${once}.txt`).waitFor()
+      await p.key("Send", true).tap()
+      await p.page.getByRole("log").getByText(`phone-${once}.txt`).waitFor()
+      await rest(200)
+      must(await p.page.evaluate(() => document.activeElement.tagName !== "TEXTAREA"), "the box isn't focused")
+    })
     await step("a chat that is held in the list has its menu", p, async () => {
       await p.key("Back").click()
       const bob = p.page.locator(".rows .row", { has: p.page.getByText("bob", { exact: true }) }).first()
-      await bob.getByText(/By touch/).waitFor()
+      await bob.getByText(`phone-${once}.txt`).waitFor()
       // The page before has to be out of the way.
       await p.snap("phone-chats")
       await holds(bob, p.sheet().getByRole("button", { name: "Remove", exact: true }))

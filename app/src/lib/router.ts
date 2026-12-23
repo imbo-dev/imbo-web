@@ -20,16 +20,19 @@ export const usePath = () => useSyncExternalStore(subscribe, () => location.path
 export const useQuery = () => new URLSearchParams(useSyncExternalStore(subscribe, () => location.search, () => ""))
 
 /**
- * What the browser keeps with an entry. `from`: the page this one was opened from, so going up to it takes the browser's
- * Back rather than one more entry. `over`: the entry of what lies over the page (keepOver), which has the page's address.
+ * What the browser keeps with an entry. `n`: how many of ours came before it. `from`: the page this one was opened from,
+ * so going up to it takes the browser's Back rather than one more entry. `over`: the entry of what lies over the page
+ * (keepOver), which has the page's address.
  */
-type Entry = { from?: string; over?: boolean } | null
+type Entry = { n?: number; from?: string; over?: boolean } | null
 const entry = () => history.state as Entry
+const nth = () => entry()?.n ?? 0
 
 /** Set while the browser is on its way back; what is to come after that waits here. */
 let after: (() => void)[] | undefined
-/** What `keepOver` was told last. */
+/** What `keepOver` was told last, and where the page is that it lies over. */
 let over = false
+let under = 0
 function back(then?: () => void) {
   after = then ? [then] : []
   history.back()
@@ -50,7 +53,14 @@ addEventListener(
     }
     // Forward, to the entry of something that has been closed.
     else if (entry()?.over) back()
-    else shut()
+    // Safari's Back passes over what was opened under a finger that stayed, and over the page with it: for Safari nobody
+    // had touched that. The page is gone back to before anyone else hears of it.
+    else if (over && nth() < under) {
+      e.stopImmediatePropagation()
+      over = false
+      after = [shut]
+      history.go(under - nth())
+    } else shut()
   },
   true,
 )
@@ -61,8 +71,9 @@ addEventListener(
 export function keepOver(on: boolean) {
   over = on
   if (after || !!entry()?.over === on) return
-  if (on) history.pushState({ ...entry(), over: true }, "")
-  else back()
+  if (!on) return back()
+  under = nth()
+  history.pushState({ ...entry(), n: under + 1, over: true }, "")
 }
 
 export function navigate(to: string, opts: { replace?: boolean } = {}) {
@@ -70,7 +81,8 @@ export function navigate(to: string, opts: { replace?: boolean } = {}) {
   if (after) return void after.push(() => navigate(to, opts))
   if (entry()?.over && opts.replace) return back(() => navigate(to, opts))
   // What lay over the page is left with it: its entry becomes the new page's.
-  history[entry()?.over || opts.replace ? "replaceState" : "pushState"]({ from: opts.replace ? entry()?.from : location.pathname }, "", to)
+  const instead = entry()?.over || opts.replace
+  history[instead ? "replaceState" : "pushState"]({ n: nth() + (instead ? 0 : 1), from: opts.replace ? entry()?.from : location.pathname }, "", to)
   dispatchEvent(new PopStateEvent("popstate"))
 }
 /** Up to `to`: the browser's Back when it came from there. */

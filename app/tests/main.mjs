@@ -293,8 +293,16 @@ await run({
       await a.sheet().getByRole("button", { name: /Forward/ }).last().click()
       await a.sheet().waitFor({ state: "detached" })
     })
+      // The page that chat was written on goes on as the conversation's: no second one slides in over it.
+      await d.page.evaluate(() => {
+        window.most = 0
+        new MutationObserver(() => (window.most = Math.max(window.most, document.querySelectorAll("[role=log]").length))).observe(document.body, { childList: true, subtree: true })
+      })
     await step("there it opens as a record", a, async () => {
+      await at(d, /\/chats\/\d+$/)
       await a.go(`/sessions/${agents["Release notes"]}`)
+      const most = await d.page.evaluate(() => window.most)
+      if (most !== 1) throw new Error(`${most} pages of it at once`)
       await a.page.getByRole("log").getByText(`For the notes (${once})`).waitFor()
       await a.page.getByRole("button", { name: /From.*payments/ }).last().click()
       await a.page.getByRole("log", { name: "Forwarded chat" }).getByText("Refunds over 500 fail").waitFor()

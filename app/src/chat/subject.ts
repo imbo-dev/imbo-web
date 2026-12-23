@@ -11,7 +11,6 @@ import {
   liveIn,
   isMe,
   memberOf,
-  onStarted,
   folderOf,
   openingOf,
   retry,
@@ -131,8 +130,3 @@ export function shutOf(s: State, sub: Subject): Shut | undefined {
   if (dataOf(s.contacts) && !p) return { why: "gone", title: t("{name} isn't your contact any more", { name }), text: t("Messages can't be sent here.") }
   if (p && !p.active) return { why: "inactive", title: t("{name}'s account is inactive", { name }), text: t("Messages can't reach them.") }
 }
-
-const cameFrom = new Map<ThreadKey, ThreadKey>()
-onStarted((key, id) => cameFrom.set(`c:${id}`, key))
-/** What a chat's page is told apart by. The first message makes a conversation of it: the same page goes on in that. */
-export const stayOf = (key: ThreadKey) => cameFrom.get(key) ?? key

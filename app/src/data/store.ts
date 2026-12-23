@@ -929,6 +929,7 @@ onHeard((answered) => {
  */
 async function started(key: ThreadKey, o: Outgoing, id: number, messageId: number, c?: Conversation) {
   const chat: ThreadKey = `c:${id}`
+  cameFrom.set(chat, key)
   patchOut(key, o.cid, { id: messageId })
   await (state.threads[chat]?.status === "ready" ? newer(chat) : loadThread(chat))
   // The session picked before the first message (kept under minus the peer's ID) stays picked in the chat.
@@ -946,6 +947,9 @@ async function started(key: ThreadKey, o: Outgoing, id: number, messageId: numbe
   startedListeners.forEach((l) => l(key, id))
 }
 
+const cameFrom = new Map<ThreadKey, ThreadKey>()
+/** What a chat's page is told apart by. The first message makes a conversation of it: the same page goes on in that. */
+export const stayOf = (key: ThreadKey) => cameFrom.get(key) ?? key
 const startedListeners = new Set<(key: ThreadKey, conversation: number) => void>()
 /** The first message made the conversation: what showed the empty one moves on to it. */
 export const onStarted = (l: (key: ThreadKey, conversation: number) => void) => (startedListeners.add(l), () => void startedListeners.delete(l))

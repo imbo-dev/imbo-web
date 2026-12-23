@@ -16,7 +16,7 @@
 .ad-who { display: flex; align-items: center; gap: 12px; } .ad-who > span:last-child { flex: 1; min-width: 0; display: grid; line-height: 1.5; overflow-wrap: anywhere; } .ad-who .role { white-space: nowrap; }
 .ad-doc .ad-note { display: block; padding: 10px 12px; line-height: 1.6; white-space: pre-line; overflow-wrap: anywhere; }
 .ad-more { display: block; margin-top: 8px !important; font-size: var(--t-body); font-weight: 600; } .phone .ad-more { min-height: 44px; margin-top: 4px !important; }
-.ad-talk { --bw: 440px; display: grid; grid-template-columns: minmax(0, 1fr); padding-bottom: 8px; } .ad-talk .day { justify-self: center; } .phone .ad-talk .bubble { user-select: text; -webkit-user-select: text; } .ad-talk .filecard { opacity: 1; }
+.ad-talk { --bw: 440px; display: grid; grid-template-columns: minmax(0, 1fr); padding-bottom: 8px; } .ad-talk .day { justify-self: center; } .ad-talk .filecard { opacity: 1; }
 .ad-dock { padding: 12px 20px; border-top: .5px solid var(--semantic-color-border-subtle); } .phone .ad-dock { padding-bottom: calc(12px + var(--low)); } .ad-dock .oops { margin-bottom: 8px; } .ad-dock .ask { margin: 0; }
 .ad-keys { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } .ad-keys > small { margin-left: 4px; } .phone .ad-keys > .key { flex: 1 1 auto; } .phone .ad-keys > small { flex-basis: 100%; }
 

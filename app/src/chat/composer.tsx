@@ -293,7 +293,8 @@ export function Composer({ s, u, sub, dev, listed }: { s: State; u: Ui; sub: Sub
     // The conversation as it is now: who it goes to may have been picked since this was drawn.
     const now = c && (conversationOf(s, c.id) ?? c)
     send(key, now ? addressOf(s, now) : "", text.trim() ? text : "", { mentions: named.length && c?.kind !== "direct" ? named.map((m) => (m.kind === "session" ? { session: m.id } : { account: m.id })) : undefined })
-    write("", 0)
+    // Files alone don't bring up a phone's keyboard.
+    write("", phone && document.activeElement !== area.current ? undefined : 0)
   }
   const goNow = useRef(go)
   goNow.current = go
