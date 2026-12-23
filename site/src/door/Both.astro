@@ -1,0 +1,8 @@
+---
+/** 一句话的两种语言，露哪一种看 html 的 lang。大括号里的留给脚本填；叫 slot 的那个放插槽里的东西 */
+import T from "../components/T.astro";
+import type { Line } from "../copy/door";
+interface Props { s: Line; slot?: string }
+const { s, slot } = Astro.props;
+---
+{s.map((line, i) => <span data-l={i ? "zh" : "en"}>{line.split(/\{(\w+)\}/).map((p, k) => (k % 2 === 0 ? p && <T s={p} /> : p === slot ? <slot /> : <span data-fill={p}></span>))}</span>)}

@@ -1,0 +1,10 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["4LFCZ9DT3W.dev.imbo.app"],
+        "components": [{ "/": "/i/?*" }, { "/": "/q/?*" }]
+      }
+    ]
+  }
+}

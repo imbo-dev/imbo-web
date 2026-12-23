@@ -8,6 +8,8 @@
 - 各版块的动画在 `src/scenes/`，由 `src/main.ts` 在快滚到时才加载。页面不等脚本就能读完，新加的内容也要这样。
 - 品牌的 token、字体、图标由 `pnpm brand` 从 `../../brand/next/` 抄进 `src/brand/` 和 `public/`，副本不要手改。会话头像只抄 `src/config/faces.ts` 里写到的编号，换编号以后再跑一次。
 - 中文正文用 `<T s={…} />` 输出，它按词换行。各版块的样式是全局的，类名不要和别的版块重。
+- 邀请页 `/i/<码>` 和扫码页 `/q/<码>` 在 `src/door/`，文案在 `src/copy/door.ts`。两种语言在同一个网址里，进来时按浏览器的语言露一种；哪块什么时候露，写在元素的 `when("…")` 里。网址里有码，所以这两页不写 canonical 和 og:url，不带引用来源，也不进访问统计（`public/_headers`）。`/i/*` 靠 `_redirects` 应答，开发服务器不认，要看就先构建，再 `pnpm dlx wrangler@4 pages dev dist`。
+- `public/.well-known/` 里两个文件让装了 App 的手机点这两类链接直接进 App。
 - `public/_redirects` 把 `/install` 跳到 GitHub 最新 release 的 `install.sh`，安装命令 `curl -fsSL https://imbo.dev/install | sh` 靠它，改页面时保留。
 
 部署在 Cloudflare Pages 项目 `imbo`，发布、回滚、排障见 `docs/DEPLOY.md`（入口 `site/deploy.sh`）。

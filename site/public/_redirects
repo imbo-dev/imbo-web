@@ -1,2 +1,4 @@
 /install     https://github.com/imbo-dev/imbo/releases/latest/download/install.sh 302
 /install.sh  https://github.com/imbo-dev/imbo/releases/latest/download/install.sh 302
+/i/*  /i  200
+/q/*  /q  200

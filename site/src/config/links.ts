@@ -12,6 +12,8 @@ export const links = {
   license: "https://github.com/imbo-dev/imbo/blob/main/LICENSE",
   support: "support@imbo.dev",
   stats: "https://api.imbo.dev/v1/stats",
+  web: "https://app.imbo.dev",
+  api: "https://api.imbo.dev",
 } as const;
 
 /** 占位：隐私政策和服务条款页首的日期，写 2.0 上线那天 */

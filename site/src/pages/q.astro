@@ -1,0 +1,32 @@
+---
+/** 扫码页：没装 App 的人用相机扫了桌面端的登录码，落到这里。只教怎么扫，登录不了；码一进来就从地址栏里去掉 */
+import Door from "../door/Door.astro";
+import Both from "../door/Both.astro";
+import Icon from "../components/Icon.astro";
+import { when } from "../door/when";
+import { door as c } from "../copy/door";
+import { links } from "../config/links";
+const lead = "key is-lg state-layer focus-ring", side = "key is-lg is-plain state-layer focus-ring";
+/** 三个角上的方框 */
+const eyes = [[0, 0], [1, 0], [0, 1]], dots = [[29.8, 29.8], [39.8, 29.8], [29.8, 39.8], [39.8, 39.8]];
+---
+<Door kind="scan" tab={c.scanTab}>
+  <div slot="top" class="door-u notice is-info" {...when("scan inside")}><Icon name="arrow-up" size={16} /><span><Both s={c.inside} /></span></div>
+  <span slot="mid" class="door-g is-code"><svg viewBox="0 0 48 48" fill="none" aria-hidden="true">{eyes.map(([x, y]) => <g transform={`translate(${x! * 28} ${y! * 28})`}><rect x="1.8" y="1.8" width="16.4" height="16.4" rx="5" stroke="currentColor" stroke-width="3.6" /><rect x="6.8" y="6.8" width="6.4" height="6.4" rx="2" fill="currentColor" /></g>)}{dots.map(([x, y]) => <rect {x} {y} width="6.4" height="6.4" rx="2" fill="currentColor" />)}</svg></span>
+  <div class="door-w">
+    <h1 {...when("loading|scan")}><Both s={c.scan} /></h1><h1 {...when("pc")}><Both s={c.desk} /></h1>
+    <p {...when("loading|scan")}><Both s={c.scanText} /></p><p {...when("pc")}><Both s={c.deskText} /></p>
+  </div>
+  <ol class="door-o" {...when("loading|scan")}>{c.steps.map((s) => <li><Both s={s} /></li>)}</ol>
+  <div class="door-k">
+    <div class="door-r" {...when("scan fresh browser")}><a class={lead} href={links.ios} data-act="get"><Both s={c.get} /></a><a class={side} href="#" data-act="app"><Both s={c.have} /></a></div>
+    <div class="door-r" {...when("scan went browser")}><a class={lead} href="#" data-act="app"><Both s={c.scanOpen} /></a><a class={side} href={links.ios} data-act="get"><Both s={c.getAgain} /></a></div>
+    <div class="door-r" {...when("scan inside")}><button class={lead} type="button" data-act="copy"><i {...when("fresh")}><Icon name="copy" size={19} /></i><i {...when("went")}><Icon name="check" size={19} /></i><span {...when("fresh")}><Both s={c.copy} /></span><span {...when("went")}><Both s={c.copied} /></span></button></div>
+    <div class="door-r" {...when("pc")}><a class={side} href="/"><Both s={c.about} /></a></div>
+    <p class="door-h" aria-live="polite">
+      <span {...when("scan went browser open")}><Both s={c.scanGot} /></span>
+      <span {...when("scan browser shut")}><Both s={c.shut} /></span>
+    </p>
+  </div>
+  <noscript><style>.door-k, [data-lang] { display: none !important; }</style><p class="door-x"><span><a href={links.ios}>iPhone</a> · <a href={links.android}>Android</a></span></p></noscript>
+</Door>

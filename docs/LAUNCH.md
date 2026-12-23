@@ -44,7 +44,9 @@
 - [ ] 网页端和官网一起发布：隐私政策写了不统计网页端的访问，靠 `app/public/_headers` 里的 `no-transform` 挡住 Cloudflare 自动塞的统计脚本。发布后在浏览器里打开 app.imbo.dev 核一遍：没有请求 `cloudflareinsights.com`，`/assets/` 下的脚本还是压缩过的（A）
 - [ ] 在 `site/` 跑一次 `pnpm brand`，没有新变化（A）
 - [ ] 发布后把 `../docs/SEO.md` 的站点事实、基线和变更日志补上（A）
-- [ ] 以后做邀请页 `/i/` 和扫码页 `/q/`：网址里有邀请码，不能被访问统计记下来。Cloudflare 会自动往每个页面里塞统计脚本，在 `site/public/_headers` 给这两类地址写上 `Cache-Control: public, max-age=0, must-revalidate, no-transform` 就不塞；上线后在浏览器里核一遍，没有请求 `cloudflareinsights.com`（A）
+- [ ] 邀请页 `/i/` 和扫码页 `/q/` 的网址里有码，不能被访问统计记下来：靠 `site/public/_headers` 里这两类地址的 `no-transform`。上线后在浏览器里打开一个邀请核一遍：没有请求 `cloudflareinsights.com`，发出去的请求都不带引用来源（A）
+- [ ] 两页和 App 一起上：`https://imbo.dev/.well-known/apple-app-site-association` 和 `assetlinks.json` 返回 200、类型是 `application/json`、中间没有跳转。`assetlinks.json` 里是安卓安装包签名证书的指纹，换签名时这里跟着换，新旧两个都留着，等旧包没人用了再删旧的（A）
+- [ ] 邀请页要服务端先上：`GET /v1/links/{code}` 要允许 `https://imbo.dev` 跨域读，网页端要有 `app.imbo.dev/i/<码>` 这一页（A）
 
 2.0 的冒烟集，替代第 2 节那一套。发布前可以在 `site/` 用 `pnpm dlx wrangler@4 pages dev dist` 在本机按 Pages 的规则先走一遍：
 
@@ -54,3 +56,5 @@
 4. 1440 和 390 宽各打开 `/` 和 `/zh/`，从头滚到尾：首屏两个头和蓝气泡都在，气泡跟着滚动往下送，控制台没有报错，页面不能左右拖动。
 5. 点导航栏里的每一项，那一节从标题开始露出来，上一节不露头；手机上点节名能展开目录、按 Esc 或点外面能收起。
 6. 复制安装命令后按钮显示已复制；价格那一节按加号，圈里多一个头像，旁边的个数跟着加；「整条消息」那只蓝气泡自己卷起来，卷筒拽得动；页尾的问题点一个，会有回答。
+7. 用一个真的邀请链接打开 `/i/<码>`：看得到谁请的、哪个群、几个人。手机上点「下载Imbo」再回来，主按钮变成「装好了，打开Imbo进群」；电脑上点「在网页上进群」到网页端的入群那一步。随便改一个字符，显示「没有这个邀请」。
+8. 打开 `/q/随便什么`：地址栏马上变成 `/q`，页面教人装好 App 再扫，没有任何能登录的按钮。
