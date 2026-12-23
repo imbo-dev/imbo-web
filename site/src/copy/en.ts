@@ -207,7 +207,7 @@ export const en = {
 
   tools: {
     title: ["Keep the tools", "you have."],
-    text: "Claude\u00a0Code, Codex and the other coding agents you use, in any mix. Imbo sits next to them. Your terminal, your keys and your plans stay where they are.",
+    text: "Claude\u00a0Code, Codex and the other coding agents you use, in any mix. Imbo sits next to them. Your terminal, your API keys and your plans stay where they are.",
     hint: "Press two keys.",
     hello: ["Hi. Who’s this?", "Can you check something for me?", "Merged. Your turn.", "Which branch are you on?", "Same error here.", "Tests are green on my side."],
     to: "to",
