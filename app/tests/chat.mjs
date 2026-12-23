@@ -640,6 +640,8 @@ await run({
       await tries(words)
       await msg(a, words).getByText("bob doesn't accept your messages.").waitFor()
       must((await msg(a, words).getByRole("button", { name: "Send again" }).count()) === 0, "no Send again")
+      await a.page.reload()
+      await msg(a, words).getByText("bob doesn't accept your messages.").waitFor()
       await msg(a, words).locator(".retry", { hasText: "Discard" }).click()
       await msg(a, words).waitFor({ state: "detached" })
     })
@@ -648,7 +650,7 @@ await run({
   async offline() {
     const a = await visit("alice"), [stays, dropped, lost] = ["Kept", "Dropped", "Lost answer"].map((x) => `${x} (${once})`)
     await a.enter()
-    // The dev server's own connection stays: when it comes back that one loads the page anew, and what waits is only in the page.
+    // The dev server's own connection stays: when it comes back that one loads the page anew.
     await a.page.routeWebSocket(/\?token=/, () => {})
     expects(a, /ERR_INTERNET_DISCONNECTED|ERR_FAILED|WebSocket/)
     const tries = async (words) => (await box(a).fill(words), await box(a).press("Enter"))
@@ -685,6 +687,31 @@ await run({
       await a.page.reload()
       await stored(a, lost).waitFor()
       must((await log(a).getByText(lost).count()) === 1, "and once on the server")
+    })
+    const posts = /\/v1\/agents\/[^/]+\/messages$/, pages = /\/v1\/agents\/[^/]+\/messages(\?.*)?$/
+    await step("opened again before the server had it, the page sends it then, once", a, async () => {
+      const early = `Early (${once})`
+      await a.page.route(posts, (r) => (r.request().method() === "POST" ? undefined : r.fallback()))
+      await tries(early)
+      await msg(a, early).waitFor()
+      await a.page.unroute(posts)
+      await a.page.reload()
+      await stored(a, early).waitFor()
+      await until("nothing is kept of it", () => a.page.evaluate((w) => !Object.values({ ...localStorage }).some((x) => x.includes(w)), early))
+      await a.page.reload()
+      await stored(a, early).waitFor()
+      must((await log(a).getByText(early).count()) === 1, "it is there once")
+    })
+    await step("said where the messages couldn't be fetched, it is seen with them once they can", a, async () => {
+      const blind = `Blind (${once})`
+      expects(a, /503|500/)
+      await a.page.route(pages, (r) => (r.request().method() === "GET" ? r.fulfill({ status: 500, contentType: "application/problem+json", body: JSON.stringify({ type: "/errors/internal", title: "No", status: 500, detail: "The server tripped." }) }) : r.fallback()))
+      await a.page.reload()
+      await a.key("Try again").waitFor()
+      await a.page.unroute(pages)
+      await tries(blind)
+      await stored(a, blind).waitFor()
+      await stored(a, lost).waitFor()
     })
   },
 

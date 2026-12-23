@@ -165,7 +165,9 @@ const fresh = (account: Account | null | undefined, isNew = false): State => ({
 let state = fresh(undefined)
 const listeners = new Set<() => void>()
 const set = (patch: Partial<State>) => {
+  const { outbox, account } = state
   state = { ...state, ...patch }
+  if (patch.outbox && account && account.id === state.account?.id) keepOutbox(outbox)
   listeners.forEach((l) => l())
 }
 export const subscribe = (l: () => void) => (listeners.add(l), () => void listeners.delete(l))
@@ -180,8 +182,8 @@ const asApiError = (e: unknown) => {
   return new ApiError(0, "unknown", noAnswer())
 }
 
-/** What this browser keeps of an account between visits: how its lists are folded and what was being written. */
-type Kept = { group?: number; folded?: number[]; removed?: Record<number, number>; drafts?: Record<string, string> }
+/** What this browser keeps of an account between visits: how its lists are folded, what was being written and what hasn't gone out. */
+type Kept = { group?: number; folded?: number[]; removed?: Record<number, number>; drafts?: Record<string, string>; outbox?: State["outbox"] }
 const keptKey = () => `imbo.kept.${state.account?.id}`
 function kept(): Kept {
   try {
@@ -197,6 +199,24 @@ function keep(patch: Kept) {
     // A browser that keeps nothing still has it for this visit.
   }
 }
+
+const everyOut = (all: State["outbox"]) => Object.entries(all).flatMap(([key, out]) => (out ?? []).map((o) => ({ key: key as ThreadKey, o })))
+/**
+ * What the server hasn't stored outlives the page: opened again, it goes out then. `was`: what waited in this page before;
+ * what waits in another one of the same account stays as that one left it.
+ */
+function keepOutbox(was: State["outbox"]) {
+  const mine = everyOut(state.outbox), known = new Set([...everyOut(was), ...mine].map(({ o }) => o.cid)), before = kept().outbox ?? {}
+  const waits = [...everyOut(before).filter(({ o }) => !known.has(o.cid)), ...mine.filter(({ o }) => !o.id)]
+  if (!waits.length && !Object.keys(before).length) return
+  const outbox: State["outbox"] = {}
+  // An Error's own words don't go into JSON by themselves.
+  for (const { key, o } of waits) (outbox[key] ??= []).push({ ...o, error: o.error && { ...o.error, message: o.error.message } })
+  keep({ outbox })
+}
+/** An answer refused before is one again, not only its words. */
+const unsent = (all: State["outbox"]): State["outbox"] =>
+  Object.fromEntries(Object.entries(all).map(([key, out]) => [key, out?.map((o) => ({ ...o, error: o.error && new ApiError(o.error.status, o.error.type, o.error.message, o.error.retryAfter) }))]))
 
 const forgetters = new Set<() => void>()
 /** What a part of the page has in memory of who is signed in goes as they sign out, or as somebody else signs in. */
@@ -558,10 +578,10 @@ function setThread(key: ThreadKey, t: Load<Thread>) {
 const fetchPage = (key: ThreadKey, page?: Page) => (key.startsWith("c:") ? api.messages(Number(key.slice(2)), page) : api.agentMessages(key.slice(2), page))
 const NO_MESSAGES = ready<Thread>({ messages: [], hasMore: false, older: "idle" })
 
-export async function loadThread(key: ThreadKey) {
+export async function loadThread(key: ThreadKey, quiet = false) {
   if (unborn(key)) return setThread(key, NO_MESSAGES)
   const n = turn(key)
-  setThread(key, LOADING)
+  if (!quiet) setThread(key, LOADING)
   try {
     const p = await fetchPage(key)
     if (seq[key] !== n) return
@@ -586,6 +606,8 @@ const CATCH_UP = 5
 const fetching = new Map<ThreadKey, boolean>()
 async function newer(key: ThreadKey) {
   if (unborn(key)) return
+  // It couldn't be fetched as it opened, and what is said in it since isn't seen until it is.
+  if (state.threads[key]?.status === "error") return loadThread(key, true)
   if (fetching.has(key)) return void fetching.set(key, true)
   fetching.set(key, false)
   try {
@@ -846,7 +868,7 @@ async function deliver(key: ThreadKey, o: Outgoing): Promise<"done" | "waits"> {
     }
     if (key.startsWith("t:")) {
       const root = Number(key.slice(2))
-      const opens = o.opens ?? { sessions: broughtTo(state, root).map((x) => x.id), accounts: [] }
+      const opens = o.opens!
       const r = await api.openTopic(root, { title: opens.title ?? titleFrom(o.body || o.files[0]?.name || ""), body: o.body, client_msg_id: o.cid, files, sessions: opens.sessions, accounts: opens.accounts, mentions: o.mentions })
       await started(key, o, r.conversation.id, r.message_id, r.conversation)
       return "done"
@@ -1027,6 +1049,8 @@ export async function reopen(id: number) {
  * uploaded attachments go with it (`files`, by default) and leave the composer, and so does the message it replies to.
  */
 export function send(key: ThreadKey, to: string, body: string, { files = attachedFiles(key), inReplyTo = state.replying[key], mentions, opens }: Partial<Pick<Outgoing, "files" | "inReplyTo" | "mentions" | "opens">> = {}) {
+  // Who comes into a new topic is settled now: it may go out from a page opened later, which hasn't loaded them.
+  if (key.startsWith("t:")) opens ??= { sessions: broughtTo(state, Number(key.slice(2))).map((x) => x.id), accounts: [] }
   const o: Outgoing = { cid: crypto.randomUUID(), to, body, files, status: "sending", at: new Date().toISOString(), inReplyTo, mentions, opens }
   set({
     outbox: { ...state.outbox, [key]: [...(state.outbox[key] ?? []), o] },
@@ -1339,15 +1363,16 @@ function begin(account: Account, isNew = false) {
   set(fresh(account, isNew))
   // Its mark, so that whoever signs in after it is known to be somebody else.
   keep({})
-  const { group, folded = [], removed = {}, drafts: written = {} } = kept()
+  const { group, folded = [], removed = {}, drafts: written = {}, outbox = {} } = kept()
   drafts.clear()
   for (const [key, text] of Object.entries(written)) drafts.set(key as ThreadKey, text)
-  set({ group, folded, removed, drafted: Object.fromEntries([...drafts].filter(([, text]) => text.trim())) })
+  set({ group, folded, removed, outbox: unsent(outbox), drafted: Object.fromEntries([...drafts].filter(([, text]) => text.trim())) })
   for (const key of Object.keys(fetchers) as ListKey[]) load(key)
   loadRequests()
   loadAsks()
   loadPrograms()
   startPolling()
+  sendAllWaiting()
 }
 
 /** Loads everything again, as after signing in. */

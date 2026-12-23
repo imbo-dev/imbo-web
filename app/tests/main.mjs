@@ -60,11 +60,14 @@ await run({
     const a = await visit("alice"), pc = going("job"), knock = a.key("Error watcher needs your OK")
     // The server's answer is changed on its way, as if its tool had stopped on a card in its session.
     await step("one that waits on a card in its session is counted there alone, and leads there", a, async () => {
-      const tab = a.page.getByRole("navigation", { name: "Go to" }).getByRole("button", { name: "Sessions" }), count = async () => Number((await tab.locator(".unread").allInnerTexts())[0] ?? 0)
+      const tab = a.page.getByRole("navigation", { name: "Go to" }).getByRole("button", { name: "Sessions" }), number = (words) => Number(words?.match(/\d+/)?.[0] ?? 0)
+      /** How many more the tab counts than sessions wait. */
+      const more = async () => number((await tab.locator(".unread").allInnerTexts())[0]) - number(await a.page.getByRole("radio", { name: /^Waiting/ }).innerText())
       await pc.said('"job"')
       await a.go("/sessions")
       await knock.waitFor()
-      const before = await count(), jobs = /\/v1\/programs(\/jobs.*)?$/
+      await until("the tab counts it", async () => (await more()) === 1)
+      const jobs = /\/v1\/programs(\/jobs.*)?$/
       let session = ""
       await a.page.route(jobs, async (r) => {
         const got = await r.fetch(), body = await got.json()
@@ -73,7 +76,7 @@ await run({
         await r.fulfill({ response: got, json: body })
       })
       await a.page.reload()
-      await until("one less on the tab", async () => (await count()) === before - 1)
+      await until("only the session is counted", async () => (await more()) === 0)
       if (await knock.isVisible()) throw new Error("it is still on top of the sessions")
       await a.go("/settings/programs")
       await sees(a, "1 waiting")
