@@ -348,7 +348,7 @@ export function Composer({ s, u, sub, dev, listed }: { s: State; u: Ui; sub: Sub
     />
   )
   const key2send = (
-    <Key look="send" icon busy={held && rising} aria-label={t("Send")} disabled={blank || refused} onPointerDown={(e) => e.preventDefault()} onClick={go}>
+    <Key look="send" icon busy={held && rising} aria-label={t("Send")} disabled={blank || refused} onMouseDown={(e) => e.preventDefault()} onClick={go}>
       <I of={ArrowUp} size={18} w={2.25} />
     </Key>
   )

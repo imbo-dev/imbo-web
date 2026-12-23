@@ -398,7 +398,7 @@ export function Phone({ f, v, me, isNew, bye, done }: { f: Flow; v?: Invited; me
           <I of={ChevronLeft} size={26} />
         </B>
         {main && (
-          <Key cls={`is-lg pw-main ${p.main ? "" : "is-off"}`} style={{ "--up": p.alt ? "42px" : "0px" } as React.CSSProperties} busy={p.main?.busy} disabled={!p.main || p.main.off} onPointerDown={(e) => e.preventDefault()} onClick={p.main?.go}>
+          <Key cls={`is-lg pw-main ${p.main ? "" : "is-off"}`} style={{ "--up": p.alt ? "42px" : "0px" } as React.CSSProperties} busy={p.main?.busy} disabled={!p.main || p.main.off} onMouseDown={(e) => e.preventDefault()} onClick={p.main?.go}>
             <Swap k={main.name} cls="pw-lab">
               {p.main?.busy && <i className="pw-spin" />}
               <span>{main.name}</span>
