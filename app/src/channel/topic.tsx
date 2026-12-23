@@ -6,6 +6,7 @@ import type { Subject } from "@/chat/subject"
 import { t } from "@/i18n"
 import { toolName } from "@/lib/format"
 import { goUp, navigate, parentOf, sessionPath } from "@/lib/router"
+import { whyOf } from "@/lib/why"
 import { B, Bones, Failed, Key, Oops, useTry } from "@/ui/bits"
 import { Member, Tile } from "@/ui/faces"
 import { choices, Finder, split } from "@/ui/finder"
@@ -256,8 +257,8 @@ function Wrap({ s, u, dev, sub, text }: View & { sub: Subject; text: string }) {
           )}
         </>
       ) : (
-        <span className="is-warn" title={draft.detail}>
-          {draft.detail ? t("{who}: {text}", { who: failed(draft).replace(/[.。]$/, ""), text: draft.detail }) : failed(draft)}
+        <span className="is-warn" title={draft.detail && whyOf(draft.detail)}>
+          {draft.detail ? t("{who}: {text}", { who: failed(draft).replace(/[.。]$/, ""), text: whyOf(draft.detail) }) : failed(draft)}
         </span>
       )
     ) : (

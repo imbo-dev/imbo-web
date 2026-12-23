@@ -6,6 +6,7 @@ import { t } from "@/i18n"
 import { eventOf } from "@/lib/events"
 import { clock, sameDay, shortWhen, toolName } from "@/lib/format"
 import { doingOf } from "@/lib/session-line"
+import { whyOf } from "@/lib/why"
 import { I } from "@/ui/icons"
 import { Text } from "@/ui/text"
 
@@ -66,12 +67,14 @@ export function Working({ s, x, bare }: { s: State; x: MyAgent; bare: boolean })
       </Told>
     )
   if (now !== "off") return null
-  if (x.wake?.state === "failed")
+  if (x.wake?.state === "failed") {
+    const why = x.wake.detail && whyOf(x.wake.detail), kept = t("What you say now is kept, and it gets it once it's open again.")
     return (
       <Told key="failed" icon={Unplug} title={t("Couldn't open it on {on}", { on })}>
-        {[x.wake.detail, t("What you say now is kept, and it gets it once it's open again.")].filter(Boolean).join(" ")}
+        {why ? `${why}${why.endsWith("。") ? "" : " "}${kept}` : kept}
       </Told>
     )
+  }
   if (closed(s, x))
     return bare ? null : (
       <Told key="closed" tone="plain" icon={Laptop} title={t("It's closed")}>

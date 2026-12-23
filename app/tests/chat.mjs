@@ -686,6 +686,46 @@ await run({
     })
   },
 
+  // The server's answer is changed on its way: what a computer says when it can't open a session.
+  async why() {
+    const a = await visit("alice"), id = kept().agents["Release notes"], over = log(a).locator(".halt").last()
+    await a.enter()
+    let detail = ""
+    await a.page.route("**/v1/agents", async (r) => {
+      const got = await r.fetch(), body = await got.json(), x = body.agents.find((x) => x.id === id)
+      Object.assign(x, { online: false, state: undefined, wakeable: true, wake: { state: "failed", detail, at: new Date().toISOString() } })
+      await r.fulfill({ response: got, json: body })
+    })
+    const says = async (lang, given, shown) => {
+      detail = given
+      await a.page.evaluate((l) => localStorage.setItem("imbo.language", l), lang)
+      await a.go(`/sessions/${id}`)
+      await over.getByText(shown).waitFor()
+    }
+    const path = "/Users/alice/Projects/a-rather-long-folder-name/docs-site"
+    await step("why a session didn't open is said in Chinese", a, async () => {
+      await says("zh", "The computer didn't answer.", "那台电脑没有应答。现在说的话会留着，它再打开时就会收到。")
+    })
+    await step("so is one that names a folder", a, async () => {
+      await says("zh", `Its folder ${path} is gone.`, `它的文件夹 ${path} 不在了。现在说的话会留着`)
+      await a.snap("why-zh")
+    })
+    await step("what a tool says itself stays as it is", a, async () => {
+      await says("zh", "error: rate limit reached (429)", "error: rate limit reached (429) 现在说的话会留着")
+      await says("zh", "Claude Code couldn't open it: error: unknown option '--bg'", "Claude Code 没打开它：error: unknown option '--bg' 现在说的话会留着")
+    })
+    await step("on a phone a long folder name stays in the card", a, async () => {
+      await a.page.setViewportSize({ width: 390, height: 844 })
+      await says("zh", `Its folder ${path}/${"refunds_reconciliation_".repeat(4)} is gone.`, "不在了")
+      must(await over.evaluate((el) => el.scrollWidth <= el.clientWidth), "it is no wider than the card")
+      await a.snap("why-phone")
+      await a.page.setViewportSize({ width: 1280, height: 800 })
+    })
+    await step("in English all of them do", a, async () => {
+      await says("en", `Its folder ${path} is gone.`, `Its folder ${path} is gone. What you say now is kept`)
+    })
+  },
+
   async unread() {
     // Low, so that it can be scrolled.
     const a = await visit("alice", { h: 500 }), line = a.page.locator(".news"), count = (r) => r.locator(".unread")

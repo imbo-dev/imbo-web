@@ -4,6 +4,7 @@ import { Typing } from "@/chat/foot"
 import { cancelOpening, dataOf, dropOpening, type Opening, type State } from "@/data/store"
 import { t } from "@/i18n"
 import { navigate } from "@/lib/router"
+import { whyOf } from "@/lib/why"
 import { Fold, Key, Oops, useTry } from "@/ui/bits"
 import { I } from "@/ui/icons"
 import type { Dev } from "@/ui/state"
@@ -60,7 +61,7 @@ export function OpeningFoot({ s, o }: { s: State; o: Opening; dev: Dev }) {
         </span>
         {detail && (
           <Fold open={more}>
-            <pre className="is-text">{detail}</pre>
+            <pre className="is-text">{whyOf(detail)}</pre>
           </Fold>
         )}
         <div className="ask-b">

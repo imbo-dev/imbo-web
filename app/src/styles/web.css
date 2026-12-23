@@ -58,7 +58,7 @@
 /* 弹框自己拿着焦点时不描边，里面的东西照描 */
 [role="dialog"]:focus-visible { outline: none; } .is-field:is(.is-err, .is-bad):has(:focus-visible) { outline: none; }
 .to > span { white-space: pre; }
-:is(.end, .halt) :is(p, ul) { margin: 0; }
+:is(.end, .halt) :is(p, ul) { margin: 0; } .halt > span { min-width: 0; overflow-wrap: anywhere; }
 
 /* 窄屏：让出底下那条横线。顶上只在从主屏幕全屏打开时让：普通标签页本来就在状态栏下面，国内安卓自带的浏览器却照样报 41px */
 .phone { --low: env(safe-area-inset-bottom); --roof: 0px; } @media (display-mode: standalone), (display-mode: fullscreen) { .phone { --roof: env(safe-area-inset-top); } }
