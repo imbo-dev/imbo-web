@@ -48,7 +48,7 @@
 .key.is-busy { opacity: .6; cursor: progress; }
 .oops { margin: 0; font-size: var(--t-sub); line-height: 1.6; color: var(--semantic-color-feedback-error); } .make > .oops { margin-top: -4px; }
 .mem-none.is-failed { display: grid; justify-items: start; gap: 8px; } .scroll [aria-current="page"] { scroll-margin-block: 8px 32px; } .seat { position: relative; } .seat-stage { position: absolute; left: 50%; top: 50%; width: 400px; height: 200px; margin: -100px 0 0 -200px; } .nothing p { max-width: 360px; white-space: pre-line; text-wrap: balance; }
-.scroll > .mem-none.is-failed { padding: 8px 10px; } .mem-none.is-failed.is-mid { justify-items: center; margin: auto; text-align: center; } .is-mid > .is-failed { justify-items: center; } .pscroll:has(> .is-mid) { display: grid; }
+.wide .scroll > .mem-none { padding: 8px 20px; } .mem-none.is-failed.is-mid { justify-items: center; margin: auto; text-align: center; } .is-mid > .is-failed { justify-items: center; } .pscroll:has(> .is-mid) { display: grid; }
 .older { display: grid; place-items: center; min-height: 32px; margin-bottom: 8px; color: var(--semantic-color-icon-muted); font-size: var(--t-sub); }
 .toast { position: absolute; z-index: 95; left: 50%; top: 20px; display: flex; align-items: center; gap: 12px; max-width: min(420px, calc(100% - 40px)); padding: 10px 14px; translate: -50% 0; line-height: 1.5; } .phone .toast { top: calc(var(--roof, 0px) + 64px); width: max-content; }
 
@@ -70,6 +70,7 @@
 .sheet .make > footer { position: sticky; bottom: 0; z-index: 1; padding-bottom: calc(20px + var(--low)); background: var(--face); box-shadow: 0 2px var(--face); } .sheet .make > footer::before { content: ""; position: absolute; inset: auto 0 100%; height: 32px; background: linear-gradient(transparent, var(--face)); pointer-events: none; }
 .phone .pickbar { margin-bottom: calc(14px + var(--low)); }
 .phone .thread { scrollbar-gutter: auto; scrollbar-width: none; overscroll-behavior: contain; } .phone :is(.pscroll, .sheet) { overscroll-behavior: contain; }
+.cmd-l { display: block; padding-left: 4ch; text-indent: -4ch; } .cmd-w { display: inline-block; max-width: 100%; text-indent: 0; word-break: break-all; vertical-align: top; } .cmd-w.is-first { padding-left: 4ch; text-indent: -4ch; max-width: calc(100% + 4ch); box-sizing: border-box; }
 .phone .m { -webkit-touch-callout: none; } .phone .thread .m :is(.bubble, .bubble *) { user-select: none; -webkit-user-select: none; }
 .phone .viewer { padding-top: var(--roof, 0px); }
 
@@ -86,7 +87,7 @@
 .shots.is-many { grid-template-columns: repeat(2, minmax(0, auto)); width: fit-content; } .is-many .pic { height: 100%; }
 /* 往左拨一条消息是回复它，上下照常滚 */
 .phone .m { touch-action: pan-y; } .sw { opacity: 0; transition: opacity .12s; } .is-pulled > .sw { opacity: 1; }
-.nod-n { float: right; font-size: var(--t-sub); } .nod-more { display: block; margin-top: 6px; font: 600 var(--t-sub)/20px var(--semantic-typography-body-font-family); color: var(--semantic-color-text-link); }
+.nod-more { display: block; margin-top: 6px; font: 600 var(--t-sub)/20px var(--semantic-typography-body-font-family); color: var(--semantic-color-text-link); }
 .stopped { display: flex; align-items: center; gap: 12px; margin: 0 20px 20px; padding: 12px 16px; line-height: 1.55; } .stopped > span { flex: 1; min-width: 0; } .stopped b { display: block; } .phone .stopped { margin: 0 12px calc(12px + var(--low)); }
 /* 宽屏上光标多半就在输入框里，蓝圈会一直亮着，这里换成描一道边 */
 .wide .comp .well.is-field:has(:focus-visible) { outline: 1px solid var(--semantic-color-border-strong); outline-offset: 0; }

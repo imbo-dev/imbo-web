@@ -211,7 +211,7 @@ export const mock: DataLayer = {
   draftTopic: (id, session) =>
     answer(() => {
       const all = drafters(id), by = all.find((x) => x.id === session) ?? all[0]
-      drafts.set(id, { id: crypto.randomUUID(), state: "writing", session: by, read: 5, left_out: 0, newer: 0, body: "" })
+      drafts.set(id, { id: crypto.randomUUID(), state: "writing", session: by, read: 5, left_out: 3, newer: 0, body: "" })
       setTimeout(() => {
         const d = drafts.get(id)
         if (d?.state === "writing") drafts.set(id, { ...d, state: "ready", body: "旧字段 `user_id` 留到 12 月 30 日再停。网页端 3 处已经换完；iOS 还有 2 处，要等审核。" }), tell("drafts", id)

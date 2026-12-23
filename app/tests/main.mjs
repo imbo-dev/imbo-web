@@ -45,14 +45,24 @@ await run({
       await one.said("'behavior': 'allow'")
       await sees(a, "pnpm test")
     })
-    const two = going("ask", "rm -rf build")
+    const long = `cd /srv/shop\n\n  pnpm smoke --env production --suite callback,refund --report /tmp/smoke.json\ncurl -fsS https://staging.example.com/health/${"checkout/".repeat(6)}ready && rm -rf /tmp/shop-build`
+    const two = going("ask", long)
     await step("Don't allow, on a phone", p, async () => {
       await two.said("asked")
       await p.go("/sessions")
       await p.key(/Release checks.*Wants to run a command/).click()
+      const it = await p.page.locator(".nod pre").evaluate((el) => {
+        const cut = [...el.querySelectorAll(".cmd-w")].filter((w) => w.getClientRects()[0].height > 30).map((w) => w.textContent), wide = el.scrollWidth > el.clientWidth
+        getSelection().selectAllChildren(el)
+        const said = getSelection().toString()
+        getSelection().removeAllRanges()
+        return { cut, wide, said }
+      })
+      if (it.cut.length !== 1 || !it.cut[0].startsWith("https:") || it.wide) throw new Error(`cut within ${it.cut}, wider than its box: ${it.wide}`)
+      if (it.said.trimEnd() !== long) throw new Error(`what is copied isn't the command: ${JSON.stringify(it.said)}`)
+      await p.snap("ask-phone")
       await p.key("Don't allow").click()
       await two.said("'behavior': 'deny'")
-      await p.snap("ask-phone")
     })
   },
 
@@ -163,6 +173,18 @@ await run({
       await sees(a, "Drafted by “Checkout rewrite” with Claude Code, from 1 message")
       await a.snap("draft-written")
     })
+    await step("it says how many it didn't read, in a topic too long for it", a, async () => {
+      const drafts = /\/draft$/
+      await a.page.route(drafts, async (r) => {
+        const got = await r.fetch(), body = await got.json()
+        if (body.draft) body.draft.left_out = 12
+        await r.fulfill({ response: got, json: body })
+      })
+      await a.page.reload()
+      await a.key("Wrap up").click()
+      await sees(a, "from 1 message. The earliest 12 didn't fit")
+      await a.page.unroute(drafts)
+    })
     await step("what I wrote stays when it writes again, and it can be told to stop", a, async () => {
       await box.fill("My own words.")
       await a.key("Rewrite", true).click()
@@ -271,8 +293,16 @@ await run({
     await step("the two can write", d, async () => {
       await d.go(`/chats/p${people.carol}`)
       await d.says("Message carol", `Hello (${once})`)
+      // The page that chat was written on goes on as the conversation's: no second one slides in over it.
+      await d.page.evaluate(() => {
+        window.most = 0
+        new MutationObserver(() => (window.most = Math.max(window.most, document.querySelectorAll("[role=log]").length))).observe(document.body, { childList: true, subtree: true })
+      })
       await d.key("Send").click()
+      await at(d, /\/chats\/\d+$/)
       await d.page.getByRole("log").getByText(`Hello (${once})`).waitFor()
+      const most = await d.page.evaluate(() => window.most)
+      if (most !== 1) throw new Error(`${most} pages of it at once`)
       await c.go("/chats")
       await c.key(new RegExp(`Dave.*Hello \\(${once}\\)`)).click()
       await c.page.getByRole("log").getByText(`Hello (${once})`).waitFor()
@@ -293,16 +323,8 @@ await run({
       await a.sheet().getByRole("button", { name: /Forward/ }).last().click()
       await a.sheet().waitFor({ state: "detached" })
     })
-      // The page that chat was written on goes on as the conversation's: no second one slides in over it.
-      await d.page.evaluate(() => {
-        window.most = 0
-        new MutationObserver(() => (window.most = Math.max(window.most, document.querySelectorAll("[role=log]").length))).observe(document.body, { childList: true, subtree: true })
-      })
     await step("there it opens as a record", a, async () => {
-      await at(d, /\/chats\/\d+$/)
       await a.go(`/sessions/${agents["Release notes"]}`)
-      const most = await d.page.evaluate(() => window.most)
-      if (most !== 1) throw new Error(`${most} pages of it at once`)
       await a.page.getByRole("log").getByText(`For the notes (${once})`).waitFor()
       await a.page.getByRole("button", { name: /From.*payments/ }).last().click()
       await a.page.getByRole("log", { name: "Forwarded chat" }).getByText("Refunds over 500 fail").waitFor()
@@ -371,6 +393,33 @@ await run({
       await b.page.locator(".dir").getByRole("button", { name: /Shard 37/ }).waitFor()
       await b.snap("many-found")
     })
+  },
+
+  async empty() {
+    stage("say", "bob", "alice", `Hi (${once})`)
+    const a = await visit("alice"), none = { agents: false, conversations: false }
+    // In Chinese, where the two that say "No chats yet" differ.
+    await a.page.addInitScript(() => localStorage.setItem("imbo.language", "zh"))
+    // Whose sessions and chats the server says there are none of.
+    await a.page.route(/\/v1\/(agents|conversations)$/, async (r) => {
+      const what = new URL(r.request().url()).pathname.split("/").at(-1)
+      if (!none[what] || r.request().method() !== "GET") return r.continue()
+      const got = await r.fetch()
+      await r.fulfill({ response: got, json: { ...(await got.json()), [what]: [] } })
+    })
+    /** What stands beside an empty list, and its keys. */
+    const says = (at, gone, title, keys) => async () => {
+      Object.assign(none, { agents: gone.includes("agents"), conversations: gone.includes("conversations") })
+      await a.go(at)
+      await a.page.locator(".nothing h2").getByText(title, { exact: true }).waitFor()
+      const there = (await a.page.locator(".nothing .key").allInnerTexts()).join()
+      if (there !== keys) throw new Error(`${there}, not ${keys}`)
+      await a.snap(`empty-${at.slice(1)}-${gone.length}`)
+    }
+    await step("with sessions there, no chats is said of the chats alone", a, says("/chats", ["conversations"], "还没有私聊", "加联系人"))
+    await step("with chats there, no sessions is said of the sessions alone", a, says("/sessions", ["agents"], "还没有会话", "新建会话"))
+    await step("with neither, both can be started", a, says("/chats", ["agents", "conversations"], "还没有对话", "新建会话,加联系人"))
+    await step("with some on the left, one of them can be picked", a, says("/sessions", [], "挑一个对话", "新建会话,加联系人"))
   },
 
   async lost() {

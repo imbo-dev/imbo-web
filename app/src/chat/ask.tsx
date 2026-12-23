@@ -22,17 +22,25 @@ const More = ({ open, label, onClick }: { open: boolean; label: string; onClick:
   </button>
 )
 
-/** The command, whole, with how many lines it has when some aren't showing. */
+/**
+ * A command's lines. A browser would also break them after a slash or a dash, and `rm -rf /tmp/x` could end in a slash:
+ * only a space takes a word to the next line, and one longer than that is cut where the line ends. What goes on is set in by four, more than a line of its own would be.
+ */
+const Lines = ({ of }: { of: string[] }) =>
+  of.map((l, i) => (
+    <span key={i} className="cmd-l">
+      {l.split(/(\s+)/).map((w, n) => (/^\s*$/.test(w) ? w : <span key={n} className={n || w.length < 20 ? "cmd-w" : "cmd-w is-first"}>{w}</span>))}
+      {i < of.length - 1 && "\n"}
+    </span>
+  ))
+/** The command, whole; a long one says how many lines it has where the rest unfolds. */
 export function Command({ text }: { text: string }) {
   const lines = text.split("\n"), long = lines.length > LINES, [all, setAll] = useState(false)
   return (
-    <>
-      {lines.length > 1 && <small className="nod-n">{t("{n} lines in all", { n: lines.length })}</small>}
-      <pre data-grow={long ? String(all) : undefined}>
-        {long && !all ? lines.slice(0, LINES).join("\n") : text}
-        {long && <More open={all} label={all ? t("Show less") : t("Show all {n} lines", { n: lines.length })} onClick={() => setAll(!all)} />}
-      </pre>
-    </>
+    <pre data-grow={long ? String(all) : undefined}>
+      <Lines of={long && !all ? lines.slice(0, LINES) : lines} />
+      {long && <More open={all} label={all ? t("Show less") : t("Show all {n} lines", { n: lines.length })} onClick={() => setAll(!all)} />}
+    </pre>
   )
 }
 function Edits({ files, more = 0 }: { files: NonNullable<Asked["content"]["files"]>; more?: number }) {

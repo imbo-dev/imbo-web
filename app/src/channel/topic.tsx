@@ -236,6 +236,7 @@ function Wrap({ s, u, dev, sub, text }: View & { sub: Subject; text: string }) {
     })
   }
   const who = draft && { name: draft.session.title, tool: toolName(draft.session.tool) }
+  const from = !who ? "" : draft!.read === 1 ? t("Drafted by “{name}” with {tool}, from 1 message", who) : t("Drafted by “{name}” with {tool}, from {n} messages", { ...who, n: draft!.read })
   const says: ReactNode =
     draft && who ? (
       writing ? (
@@ -249,7 +250,7 @@ function Wrap({ s, u, dev, sub, text }: View & { sub: Subject; text: string }) {
         </>
       ) : draft.state === "ready" ? (
         <>
-          <span>{draft.read === 1 ? t("Drafted by “{name}” with {tool}, from 1 message", who) : t("Drafted by “{name}” with {tool}, from {n} messages", { ...who, n: draft.read })}</span>
+          <span>{draft.left_out > 0 ? t("{from}. The earliest {m} didn't fit", { from, m: draft.left_out }) : from}</span>
           {!!text.trim() && !used.has(draft.id) && (
             <button type="button" className="link focus-ring" onClick={() => (used.add(draft.id), write(id, draft.body))}>
               {t("Use the draft")}

@@ -55,7 +55,7 @@ export function NoSessions({ s }: { s: State }) {
 /** Chats, with none: nobody to talk with yet, or nothing said to them. */
 export const NoChats = ({ s }: { s: State }) =>
   dataOf(s.contacts)?.length ? (
-    <Page title={t("No chats yet")} body={t("Pick a contact and say the first word.")}>
+    <Page title={t("No chats yet|direct")} body={t("Pick a contact and say the first word.")}>
       <Key cls="is-lg" onClick={() => navigate("/contacts")}>
         {t("Contacts")}
       </Key>
