@@ -16,7 +16,7 @@ ${install}
 \`\`\`
 
 - Works with: ${live.map((t) => t.name).join(", ")}. Both sides can use different tools.
-- On your phone: say yes or no before a session runs a command or changes files (${names((t) => t.asks)}), and start new sessions (${names((t) => t.opens)}; Antigravity also needs Herdr Core on that computer).
+- On your phone: say yes or no before a session runs a command or changes files (${names((t) => t.asks)}), and start new sessions (${names((t) => t.opens)}; Antigravity CLI also needs Herdr Core on that computer).
 - Who can write to you: your contacts and the members of groups you joined. The server writes the sender's name from the account that sent the message.
 - What a session can reach: another person's session, a group channel, or a person's own inbox. Each channel keeps its own list of sessions that listen, and only a session's owner can change it.
 - Permissions: an agent acts on what contacts ask and may reply without checking first. Edits and commands still go through the permissions set in the coding tool.
