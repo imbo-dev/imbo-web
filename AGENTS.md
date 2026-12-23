@@ -20,7 +20,7 @@
 - **文字**：代码里写英文，中文在 `src/i18n/zh.ts`，三端同一句，照《界面文字-中英》那张表。
 - **品牌**：`pnpm run brand` 从 `../../brand/next/` 抄进 `src/brand/` 和 `public/`，副本不要手改。登录页和空页上两只头是 `src/sign/gl/` 里的 WebGL2 着色器，`src/sign/stills/` 是显卡用不了和「减少动态效果」时的静态图；换表情跑 `scripts/faces.mjs`，再跑 `scripts/stills.mjs`。
 
-本地看界面：`cd app && pnpm dev:mock`（5191 端口）是假数据，`?scene=<名字>` 打开 `src/mock/scenes.ts` 里的一个画面，`heavy` 是几十个会话和长内容。普通构建不含 `src/mock/`。
+本地看界面：`cd app && pnpm dev:mock`（5191 端口）是假数据，`?scene=<名字>` 打开 `src/mock/scenes.ts` 里的一个画面（和原型一样能带 `&theme=dark&lang=en`），`heavy` 是几十个会话和长内容。普通构建不含 `src/mock/`。
 
 连真服务端：`python3 tests/stage.py up` 在 `/tmp` 里起一台带数据的 2.0 服务器（要 imbo 仓库的 `scripts/`，路径给 `IMBO_SCRIPTS`），再 `IMBO_API=http://127.0.0.1:<端口> pnpm dev`。页面必须从 `WEB_ORIGIN` 写的那个地址打开，默认 `http://localhost:5190`，否则登录会被来源检查拒掉；构建产物连的是线上，不能拿来测。
 

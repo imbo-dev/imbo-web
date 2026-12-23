@@ -1,6 +1,7 @@
 import { startPick } from "@/chat/message"
 import { attach, dataOf, forwardTo, getState, openDraft, replyTo, send, subscribe, type ThreadKey } from "@/data/store"
 import { hear } from "@/data/online"
+import { setLanguage } from "@/i18n"
 import { openSheet, setUi, toggleMenu } from "@/ui/state"
 import { ASKS, at, PEOPLE, ref, TOPIC, type World } from "./world"
 
@@ -185,11 +186,13 @@ function keepLater(key: ThreadKey, text: string) {
   localStorage.setItem(`imbo.kept.${PEOPLE.me.id}`, JSON.stringify({ drafts: { [key]: text } }))
 }
 
-/** Into the scene the address asks for. */
+/** Into the scene the address asks for, light or dark and in the language it asks for as the prototype does (`&theme=dark&lang=en`). */
 export function enter(w: World) {
-  const name = new URLSearchParams(location.search).get("scene"), it = name && (SCENES[name] ?? SCENES[name.replace(/^[dp]w?-/, "")])
+  const asked = new URLSearchParams(location.search), name = asked.get("scene"), look = asked.get("theme"), lang = asked.get("lang"), it = name && (SCENES[name] ?? SCENES[name.replace(/^[dp]w?-/, "")])
   if (!it) return
   localStorage.removeItem(`imbo.kept.${PEOPLE.me.id}`)
+  setUi({ look: look === "light" || look === "dark" ? look : "auto" })
+  setLanguage(lang === "zh" || lang === "en" ? lang : "system")
   it.before?.(w)
   history.replaceState(null, "", it.path)
   dispatchEvent(new PopStateEvent("popstate"))

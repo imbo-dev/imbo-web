@@ -7,7 +7,7 @@ import { enter } from "./scenes"
 import { build, DEVICES, DIRS, file, ME, PEOPLE, PLACES, ref, TEXTS, type World } from "./world"
 
 // A server made of the page's own memory, for looking at the pages without one: VITE_USE_MOCK=1. `?scene=d-topic` opens
-// the prototype's scene of that name (scenes.ts).
+// the prototype's scene of that name (scenes.ts); `&theme=dark&lang=en` as there.
 
 const w: World = build()
 const now = () => new Date().toISOString()
