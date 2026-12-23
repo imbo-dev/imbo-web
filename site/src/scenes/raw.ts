@@ -41,10 +41,10 @@ function sticker(box: HTMLElement, names: { open: string; shut: string; who: str
     const nodes = document.createTreeWalker(text, NodeFilter.SHOW_TEXT); let far = 0;
     while (nodes.nextNode()) { const e = nodes.currentNode.parentElement!; range.selectNodeContents(nodes.currentNode); for (const q of (e.matches("mark") ? e : range).getClientRects()) if (q.width > 1) far = Math.max(far, dot(p(q.right - at.left, q.bottom - at.top), dir)); }
     open = far + big * 1.25; shut = dot(p(x0 + r, y0 + r), dir) - r + Math.max(big * 0.8, 20);
-    // 贴纸上的字和底下的原文逐字对齐：位置从页面上量，画的时候一个字一个字放
+    // 贴纸上的字和底下的原文逐字对齐：位置从页面上量，画的时候一个字一个字放。折行后的头一个字，Safari 还会报上一行末尾一块宽是 0 的，取整个外框就跑到上一行去了，只认有宽的那块
     const probe = document.createElement("i"); probe.style.cssText = "display:inline-block"; body.prepend(probe); const base = probe.getBoundingClientRect().bottom; probe.remove();
     const said: [string, number, number][] = [], words = document.createTreeWalker(body, NodeFilter.SHOW_TEXT); let first = NaN;
-    while (words.nextNode()) { const n = words.currentNode as Text; for (let i = 0; i < n.length; i++) { range.setStart(n, i); range.setEnd(n, i + 1); const q = range.getBoundingClientRect(); if (!q.width) continue; if (Number.isNaN(first)) first = q.top; said.push([n.data[i]!, q.left - at.left - left, q.top - first + base - at.top - top]); } }
+    while (words.nextNode()) { const n = words.currentNode as Text; for (let i = 0; i < n.length; i++) { range.setStart(n, i); range.setEnd(n, i + 1); const q = [...range.getClientRects()].find((b) => b.width); if (!q) continue; if (Number.isNaN(first)) first = q.top; said.push([n.data[i]!, q.left - at.left - left, q.top - first + base - at.top - top]); } }
     const send = roll!.sheet(page, tall, {
       shape(g) { const [x, y] = p(x0, y0); g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); g.save(); g.translate(x + w - em * 1.571, y + h + em * 0.571 - em * 1.286); g.scale((em * 1.571) / 22, (em * 1.286) / 18); g.fill(new Path2D(TAIL)); g.restore(); },
       words(g) {
