@@ -98,7 +98,7 @@ const shots = [{ ...s.sign, id: `step-sign-in-${lang}` }, { ...s.tools, id: `ste
           {shots.map(({ name, text, alt, id }) => (
             <li>
               <h3>{name}</h3><p><T s={text} /></p>
-              <figure class="dl-f"><picture><source media="(prefers-color-scheme: dark)" srcset={pic(`${id}-dark.avif`)} type="image/avif" /><source media="(prefers-color-scheme: dark)" srcset={pic(`${id}-dark.webp`)} /><source srcset={pic(`${id}.avif`)} type="image/avif" /><img src={pic(`${id}.webp`)} width="1080" height="840" alt={alt} loading="lazy" decoding="async" /></picture></figure>
+              <figure class="dl-f"><picture><source media="(prefers-color-scheme: dark)" srcset={pic(`${id}-dark.avif`)} type="image/avif" /><source media="(prefers-color-scheme: dark)" srcset={pic(`${id}-dark.webp`)} /><source srcset={pic(`${id}.avif`)} type="image/avif" /><img src={pic(`${id}.webp`)} width="1480" height="1150" alt={alt} loading="lazy" decoding="async" /></picture></figure>
             </li>))}
         </ol>
         <p class="dl-e"><T s={s.more} /></p>
@@ -180,12 +180,12 @@ const shots = [{ ...s.sign, id: `step-sign-in-${lang}` }, { ...s.tools, id: `ste
   .dl-w h3 { font-size: clamp(22px, 1.95vw, 36px); font-weight: 700; line-height: 1.2; letter-spacing: -.022em; } :lang(zh) .dl-w h3 { letter-spacing: 0; } .dl-w p { font-size: clamp(16px, 1.15vw, 20px); line-height: 1.5; color: var(--fg2); text-wrap: pretty; } :lang(zh) .dl-w p { line-height: 1.65; } .dl-w li p { margin: .5em 0 1.3em; }
   .dl-w .dl-e { place-self: end; width: var(--two); }
   .dl-f { position: relative; height: min(25vw, 480px); border-radius: clamp(18px, 1.7vw, 30px); background: var(--bg); overflow: clip; }
-  .dl-f picture { position: absolute; left: 8%; top: 10%; width: 108%; } .dl-f img { width: 100%; height: auto; border-radius: 12px 0 0; box-shadow: 0 0 0 1px var(--semantic-color-border-subtle), 0 26px 50px -18px #00000047; }
+  .dl-f picture { position: absolute; left: 7%; top: 10%; width: 102%; } .dl-f img { width: 100%; height: auto; border-radius: 12px 0 0; box-shadow: 0 0 0 1px var(--semantic-color-border-subtle), 0 26px 50px -18px #00000047; }
   .dl-f svg { width: 100%; height: 100%; } .dl-f text { font-size: 21px; font-weight: 500; text-anchor: middle; fill: var(--fg2); } .dl-from { fill: none; stroke: var(--fg3); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; opacity: .6; } .dl-ptr { fill: #161618; stroke: #fff; stroke-width: 2.4; stroke-linejoin: round; paint-order: stroke; }
   /* 看到了才拖，只拖一次。横着和竖着分开走，合起来是一条弧 */
   [data-play] :is(.dl-x, .dl-up) { animation: dl-x 1.15s .25s var(--move) backwards paused; } [data-play] .dl-up { animation-name: dl-up; animation-timing-function: ease-in-out; } [data-play] .is-on :is(.dl-x, .dl-up) { animation-play-state: running; } @keyframes dl-x { from { transform: translateX(-288px); } } @keyframes dl-up { from { transform: translateY(84px); } 62% { transform: translateY(-30px); } }
 
-  @media (max-width: 1240px) { .dl-f text { font-size: 27px; } }
+  @media (max-width: 1240px) { .dl-f text { font-size: 27px; } .dl-f picture { width: 150%; } }
   /* 横着放不下六格：大键占一排，下面三格一排 */
   @media (max-width: 1000px) {
     .dl-a { --r: 10vw; } :lang(zh) .dl .h { font-size: 9vw; } .dl-b { margin-top: calc(var(--r) * .72); }
@@ -195,11 +195,11 @@ const shots = [{ ...s.sign, id: `step-sign-in-${lang}` }, { ...s.tools, id: `ste
     .dl-w ol { padding-bottom: calc(var(--step) * 2); } .dl-w .dl-e { grid-area: auto; place-self: start; width: auto; margin-top: 36px; } .dl-f text { font-size: 31px; }
   }
   @media (max-width: 760px) {
-    .dl-a { --r: 14.5vw; --k: 62px; padding: calc(var(--bar) + 26px) var(--pad) 44px; } .dl .h { font-size: min(17vw, 92px); } :lang(zh) .dl .h { font-size: min(14vw, 92px); } .dl-h { gap: 14px; } .dl-b { margin-top: calc(var(--r) * 1.32); }
+    .dl-a { --r: 14.5vw; --k: 62px; padding: calc(var(--bar) + 26px) var(--pad) 44px; } .dl .h { font-size: min(17vw, 92px); } :lang(zh) .dl .h { font-size: min(14vw, 92px); } .dl-h { gap: 14px; } .dl-b { margin-top: calc(var(--r) * 1.46); }
     .dl-d { margin-inline: -8px; padding: 11px; border-radius: 27px; } .dl-k { gap: 9px; } .dl-k > li { grid-column: span 6; min-height: 128px; } .dl-k > li:first-child { min-height: 172px; } .dl-k > li:last-child { min-height: 132px; } .dl-k > [data-cap="qr"] { display: none; } [data-os="win"] .dl-k > li:is(:nth-child(5), :last-child) { grid-column: 1 / -1; min-height: 116px; }
     .dl-c { padding: 13px 14px 12px; } .dl-k > li:first-child > .dl-c { padding: 18px 20px; } .dl-k > li:last-child .dl-c { row-gap: 8px; padding: 14px 16px; }
     .dl-s { margin-top: 12px; } .dl-l { gap: 0 20px; } .dl-o { min-height: 4.5em; }
     .dl-p { grid-template-columns: minmax(0, 1fr); margin-top: 12px; } .dl-p .key { grid-area: auto; justify-self: start; margin-top: 14px; }
-    .dl-n { padding: 72px var(--pad) 56px; } .dl-w { gap: 34px; } .dl-w > * { grid-area: auto; } .dl-w h2 { width: auto; } .dl-w ol { grid-template: none / minmax(0, 1fr); gap: 44px; padding: 0; } .dl-w li:nth-child(n) { top: 0; display: block; grid-row: auto; } .dl-w .dl-e { margin: 0; } .dl-f { height: 64vw; } .dl-f text { font-size: 25px; }
+    .dl-n { padding: 72px var(--pad) 56px; } .dl-w { gap: 34px; } .dl-w > * { grid-area: auto; } .dl-w h2 { width: auto; } .dl-w ol { grid-template: none / minmax(0, 1fr); gap: 44px; padding: 0; } .dl-w li:nth-child(n) { top: 0; display: block; grid-row: auto; } .dl-w .dl-e { margin: 0; } .dl-f { height: 76vw; } .dl-f text { font-size: 25px; }
   }
 </style>

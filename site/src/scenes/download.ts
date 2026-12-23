@@ -60,12 +60,17 @@ async function pair(root: HTMLElement, caps: HTMLElement, desk: boolean): Promis
   let key: Spot | null = null, sky: Spot | null = null, stop: (() => void) | undefined;
   const look = (e: Event) => { const li = (e.target as Element).closest("[data-cap]"); key = li && crowd.at(li); }, away = () => { key = null; };
   caps.addEventListener("pointerover", look); caps.addEventListener("focusin", look); caps.addEventListener("pointerleave", away); caps.addEventListener("focusout", away);
-  crowd.before = () => { for (const a of crowd.actors) a.look = sky ?? key; };
-  const hop = (i: number) => () => Object.assign(crowd.actors[i]!, { hit: crowd.t, joy: 1, rise: 0.14 });
+  // 键盘挡着下半张脸，越往下看就越往上探，眼睛才一直露在外面。手机上头顶就是字，看得不那么低，也少探一点
+  const phone = matchMedia("(max-width: 760px)");
+  crowd.before = () => {
+    const [low, high] = phone.matches ? [0.3, 0.16] : [9, 1], to = sky ?? key;
+    for (const a of crowd.actors) { a.look = to && { x: to.x, y: Math.min(to.y, a.y + a.r * low) }; a.rise = Math.min(high, a.joy * 0.14 + Math.max(0, -a.now.pitch) * 0.8); }
+  };
+  const hop = (i: number) => () => Object.assign(crowd.actors[i]!, { hit: crowd.t, joy: 1 });
   return (file) => {
     stop?.(); sky = null;
     stop = cue([0, hop(0)], [0.08, hop(1)], [0.95, () => {
-      for (const a of crowd.actors) a.joy = a.rise = 0;
+      for (const a of crowd.actors) a.joy = 0;
       if (file && desk) { const c = canvas.getBoundingClientRect(); sky = { x: innerWidth - c.left - 60, y: -c.top - 40 }; }
     }], [2.95, () => { sky = null; }]);
   };
