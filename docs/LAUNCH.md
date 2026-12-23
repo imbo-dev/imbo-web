@@ -42,6 +42,7 @@
 - [ ] 换掉 `site/src/config/links.ts` 里标「占位」的四个地址：Mac 安装包、iPhone 下载页、安卓下载页、自架服务器说明（U 给地址，A 改）
 - [ ] 隐私政策和服务条款还是 1.x 的内容，没写桌面端、手机 App 和会话记录同步；要不要先改由 U 定
 - [ ] `site/src/config/tools.ts` 的名单与上线当天真能用的工具一致，价格与 `../docs/DESIGN.md` 一致（A）
+- [ ] 手机那一屏演示的是一个 Codex 会话问你同不同意。上线时只有 Claude Code 能在手机上点同意的话，把这个会话换成 Claude Code：`site/src/copy/` 两个文件里「优惠券叠加规则」/「Coupon stacking」的两处，和 `site/src/sections/Phone.astro` 里它的 `tool="codex"`（A）
 - [ ] 在 `site/` 跑一次 `pnpm brand`，没有新变化（A）
 - [ ] 发布后把 `../docs/SEO.md` 的站点事实、基线和变更日志补上（A）
 
