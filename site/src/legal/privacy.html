@@ -63,13 +63,13 @@
 <p>We use these companies to run Imbo. They process data only to provide their service to us.</p>
 <ul>
 <li><strong>Amazon Web Services</strong> runs the server and stores its backups, in the Hong Kong region.</li>
-<li><strong>Resend</strong> sends our emails: sign-in codes, download links you ask for, notices about suspended accounts, and the notices that tell us about new reports.</li>
+<li><strong>Resend</strong> sends our emails: sign-in codes, download links you ask for, and the notices that tell us about new reports.</li>
 <li><strong>Cloudflare</strong> serves the website and the web app, runs DNS for imbo.dev, and counts website visits.</li>
 <li><strong>Expo</strong> passes notifications from our server to Apple.</li>
 <li><strong>Apple</strong> delivers notifications to iPhones.</li>
 <li><strong>Migadu</strong> hosts the support@imbo.dev mailbox.</li>
 </ul>
-<p>Imbo itself is downloaded straight from GitHub, and computers running it look there for new versions. The command-line program, which also runs in the background, looks when it starts and then once a day. The Mac app looks when you open it and then every 6 hours while it's open. If it can't reach GitHub, it tries again after 10 minutes and then at longer and longer intervals, up to 6 hours. It also looks when our server says the app is too old. GitHub sees the computer's IP address and the name and version of the program making the request, but nothing about your Imbo account.</p>
+<p>Imbo itself is downloaded straight from GitHub, and computers running it look there for new versions. The command-line program, which also runs in the background, looks when it starts and then once a day. The Mac app looks when you open it and then every 6 hours while it's open. If it can't reach GitHub, it tries again after 10 minutes and then at longer and longer intervals, up to 6 hours. It also looks when our server says the app is too old. The Android app from our website also looks once a day while you use it, or again after an hour if it can't reach GitHub; versions from an app store don't. GitHub sees the IP address of the computer or phone and the name and version of the program making the request, but nothing about your Imbo account.</p>
 <h2 id="privacy-7"><span>7</span>Where your data is stored</h2>
 <p>Imbo's data is stored on AWS in Hong Kong. Our providers may process it in other countries, so your data may be handled outside the country you live in.</p>
 <p>Some of it is also on your own devices:</p>
