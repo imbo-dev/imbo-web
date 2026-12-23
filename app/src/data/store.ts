@@ -278,7 +278,8 @@ async function load(key: ListKey, quiet = false) {
     const data = await fetchers[key]()
     if (seq[key] !== n) return
     const blocks = key === "blocks" && dataOf(state.blocks)
-    set({ [key]: ready(data) })
+    if (key === "agents" && shown) showAgents(() => data as MyAgent[])
+    else set({ [key]: ready(data) })
     if (blocks && idsOf(blocks) !== idsOf(data as Block[])) regroup()
     if (key === "agents" || key === "conversations") showAll()
     if (key === "groups") missingChannels()
@@ -299,25 +300,51 @@ async function loadRequests() {
 
 export const retry = (key: ListKey) => load(key)
 
-async function loadAsks() {
-  const n = turn("asks")
-  try {
-    const asks = await api.asks()
-    if (seq.asks !== n) return
-    set({ asks })
-  } catch (e) {
-    expired(e)
+/** What is known of my sessions and not shown yet, in the order it came; `n`: the load it is shown along with. */
+let later: { n: number; change: (mine: MyAgent[]) => MyAgent[] }[] = []
+const stuck = (mine: MyAgent[]) => mine.flatMap((a) => (a.online && a.state === "stuck" ? a.id : [])).join()
+/** One that gets stuck, or no longer is, takes or gives back the count of a job that waits: it is shown along with that. */
+function showAgents(change: (mine: MyAgent[]) => MyAgent[]) {
+  const mine = dataOf(state.agents)
+  if (!mine) return
+  const agents = change(later.reduce((a, l) => l.change(a), mine))
+  if (stuck(agents) !== stuck(mine) && state.programs.some((p) => p.questions)) {
+    later.push({ n: (seq.waits ?? 0) + 1, change })
+    return void loadWaits()
   }
+  later = []
+  set({ agents: ready(agents) })
 }
-export async function loadPrograms() {
-  if (state.programsWhy) set({ programsWhy: undefined })
-  try {
-    const { programs, per_day, today } = await api.programs()
-    set({ programs, jobsToday: { per_day, today }, jobsAt: state.jobsAt + 1 })
-  } catch (e) {
-    if (!expired(e) && !state.jobsAt) set({ programsWhy: messageOf(e) })
-  }
+
+/** Of the loads of what waits: the last shown and when, the last one my programs were wanted of, the last shown that had them. */
+const waits = { shown: 0, at: 0, wanted: 0, had: 0 }
+/**
+ * What waits for me: what my sessions ask and, `jobs` or while one of theirs waits, my programs. A session on a card or
+ * stuck counts for its job (`on_cards`). One shown before the other, the two would count twice for a moment, or not at
+ * all: they change together.
+ */
+async function loadWaits(jobs = false) {
+  const n = turn("waits")
+  if (jobs) waits.wanted = n
+  const its = waits.wanted > waits.had
+  if (its && state.programsWhy) set({ programsWhy: undefined })
+  const [asks, programs] = await Promise.allSettled([api.asks(), its || state.programs.some((p) => p.questions) ? api.programs() : undefined])
+  // Something changed since: the next one has that. Where the next ones keep coming, what is here is shown after a while.
+  if (n < waits.shown || (n !== seq.waits && Date.now() - waits.at < 3000)) return
+  const why = programs.status === "rejected" && programs.reason
+  if ((asks.status === "rejected" && expired(asks.reason)) || (why && expired(why))) return
+  Object.assign(waits, { shown: n, at: Date.now(), ...(programs.status === "rejected" || programs.value ? { had: n } : {}) })
+  const got = programs.status === "fulfilled" && programs.value, mine = dataOf(state.agents), told = later.filter((l) => l.n <= n)
+  later = later.filter((l) => l.n > n)
+  set({
+    ...(asks.status === "fulfilled" && { asks: asks.value }),
+    ...(told.length && mine && { agents: ready(told.reduce((a, l) => l.change(a), mine)) }),
+    ...(got && { programs: got.programs, jobsToday: { per_day: got.per_day, today: got.today }, jobsAt: state.jobsAt + (its ? 1 : 0) }),
+    ...(why && !state.jobsAt && { programsWhy: messageOf(why) }),
+  })
+  if (told.length) showAll()
 }
+export const loadPrograms = () => loadWaits(true)
 /**
  * My yes or no to what a session asks. Settled elsewhere first, the card says so once it's fetched again. Throws ApiError
  * when refused.
@@ -325,12 +352,14 @@ export async function loadPrograms() {
 export async function answerAsk(id: string, allow: boolean) {
   try {
     const ask = await api.answerAsk(id, allow)
-    turn("asks")
     set({ asks: state.asks.map((a) => (a.id === id ? ask : a)) })
+    // What is on its way may be from before the answer.
+    waits.shown = turn("waits")
+    void loadWaits()
   } catch (e) {
     if (expired(e)) return
     const err = asApiError(e)
-    if (err.status === 409 || err.status === 404) return loadAsks()
+    if (err.status === 409 || err.status === 404) return loadWaits()
     throw err
   }
 }
@@ -556,7 +585,7 @@ export function dropReceipts(messageId: number) {
 /** Opening the sessions or the contacts brings presence up to date. */
 export function refreshList(key: ListKey) {
   if (key === "contacts") loadRequests()
-  if (key === "agents") loadAsks()
+  if (key === "agents") loadWaits()
   const group = key === "groups" && shownGroup(state)
   if (group) return Promise.all([load(key, true), loadChannels(group.id)])
   return load(key, true)
@@ -1227,7 +1256,7 @@ function refetch({ area, conversation, group }: Moved) {
     case "requests":
       return void loadRequests()
     case "asks":
-      return void loadAsks()
+      return void loadWaits()
     case "programs":
       return void loadPrograms()
     case "messages": {
@@ -1299,9 +1328,8 @@ function changed(change: Moved) {
 }
 /** What a session is doing now, as told; it isn't asked for again. */
 function doing({ agent_id, ...now }: Activity) {
-  const agents = dataOf(state.agents)
-  if (agents?.some((a) => a.id === agent_id))
-    set({ agents: ready(agents.map((a) => (a.id === agent_id ? { ...a, state: now.state, doing: now.doing, stuck_on: now.stuck_on, state_at: now.state_at } : a))) })
+  if (dataOf(state.agents)?.some((a) => a.id === agent_id))
+    showAgents((mine) => mine.map((a) => (a.id === agent_id ? { ...a, state: now.state, doing: now.doing, stuck_on: now.stuck_on, state_at: now.state_at } : a)))
 }
 
 // The server says what changed as it happens; the polls below stay as a fallback.
@@ -1321,7 +1349,7 @@ function tick() {
   load("conversations", true)
   load("groups", true)
   load("agents", true)
-  loadAsks()
+  loadWaits()
   for (const k of openKeys.keys()) if (k.startsWith("c:")) newer(k)
   sendAllWaiting()
 }
@@ -1365,6 +1393,7 @@ document.addEventListener("visibilitychange", () => {
 function begin(account: Account, isNew = false) {
   forget(String(account.id))
   set(fresh(account, isNew))
+  later = []
   // Its mark, so that whoever signs in after it is known to be somebody else.
   keep({})
   const { group, folded = [], removed = {}, drafts: written = {}, outbox = {} } = kept()
@@ -1373,7 +1402,6 @@ function begin(account: Account, isNew = false) {
   set({ group, folded, removed, outbox: unsent(outbox), drafted: Object.fromEntries([...drafts].filter(([, text]) => text.trim())) })
   for (const key of Object.keys(fetchers) as ListKey[]) load(key)
   loadRequests()
-  loadAsks()
   loadPrograms()
   startPolling()
   sendAllWaiting()

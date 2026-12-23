@@ -183,7 +183,8 @@ def ask(*command):
 
 def job(*task):
     """A program hands over a job to a second computer of alice's, played by this until the job is over. Its tool stops on a
-    card in its session first; then the job itself has a question."""
+    card in its session, which gives way to the tool's own question at the computer; then on one that is answered; then
+    the job itself has a question."""
     J.P = P
     home = f"{L}/mini"
     if not os.path.exists(home):
@@ -197,15 +198,39 @@ def job(*task):
         do("DELETE", f"/v1/programs/{p['id']}", alice)
     id, key, secret = J.add(pc, "Error watcher")
     j, actor = J.begin(pc, key, task=" ".join(task) or "Checkout answers 502 since 14:20. Find out why.")
-    card = str(uuid.uuid4())
-    pc.send({"type": "ask", "ask_id": card, "tool": "claude-code", "session_id": actor.split(":")[1], "about": "command",
-             "content": {"command": "fly logs --app shop"}, "partial": False})
-    pc.send({"type": "job_stuck", "job_id": j, "content": {"question": "Claude Code: approve Bash: fly logs --app shop"}, "ask_id": card})
+    session = actor.split(":")[1]
+
+    def stops():
+        card = str(uuid.uuid4())
+        pc.send({"type": "ask", "ask_id": card, "tool": "claude-code", "session_id": session, "about": "command",
+                 "content": {"command": "fly logs --app shop"}, "partial": False})
+        stuck({"question": "Claude Code: approve Bash: fly logs --app shop"}, ask_id=card)
+        return card
+
+    def stuck(content, **more):
+        pc.send({"type": "job_stuck", "job_id": j, "content": content, **more})
+
+    def at(state, **more):
+        pc.send({"type": "activity", "sessions": [{"tool": "claude-code", "session_id": session, "state": state, **more}]})
+    card = stops()
+    print("stopped", flush=True)
+    time.sleep(2.5)
+    pc.send({"type": "ask_over", "ask_id": card})
+    time.sleep(0.3)
+    at("stuck", stuck_on="other")
+    time.sleep(0.3)
+    stuck({"question": "Claude Code: approve Bash: fly logs --app shop"})
+    print("at the computer", flush=True)
+    time.sleep(2)
+    at("busy")
+    stuck({})
+    J.until(key, j, lambda j: j["state"] == "working")
+    card = stops()
     print(json.dumps({"program": id, "job": j, "card": card}), flush=True)
     f = pc.got("ask_answer", wait=600)
     print(json.dumps(f), flush=True)
     pc.send({"type": "ask_heard", "ask_id": card})
-    pc.send({"type": "job_stuck", "job_id": j, "content": {}})
+    stuck({})
     J.until(key, j, lambda j: j["state"] == "working")
     s, b, _ = pc.report(j, actor, "ask", "production", question="The error came with release 421. Roll back to 420?", command="fly deploy --image shop:420")
     assert s == 200, (s, b)
