@@ -480,7 +480,7 @@ await run({
     stage("say", "bob", "alice", `Ask it yourself (${once})`)
     await step("a message to someone can go to a session of theirs, and says so", a, async () => {
       await chat(a, "bob")
-      await a.key("Message bob's inbox").click()
+      await a.key("To bob's inbox").click()
       await a.page.getByRole("group", { name: "To", exact: true }).getByRole("button", { name: /Payments API/ }).click()
       await a.page.locator(".comp").getByRole("button", { name: /Payments API/ }).waitFor()
       await sends(a, `Why 30 seconds (${once})?`)
@@ -944,7 +944,7 @@ await run({
       const [saved] = await Promise.all([a.page.waitForEvent("download"), a.key("Save to Downloads").click()])
       must(/^Imbo .*\.png$/.test(saved.suggestedFilename()), `saved as ${saved.suggestedFilename()}`)
       must(fs.readFileSync(await saved.path()).subarray(1, 4).toString() === "PNG", "a PNG")
-      await a.page.getByRole("dialog", { name: "As image" }).waitFor({ state: "detached" })
+      await a.page.getByRole("dialog", { name: "Save as image" }).waitFor({ state: "detached" })
       await bar.waitFor({ state: "detached" })
     })
   },

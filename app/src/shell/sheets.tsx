@@ -47,7 +47,7 @@ export const SHEETS: { [N in Name]: Form<N> } = {
   section: { title: ({ sheet }) => (sheet.id === undefined ? t("Add a section") : t("Rename section")), Body: SectionForm },
   face: { title: () => t("Change picture"), Body: FaceForm, cls: "is-faces" },
   rename: { title: () => t("Rename"), Body: RenameForm },
-  image: { title: () => t("As image"), Body: ImageForm, cls: "is-shot" },
+  image: { title: () => t("Save as image"), Body: ImageForm, cls: "is-shot" },
   forward: { title: () => t("Forward to"), Body: ForwardForm, cls: "is-fwd" },
   record: { title: ({ sheet }) => whence(sheet.message.forward!.source), Body: RecordView, cls: "is-rec" },
   report: { title: ({ sheet }) => t("Report {name}", { name: sheet.person }), Body: ReportForm },

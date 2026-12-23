@@ -2,6 +2,7 @@ import { startPick } from "@/chat/message"
 import { attach, dataOf, forwardTo, getState, openDraft, replyTo, send, subscribe, type ThreadKey } from "@/data/store"
 import { hear } from "@/data/online"
 import { setLanguage } from "@/i18n"
+import { fillIn } from "@/ui/frame"
 import { openSheet, setUi, toggleMenu } from "@/ui/state"
 import { ASKS, at, PEOPLE, ref, TOPIC, type World } from "./world"
 
@@ -65,6 +66,7 @@ function fresh(w: World) {
   w.groups = []
   w.requests = []
   w.agents = []
+  w.contacts = []
   localStorage.removeItem("imbo.page")
 }
 
@@ -88,6 +90,9 @@ const SCENES: Record<string, Scene> = {
   offline: { path: "/sessions/refund", after: (w) => ((w.net = "busy"), send("a:refund", "refund", "顺便把上周的也对一遍。"), void setTimeout(() => ((w.net = "down"), hear(false), send("a:refund", "refund", "按银行时间补记。")), 500)) },
   topic: { path: `${CANARY}/143`, before: topic },
   wrap: { path: `${CANARY}/143`, before: topic, after: () => (setUi({ wrap: { id: 143, text: "" } }), void openDraft(143)) },
+  "hover-topic": { path: `${CANARY}/143`, before: topic, after: (w) => toggleMenu(`more:${w.nr(202)}`) },
+  hover: { path: CANARY, after: (w) => toggleMenu(`more:${w.nr(10)}`) },
+  seen: { path: CANARY, after: (w) => toggleMenu(`seen:${w.nr(7)}`) },
   "topic-done": { path: `${CANARY}/143`, before: closed },
   sessions: { path: "/sessions/lcp" },
   "session-info": { path: "/sessions/checkout", after: () => setUi({ info: true, ending: "checkout" }) },
@@ -99,6 +104,7 @@ const SCENES: Record<string, Scene> = {
   "no-hit": { path: CANARY, after: () => setUi({ palette: "海报" }) },
   person: { path: "/contacts" },
   empty: { path: "/chats", before: fresh },
+  chats: { path: "/chats", before: () => keepLater("c:133", "明天上午十点前把窗口定下来") },
   "group-menu": { path: CANARY, after: () => toggleMenu("group") },
   "group-new": { path: "/groups/new" },
   "group-wait": {
@@ -120,7 +126,9 @@ const SCENES: Record<string, Scene> = {
   "set-folk": { path: `${G}/settings/members` },
   "set-hash": { path: `${G}/settings/channels`, before: (w) => void w.chats.push({ ...w.chats[4], id: 107, name: "2.2 灰度", archived: true, unread: 0, at: 0 }) },
   "hash-edit": { path: `${G}/104`, after: () => openSheet({ name: "channel", group: 7042118, id: 104 }) },
-  add: { path: "/contacts/new" },
+  add: { path: "/contacts/new", before: () => fillIn("new-contact", { key: "58820146" }) },
+  "add-none": { path: "/contacts/new" },
+  block: { path: `/contacts/${PEOPLE.sasha.id}?ask=block` },
   share: { path: `/contacts/${PEOPLE.lin.id}`, after: () => openSheet({ name: "share", account: PEOPLE.lin.id }) },
   report: { path: `/contacts/${PEOPLE.sasha.id}`, after: () => openSheet({ name: "report", account: PEOPLE.sasha.id, person: "Sasha Moreau" }) },
   blocked: { path: `/contacts/${PEOPLE.sasha.id}`, before: (w) => { w.blocks.push({ account: ref("sasha"), created_at: at("12:00") }); w.contacts.find((c) => c.id === PEOPLE.sasha.id)!.blocked = true } },
@@ -140,7 +148,7 @@ const SCENES: Record<string, Scene> = {
   "prog-late": { path: set("programs", "mon", "j4") },
   "prog-lost": { path: set("programs", "mon", "j1"), before: (w) => (lose("mini")(w), void (w.jobs.find((j) => j.id === "j1")!.computer_online = false)) },
   "prog-none": { path: set("programs"), before: (w) => ((w.programs = []), void (w.jobs = [])) },
-  "prog-knock": { path: "/sessions/checkout", before: jobAsks },
+  "prog-knock": { path: innerWidth < 700 ? "/sessions" : "/sessions/checkout", before: jobAsks },
   delete: { path: set("account"), after: () => openSheet({ name: "delete-account" }) },
   mail: { path: set("account"), after: () => openSheet({ name: "email" }) },
   lost: { path: "/sessions/refund", before: lose("mini") },
@@ -163,7 +171,6 @@ const SCENES: Record<string, Scene> = {
   "p-person": { path: `/contacts/${PEOPLE.lin.id}` },
   "p-login": { path: "/login", before: (w) => void (w.signed = false) },
   "p-image-card": { path: CANARY, after: (w) => openSheet({ name: "image", key: canary, ids: [7, 8, 9].map(w.nr) }) },
-  chats: { path: "/chats" },
   group: { path: "/groups/7042118" },
   hear: { path: CANARY, after: () => openSheet({ name: "hears", id: 103 }) },
   session: { path: "/sessions/refund" },
@@ -172,7 +179,7 @@ const SCENES: Record<string, Scene> = {
   contacts: { path: "/contacts" },
   me: { path: "/settings" },
   join: { path: `${CANARY}/143`, before: topic, after: () => openSheet({ name: "join", id: 143 }) },
-  "hash-menu": { path: "/groups/7042118", after: () => openSheet({ name: "channel-menu", id: 105 }) },
+  "hash-menu": { path: "/groups/7042118", after: () => (innerWidth < 700 ? openSheet({ name: "channel-menu", id: 105 }) : toggleMenu("chan:105", { x: 118, y: 292 })) },
   ses: { path: "/sessions/refund", after: () => openSheet({ name: "session-menu", agent: "refund" }) },
   "group-find": { path: "/groups/new" },
   invites: { path: "/i/7Qk2mX4p7Qk2mX4p" },

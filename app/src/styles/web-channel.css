@@ -6,7 +6,7 @@
 
 /* 谁在听 */
 .mem-q { margin: 4px 0 8px; gap: 8px; font-size: var(--t-body); } .mem-q > svg { flex: none; color: var(--semantic-color-icon-muted); }
-.mems h4 .ghost { margin-left: auto; } .phone .mems h4 .ghost { margin-block: -10px; }
+.mems h4 .ghost { margin: 0 -4px 0 auto !important; } .phone .mems h4 { align-items: center; } .phone .mems h4 .ghost { margin: -12px -12px -12px auto !important; } .phone .mems h4 .ghost svg { width: 20px; height: 20px; } .wide .mems .finder-l { margin-inline: -8px; }
 .mems .finder { padding-bottom: 12px; }
 button.mem { width: calc(100% + 16px); box-sizing: border-box; margin-inline: -8px; padding: 0 8px !important; border-radius: var(--semantic-radius-md); }
 

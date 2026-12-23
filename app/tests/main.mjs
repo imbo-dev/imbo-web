@@ -1,7 +1,7 @@
 // The main ways through the web app; how to run it is in kit.mjs. Each part goes on from what `stage.py up` and the parts
 // before it left.
 import fs from "node:fs"
-import { at, going, kept, L, once, rest, run, sees, stage, step, tool, until, visit } from "./kit.mjs"
+import { at, expects, going, kept, L, once, rest, run, sees, stage, step, tool, until, visit } from "./kit.mjs"
 
 await run({
   async signin() {
@@ -276,6 +276,28 @@ await run({
       await a.page.getByRole("button", { name: /From.*payments/ }).last().click()
       await a.page.getByRole("log", { name: "Forwarded chat" }).getByText("Refunds over 500 fail").waitFor()
       await a.snap("record")
+    })
+  },
+
+  async lost() {
+    const a = await visit("alice"), file = /\/src\/shell\/rest/, said = a.page.getByText("This page couldn't be loaded.")
+    await a.enter()
+    expects(a, /ERR_FAILED/)
+    await a.page.route(file, (r) => r.abort())
+    await step("a part of the app that can't be had is said over the page, which goes on", a, async () => {
+      await a.go("/sessions")
+      await a.key("New").click()
+      await said.waitFor()
+      await a.page.keyboard.press("Escape")
+      await said.waitFor({ state: "detached" })
+      await a.key(/more|Release notes/).first().waitFor()
+    })
+    await step("and is there once it's asked for again", a, async () => {
+      await a.go("/settings/account")
+      await said.waitFor()
+      await a.page.unroute(file)
+      await a.key("Try again").click()
+      await sees(a, "Account ID")
     })
   },
 

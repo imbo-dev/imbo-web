@@ -64,7 +64,7 @@ function MailLink({ mail }: { mail: string }) {
     })
   return (
     <>
-      <Line icon={<I of={Mail} size={18} />} name={t("Send yourself the download link")} sub={mail}>
+      <Line icon={<I of={Mail} size={18} />} name={t("Download link")} sub={mail}>
         <Key look="plain" sm busy={busy} disabled={wait > 0} onClick={() => void go()}>
           {wait > 0 ? t("Again in {n} s", { n: wait }) : t("Email it to me")}
         </Key>

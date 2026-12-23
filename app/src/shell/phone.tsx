@@ -228,6 +228,12 @@ const Plain = ({ title, bare, children }: { title: string; bare?: boolean; child
   </section>
 )
 
+const lostPage = (x: ReactNode) => (
+  <Plain title="" bare>
+    {x}
+  </Plain>
+)
+
 const more = ({ c, x }: Subject) => (x ? openSheet({ name: "session-menu", agent: x.id }) : c?.kind === "direct" ? navigate(`${location.pathname}/who`) : c && openSheet({ name: "channel-menu", id: c.id }))
 
 function ChatPage({ s, u, dev, sub }: View & { sub: Subject }) {
@@ -298,7 +304,7 @@ function Page({ s, u, dev, at }: View & { at: Place }) {
     )
   if (at.tab === "me")
     return (
-      <Part of={rest}>
+      <Part of={rest} lost={lostPage}>
         {({ Settings, settingsTitle }) => (
           <Plain title={settingsTitle(s, at.set!)}>
             <Settings {...x} part={at.set!} />
@@ -314,7 +320,7 @@ function Page({ s, u, dev, at }: View & { at: Place }) {
         </Listed>
       </Plain>
     ) : at.set?.[0] === "sessions" ? (
-      <Part of={rest}>
+      <Part of={rest} lost={lostPage}>
         {({ MinePage, mineTitle }) => (
           <Plain title={mineTitle(s, g)} bare>
             <div className="pscroll pgx on-p">
@@ -389,7 +395,7 @@ export function Mobile({ s, u, dev, path }: View & { path: string }) {
           <Palette s={s} q={u.palette ?? ""} dev={dev} />
         </section>
       </Stay>
-      <Stay on={!!u.sheet}>{u.sheet && <Part of={rest}>{({ SHEETS }) => <PhoneSheet {...x} sheet={u.sheet!} SHEETS={SHEETS} />}</Part>}</Stay>
+      <Stay on={!!u.sheet}>{u.sheet && <Part of={rest} lost={(x) => <BottomSheet k="lost">{x}</BottomSheet>}>{({ SHEETS }) => <PhoneSheet {...x} sheet={u.sheet!} SHEETS={SHEETS} />}</Part>}</Stay>
       <Stay on={!!u.view} ms={240}>
         {u.view && <Viewer dev={dev} view={u.view} />}
       </Stay>

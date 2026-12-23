@@ -60,9 +60,9 @@ export function Whom({ s, u, sub, dev, listed }: { s: State; u: Ui; sub: Subject
         <button type="button" className={cls} aria-expanded={u.menu?.name === name} onClick={() => (dev === "p" ? setUi({ sheet: { name: "send-to", key } }) : toggleMenu(name))}>
           <span>
             {x ? (
-              <Bold words={x.title} say={(to) => (x.online ? t("Message {to}", { to }) : t("To {to}, once it's back online", { to }))} />
+              <Bold words={x.title} say={(to) => (x.online ? t("To {to}", { to }) : t("To {to}, once it's back online", { to }))} />
             ) : (
-              <Bold words={t("{name}'s inbox", { name: peer })} say={(to) => t("Message {to}", { to })} />
+              <Bold words={t("{name}'s inbox", { name: peer })} say={(to) => t("To {to}", { to })} />
             )}
           </span>
           <I of={ChevronDown} size={13} />

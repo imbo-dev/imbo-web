@@ -19,7 +19,7 @@ export const zh = {
   "Uploading…": "正在上传…",
   "Remove {name}": "移除{name}",
   "A message can carry at most {n} files.": "一条消息最多带 {n} 个文件。",
-  "Message {to}": "发给 {to}",
+  "To {to}": "发给 {to}",
   "Send": "发送",
   "Messages can be up to 32,000 characters. This one has {n}.": "一条消息最多 32,000 个字符，这条有 {n} 个。",
   // messages
@@ -178,6 +178,7 @@ export const zh = {
   "Profile photo": "头像",
   "Remove photo": "移除头像",
   "Change email": "换邮箱",
+  "Change|email": "换邮箱",
   "Change": "更改",
   "Delete account": "删除账号",
   // sign in
@@ -434,6 +435,7 @@ export const zh = {
   "{n} picked": "选了 {n} 条",
   "Copy text": "复制文字",
   "As image": "存成图",
+  "Save as image": "存成图",
   "Stop picking": "不选了",
   "What came of it": "结论",
   "Keep talking": "再聊聊",
@@ -1056,7 +1058,7 @@ export const zh = {
   "On. Change it at that computer.": "开着，要到那台电脑上改",
   "Off. Change it at that computer.": "关着，要到那台电脑上改",
   "Connected coding tools": "接上的编程工具",
-  "Send yourself the download link": "把下载链接发给自己",
+  "Download link": "下载链接",
   "Again in {n} s": "{n} 秒后能再发",
   "Get the phone app": "装手机 App",
   "Open {site} on your phone to download it": "用手机打开 {site} 下载",

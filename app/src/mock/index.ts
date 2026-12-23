@@ -229,7 +229,7 @@ export const mock: DataLayer = {
   likes: (c, after) => answer(() => w.messages.filter((m) => m.conversation.id === c && m.id > after && m.likes.length).map(({ id, likes }) => ({ id, likes }))),
   asks: () => answer(() => w.asks),
   answerAsk: (id, allow) => answer(() => (tell("asks"), Object.assign(w.asks.find((a) => a.id === id)!, { answered_at: now(), allow, by: "web" })), 200),
-  programs: () => answer(() => ({ programs: withJobs(), per_day: 100, today: w.programs.reduce((n, p) => n + p.today, 0) })),
+  programs: () => answer(() => ({ programs: withJobs(), per_day: 50, today: w.programs.reduce((n, p) => n + p.today, 0) })),
   program: (id) => answer(() => theProgram(id), 200),
   changeProgram: (id, change) => answer(() => (Object.assign(w.programs.find((p) => p.id === id)!, change), tell("programs"), theProgram(id)), 200),
   stopPrograms: () => answer(() => { for (const p of w.programs) p.on = false; tell("programs") }, 200),
@@ -367,7 +367,7 @@ export const mock: DataLayer = {
       results: to.map((x, i) => {
         const a = "session" in x ? mine(x.session) : undefined
         const c = a ? undefined : w.chats.find((k) => k.to === (x as { to: string }).to || String(k.id) === (x as { to: string }).to || (k.peer && String(k.peer.id) === (x as { to: string }).to))
-        const m = say(cids[i], { body, conversation: c ? nameOf(c) : { kind: "direct", id: 130, peer: { id: ME.id, name: ME.name } }, to: a && w.slim(a), forward: recordOf(ids), state: a && "delivered" })
+        const m = say(cids[i], { body, conversation: c ? nameOf(c) : { kind: "direct", id: 130, peer: { id: ME.id, name: ME.name } }, to: a && w.slim(a), forward: recordOf(ids), state: a && "delivered", receipts: a ? { read: 1, total: 1 } : { read: 0, total: c?.listening?.length ?? c?.sessions?.length ?? 1 } })
         return { client_msg_id: cids[i], message_id: m.id, conversation: m.conversation }
       }),
     }).results, 500),

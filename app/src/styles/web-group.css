@@ -39,4 +39,4 @@ button.grip { flex: none; margin: 0 -12px 0 -6px; padding: 12px 6px !important; 
 .me-card span:not(.avatar) { min-width: 0; } .me-card b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wide .comp-c + .comp-c > .line { width: calc(100% + 16px); } .wide .set-c > .mem-none { padding-inline: 8px; } .phone .set-c > .halt { margin: 0 8px 16px; }
 .slot { scroll-margin-block: 12px; }
-.phone .field > span:first-child { width: 104px; } .field > span:first-child:has(+ .grow) { flex: 0 1 auto; width: auto; }
+.phone:lang(en) .field > span:first-child { width: 104px; } .field > span:first-child:has(+ .grow) { flex: 0 1 auto; width: auto; }

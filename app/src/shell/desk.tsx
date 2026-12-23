@@ -26,7 +26,7 @@ import { Item, Menu, Modal } from "@/ui/frame"
 import { F, I } from "@/ui/icons"
 import { Part } from "@/ui/part"
 import type { View } from "@/ui/props"
-import { besideShown, getUi, openSheet, setUi, showBeside, toggleMenu, useBand, type Sheet } from "@/ui/state"
+import { besideShown, closeSheet, getUi, openSheet, setUi, shutSet, showBeside, toggleMenu, useBand, type Sheet } from "@/ui/state"
 import { ChatRows, chatActs, Directory } from "./lists"
 import { Nothing } from "./nothing"
 import { Palette, PALETTE_KEYS } from "./palette"
@@ -489,6 +489,12 @@ function Dialog({ s, u, dev, sheet, SHEETS }: View & { sheet: Sheet; SHEETS: Res
   )
 }
 
+const lostOver = (close: () => void) => (x: ReactNode) => (
+  <Modal bare title={t("This page couldn't be loaded.")} onClose={close}>
+    {x}
+  </Modal>
+)
+
 /** `at`: the place that is open; `over`: settings open over it. */
 export function Desk({ s, u, dev, at: asked, over }: View & { at: Place; over?: Place }) {
   const band = useBand(), first = firstIn(s, asked), at = (over && first && placeOf(first)) || asked
@@ -509,8 +515,8 @@ export function Desk({ s, u, dev, at: asked, over }: View & { at: Place; over?: 
       <Main s={s} u={u} dev={dev} at={at} />
       <RowMenu s={s} u={u} />
       {u.palette !== null && <Palette s={s} q={u.palette} dev={dev} />}
-      {over && <Part of={rest}>{({ Settings, GroupSet }) => (over.tab === "me" ? <Settings s={s} u={u} dev={dev} part={over.set!} /> : g && <GroupSet s={s} u={u} dev={dev} g={g} part={over.set!} />)}</Part>}
-      {u.sheet && <Part of={rest}>{({ SHEETS }) => <Dialog s={s} u={u} dev={dev} sheet={u.sheet!} SHEETS={SHEETS} />}</Part>}
+      {over && <Part of={rest} lost={lostOver(shutSet)}>{({ Settings, GroupSet }) => (over.tab === "me" ? <Settings s={s} u={u} dev={dev} part={over.set!} /> : g && <GroupSet s={s} u={u} dev={dev} g={g} part={over.set!} />)}</Part>}
+      {u.sheet && <Part of={rest} lost={lostOver(closeSheet)}>{({ SHEETS }) => <Dialog s={s} u={u} dev={dev} sheet={u.sheet!} SHEETS={SHEETS} />}</Part>}
       {u.view && <Viewer dev={dev} view={u.view} />}
     </div>
   )

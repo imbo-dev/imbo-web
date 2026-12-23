@@ -125,7 +125,7 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; scrollba
 @media (prefers-reduced-motion: reduce) { .is-in, .is-pop, .side, .viewer, .scrim, .modal { animation-duration: 1ms !important; } .spin svg { animation-duration: 2.4s; } }
 
 /* 消息旁那排键：键盘走到时也露出来；没有鼠标的平板点一下这条消息就出来 */
-.tools:has(:focus-visible) { opacity: 1; pointer-events: auto; } @media (hover: none) { .wide .m-line { cursor: pointer; } }
+.tools:has(:focus-visible), .m-body:has(> .m-line > .m-extra:hover) > .m-line .tools { opacity: 1; pointer-events: auto; } @media (hover: none) { .wide .m-line { cursor: pointer; } }
 /* 申请的人叫什么、编号多少，一行里 */
 .ask-h > span { min-width: 0; } .ask-h + .yesno { margin-top: 12px; } .ask-h .ask-n { display: flex; align-items: baseline; gap: 6px; } .ask-n > b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ask-n > small { flex: none; }
 .seekbar .retry { flex: none; margin: 0 !important; } .seekbar .retry + *, .seekbar small:empty { display: none; }
@@ -141,3 +141,12 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; scrollba
 /* 窄到 320（老的小手机，或把宽屏放大到 400%） */
 .mob { --bw: min(292px, 100vw - 68px); } .mob .m.is-pick { --bw: min(292px, 100vw - 104px); } .phone .set-c { grid-template-columns: minmax(0, 1fr); } .phone :is(.field, .seekbar) .well { min-width: 0; } .mob .m.is-pick .m-body { grid-template-columns: minmax(0, 1fr); }
 @media (max-width: 359px) { .phone .skin { flex: 1; min-width: 0; } .phone .skin-p { width: 100%; } .phone .tabs.is-flat, .phone .g-top { flex-wrap: wrap; } .phone .pickbar > .key svg, .phone .pickbar > .key .done-i { display: none; } }
+/* 英文比中文宽的地方（原型的 en.css） */
+.wide:lang(en) :is(.make-row, .info dl) { grid-template-columns: 76px minmax(0, 1fr); }
+.phone .job h4:has(small) { display: flex; flex-wrap: wrap; column-gap: 8px; } .phone .job h4 small { margin-left: 0; }
+.pr-none p { text-wrap: pretty; }
+.fwd { grid-template-columns: minmax(0, 1fr); } .fwd > b { white-space: normal; overflow-wrap: anywhere; }
+/* Safari looks for the best breaks again at the width a bubble was fitted to, and leaves its lines short of it. */
+@supports (hanging-punctuation: first) { .bubble[data-w] :is(p, li, h1, h2, h3) { text-wrap: wrap; } }
+/* A line thinner than a dot of the screen isn't drawn there either. */
+@media (resolution < 2dppx) { .news::before, .news::after { height: 1px; } }

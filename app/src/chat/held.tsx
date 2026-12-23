@@ -1,5 +1,5 @@
-import { useState } from "react"
-import { TextCursor } from "lucide-react"
+import { Fragment, useState } from "react"
+import { SquareDashedText } from "lucide-react"
 import { whoOf } from "@/data/store"
 import { t } from "@/i18n"
 import { Copied } from "@/ui/bits"
@@ -32,9 +32,13 @@ export function MessageSheet({ s, sheet }: SheetOf<"message">) {
       </div>
       {can.map((x) => {
         const a: Does = all[x]
-        return <Act key={x} icon={a.icon} name={a.label} red={a.red} onClick={() => (a.stays ? setTimeout(closeSheet, 800) : closeSheet(), a.run())} />
+        return (
+          <Fragment key={x}>
+            <Act icon={a.icon} name={a.label} red={a.red} onClick={() => (a.stays ? setTimeout(closeSheet, 800) : closeSheet(), a.run())} />
+            {x === "copy" && !out && <Act icon={<I of={SquareDashedText} size={20} />} name={t("Select text")} onClick={() => setWhole(true)} />}
+          </Fragment>
+        )
       })}
-      {!out && m.body && <Act icon={<I of={TextCursor} size={20} />} name={t("Select text")} onClick={() => setWhole(true)} />}
     </>
   )
 }

@@ -759,7 +759,7 @@ await run({
     const sam = await person("sam"), next = `sammy${once}`, s = await inside(sam)
     await step("my own address and what is none are refused", s, async () => {
       await s.go("/settings/account")
-      await press(s, "Change email").click()
+      await press(s, "Change").click()
       await field(s, "New email").fill(`${sam}@imbo.test`)
       await press(s, "Send the code").click()
       await sees(s, "That's the email you have now.")

@@ -24,6 +24,9 @@ type Which = "all" | Job["state"]
 const FIRST = 5
 const MORE = 20
 
+/** How long a job is kept. */
+const DAYS = 30
+
 /** The newest `n` of them; the server gives at most 100 at a time. */
 async function newest(of: { program: string; state?: Job["state"] }, n: number) {
   const all: Job[] = []
@@ -58,6 +61,7 @@ function List({ s, dev, p, which, n, more }: Of & { which: Which; n: number; mor
 function Jobs(x: Of) {
   const [{ which, n }, keep] = useKept<{ which: Which; n: number }>(`jobs:${x.p.id}`, { which: "all", n: FIRST })
   if (!x.p.last_job_at) return <p className="mem-none">{t("None yet.")}</p>
+  if (Date.now() - Date.parse(x.p.last_job_at) > DAYS * 86_400_000) return <p className="mem-none">{t("None in the last 30 days.")}</p>
   return (
     <>
       <Tabs cls="is-flat pr-tabs" label={t("Which jobs")} value={which} pick={(which) => keep({ which, n: FIRST })} options={[["all", t("All")], ...STATES.map((k): [Which, string] => [k, STATE[k]()])]} />
@@ -276,7 +280,7 @@ function Page({ s, dev, p: kept }: Of) {
       <div className="field" data-flip="f3">
         <span>{t("Sent to")}</span>
         <b className="num pr-url" title={p.callback}>
-          {p.callback ?? t("The program picks it up")}
+          {p.callback?.replace(/^https:\/\//, "") ?? t("The program picks it up")}
         </b>
       </div>
       {p.key_hint && (
