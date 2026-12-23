@@ -20,6 +20,8 @@
 }
 /* 首屏之后的版块先占个位、不排版，main.ts 趁空放开 */
 [data-lazy] main > section:nth-of-type(n + 4) { content-visibility: auto; contain-intrinsic-size: auto 1200px; }
+/* 放开以后也各自成一块：手机上会话列表一收放，下面的都跟着挪位置，不隔开的话浏览器每一帧都把下面几屏重画一遍 */
+main > section:nth-of-type(n + 4) { contain: layout style; }
 /* 从目录点过来：这一节的内容整块落在导航栏下面，装得下一屏就往中间放，上一节不露头。lead 是这一节上边的留白，tall 是内容多高 */
 main > section { scroll-margin-top: calc(max(var(--bar) + 20px, min(50svh + var(--bar) / 2 - var(--tall, 100svh) / 2, var(--lead, 0px))) - var(--lead, 0px) - var(--bar) - 16px); }
 /* 正在输入的点、在忙的点都是 <i> */

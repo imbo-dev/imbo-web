@@ -1,5 +1,5 @@
 import { Cables } from "../gl/cables";
-import { calm, clamp, every, idle, inOut, mix, span } from "../lib/clock";
+import { calm, clamp, every, idle, inOut, mix, sight, span } from "../lib/clock";
 
 interface Node { x: number; y: number; px: number; py: number }
 interface End { jack: number; x: number; y: number; from: number; to: number; at: number; lift: number }
@@ -121,7 +121,7 @@ export function board(desk: HTMLElement): { into: HTMLElement; from: HTMLElement
   idle(() => { new ResizeObserver(measure).observe(desk); if (calm.matches) { measure(); connect(true); } });
   redo.addEventListener("click", () => connect(!direct));
   // 往里收 1 像素：它贴着首屏的下边，挨着边也会算看得见，首屏时就白跑起来
-  if (!calm.matches) new IntersectionObserver(([e]) => { if (e!.isIntersecting) stop ??= every(tick); else { stop?.(); stop = undefined; } }, { rootMargin: "-1px" }).observe(desk);
+  if (!calm.matches) sight(desk, (e) => { if (e.isIntersecting) stop ??= every(tick); else { stop?.(); stop = undefined; } }, { rootMargin: "-1px" });
 
   // 自己拉线：抓起一头，插到别的孔里
   const near = (x: number, y: number, reach = 34) => { let best = reach * S, hit: { end: End; cord: Cord } | null = null; for (const cord of cords) for (const e of [cord.a, cord.b]) { const d = Math.hypot(e.x - x, e.y - y); if (d < best) { best = d; hit = { end: e, cord }; } } return hit; };

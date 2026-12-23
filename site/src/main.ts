@@ -1,5 +1,5 @@
 import { Courier } from "./gl/courier";
-import { calm, idle } from "./lib/clock";
+import { calm, idle, once } from "./lib/clock";
 import { board } from "./scenes/board";
 import { chat } from "./scenes/chat";
 import { Hero } from "./scenes/hero";
@@ -10,7 +10,7 @@ const $ = <T extends HTMLElement = HTMLElement>(q: string, at: ParentNode = docu
 /** 其余各节离视口还有一屏时才去取脚本 */
 const near = (q: string, load: () => Promise<{ default(root: HTMLElement): void }>) => {
   const el = $(q); if (!el) return;
-  new IntersectionObserver(([e], o) => { if (e!.isIntersecting) { o.disconnect(); load().then((m) => m.default(el)).catch(() => delete document.documentElement.dataset.play); } }, { rootMargin: "110% 0px" }).observe(el);
+  once(el, () => load().then((m) => m.default(el)).catch(() => delete document.documentElement.dataset.play), { rootMargin: "110% 0px" });
 };
 near("[data-index]", () => import("./scenes/index"));
 near("[data-chan]", () => import("./scenes/channel"));
@@ -31,7 +31,7 @@ const start = () => {
   if (!hero || !desk || !talk) return;
   const pair = calm.matches ? null : Hero.create(hero, JSON.parse(hero.dataset.lines!)), b = board(desk), c = chat(talk);
   // 没有显卡或不想看动效：板子进视口自己连，对话直接是演完的样子
-  const still = () => new IntersectionObserver(([e], o) => { if (e!.isIntersecting) { b.arrive(true); o.disconnect(); } }, { threshold: 0.45 }).observe(desk);
+  const still = () => once(desk, () => b.arrive(true), { threshold: 0.45 });
   idle(() => { const courier = pair && Courier.create(pair.home.w, [hero, desk, talk]); if (pair && courier) journey(hero, pair, courier, { board: b, chat: c }); else still(); idle(open); });
   const hush = $("[data-hush]", hero);
   hush?.addEventListener("click", () => { const off = hush.classList.toggle("is-off"); if (pair) pair.paused = off; hush.setAttribute("aria-label", (off ? hush.dataset.play : hush.dataset.pause)!); });

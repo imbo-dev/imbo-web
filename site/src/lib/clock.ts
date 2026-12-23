@@ -42,6 +42,15 @@ if (rec) {
 /** 等浏览器空下来再做。一件一次，不把几件重活挤在同一个任务里 */
 export const idle = (f: () => void): void => { if ("requestIdleCallback" in window) requestIdleCallback(f, { timeout: 600 }); else setTimeout(f, 50); };
 
+/** 盯着一个元素进没进视口。主线程忙时，「没到」和「到了」会攒成一批送来，最后一条才是现在的样子 */
+export function sight(el: Element, see: (e: IntersectionObserverEntry) => void, how?: IntersectionObserverInit): IntersectionObserver {
+  const eye = new IntersectionObserver((es) => see(es.at(-1)!), how); eye.observe(el); return eye;
+}
+/** 第一次进视口时做一次 */
+export function once(el: Element, then: () => void, how?: IntersectionObserverInit): void {
+  const eye = sight(el, (e) => { if (e.isIntersecting) { eye.disconnect(); then(); } }, how);
+}
+
 /** 一串按秒排好的动作，返回取消 */
 export function cue(...steps: [number, () => void][]): () => void {
   let from = -1, i = 0;

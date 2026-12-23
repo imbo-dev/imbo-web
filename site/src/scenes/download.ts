@@ -1,4 +1,4 @@
-import { calm, cue } from "../lib/clock";
+import { calm, cue, once } from "../lib/clock";
 
 type Spot = { x: number; y: number };
 /** 是不是 Intel 的 Mac 只有 Chromium 说得出来，别的浏览器一律当 Apple 芯片 */
@@ -44,7 +44,7 @@ export default function download(root: HTMLElement): void {
   if ("share" in navigator) send.addEventListener("click", () => { void navigator.share({ url: send.dataset.send }).catch(() => undefined); });
   else send.dataset.copy = send.dataset.send;
 
-  new IntersectionObserver(([e], o) => { if (e!.isIntersecting) { o.disconnect(); e!.target.classList.add("is-on"); } }, { threshold: 0.6 }).observe($("[data-drag]"));
+  const drag = $("[data-drag]"); once(drag, () => drag.classList.add("is-on"), { threshold: 0.6 });
 }
 
 /** 两个头：鼠标或焦点到了哪颗键就看哪颗。返回的函数让它们弹一下、眯眼笑；下的是文件的话再往右上角看一会儿，电脑上的浏览器把下载放在那里 */

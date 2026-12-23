@@ -1,4 +1,4 @@
-import { calm } from "../lib/clock";
+import { calm, once } from "../lib/clock";
 
 /** 31 个会话：先满屋子散着，看到这一屏时各归各位；之后能筛、能搜、能展开 */
 export default function index(root: HTMLElement): void {
@@ -54,5 +54,5 @@ export default function index(root: HTMLElement): void {
       el.animate([{ transform: from, opacity: 1 }, ...(gone ? [{ opacity: 1, offset: 0.76 }] : []), { transform: end, opacity: gone ? 0 : 1 }], { duration: 900 + (i % 5) * 50, delay: 380 + i * 22, easing: "cubic-bezier(.6,0,.12,1)", fill: "both" }).onfinish = () => { el.remove(); r.classList.remove("is-late"); };
     });
   };
-  new IntersectionObserver(([e], o) => { if (e!.isIntersecting) { o.disconnect(); go(); } }, { rootMargin: "0px 0px -36% 0px" }).observe(cols);
+  once(cols, go, { rootMargin: "0px 0px -36% 0px" });
 }

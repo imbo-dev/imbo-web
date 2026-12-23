@@ -1,5 +1,5 @@
 import { Roll } from "../gl/roll";
-import { calm, clamp, cue, every, idle, inOut, mix } from "../lib/clock";
+import { calm, clamp, cue, every, idle, inOut, mix, once } from "../lib/clock";
 
 /** 气泡的尾巴，和 site.css 的 --tail 是同一条线，这里在右边，翻过来用 */
 const TAIL = "M1.5 10C4.6 13.8 10.1 17.2 18.6 17.9C19.7 18 20.1 17 19.4 16.2C16.5 12.6 16 9.3 17 4.2L17 0L0 0L0 10Z";
@@ -87,5 +87,5 @@ export default function raw(root: HTMLElement): void {
   // 画好的时候已经滚到眼前就不演了，直接是卷开的，免得看着原文又被盖上
   const skin = sticker(box, { open: root.dataset.open!, shut: root.dataset.shut!, who: root.dataset.who!, time: root.dataset.time! }, () => ((play = !calm.matches && text.getBoundingClientRect().top > innerHeight) ? 0 : 1));
   if (calm.matches) { lit(0); return; }
-  new IntersectionObserver(([e], o) => { if (e!.isIntersecting) { o.disconnect(); const from = play ? 2.7 : 0.5; if (play) skin?.play(0.5); stop = cue(...notes.map((_, i): [number, () => void] => [from + i * 1.3, () => lit(i)]), [from + notes.length * 1.3, () => lit(0)]); } }, { rootMargin: "0px 0px -42%" }).observe(text);
+  once(text, () => { const from = play ? 2.7 : 0.5; if (play) skin?.play(0.5); stop = cue(...notes.map((_, i): [number, () => void] => [from + i * 1.3, () => lit(i)]), [from + notes.length * 1.3, () => lit(0)]); }, { rootMargin: "0px 0px -42%" });
 }

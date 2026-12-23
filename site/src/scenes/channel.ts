@@ -1,5 +1,5 @@
 import { Crowd, actor, bubble, drop, type Drop } from "../gl/crowd";
-import { calm, cue } from "../lib/clock";
+import { calm, cue, once } from "../lib/clock";
 
 /** 频道：一条消息只落到在听的那几个头上，它们醒着，其余接着睡 */
 export default function channel(root: HTMLElement): void {
@@ -44,5 +44,5 @@ export default function channel(root: HTMLElement): void {
   const measureOne = (i: number) => { const a = crowd?.actors[i]; if (a) a.hit = crowd!.t; };
   send.addEventListener("click", say);
   if (calm.matches) { for (const i of heard()) ears[i]!.classList.add("is-said"); return; }
-  new IntersectionObserver(([e], o) => { if (e!.isIntersecting) { o.disconnect(); if (!sent) cue([0.7, () => { if (!sent) { send.classList.add("is-pressed"); say(); } }], [0.95, () => send.classList.remove("is-pressed")]); } }, { threshold: list() ? 0.5 : 0.75 }).observe(root.querySelector(".crowd")!);
+  once(root.querySelector(".crowd")!, () => { if (!sent) cue([0.7, () => { if (!sent) { send.classList.add("is-pressed"); say(); } }], [0.95, () => send.classList.remove("is-pressed")]); }, { threshold: list() ? 0.5 : 0.75 });
 }

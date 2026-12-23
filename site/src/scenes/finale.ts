@@ -1,7 +1,7 @@
 import { links } from "../config/links";
 import { Crowd, actor } from "../gl/crowd";
 import { Stage, bubble } from "../gl/stage";
-import { calm, clamp, cue, every, mix, smooth, spring } from "../lib/clock";
+import { calm, clamp, cue, every, mix, sight, smooth, spring } from "../lib/clock";
 import { hug } from "../lib/hug";
 
 const OUT = "cubic-bezier(.22,1,.36,1)";
@@ -131,7 +131,7 @@ export default function finale(root: HTMLElement): void {
   chips.forEach((c, i) => c.addEventListener("click", () => ask(i)));
 
   // 滚到页脚：不等了，直接说最后一句。刚问完、还没接着往下走的先不抢，让人把答案看完
-  new IntersectionObserver(([e]) => { if (e!.intersectionRatio >= 0.3) begin(); if (!e!.isIntersecting && e!.boundingClientRect.top < 0 && state !== "big") { rest(); grow(); } }, { threshold: [0, 0.3] }).observe(room);
+  sight(room, (e) => { if (e.intersectionRatio >= 0.3) begin(); if (!e.isIntersecting && e.boundingClientRect.top < 0 && state !== "big") { rest(); grow(); } }, { threshold: [0, 0.3] });
   const tail = $(".foot"), arrive = () => { if (state === "big" || (asked >= 0 && scrollY < asked + 60)) return; const f = tail.getBoundingClientRect(); if (innerHeight - f.top > f.height * 0.6) { rest(); grow(); } };
   new IntersectionObserver(arrive, { threshold: 0.6 }).observe(tail); addEventListener("scroll", arrive, { passive: true });
 

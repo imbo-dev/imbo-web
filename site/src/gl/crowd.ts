@@ -1,4 +1,4 @@
-import { calm, clamp, every, mix, smooth, spring } from "../lib/clock";
+import { calm, clamp, every, mix, sight, smooth, spring } from "../lib/clock";
 import { Act, type Pose } from "./act";
 import { FACES, PROPS, REST, type Face } from "./faces";
 import { RAD, Stage, blend, bubble, eyes, head, type Bubble, type Eye, type Head } from "./stage";
@@ -83,7 +83,7 @@ export class Crowd {
       if (!live) return;
       this.before?.(t, dt); this.step(t, dt); this.draw();
     };
-    new IntersectionObserver(([e]) => { if (e!.isIntersecting) this.stop ??= every(tick); else { this.stop?.(); this.stop = undefined; } }, { rootMargin: "80px" }).observe(canvas);
+    sight(canvas, (e) => { if (e.isIntersecting) this.stop ??= every(tick); else { this.stop?.(); this.stop = undefined; } }, { rootMargin: "80px" });
   }
   measure(): void {
     const r = this.canvas.getBoundingClientRect();

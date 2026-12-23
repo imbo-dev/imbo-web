@@ -1,4 +1,4 @@
-import { calm, cue, every } from "../lib/clock";
+import { calm, cue, every, once } from "../lib/clock";
 import { at, FIRST, fit } from "../lib/ring";
 
 /** 一圈会话排成的零。按一下加号多一个，别的往边上让；多少个都还是零。
@@ -39,5 +39,5 @@ export default function price(root: HTMLElement): void {
   // 看到的时候加号自己按一下，会话一个接一个出来站成一圈
   if (calm.matches) return;
   ring.forEach((o, i) => { o.p = 0; o.late = 0.42 + i * 0.055; }); paint();
-  new IntersectionObserver(([e], o) => { if (e!.isIntersecting) { o.disconnect(); cue([0.3, () => plus.classList.add("is-pressed")], [0.46, () => plus.classList.remove("is-pressed")]); run(); } }, { threshold: 0.6 }).observe(zero);
+  once(zero, () => { cue([0.3, () => plus.classList.add("is-pressed")], [0.46, () => plus.classList.remove("is-pressed")]); run(); }, { threshold: 0.6 });
 }
