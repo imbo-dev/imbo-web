@@ -6,15 +6,20 @@
   <head><meta charset="utf-8" /><meta name="robots" content="noindex" /><title>posters</title><style>html, body { margin: 0; background: transparent; } canvas { display: block; }</style></head>
   <body><canvas></canvas>
     <script>
-      import { Stage, bubble, head } from "../gl/stage";
+      import { Act } from "../gl/act";
+      import { wear } from "../gl/crowd";
+      import { FACES, type Face } from "../gl/faces";
+      import { Stage, bubble, eyes, head } from "../gl/stage";
       const q = new URLSearchParams(location.search), kind = q.get("kind")!, dark = +(q.get("dark") ?? 0), w = +q.get("w")!, h = +q.get("h")!;
       const canvas = document.querySelector("canvas")!; Object.assign(canvas.style, { width: `${w}px`, height: `${h}px` });
       const stage = Stage.create(canvas)!; stage.resize(w, h, 2);
       // 头的画面是 3.3r 见方，气泡的画面是 240×220 个单位：投影要落得完
-      const unit = w / 240, white = kind.startsWith("white");
-      const look = { yaw: 0.3, pitch: 0.16, roll: 0.12, lean: 0.148 }, side = white ? 1 : -1;
-      const asleep = kind.endsWith("asleep"), a = head({ x: w / 2, y: h / 2, r: w / 3.3, show: 1, roll: 0.12 * side, lean: 0.1 * side + (asleep ? 0 : look.yaw * 0.16 * side), yaw: asleep ? 0 : look.yaw * side, pitch: asleep ? -0.1 : look.pitch, blink: asleep ? 1 : 0 });
-      const light = kind === "bubble" ? null : bubble({ show: asleep ? 0 : 1, x: w / 2 + side * w * 0.41, y: h * 0.19, unit: (w / 3.3 * 1.02) / 92, roll: -0.12 });
+      const unit = w / 240, [who, mood] = kind.split("-"), white = who === "white", side = white ? 1 : -1, at = { x: w / 2, y: h / 2, r: w / 3.3 };
+      const look = { yaw: 0.3, pitch: 0.16 }, asleep = mood === "asleep", face = FACES[mood as Face]?.[white ? "white" : "ink"], act = new Act(0, true); if (face) act.play(face);
+      // 演表情的站姿和 Crowd 里醒着的一样，画布接手时对得上
+      const a = face ? wear(head({ ...at, roll: 0.07 * side, lean: 0.1 * side }), act)[0]
+        : head({ ...at, roll: 0.12 * side, lean: 0.1 * side + (asleep ? 0 : look.yaw * 0.16 * side), yaw: asleep ? 0 : look.yaw * side, pitch: asleep ? 0 : look.pitch, eyes: eyes(0, +asleep) });
+      const light = mood || kind === "bubble" ? null : bubble({ x: w / 2 + side * w * 0.41, y: h * 0.19, unit: (w / 3.3 * 1.02) / 92, roll: -0.12 });
       const draw = () => {
         if (!stage.ready()) return requestAnimationFrame(draw);
         stage.begin();

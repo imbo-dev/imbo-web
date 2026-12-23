@@ -1,4 +1,4 @@
-// 静态海报图：头和气泡没有显卡、没有脚本、不想看动效时就用它们；还有三张分享图。改了着色器或造型后重出一次：
+// 静态海报图：头和气泡没有显卡、没有脚本、不想看动效时就用它们；还有三张分享图。改了着色器、造型或表情表以后重出一次：
 //   1. pnpm dev   2. PLAYWRIGHT=<playwright 包的 index.mjs> node scripts/posters.mjs
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 const { chromium } = await import(process.env.PLAYWRIGHT ?? "playwright");
 const out = fileURLToPath(new URL("../src/assets/duo/", import.meta.url)), pub = fileURLToPath(new URL("../public/", import.meta.url)), tmp = fs.mkdtempSync(path.join(os.tmpdir(), "posters-"));
 fs.mkdirSync(out, { recursive: true });
-const kinds = [["white", 420, 420], ["ink", 420, 420], ["bubble", 480, 440], ["white-asleep", 200, 200], ["ink-asleep", 200, 200]];
+const kinds = [["white", 420, 420], ["ink", 420, 420], ["bubble", 480, 440], ["white-asleep", 200, 200], ["ink-asleep", 200, 200], ["white-sorry", 420, 420], ["ink-sorry", 420, 420], ["ink-lost", 420, 420], ["ink-cut", 420, 420]];
 const browser = await chromium.launch({ channel: "chrome", headless: true, args: ["--use-angle=metal", "--enable-gpu"] });
 try {
   await Promise.all([0, 1].map(async (dark) => {

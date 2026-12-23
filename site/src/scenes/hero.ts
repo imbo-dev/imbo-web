@@ -1,5 +1,5 @@
 import { calm, clamp, inOut, mix, smooth, span, spring } from "../lib/clock";
-import { Stage, bubble, head, type Bubble, type Head } from "../gl/stage";
+import { Stage, bubble, eyes, head, type Bubble, type Head } from "../gl/stage";
 
 /** 一句话：谁说的，写什么（一行一个字符串） */
 export interface Line { by: number; text: string[] }
@@ -99,8 +99,7 @@ export class Hero {
       const push = !listener && !away ? Math.exp(-5 * k) * Math.sin(k * 15) * 0.4 : 0;
       h.sy -= (hit + push) * 0.05; h.sx += (hit + push) * 0.035; h.y += (hit + push) * p.r * 0.05;
       const joy = listener ? smooth(span(since, -0.06, 0.08)) * (1 - smooth(span(since, T.land - 0.08, T.land))) : 0;
-      h.done = joy;
-      h.blink = sway * blink(t + i * 1.37) * (1 - joy);
+      h.eyes = eyes(joy, 0, sway * blink(t + i * 1.37));
       // 眼睛跟着气泡走；鼠标在动就看鼠标
       const it = away ?? (msg.show > 0.05 ? msg : home), watch = away ? 0 : clamp(1 - (this.mouse.idle - 1.2) / 0.6) * 0.85;
       const tx = mix(it.x, this.mouse.x, watch), ty = mix(it.y, this.mouse.y, watch);

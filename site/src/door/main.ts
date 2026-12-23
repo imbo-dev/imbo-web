@@ -6,7 +6,7 @@ import heads, { type Mood } from "./heads";
 /** 接口回的那几样，字段和 docs/DESIGN.md 的 LinkPreview 一致；member 只有在网页上登录过、又已经在群里才有 */
 interface Preview { group: { name: string; avatar_url?: string }; member_count: number; sessions_online: number; by: { name: string; avatar_url?: string }; expires_at: string; note?: string; member?: boolean }
 type State = "loading" | "ok" | "member" | "expired" | "revoked" | "missing" | "offline" | "busy" | "scan" | "pc";
-const MOOD: Record<State, Mood> = { loading: "wait", ok: "look", member: "look", expired: "sleep", revoked: "sleep", missing: "wait", offline: "sad", busy: "wait", scan: "look", pc: "look" };
+const MOOD: Record<State, Mood> = { loading: "wait", ok: "look", member: "look", expired: "sorry", revoked: "sorry", missing: "lost", offline: "cut", busy: "wait", scan: "look", pc: "look" };
 
 const root = document.querySelector<HTMLElement>("[data-door]")!, page = document.documentElement, invite = root.dataset.door === "invite";
 const all = <T extends HTMLElement = HTMLElement>(q: string) => [...root.querySelectorAll<T>(q)], one = (q: string) => root.querySelector<HTMLElement>(q)!;
@@ -89,7 +89,7 @@ for (const a of all<HTMLAnchorElement>("a[data-act]")) {
 root.addEventListener("click", (e) => {
   const act = (e.target as Element).closest<HTMLElement>("[data-act]"), what = act?.dataset.act;
   if (what === "get") { if (invite) carry(); gone(); }
-  if (what === "copy") { const at = document.activeElement as HTMLElement | null; carry(); at?.focus(); went = true; show(); }
+  if (what === "copy") { const at = document.activeElement as HTMLElement | null; carry(); at?.focus(); went = true; show(); if (invite) mood("copied"); }
   if (what === "again") { tries = 0; show("loading"); void read(); }
   if (what === "app" && phone) setTimeout(() => { if (document.visibilityState === "visible") { shut = true; show(); } }, 1800);
   if ((e.target as Element).closest("[data-lang]")) { page.lang = lang() ? "en" : "zh-CN"; try { localStorage.setItem("lang", page.lang); } catch { /* 不让存就只管这一次 */ } show(); }

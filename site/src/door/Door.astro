@@ -64,7 +64,8 @@ const { kind, tab, share, text } = Astro.props;
       <slot name="top" />
       <div class="door-s" data-stage>
         <canvas aria-hidden="true"></canvas>
-        {(["white", "ink"] as const).map((k) => <span class="slot-h" data-head={k}><i {...when("loading|ok|member|missing|offline|busy|scan|pc")}><Duo kind={k} eager /></i><i {...when("expired|revoked")}><Duo kind={`${k}-asleep`} /></i></span>)}
+        <span class="slot-h" data-head="white"><i {...when("loading|ok|member|missing|offline|busy|scan|pc")}><Duo kind="white" eager /></i><i {...when("expired|revoked")}><Duo kind="white-sorry" /></i></span>
+        <span class="slot-h" data-head="ink"><i {...when("loading|ok|member|busy|scan|pc")}><Duo kind="ink" eager /></i><i {...when("expired|revoked")}><Duo kind="ink-sorry" /></i><i {...when("missing")}><Duo kind="ink-lost" /></i><i {...when("offline")}><Duo kind="ink-cut" /></i></span>
         <slot name="mid" />
       </div>
       <slot />

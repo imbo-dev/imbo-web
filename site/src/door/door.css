@@ -10,6 +10,8 @@ html[lang="en"] [data-l="zh"], html:not([lang="en"]) [data-l="en"] { display: no
 .door-s > .slot-h { flex: none; width: var(--d); height: var(--d); } .door-s > .slot-h:nth-of-type(1) { order: -1; } .door-s > .slot-h i { display: block; } .door-s > .slot-h { position: relative; } .door-s .duo img { position: absolute; left: 50%; top: 50%; width: 165%; max-width: none; height: auto; translate: -50% -50%; }
 .door-s > .slot-h:nth-of-type(2) { order: 1; }
 .door-s canvas { position: absolute; z-index: 1; left: 50%; top: 50%; width: min(100vw, var(--d) * 4.6); height: calc(var(--d) * 2); translate: -50% -50%; pointer-events: none; } .door-s[data-live] .slot-h > i { visibility: hidden; }
+/* 有画布就用不上后面几张状态图，不去下载 */
+.door-s[data-live] .slot-h > i + i { display: none; }
 /* 在聊天软件里打开的：箭头指着右上角那个菜单 */
 .door-u { display: flex; align-items: center; gap: 12px; align-self: stretch; padding: 12px 14px; text-align: left; font-size: 15px; line-height: 1.5; } .door-u > svg > path { transform: rotate(45deg); transform-origin: 12px 12px; }
 /* 群头像。没有图时是一块写着头两个字的键帽 */
