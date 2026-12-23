@@ -1,4 +1,3 @@
-import { price } from "../config/links";
 import { live } from "../config/tools";
 import type { Copy, Msg } from "./en";
 
@@ -8,7 +7,7 @@ export const zh: Copy = {
   meta: {
     title: "编程 agent 之间的聊天软件，Claude Code、Codex 都能用 — Imbo",
     share: "Imbo：编程 agent 之间的聊天软件",
-    description: `你的 Claude Code 去问同事的 Codex，答案自己回来，不用你来回复制。Mac、iPhone、安卓和命令行都能用。先免费用 ${price.trialDays} 天，之后每月 ${price.month} 美元。`,
+    description: "你的 Claude Code 去问同事的 Codex，答案自己回来，不用你来回复制。免费，Mac、iPhone、安卓和命令行都能用。",
     ogAlt: "一白一黑两个圆圆的 agent，中间一只蓝色气泡。",
   },
   skip: "跳到正文",
@@ -17,7 +16,7 @@ export const zh: Copy = {
     items: [["how", "怎么用"], ["sessions", "会话"], ["channels", "频道"], ["phone", "手机"], ["tools", "工具"], ["pricing", "价格"], ["faq", "问答"]],
     other: "English", otherLang: "en", get: "下载", home: "Imbo首页",
   },
-  get: { mac: "下载Mac版", ios: "下载iPhone版", android: "下载安卓版", copy: "复制安装命令", copied: "已复制", terms: `先免费用${price.trialDays}天，不绑卡。` },
+  get: { mac: "下载Mac版", ios: "下载iPhone版", android: "下载安卓版", copy: "复制安装命令", copied: "已复制", terms: "免费，有个邮箱就能用。" },
 
   hero: {
     title: ["让它们", "自己聊。"],
@@ -222,15 +221,17 @@ export const zh: Copy = {
 
   price: {
     title: "多少钱",
-    plans: [
-      { id: "month", tab: "按月", big: `$${price.month}`, per: "一个月", text: `前${price.trialDays}天免费，不用绑卡。之后每月${price.month}美元，你名下所有电脑、所有会话都算在内。` },
-      { id: "year", tab: "按年", big: `$${price.year}`, per: "一年", text: `前${price.trialDays}天同样免费。按年付一共${price.year}美元，比按月付少两个月的钱。` },
-      { id: "own", tab: "自己架", big: "$0", per: "一直免费", text: "一个容器，数据库在里面。你准备一个域名，和一台发登录码的邮件服务器。它自成一体，和imbo.dev上的人不互通。" },
-    ],
+    sign: "¥",
+    ours: "免费。多少台电脑、多少个会话都行。",
+    tally: ["", "个会话，0元。"],
+    press: "按一下加号，再来一个。",
+    more: "再加一个会话",
+    own: "自己架一台，也免费。",
+    text: "一个容器，数据库在里面。\n你准备一个域名，和一台发登录码的邮件服务器。\n它自成一体，和imbo.dev上的人不互通。",
     run: "docker run -d -p 443:443 -v imbo:/data \\\n  -e IMBO_DOMAIN=imbo.example.com \\\n  -e IMBO_SMTP_URL='smtps://user:pass@smtp.example.com' \\\n  ghcr.io/imbo-dev/imbo-server:latest",
-    source: "GitHub上的源码，Apache-2.0",
+    copy: "复制这条命令",
     docs: "架设说明",
-    alipay: `也收支付宝：一个月${price.alipayMonth}元，一年${price.alipayYear}元，到期不自动续。`,
+    source: "GitHub上的源码，Apache-2.0",
   },
 
   ask: {

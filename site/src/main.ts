@@ -18,6 +18,7 @@ near("[data-thread]", () => import("./scenes/thread"));
 near("[data-phone]", () => import("./scenes/phone"));
 near("[data-keys]", () => import("./scenes/keys"));
 near("[data-raw]", () => import("./scenes/raw"));
+near("[data-price]", () => import("./scenes/price"));
 near("[data-fin]", () => import("./scenes/finale"));
 
 /** 看不见的版块，里面转个不停的小动画先停住（site.css 的 .is-off） */

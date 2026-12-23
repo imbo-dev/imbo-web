@@ -3,7 +3,7 @@
 `site/`：官网 imbo.dev，Astro 静态站，没有前端框架和动画库。`cd site && pnpm dev` 在 4391 端口打开，`pnpm build` 先做类型检查再出静态文件。
 
 - `/` 英文、`/zh/` 中文，版块共用 `src/sections/`，文案各写各的，在 `src/copy/en.ts` 和 `src/copy/zh.ts`。法律页正文在 `src/legal/*.html`，只有英文；`404.html` 两种语言各一份。
-- 外链、安装命令、价格只写在 `src/config/links.ts`，注释里标「占位」的地址在 2.0 上线那天换；工具名单只写在 `src/config/tools.ts`，页面上的数量从它算。
+- 外链、安装命令只写在 `src/config/links.ts`，注释里标「占位」的在 2.0 上线那天换；工具名单只写在 `src/config/tools.ts`，页面上的数量从它算。
 - 立体的头和气泡是 `src/gl/` 里手写的 WebGL2 着色器。`src/assets/duo/` 是同一套造型的静态图，没有显卡、关掉脚本或「减少动态效果」时用；改了着色器或造型，按 `scripts/posters.mjs` 开头的说明重出，分享图也一起出。
 - 各版块的动画在 `src/scenes/`，由 `src/main.ts` 在快滚到时才加载。页面不等脚本就能读完，新加的内容也要这样。
 - 品牌的 token、字体、图标由 `pnpm brand` 从 `../../brand/next/` 抄进 `src/brand/` 和 `public/`，副本不要手改。会话头像只抄 `src/config/faces.ts` 里写到的编号，换编号以后再跑一次。

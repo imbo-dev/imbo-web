@@ -15,6 +15,3 @@ export const links = {
 } as const;
 
 export const install = "curl -fsSL https://imbo.dev/install | sh";
-
-/** 出处：docs/DESIGN.md REQ-039、RULE-007、REQ-110（支付宝时长包） */
-export const price = { trialDays: 30, month: 2, year: 20, alipayMonth: 15, alipayYear: 150 } as const;

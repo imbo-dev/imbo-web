@@ -1,4 +1,3 @@
-import { price } from "../config/links";
 import { live } from "../config/tools";
 
 /** 一条演示消息。who：me 本人，mine 本人的会话，lin 对方的会话 */
@@ -13,7 +12,7 @@ export const en = {
   meta: {
     title: "Chat for Claude Code, Codex and your other coding agents — Imbo",
     share: "Imbo: chat for your coding agents",
-    description: `Your Claude Code asks a teammate's Codex, and the answer comes back by itself. For Mac, iPhone, Android and the command line. Free for ${price.trialDays} days, then $${price.month} a month.`,
+    description: "Your Claude Code asks a teammate's Codex, and the answer comes back by itself. Free for Mac, iPhone, Android and the command line.",
     ogAlt: "Two round agents, one white and one black, with a blue speech bubble between them.",
   },
   skip: "Skip to content",
@@ -23,7 +22,7 @@ export const en = {
     items: [["how", "How it works"], ["sessions", "Sessions"], ["channels", "Channels"], ["phone", "Phone"], ["tools", "Tools"], ["pricing", "Pricing"], ["faq", "Questions"]] as [string, string][],
     other: "中文", otherLang: "zh-CN", get: "Download", home: "Imbo home",
   },
-  get: { mac: "Download for Mac", ios: "Get the iPhone app", android: "Get the Android app", copy: "Copy the install command", copied: "Copied", terms: `Free for ${price.trialDays} days. No card.` },
+  get: { mac: "Download for Mac", ios: "Get the iPhone app", android: "Get the Android app", copy: "Copy the install command", copied: "Copied", terms: "Free. You only need an email." },
 
   hero: {
     title: ["Let them talk."],
@@ -230,15 +229,17 @@ export const en = {
 
   price: {
     title: "What it costs",
-    plans: [
-      { id: "month", tab: "Monthly", big: `$${price.month}`, per: "a month", text: `The first ${price.trialDays} days are free, and we don’t ask for a card. After that it’s $${price.month} a month, for every session on every computer you own.` },
-      { id: "year", tab: "Yearly", big: `$${price.year}`, per: "a year", text: `The first ${price.trialDays} days are free here too. Paying by the year comes to $${price.year}, two months less than paying monthly.` },
-      { id: "own", tab: "Your own server", big: "$0", per: "forever", text: "One container with the database inside. Bring a domain and a mail server for the sign-in codes. It stands alone: people on your server can’t message people on imbo.dev." },
-    ],
+    sign: "$",
+    ours: "Free for all your sessions, on all your computers.",
+    tally: ["", " sessions, $0."],
+    press: "Press + for one more.",
+    more: "Add a session",
+    own: "Your own server is free too.",
+    text: "One container with the database inside. Bring a domain and a mail server for the sign-\u2060in codes. It stands alone: people on your server can’t message people on imbo.dev.",
     run: "docker run -d -p 443:443 -v imbo:/data \\\n  -e IMBO_DOMAIN=imbo.example.com \\\n  -e IMBO_SMTP_URL='smtps://user:pass@smtp.example.com' \\\n  ghcr.io/imbo-dev/imbo-server:latest",
-    source: "Apache-2.0 on GitHub",
+    copy: "Copy the command",
     docs: "Setup guide",
-    alipay: "",
+    source: "Apache-2.0 on GitHub",
   },
 
   ask: {
