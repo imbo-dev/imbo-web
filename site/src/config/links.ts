@@ -14,4 +14,7 @@ export const links = {
   stats: "https://api.imbo.dev/v1/stats",
 } as const;
 
+/** 占位：隐私政策和服务条款页首的日期，写 2.0 上线那天 */
+export const lawDate = "December 23, 2026";
+
 export const install = "curl -fsSL https://imbo.dev/install | sh";
