@@ -1,0 +1,22 @@
+/* 转发的卡片、复制和转发成了的动画 */
+.fwd { display: grid; gap: 6px; width: 320px; max-width: 100%; box-sizing: border-box; padding: 12px 14px 10px !important; border-radius: var(--semantic-radius-lg); background: var(--semantic-color-key-plain) !important; box-shadow: var(--key-shadow-plain); font-size: var(--t-body); line-height: 1.5; text-align: left; } .fwd > b { display: flex; align-items: center; gap: 6px; font-weight: 600; } .fwd > b svg { flex: none; color: var(--semantic-color-icon-muted); }
+.fwd-l { display: grid; color: var(--semantic-color-text-secondary); } .fwd-l > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .fwd-l i { margin-right: 8px; font-style: normal; color: var(--semantic-color-text-tertiary); } .fwd-l.is-one > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; white-space: normal; }
+.fwd > small { display: flex; justify-content: space-between; padding-top: 6px; border-top: .5px solid var(--semantic-color-border-subtle); font-size: var(--t-sub); color: var(--semantic-color-text-tertiary); }
+div.fwd { width: auto; background: var(--semantic-color-surface-background) !important; box-shadow: none; } .modal .is-fwd .finder-l { height: 202px; } .is-fwd footer .well { flex: 1; min-width: 0; } .is-fwd footer .key { flex: none; }
+.record { max-height: 520px; overflow-y: auto; margin: 0 -8px -8px; scrollbar-width: none; --bw: 380px; mask-image: linear-gradient(#000 calc(100% - 24px), transparent); } .record .flow { min-height: 0; padding: 0 8px 24px; } .record .m:first-child { margin-top: 0; } .record :is(.tools, .readmark) { display: none; } .phone .record { max-height: none; --bw: 270px; }
+
+/* 复制：两张纸先缩掉，再画出一个勾，停一会儿画回来。前一个退完后一个才进，图标和字都不叠着 */
+.done-i { position: relative; flex: none; display: inline-grid; place-items: center; } .done-i > svg { grid-area: 1 / 1; transition: opacity .1s .14s, transform .24s .14s var(--semantic-motion-easing-enter); } .done-i > .is-ok { opacity: 0; stroke-dasharray: 24; stroke-dashoffset: 24; transition: opacity .1s, stroke-dashoffset 0s .1s; }
+.is-done > .done-i > svg:first-child { opacity: 0; transform: scale(.4); transition: opacity .1s, transform .1s ease-in; } .is-done > .done-i > .is-ok { opacity: 1; stroke-dashoffset: 0; transition: opacity 0s .1s, stroke-dashoffset .26s .1s cubic-bezier(.3, .6, .3, 1); }
+.done { display: inline-flex; align-items: center; justify-content: center; gap: 6px; } :is(.done.is-bare, .key.is-plain .done, .menu .done) .is-ok { color: var(--semantic-color-feedback-success); } .is-acts .done { gap: 12px; }
+.done-t { position: relative; white-space: nowrap; } .done-t > span { display: inline-block; transition: opacity .16s .12s, transform .2s .12s var(--semantic-motion-easing-enter); } .done-t > span:last-child { position: absolute; left: 0; top: 0; opacity: 0; transform: translateY(5px); transition: opacity .1s, transform 0s .1s; }
+.is-done > .done-t > span:first-child { opacity: 0; transform: translateY(-5px); transition: opacity .1s, transform .1s ease-in; } .is-done > .done-t > span:last-child { opacity: 1; transform: none; transition: opacity .16s .12s, transform .2s .12s var(--semantic-motion-easing-enter); }
+.tools:has(.is-done) { opacity: 1; }
+
+/* 进出多选：勾从左边挤进来、收回去，消息跟着平移，不多折一行（藏着的那排键让出一样宽） */
+.m.is-pick > .tick { animation: tick .24s var(--semantic-motion-easing-enter); } .wide .m.is-pick .tools { margin-right: -30px; animation: room .24s var(--semantic-motion-easing-enter); } .wide .m.is-pick:is(.is-own, .is-agent) .tools { margin: 0 0 0 -30px; } @keyframes tick { from { margin-left: -30px; opacity: 0; } } @keyframes room { from { margin-inline: 0; } }
+.m.is-out > .tick { margin-left: -30px; opacity: 0; transition: margin-left .22s var(--semantic-motion-easing-enter), opacity .12s; } .wide .m.is-pick.is-out .tools { margin-inline: 0; transition: margin .22s var(--semantic-motion-easing-enter); }
+
+/* 手机：选了几条占一行，三个键在下面平分一行 */
+.phone button.fwd { width: 272px; } .phone .is-fwd .pk > .ch-face { --size: 40px !important; }
+.phone .pickbar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 4px 12px 12px; } .phone .pickbar > b { grid-column: 1 / 3; padding-left: 4px; } .phone .pickbar > .grow { display: none; } .phone .pickbar > .ghost { grid-area: 1 / 3; justify-self: end; margin-right: -8px; } .phone .pickbar > .key { grid-row: 2; min-height: 44px; padding: 0 4px; }

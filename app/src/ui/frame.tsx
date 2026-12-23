@@ -1,0 +1,284 @@
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react"
+import { Check, ChevronRight, CircleAlert, CircleCheck, TriangleAlert, X } from "lucide-react"
+import { t } from "@/i18n"
+import { B, Ghost, Key, nudge, Swap, useHeight } from "./bits"
+import { I } from "./icons"
+import { closeMenu, closeSheet, getUi, setUi, useUi } from "./state"
+
+// What things stand in: menus, dialogs, sheets, the rows of a settings page, the card that asks once more.
+
+// ── Menus ────────────────────────────────────────────────────────────────────
+
+/** Anything pressed outside the open menu and what opened it closes it. */
+addEventListener("pointerdown", (e) => {
+  const at = e.target as Element
+  if (getUi().menu && !at.closest?.(".menu, .has-menu, [aria-expanded='true']")) closeMenu()
+})
+/** Up and down go through the keys of a menu. */
+const onKeys = (e: React.KeyboardEvent<HTMLElement>) => {
+  if (!["ArrowDown", "ArrowUp"].includes(e.key) || e.target instanceof HTMLInputElement) return
+  const all = [...e.currentTarget.querySelectorAll<HTMLElement>("button:not(:disabled)")], i = all.indexOf(document.activeElement as HTMLElement)
+  e.preventDefault()
+  all[(i + (e.key === "ArrowDown" ? 1 : -1) + all.length) % all.length]?.focus()
+}
+/**
+ * The menu called `name`, while it is the one open (`toggleMenu`). It stands in a `.has-menu` beside the key that opens it.
+ * `within`: one that opens upwards goes down instead when there is no room up to the top of that.
+ */
+export function Menu({ name, label, cls = "", style, within, children }: { name: string; label: string; cls?: string; style?: CSSProperties; within?: string; children: ReactNode }) {
+  const on = useUi().menu?.name === name
+  const ref = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    if (!on) return
+    const el = ref.current!, from = document.activeElement as HTMLElement | null
+    const up = within && el.closest(within)
+    if (up && el.getBoundingClientRect().top < up.getBoundingClientRect().top) el.classList.add("is-below")
+    // Never out of the window: up to the edge at the most.
+    const b = el.getBoundingClientRect(), x = Math.min(0, innerWidth - 8 - b.right) || Math.max(0, 8 - b.left), y = Math.min(0, innerHeight - 8 - b.bottom)
+    if (x || y) el.style.translate = `${x}px ${y}px`
+    if (from?.matches(":focus-visible") && !el.contains(from)) el.querySelector<HTMLElement>("button:not(:disabled), input")?.focus()
+    return () => {
+      if (el.contains(document.activeElement)) from?.focus()
+    }
+  }, [on, within])
+  return on ? (
+    <div ref={ref} className={`menu is-pop ${cls}`} style={style} role="group" aria-label={label} onKeyDown={onKeys}>
+      {children}
+    </div>
+  ) : null
+}
+/** A line of a menu. `end`: what stands at its right, a tick or what it is now. */
+export const Item = ({ icon, name, kbd, red, end, disabled, onClick, stays }: { icon?: ReactNode; name: string; kbd?: string; red?: boolean; end?: ReactNode; disabled?: boolean; onClick: () => void; stays?: boolean }) => (
+  <B cls={red ? "is-red" : ""} disabled={disabled} onClick={() => (stays || closeMenu(), onClick())}>
+    {icon}
+    <span>{name}</span>
+    {kbd && <kbd>{kbd}</kbd>}
+    {end}
+  </B>
+)
+/** The tick of the one that is on. */
+export const On = () => (
+  <i className="cm-on">
+    <I of={Check} size={16} w={2.5} />
+  </i>
+)
+/** A line of a sheet on a phone; with `sub` it is one of the tall ones. */
+export const Act = ({ icon, name, sub, red, end, disabled, onClick }: { icon: ReactNode; name: string; sub?: string; red?: boolean; end?: ReactNode; disabled?: boolean; onClick: () => void }) => (
+  <B cls={`act ${sub ? "" : "is-low"} ${red ? "is-red" : ""}`} disabled={disabled} onClick={onClick}>
+    <span className="act-i">{icon}</span>
+    {sub ? (
+      <span>
+        <b>{name}</b>
+        <small>{sub}</small>
+      </span>
+    ) : (
+      <b>{name}</b>
+    )}
+    {end}
+  </B>
+)
+
+// ── Dialogs ──────────────────────────────────────────────────────────────────
+
+const STOPS = 'button:not(:disabled), input:not(:disabled), textarea:not(:disabled), a[href], [tabindex="0"]'
+/** Tab stays inside while it is open, and goes back to where it was after. `first`: on a wide window what is written in first gets the cursor. */
+export function useTrap(ref: RefObject<HTMLElement | null>, first = true) {
+  useEffect(() => {
+    const el = ref.current!, from = document.activeElement as HTMLElement | null
+    if (!el.contains(from)) (first ? (el.querySelector<HTMLElement>("[data-first], input:not([type=checkbox]), textarea") ?? el) : el).focus({ preventScroll: true })
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Tab") return
+      const all = [...el.querySelectorAll<HTMLElement>(STOPS)].filter((x) => x.getClientRects().length && !x.closest("[inert]"))
+      const end = e.shiftKey ? all[0] : all.at(-1)
+      if (document.activeElement !== end && el.contains(document.activeElement)) return
+      e.preventDefault()
+      ;(e.shiftKey ? all.at(-1) : all[0])?.focus()
+    }
+    addEventListener("keydown", onKey)
+    return () => {
+      removeEventListener("keydown", onKey)
+      if (from?.isConnected) from.focus({ preventScroll: true })
+    }
+  }, [ref, first])
+}
+/** Whether a form has something in it: while it does, a click beside the dialog shakes it rather than closing it. */
+export function useDirty(on: boolean) {
+  useEffect(() => {
+    if (getUi().dirty !== on) setUi({ dirty: on })
+  }, [on])
+}
+const beside = (e: React.MouseEvent<HTMLElement>, close: () => void) => {
+  if (e.target !== e.currentTarget) return
+  if (getUi().dirty) nudge(e.currentTarget.firstElementChild)
+  else close()
+}
+
+/** On a wide window. */
+export function Modal({ title, cls = "", bare, onClose = closeSheet, children }: { title: string; cls?: string; bare?: boolean; onClose?: () => void; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useTrap(ref)
+  return (
+    <div className="scrim" onPointerDown={(e) => beside(e, onClose)}>
+      <div ref={ref} className={`modal is-pop ${cls}`} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1}>
+        {bare ? (
+          children
+        ) : (
+          <>
+            <header>
+              <h2>{title}</h2>
+              <Ghost label={t("Close")} onClick={onClose}>
+                <I of={X} size={18} />
+              </Ghost>
+            </header>
+            {children}
+          </>
+        )}
+      </div>
+    </div>
+  )
+}
+/** On a phone, from the bottom. `k`: which one it is; another one takes its place in the same frame. */
+export function BottomSheet({ k, title, onClose = closeSheet, children }: { k: string; title?: string; onClose?: () => void; children: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null)
+  useHeight(box)
+  useTrap(box, false)
+  // Pulled down by the bar at its top; let go past a third of it, or fast, it closes.
+  const pull = (e: React.PointerEvent<HTMLElement>) => {
+    const el = box.current!, from = e.clientY, tall = el.offsetHeight, bar = e.currentTarget
+    let k = 0, v = 0, at = e.timeStamp
+    bar.setPointerCapture(e.pointerId)
+    const move = (e: PointerEvent) => {
+      const n = Math.max(0, (e.clientY - from) / tall)
+      v = (n - k) / Math.max(1, e.timeStamp - at)
+      ;[k, at] = [n, e.timeStamp]
+      Object.assign(el.style, { transition: "none", transform: `translateY(${k * 100}%)` })
+    }
+    const up = () => {
+      bar.removeEventListener("pointermove", move)
+      const go = (k > 0.33 || v > 0.0012) && !getUi().dirty
+      el.style.transition = ""
+      if (!go) el.style.transform = ""
+      if (go) onClose()
+      else if (k > 0.33) nudge(el)
+    }
+    bar.addEventListener("pointermove", move)
+    bar.addEventListener("lostpointercapture", up, { once: true })
+  }
+  return (
+    <div className="scrim is-sheet" onClick={(e) => beside(e, onClose)}>
+      <div ref={box} className="sheet" role="dialog" aria-modal="true" aria-label={title} tabIndex={-1}>
+        <i className="grab" onPointerDown={pull} />
+        <Swap k={k} how={(a) => (a === "plus" ? "next" : "prev")}>
+          {title && (
+            <header>
+              <h2>{title}</h2>
+              <B cls="back" aria-label={t("Close")} onClick={onClose}>
+                <I of={X} size={24} />
+              </B>
+            </header>
+          )}
+          {children}
+        </Swap>
+      </div>
+    </div>
+  )
+}
+
+// ── Pages of settings ────────────────────────────────────────────────────────
+
+type LineProps = { icon?: ReactNode; face?: ReactNode; name: ReactNode; sub?: ReactNode; low?: boolean; cls?: string; flip?: string; children?: ReactNode; onClick?: () => void; disabled?: boolean; go?: boolean }
+/** A row: an icon in its box or a face, a name with what it says under it, and what can be done with it at the end. `go`: it leads on. */
+export const Line = ({ icon, face, name, sub, low, cls = "", flip, children, onClick, disabled, go }: LineProps) => {
+  const all = (
+    <>
+      {icon && <span className="act-i">{icon}</span>}
+      {face}
+      <span className="line-t">
+        <b>{name}</b>
+        {sub && <small>{sub}</small>}
+      </span>
+      {children}
+      {go && <I of={ChevronRight} size={16} />}
+    </>
+  )
+  const of = `line ${low ? "is-low" : ""} ${cls}`
+  return onClick ? (
+    <B cls={of} data-flip={flip} disabled={disabled} onClick={onClick}>
+      {all}
+    </B>
+  ) : (
+    <div className={of} data-flip={flip}>
+      {all}
+    </div>
+  )
+}
+/** Asked once more, where the key was, before something that can't be taken back. */
+export const Sure = ({ children, yes, danger = true, busy, off, onYes, onNo }: { children: ReactNode; yes: string; danger?: boolean; busy?: boolean; off?: boolean; onYes: () => void; onNo: () => void }) => (
+  <div className="ask notice is-in">
+    {typeof children === "string" ? <p>{children}</p> : children}
+    <div className="ask-b">
+      <Key look={danger ? "danger" : undefined} sm busy={busy} disabled={off} onClick={onYes}>
+        {yes}
+      </Key>
+      <Key look="plain" sm onClick={onNo}>
+        {t("Cancel")}
+      </Key>
+    </div>
+  </div>
+)
+/** A window with its parts on the left: my settings and a group's. */
+export const Split = <K extends string>({ label, head, name, at, parts, pick, onClose, children }: { label: string; head: ReactNode; name: ReactNode; at: K; parts: [K, string, number?][]; pick: (k: K) => void; onClose: () => void; children: ReactNode }) => (
+  <Modal title={label} cls="is-set" bare onClose={onClose}>
+    <nav>
+      <div className="set-h">{head}</div>
+      {parts.map(([k, n, count]) => (
+        <B key={k} aria-current={k === at ? "page" : undefined} onClick={() => pick(k)}>
+          {n}
+          {!!count && <em className="unread">{count}</em>}
+        </B>
+      ))}
+    </nav>
+    <section>
+      <header>
+        <h2 className="bar-id" key={at}>
+          {name}
+        </h2>
+        <Ghost label={t("Close")} onClick={onClose}>
+          <I of={X} size={18} />
+        </Ghost>
+      </header>
+      <div className="scroll set-b" key={at}>
+        {children}
+      </div>
+    </section>
+  </Modal>
+)
+
+/** What a page that was left half filled in had in it, for the next time it opens; until it is sent. */
+const left = new Map<string, unknown>()
+export function useKept<T>(key: string, first: T): [T, (change: Partial<T>) => void, () => void] {
+  const [now, setNow] = useState<T>(() => (left.get(key) as T | undefined) ?? first)
+  const put = (change: Partial<T>) =>
+    setNow((x) => {
+      const next = { ...x, ...change }
+      left.set(key, next)
+      return next
+    })
+  return [now, put, () => void left.delete(key)]
+}
+
+const TONE = { error: CircleAlert, success: CircleCheck, warning: TriangleAlert }
+export function Toast() {
+  const x = useUi().toast
+  return x ? (
+    <div key={x.id} className={`toast notice is-${x.tone} is-in`} role={x.tone === "error" ? "alert" : "status"}>
+      <I of={TONE[x.tone]} size={18} />
+      <span>{x.text}</span>
+      {x.act && (
+        <button type="button" className="link focus-ring" onClick={() => (setUi({ toast: null }), x.act!.run())}>
+          {x.act.name}
+        </button>
+      )}
+    </div>
+  ) : null
+}

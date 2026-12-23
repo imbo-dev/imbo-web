@@ -1,0 +1,317 @@
+import { useEffect, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode, type RefObject } from "react"
+import { Check, Copy, Search as Glass, X } from "lucide-react"
+import type { FileRef } from "@/data/contract"
+import { messageOf } from "@/data/layer"
+import { FileIcon } from "@/components/FileIcon"
+import { kindOf } from "@/lib/file-kind"
+import { t } from "@/i18n"
+import { calm } from "./glide"
+import { I } from "./icons"
+import { copy, useUi } from "./state"
+
+// The small parts every screen is put together from, written as the prototype has them (prototype/parts/3-bits.js); their
+// looks are styles/parts.css.
+
+type Press = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "className"> & { cls?: string }
+/** Every button: the state layer, the focus ring, and never a submit. */
+export const B = ({ cls = "", children, ...rest }: Press) => (
+  <button type="button" className={`${cls} state-layer focus-ring`} {...rest}>
+    {children}
+  </button>
+)
+type KeyLook = "send" | "plain" | "danger" | "yes" | "no"
+/** A key. `look`: none is the page's main one. `busy`: it is being done; the key keeps its width. */
+export const Key = ({ look, sm, icon, busy, cls = "", children, disabled, ...rest }: Press & { look?: KeyLook; sm?: boolean; icon?: boolean; busy?: boolean }) => (
+  <B cls={`key ${look ? `is-${look}` : ""} ${sm ? "is-sm" : ""} ${icon ? "is-icon" : ""} ${busy ? "is-busy" : ""} ${cls}`} disabled={disabled} aria-busy={busy || undefined} {...(busy ? { ...rest, onClick: undefined } : rest)}>
+    {children}
+  </B>
+)
+/** An icon that can be pressed. `label` says what it does, to a screen reader and on hover. */
+export const Ghost = ({ label, on, children, xs, kbd, cls = "", ...rest }: Press & { label: string; on?: boolean; xs?: boolean; kbd?: string }) => (
+  <B cls={`ghost ${xs ? "is-xs" : ""} ${on ? "is-on" : ""} ${cls}`} aria-label={label} title={kbd ? `${label} ${kbd}` : label} aria-pressed={on} {...rest}>
+    {children}
+  </B>
+)
+
+/** Keys pressed for good (copy, forward, save): the icon shrinks, a tick is drawn, the words change; back when `on` goes. */
+export const Done = ({ on, icon, size = 16, text, done }: { on?: boolean; icon: ReactNode; size?: number; text?: string; done?: string }) => (
+  <span className={`done ${text ? "" : "is-bare"} ${on ? "is-done" : ""}`}>
+    <span className="done-i">
+      {icon}
+      <svg className="is-ok" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M4 12.5l5.2 5.2L20 6.8" />
+      </svg>
+    </span>
+    {text && (
+      <span className="done-t">
+        <span aria-hidden={!!on}>{text}</span>
+        <span aria-hidden={!on}>{done}</span>
+      </span>
+    )}
+  </span>
+)
+/** The two sheets of paper, a tick for 1.4 s after `k` was copied. */
+export const Copied = ({ k, size = 16, text, done = t("Copied") }: { k: unknown; size?: number; text?: string; done?: string }) => (
+  <Done on={useUi().copied === k} icon={<I of={Copy} size={size} />} size={size} text={text} done={done} />
+)
+export const CopyKey = ({ label, text }: { label: string; text: string }) => (
+  <Ghost label={label} onClick={() => copy(label, text)}>
+    <Copied k={label} />
+  </Ghost>
+)
+
+/** Yes and no: the green tick and the red cross, half the row each. */
+export const YesNo = ({ yes, no, onYes, onNo, busy, only }: { yes: string; no: string; onYes: () => void; onNo: () => void; busy?: boolean; only?: "no" }) => (
+  <div className="yesno">
+    {only !== "no" && (
+      <Key look="yes" sm busy={busy} onClick={onYes}>
+        <I of={Check} size={16} w={2.5} />
+        {yes}
+      </Key>
+    )}
+    <Key look="no" sm busy={busy} onClick={onNo}>
+      <I of={X} size={16} w={2.5} />
+      {no}
+    </Key>
+  </div>
+)
+
+export const Switch = ({ on, label, onClick, disabled }: { on: boolean; label: string; onClick: () => void; disabled?: boolean }) => (
+  <button type="button" className={`switch focus-ring ${on ? "is-on" : ""}`} role="switch" aria-checked={on} aria-label={label} disabled={disabled} onClick={onClick}>
+    <i />
+  </button>
+)
+/** The tick at the end of a row that can be picked. */
+export const Tick = ({ on }: { on: boolean }) => <span className={`tick ${on ? "is-on" : ""}`}>{on && <I of={Check} size={12} w={3} />}</span>
+
+/** Arrow keys go through a set of radios, as they do in a form's own. */
+export function onArrows(e: React.KeyboardEvent<HTMLElement>) {
+  const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]
+  if (!step || e.nativeEvent.isComposing) return
+  const all = [...e.currentTarget.querySelectorAll<HTMLElement>('[role="radio"]:not(:disabled)')]
+  const next = all[(all.indexOf(e.target as HTMLElement) + step + all.length) % all.length]
+  if (!next) return
+  e.preventDefault()
+  next.focus()
+  next.click()
+}
+export type TabOf<K extends string> = [id: K, name: string, n?: number, loud?: boolean]
+export const Tabs = <K extends string>({ label, value, options, pick, cls = "" }: { label: string; value: K; options: TabOf<K>[]; pick: (id: K) => void; cls?: string }) => (
+  <div className={`tabs ${cls}`} role="radiogroup" aria-label={label} onKeyDown={onArrows}>
+    {options.map(([id, name, n, loud]) => (
+      <B key={id} role="radio" aria-checked={id === value} tabIndex={id === value ? 0 : -1} onClick={() => pick(id)}>
+        {name}
+        {!!n && <em className={loud ? "unread" : ""}>{n}</em>}
+      </B>
+    ))}
+  </div>
+)
+
+/** Opens and folds: from no height to what is in it. Folded, nothing in it can be reached. */
+export const Fold = ({ open, flip, children }: { open: boolean; flip?: string; children: ReactNode }) => (
+  <div className={`folds ${open ? "is-open" : ""}`} data-flip={flip} inert={!open}>
+    <div>{children}</div>
+  </div>
+)
+
+type Way = "next" | "prev" | "push" | "pop" | ""
+/** For a Swap: further along the list goes to the left, back goes to the right. */
+export const sideOf =
+  (...order: string[]) =>
+  (a: string, b: string): Way =>
+    order.indexOf(a) < order.indexOf(b) ? "next" : "prev"
+/** Shows something else when `k` changes: the old goes first and the new comes after, so no words lie on others. */
+export function Swap({ k, how, cls = "", children }: { k: string; how?: (from: string, to: string) => Way; cls?: string; children: ReactNode }) {
+  const [now, setNow] = useState<{ k: string; n: number; way: Way; old?: { k: string; body: ReactNode } }>({ k, n: 0, way: "" })
+  const last = useRef<ReactNode>(children)
+  if (now.k !== k) setNow({ k, n: now.n + 1, way: how?.(now.k, k) ?? "", old: { k: now.k, body: last.current } })
+  useLayoutEffect(() => {
+    last.current = children
+  })
+  const { n, old, way } = now
+  useEffect(() => {
+    if (!old) return
+    const id = setTimeout(() => setNow((x) => (x.n === n ? { ...x, old: undefined } : x)), way === "push" || way === "pop" ? 480 : 110)
+    return () => clearTimeout(id)
+  }, [n, old, way])
+  return (
+    <div className={`swap ${cls} ${way ? `is-${way}` : ""}`}>
+      {[
+        ...(old && old.k !== k
+          ? [
+              <div key={old.k} className="swap-o" inert>
+                {old.body}
+              </div>,
+            ]
+          : []),
+        <div key={k} className={n ? "swap-i" : ""}>
+          {children}
+        </div>,
+      ]}
+    </div>
+  )
+}
+
+export type Layer = { key: string; node: ReactNode; cls?: string }
+/** What was taken away stays `ms` longer to play its way out; only the top one does. Something new laid over at once, it stays under it. */
+export function useStay(list: Layer[], ms: number): Layer[] {
+  const [now, setNow] = useState<{ was: Layer[]; gone?: Layer & { at: number } }>({ was: list })
+  const same = now.was.length === list.length && now.was.every((x, i) => x.key === list[i].key)
+  const shown = useRef(list)
+  if (!same) {
+    const top = shown.current.at(-1), has = (l: Layer[], x: Layer) => l.some((y) => y.key === x.key)
+    const at = top ? list.filter((x) => has(now.was, x)).length : 0
+    setNow({ was: list, gone: top && !has(list, top) ? { ...top, at, cls: at < list.length ? "is-left" : "is-out" } : now.gone && !has(list, now.gone) ? now.gone : undefined })
+  }
+  useLayoutEffect(() => {
+    shown.current = list
+  })
+  const { gone } = now
+  useEffect(() => {
+    if (!gone) return
+    const id = setTimeout(() => setNow((x) => (x.gone === gone ? { was: x.was } : x)), ms)
+    return () => clearTimeout(id)
+  }, [gone, ms])
+  return gone && !list.some((x) => x.key === gone.key) ? list.toSpliced(gone.at, 0, gone) : list
+}
+export const layer = (x: Layer) => (
+  <div key={x.key} className={`layer ${x.cls ?? ""}`} inert={x.cls === "is-out" || x.cls === "is-left"}>
+    {x.node}
+  </div>
+)
+/** One layer: without `on` it plays its way out and goes. Another `k` is another one. */
+export const Stay = ({ on, k = "x", ms = 480, children }: { on: boolean; k?: string; ms?: number; children: ReactNode }) => useStay(on ? [{ key: k, node: children }] : [], ms).map(layer)
+
+/** A frame whose content changed grows from its old height to the new one: that of the last thing in it. */
+export function useHeight(ref: RefObject<HTMLElement | null>, also?: Keyframe) {
+  const was = useRef(0)
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const watch = new ResizeObserver(() => {
+      const now = el.offsetHeight
+      if (was.current && Math.abs(was.current - now) > 2 && !calm() && !el.getAnimations().some((x) => x.id === "h"))
+        el.animate([was.current, now].map((h) => ({ height: `${h}px`, ...also })), { id: "h", duration: 300, easing: "cubic-bezier(.2, .8, .2, 1)" })
+      was.current = now
+    })
+    watch.observe(el.lastElementChild ?? el)
+    return () => watch.disconnect()
+  }, [ref, also])
+}
+/** It won't close: a shake says so. */
+export const nudge = (el?: Element | null) => el?.animate([0, -7, 6, -4, 2, 0].map((x) => ({ transform: `translateX(${x}px)` })), { duration: 340, easing: "ease-out" })
+
+/** A sentence with one part of it in bold: `say` puts that part where its language wants it. */
+export function Bold({ words, say }: { words: string; say: (part: string) => string }) {
+  const [before, after] = say("\0").split("\0")
+  return (
+    <>
+      {before}
+      <b>{words}</b>
+      {after}
+    </>
+  )
+}
+
+/** The search box that opens the finder. */
+export const Search = ({ text = t("Search"), kbd, onClick }: { text?: string; kbd?: string; onClick: () => void }) => (
+  <B cls="well search" onClick={onClick}>
+    <I of={Glass} size={16} />
+    <span>{text}</span>
+    {kbd && <kbd>{kbd}</kbd>}
+  </B>
+)
+
+const WIDTHS = [62, 44, 70, 52, 38, 58, 66, 48]
+/** Loading: grey bars in the shape of what comes. */
+export const Bones = ({ n = 8, kind }: { n?: number; kind: "list" | "talk" }) => (
+  <div className={`bones is-${kind}`} role="status" aria-label={t("Loading")}>
+    {Array.from({ length: n }, (_, i) => (
+      <div key={i} className={kind === "talk" && i % 3 === 2 ? "is-own" : ""}>
+        <i />
+        <span style={{ width: `${WIDTHS[i % 8]}%` }} />
+      </div>
+    ))}
+  </div>
+)
+/** Something couldn't be fetched, where it would have been. */
+export const Failed = ({ why, again }: { why: string; again: () => void }) => (
+  <div className="mem-none is-failed" role="alert">
+    <p>{why}</p>
+    <Key look="plain" sm onClick={again}>
+      {t("Try again")}
+    </Key>
+  </div>
+)
+
+/** Read marks: an empty ring, a part of it, a tick. */
+export function Read({ read, total }: { read: number; total: number }) {
+  const c = 2 * Math.PI * 3
+  return (
+    <span className="readmark" title={read >= total ? t("Read by all") : t("{n} of {all} read", { n: read, all: total })}>
+      {read >= total ? (
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+          <circle cx="8" cy="8" r="7" fill="currentColor" />
+          <path d="m5 8.2 2.1 2.1L11 6.2" fill="none" stroke="var(--face)" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      ) : (
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+          <circle cx="8" cy="8" r="6.4" fill="none" stroke="currentColor" strokeWidth="1.2" />
+          {read > 0 && <circle cx="8" cy="8" r="3" fill="none" stroke="currentColor" strokeWidth="6" strokeDasharray={`${(c * read) / total} ${c}`} transform="rotate(-90 8 8)" />}
+        </svg>
+      )}
+    </span>
+  )
+}
+
+export function FileArt({ name }: Pick<FileRef, "name">) {
+  const kind = kindOf(name)
+  return <FileIcon art={kind?.icon ?? "file"} hue={kind?.hue} className="file" />
+}
+/** A bar that is there for a while: it grows from no height, and shrinks away with what was in it. */
+export function Slot({ on, children }: { on: boolean; children: ReactNode }) {
+  const kept = useRef<ReactNode>(null)
+  if (on) kept.current = children
+  return (
+    <div className={`slot ${on ? "is-open" : ""}`} inert={!on}>
+      <div>{kept.current}</div>
+    </div>
+  )
+}
+/** The time a sentence waits for: a line of it stays, `role="status"`. */
+export const Spin = ({ size = 18 }: { size?: number }) => (
+  <span className="spin" role="status" aria-label={t("One moment")}>
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" aria-hidden="true">
+      <path d="M21 12a9 9 0 1 1-6.2-8.56" />
+    </svg>
+  </span>
+)
+
+/** What went wrong with what was just tried, until the next try. */
+export function useTry() {
+  const [error, setError] = useState<string>()
+  const [busy, setBusy] = useState(false)
+  const on = useRef(true)
+  useEffect(() => {
+    on.current = true
+    return () => void (on.current = false)
+  }, [])
+  /** Runs it once at a time; true when it went through. */
+  const run = async (f: () => Promise<unknown>) => {
+    if (busy) return false
+    setBusy(true)
+    setError(undefined)
+    try {
+      await f()
+      return true
+    } catch (e) {
+      if (on.current) setError(messageOf(e))
+      return false
+    } finally {
+      if (on.current) setBusy(false)
+    }
+  }
+  return { error, busy, run, clear: () => setError(undefined) }
+}
+/** The line under a field or over the keys: what went wrong. */
+export const Oops = ({ children }: { children?: string }) => (children ? <p className="oops" role="alert">{children}</p> : null)

@@ -1,0 +1,111 @@
+import { useState } from "react"
+import { CircleCheck, CircleX, Clock } from "lucide-react"
+import type { Ask as Asked, MyAgent } from "@/data/contract"
+import { answerAsk } from "@/data/store"
+import { t } from "@/i18n"
+import { YesNo } from "@/ui/bits"
+import { I } from "@/ui/icons"
+import { attempt } from "@/ui/state"
+
+// What a session asks before it does it (prototype/parts/8-message.js): a command to run, files to change, or a few words.
+// Answered on the card, which then says in a line what came of it.
+
+/** A command or a list this long shows its start until all of it is asked for. */
+const LINES = 8
+const FILES = 6
+const nameOf = (path: string) => path.split(/[\\/]/).at(-1) || path
+const countOf = (a: Asked) => (a.content.files?.length ?? 0) + (a.content.more ?? 0)
+
+const More = ({ open, label, onClick }: { open: boolean; label: string; onClick: () => void }) => (
+  <button type="button" className="nod-more focus-ring" aria-expanded={open} onClick={onClick}>
+    {label}
+  </button>
+)
+
+/** The command, whole, with how many lines it has when some aren't showing. */
+export function Command({ text }: { text: string }) {
+  const lines = text.split("\n"), long = lines.length > LINES, [all, setAll] = useState(false)
+  return (
+    <>
+      {lines.length > 1 && <small className="nod-n">{t("{n} lines in all", { n: lines.length })}</small>}
+      <pre data-grow={long ? String(all) : undefined}>
+        {long && !all ? lines.slice(0, LINES).join("\n") : text}
+        {long && <More open={all} label={all ? t("Show less") : t("Show all {n} lines", { n: lines.length })} onClick={() => setAll(!all)} />}
+      </pre>
+    </>
+  )
+}
+function Edits({ files, more = 0 }: { files: NonNullable<Asked["content"]["files"]>; more?: number }) {
+  const [all, setAll] = useState(false), long = files.length > FILES
+  return (
+    <ul data-grow={long ? String(all) : undefined}>
+      {(all ? files : files.slice(0, FILES)).map((f) => (
+        <li key={f.path}>
+          <span title={f.path}>{nameOf(f.path)}</span>
+          {f.added !== undefined && <i className="p">+{f.added}</i>}
+          {!!f.removed && <i className="m">−{f.removed}</i>}
+        </li>
+      ))}
+      {long && (
+        <li>
+          <More open={all} label={all ? t("Show less") : t("Show all {n} files", { n: files.length })} onClick={() => setAll(!all)} />
+        </li>
+      )}
+      {more > 0 && (
+        <li>
+          <small>{t("and {n} more files", { n: more })}</small>
+        </li>
+      )}
+    </ul>
+  )
+}
+
+function Open({ a, x }: { a: Asked; x?: MyAgent }) {
+  const [busy, setBusy] = useState(false), n = countOf(a)
+  const answer = async (allow: boolean) => {
+    setBusy(true)
+    await attempt(() => answerAsk(a.id, allow))
+    setBusy(false)
+  }
+  return (
+    <div className="nod notice is-info is-in" key="open">
+      <header>
+        <b>{a.about === "command" ? t("Wants to run a command") : a.about === "edit" ? (n === 1 ? t("Wants to change 1 file") : t("Wants to change {n} files", { n })) : t("Has something to ask")}</b>
+        <small>{[x?.project?.name, x?.device_name].filter(Boolean).join(" · ")}</small>
+      </header>
+      {!!a.content.command && <Command text={a.content.command} />}
+      {!!a.content.files?.length && <Edits files={a.content.files} more={a.content.more} />}
+      {!!a.content.text && <p className="is-text">{a.content.text}</p>}
+      {!!a.content.why && <p>{a.content.why}</p>}
+      {a.partial && <p className="is-warn">{t("Too long to show it all here. Read it on the computer before allowing it.")}</p>}
+      <footer>
+        <YesNo yes={t("Allow")} no={t("Don't allow")} busy={busy} only={a.partial ? "no" : undefined} onYes={() => void answer(true)} onNo={() => void answer(false)} />
+      </footer>
+    </div>
+  )
+}
+
+function Done({ a }: { a: Asked }) {
+  const first = a.content.command?.split("\n")[0], n = countOf(a)
+  return (
+    <div className="nod is-done" key="done">
+      <I of={!a.answered_at ? Clock : a.allow ? CircleCheck : CircleX} size={16} />
+      <span>
+        {!a.answered_at ? t("Nobody answered in time: ") : a.allow ? t("You allowed: ") : t("You didn't allow: ")}
+        {first !== undefined ? (
+          <code>
+            {first}
+            {a.content.command !== first && "…"}
+          </code>
+        ) : a.about === "edit" ? (
+          n === 1 ? t("change 1 file") : t("change {n} files", { n })
+        ) : (
+          a.content.text
+        )}
+        {a.answered_at && !a.allow && t(". Tell it what to do instead")}
+      </span>
+    </div>
+  )
+}
+
+export const Ask = ({ a, x }: { a: Asked; x?: MyAgent }) => (a.answered_at || a.ended_at ? <Done a={a} /> : <Open a={a} x={x} />)

@@ -1,0 +1,136 @@
+import { useEffect, useRef, useState, type DragEvent, type ReactNode } from "react"
+import { Archive, Ban, Paperclip, UserX, WifiOff, type LucideIcon } from "lucide-react"
+import { unblock, type State } from "@/data/store"
+import { t } from "@/i18n"
+import { OpeningFoot } from "@/new/opening"
+import { Key, Slot, Swap, useHeight } from "@/ui/bits"
+import { I } from "@/ui/icons"
+import { attempt, setUi, toast, type Dev, type Ui } from "@/ui/state"
+import { addFiles, Composer } from "./composer"
+import { Working } from "./foot"
+import { PickBar, SeekBar } from "./pick"
+import { shutOf, type Shut, type Subject } from "./subject"
+import { shows, Thread } from "./thread"
+
+// A chat under its header: what is said, and at its foot one thing at a time: the box, or what takes its place.
+
+const Offline = () => (
+  <div className="offline notice is-warning is-in" role="status">
+    <I of={WifiOff} size={16} />
+    <span>{t("You're offline. What you send is kept and goes out once you're back.")}</span>
+  </div>
+)
+
+const WHY: Record<Shut["why"], LucideIcon> = { archived: Archive, blocked: Ban, gone: UserX, inactive: UserX }
+/** In place of the box when nothing can be said from here: why, and what opens it again when I can do that here. */
+function Stopped({ shut }: { shut: Shut }) {
+  const [busy, setBusy] = useState(false)
+  return (
+    <div className="stopped notice is-warning is-in">
+      <I of={WHY[shut.why]} size={18} />
+      <span>
+        <b>{shut.title}</b>
+        {shut.text}
+      </span>
+      {shut.why === "blocked" && (
+        <Key look="plain" sm busy={busy} onClick={() => (setBusy(true), void attempt(() => unblock(shut.peer!)).then(() => setBusy(false)))}>
+          {t("Unblock")}
+        </Key>
+      )}
+    </div>
+  )
+}
+
+/** On a phone the box and what takes its place are not equally tall: they grow into each other. */
+function Dock({ k, children }: { k: string; children: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null)
+  useHeight(box, CLIP)
+  return (
+    <div className="dock" ref={box}>
+      <Swap k={k}>{children}</Swap>
+    </div>
+  )
+}
+const CLIP: Keyframe = { overflow: "clip" }
+
+/** Files dragged over the chat: they go with the next message. Text dragged is the browser's. */
+function useDrop(on: boolean, take: (files: File[]) => void) {
+  const [over, setOver] = useState(false)
+  // Entering and leaving fire for every element crossed: at 0 the drag has left the chat.
+  const depth = useRef(0)
+  const files = (e: DragEvent) => on && e.dataTransfer.types.includes("Files")
+  const out = () => ((depth.current = 0), setOver(false))
+  return {
+    over,
+    on: {
+      onDragEnter: (e: DragEvent) => files(e) && (depth.current++, setOver(true)),
+      onDragLeave: (e: DragEvent) => files(e) && --depth.current <= 0 && out(),
+      onDragOver: (e: DragEvent) => {
+        if (!files(e)) return
+        e.preventDefault()
+        e.dataTransfer.dropEffect = "copy"
+      },
+      onDrop: (e: DragEvent) => {
+        if (!files(e)) return
+        e.preventDefault()
+        out()
+        const all = [...e.dataTransfer.items].filter((i) => i.kind === "file"), folders = all.filter((i) => i.webkitGetAsEntry()?.isDirectory)
+        if (folders.length) toast(t("Only files can be attached, not folders."), "warning")
+        take(all.filter((i) => !folders.includes(i)).flatMap((i) => i.getAsFile() ?? []))
+      },
+    },
+  }
+}
+
+const emptyOf = (sub: Subject) =>
+  sub.kind === "s" ? t("You haven't talked with it yet. If it's busy, it sees your message once this turn is done.") : sub.kind === "p" ? t("Nothing said yet. What you say goes to {name}.", { name: sub.name }) : t("Nothing said here yet.")
+
+/**
+ * `head`: over what is said; `dock`: what stands at the foot in place of the box, `k` telling one from another. `listed`:
+ * who gets what is said stands beside it. `branches`: topics can be opened from its messages. `slim`: in the narrow column.
+ */
+export function Talk({ s, u, sub, dev, head, dock, listed, branches, slim }: { s: State; u: Ui; sub: Subject; dev: Dev; head?: ReactNode; dock?: { k: string; node: ReactNode }; listed?: boolean; branches?: boolean; slim?: boolean }) {
+  const { key, opening } = sub, shut = shutOf(s, sub), phone = dev === "p"
+  const picking = u.pick?.key === key && !u.pick.out, seeking = u.seek?.key === key
+  const says = !shut && !opening && !(sub.c?.kind === "topic" && sub.c.state === "closed")
+  const drop = useDrop(says, (files) => addFiles(key, files))
+  // Left, what was looked for or picked here is over.
+  useEffect(() => () => setUi((x) => ({ seek: x.seek?.key === key ? null : x.seek, pick: x.pick?.key === key ? null : x.pick })), [key])
+  const at = picking
+    ? { k: "pick", node: <PickBar s={s} u={u} sub={sub} /> }
+    : shut
+      ? { k: "shut", node: <Stopped shut={shut} /> }
+      : opening
+        ? undefined
+        : (dock ?? { k: "say", node: <Composer s={s} u={u} sub={sub} dev={dev} listed={listed} /> })
+  const seek = seeking && <SeekBar s={s} u={u} sub={sub} keep={(m) => shows(s, key, m)} />
+  return (
+    <div className="talk" {...drop.on}>
+      {phone ? (
+        <>
+          <Slot on={seeking}>{seek}</Slot>
+          <Slot on={s.offline}>
+            <Offline />
+          </Slot>
+        </>
+      ) : (
+        <>
+          {seek}
+          {s.offline && <Offline />}
+        </>
+      )}
+      {head}
+      <Thread s={s} u={u} sub={sub} dev={dev} slim={slim} says={says} branches={branches} empty={emptyOf(sub)} foot={opening ? <OpeningFoot s={s} o={opening} dev={dev} /> : sub.x ? <Working s={s} x={sub.x} /> : undefined} />
+      {at && (phone ? <Dock k={at.k}>{at.node}</Dock> : <div key={at.k}>{at.node}</div>)}
+      {drop.over && (
+        <div className="drop">
+          <span className="is-pop">
+            <I of={Paperclip} size={26} />
+            <b>{t("Drop to attach")}</b>
+            <small>{t("To {name}", { name: (sub.kind === "g" ? "# " : "") + sub.name })}</small>
+          </span>
+        </div>
+      )}
+    </div>
+  )
+}

@@ -1,0 +1,502 @@
+import { useEffect, type ReactNode } from "react"
+import { ChevronDown, ChevronLeft, Ellipsis, Hash, MessageSquare, MessagesSquare, PanelRight, Plus, Search as Glass, Settings as Gear, SquareTerminal, UserPlus, Users, X } from "lucide-react"
+import { Channels } from "@/channel/channels"
+import { Members } from "@/channel/members"
+import { ChannelMenu } from "@/channel/menu"
+import { KeepKey, topicDock, TopicHead, WrapKey } from "@/channel/topic"
+import { FileList, TopicList } from "@/channel/topics"
+import { seek } from "@/chat/pick"
+import { isHere, stayOf, subjectOf, type Found, type Subject } from "@/chat/subject"
+import { Talk } from "@/chat/talk"
+import { Viewer } from "@/chat/viewer"
+import type { Group } from "@/data/contract"
+import { contactOf, conversationOf, dataOf, groupOf, iRun, newsOf, pendingTotal, photoOf, questionsTotal, refreshList, retry, retryChannels, waitingTotal, type Load, type State } from "@/data/store"
+import { InvitePage } from "@/group/invite"
+import { GroupMenu } from "@/group/menu"
+import { NewGroup } from "@/group/new"
+import { GroupSet } from "@/group/set"
+import { t } from "@/i18n"
+import { goUp, groupPath, navigate, parentOf, personPath, setPath, type Place } from "@/lib/router"
+import { AddContact } from "@/people/add"
+import { ContactRows } from "@/people/contacts"
+import { PersonMenu } from "@/people/menu"
+import { PersonPage } from "@/people/person"
+import { Info } from "@/session/info"
+import { SessionMenu } from "@/session/menu"
+import { Settings } from "@/settings/set"
+import { B, Bones, Failed, Ghost, Key, Search, Tabs } from "@/ui/bits"
+import { Avatar, Place as Badge, TalkFace, Tile } from "@/ui/faces"
+import { Item, Menu, Modal } from "@/ui/frame"
+import { F, I } from "@/ui/icons"
+import type { View } from "@/ui/props"
+import { openSheet, setUi, toggleMenu, useBand, type Sheet } from "@/ui/state"
+import { ChatRows, chatActs, Directory } from "./lists"
+import { Nothing } from "./nothing"
+import { Palette, PALETTE_KEYS } from "./palette"
+import { SHEETS } from "./sheets"
+
+// The app on a wide window (prototype/screens/d-main.js), four columns: the rail with a place for my sessions, my chats
+// and each group; the list of what is in that place; the chat; and beside it who listens, a topic, or the session.
+
+/** A list that isn't there yet, or couldn't be fetched. */
+const Listed = ({ l, again, children }: { l: Load<unknown>; again: () => void; children: ReactNode }) => (l.status === "loading" ? <Bones kind="list" /> : l.status === "error" ? <Failed why={l.error.message} again={again} /> : children)
+
+// ── The rail ─────────────────────────────────────────────────────────────────
+
+function Rail({ s, u, at }: { s: State; u: View["u"]; at: Place }) {
+  const now = at.page === "new-group" ? "+" : at.tab === "people" ? "chats" : at.tab === "groups" ? String(at.group) : at.tab
+  const fixed = (id: "sessions" | "chats", name: string, icon: ReactNode, n: number) => (
+    <B cls="rail-i" aria-current={now === id ? "page" : undefined} onClick={() => navigate(now === id ? `/${id}` : (u.last[id] ?? `/${id}`))}>
+      <span className="rail-ic">
+        {icon}
+        {n > 0 && <em className="unread">{n}</em>}
+      </span>
+      <small>{name}</small>
+    </B>
+  )
+  return (
+    <nav className="rail" aria-label={t("Go to")}>
+      {fixed("sessions", t("Sessions"), now === "sessions" ? <F name="terminal" size={22} /> : <I of={SquareTerminal} size={22} />, waitingTotal(s) + questionsTotal(s))}
+      {fixed("chats", t("Chats"), now === "chats" ? <F name="message-square" size={22} /> : <I of={MessageSquare} size={22} />, pendingTotal(s) + s.requests.length)}
+      <hr />
+      {dataOf(s.groups)?.map((g) => {
+        const news = newsOf(s, g), on = now === String(g.id)
+        return (
+          <button key={g.id} type="button" className={`rail-g focus-ring ${news.any && !news.count ? "is-new" : ""}`} title={g.name} aria-label={news.count ? t("{name}, {n} unread", { name: g.name, n: news.count }) : g.name} aria-current={on ? "page" : undefined} onClick={() => navigate(u.last[g.id] ?? groupPath(g.id))}>
+            <Badge name={g.name} src={g.avatar_url} />
+            {news.count > 0 && <em className="unread">{news.count}</em>}
+          </button>
+        )
+      })}
+      <B cls="rail-add" title={t("Add a group")} aria-label={t("Add a group")} aria-current={now === "+" ? "page" : undefined} onClick={() => navigate("/groups/new")}>
+        <I of={Plus} size={20} />
+      </B>
+    </nav>
+  )
+}
+
+// ── The list ─────────────────────────────────────────────────────────────────
+
+function Mine({ s }: { s: State }) {
+  const me = s.account!, n = dataOf(s.agents)?.filter((a) => a.online).length ?? 0
+  return (
+    <div className="mebar">
+      <B onClick={() => navigate(setPath())}>
+        <Avatar name={me.name} src={photoOf(s, me.id)} size={32} />
+        <span>
+          <b>{me.name}</b>
+          <small>{n === 1 ? t("1 session online") : n ? t("{n} session online", { n }) : t("No sessions online")}</small>
+        </span>
+      </B>
+      <Ghost label={t("Settings")} onClick={() => navigate(setPath())}>
+        <I of={Gear} size={18} />
+      </Ghost>
+    </div>
+  )
+}
+
+/** Under a group's name: who is in it, and how many of the sessions there are online. */
+export function groupLine(s: State, g: Group) {
+  const n = dataOf(s.channels[g.id] ?? { status: "loading" })?.sessions.filter((x) => x.online).length
+  const people = g.members.length === 1 ? t("1 person") : t("{n} person", { n: g.members.length })
+  return n === undefined ? people : `${people} · ${n === 1 ? t("1 session online") : t("{n} session online", { n })}`
+}
+
+function Column({ s, u, dev, at }: View & { at: Place }) {
+  const g = at.tab === "groups" && at.group !== undefined ? groupOf(s, at.group) : undefined
+  const id = at.key?.startsWith("c:") ? Number(at.key.slice(2)) : undefined
+  // Pressing the row that is open brings its chat back over the list of a narrow window.
+  const pressed = (e: React.MouseEvent) => (e.target as Element).closest(".row, .ses, .chan, .knock") && setUi({ list: false })
+  const find = (
+    <div className="list-find">
+      <Search text={t("Jump to…")} kbd={PALETTE_KEYS} onClick={() => setUi({ palette: "" })} />
+    </div>
+  )
+  if (at.tab === "groups")
+    return (
+      <section className="list" aria-label={g?.name ?? t("Groups")} onClick={pressed}>
+        <div className="list-b" key={at.group}>
+          {g && (
+            <header className="bar">
+              <span className="has-menu g-top-l">
+                <B cls="g-name" title={g.name} aria-expanded={u.menu?.name === "group"} onClick={() => toggleMenu("group")}>
+                  <span className="bar-t">
+                    <b>{g.name}</b>
+                    <small>{groupLine(s, g)}</small>
+                  </span>
+                  <I of={ChevronDown} size={16} />
+                </B>
+              </span>
+              {iRun(s, g) && (
+                <Ghost label={t("Add a channel")} onClick={() => openSheet({ name: "channel", group: g.id })}>
+                  <I of={Plus} size={18} />
+                </Ghost>
+              )}
+            </header>
+          )}
+          <div className="scroll">
+            {g ? (
+              <Listed l={s.channels[g.id] ?? { status: "loading" }} again={() => retryChannels(g.id)}>
+                <Channels s={s} u={u} dev={dev} g={g} at={at.key} topic={at.topic} />
+              </Listed>
+            ) : (
+              <Listed l={s.groups} again={() => retry("groups")}>
+                <p className="mem-none">{t("This group is gone, or you're no longer in it.")}</p>
+              </Listed>
+            )}
+          </div>
+        </div>
+        {g && (
+          <Menu name="group" label={g.name} cls="g-menu">
+            <GroupMenu s={s} u={u} dev={dev} g={g} />
+          </Menu>
+        )}
+        <Mine s={s} />
+      </section>
+    )
+  if (at.tab === "sessions")
+    return (
+      <section className="list" aria-label={t("Sessions")} onClick={pressed}>
+        <div className="list-b" key="s">
+          <header className="bar">
+            <h2>{t("Sessions")}</h2>
+            <Key sm onClick={() => openSheet({ name: "new-session" })}>
+              <I of={Plus} size={15} w={2.25} />
+              {t("New")}
+            </Key>
+          </header>
+          {find}
+          <div className="scroll">
+            <Listed l={s.agents} again={() => retry("agents")}>
+              {dataOf(s.agents)?.length ? <Directory s={s} u={u} dev={dev} at={at.key?.slice(2)} /> : <p className="mem-none">{t("Open Claude Code or Codex on a computer with Imbo, and the session shows up here.")}</p>}
+            </Listed>
+          </div>
+        </div>
+        <Mine s={s} />
+      </section>
+    )
+  return (
+    <section className="list" aria-label={t("Chats")} onClick={pressed}>
+      <div className="list-b" key="c">
+        <header className="bar">
+          <h2>{t("Chats")}</h2>
+          <span className="has-menu">
+            <Key sm icon aria-label={t("New")} aria-expanded={u.menu?.name === "plus"} onClick={() => toggleMenu("plus")}>
+              <I of={Plus} size={16} w={2.25} />
+            </Key>
+            <Menu name="plus" label={t("New")} style={{ right: 0, top: 36 }}>
+              <Item icon={<I of={MessagesSquare} size={18} />} name={t("Quick group")} onClick={() => openSheet({ name: "temp" })} />
+              <Item icon={<I of={UserPlus} size={18} />} name={t("Add a contact")} onClick={() => navigate("/contacts/new")} />
+            </Menu>
+          </span>
+        </header>
+        {find}
+        <div className="scroll">
+          <div className="rows is-top">
+            <B cls={`ses ${at.tab === "people" ? "is-on" : ""}`} aria-current={at.tab === "people" ? "page" : undefined} onClick={() => navigate("/contacts")}>
+              <span className="ses-i">
+                <I of={Users} size={20} />
+              </span>
+              <span className="ses-t">{t("Contacts")}</span>
+              {s.requests.length > 0 && <span className="unread">{s.requests.length}</span>}
+            </B>
+          </div>
+          <Listed l={s.conversations} again={() => retry("conversations")}>
+            <ChatRows s={s} dev={dev} at={id} />
+          </Listed>
+        </div>
+      </div>
+      <Mine s={s} />
+    </section>
+  )
+}
+
+// ── The chat ─────────────────────────────────────────────────────────────────
+
+/** The face, or the # of a channel, with the name and the line under it. */
+const Id = ({ s, sub }: { s: State; sub: Subject }) => (
+  <span className="bar-id" key={sub.key}>
+    {sub.kind === "g" ? (
+      <span className="hash">
+        <I of={Hash} size={20} />
+      </span>
+    ) : sub.x ? (
+      <Tile of={sub.x} tool={sub.x.tool} size={32} off={!sub.x.online} />
+    ) : sub.opening ? (
+      <Tile of={{ id: sub.key }} tool={sub.opening.tool} size={32} />
+    ) : (
+      <TalkFace s={s} c={sub.c!} size={32} />
+    )}
+    <span className="bar-t">
+      <b title={sub.name}>{sub.name}</b>
+      <small title={sub.sub}>{sub.sub}</small>
+    </span>
+  </span>
+)
+
+/** What the key with three dots has. */
+function MoreMenu({ s, u, dev, sub }: View & { sub: Subject }) {
+  const { c, x } = sub
+  if (x) return <SessionMenu s={s} u={u} dev={dev} id={x.id} />
+  if (!c || c.id < 0) return null
+  return c.kind === "direct" ? (
+    <>
+      {c.peer && contactOf(s, c.peer.id) && <Item icon={<I of={Users} size={18} />} name={t("View profile")} onClick={() => navigate(personPath(c.peer!.id))} />}
+      {chatActs(c).map((a) => (
+        <Item key={a.key} icon={<I of={a.icon} size={18} />} name={a.name} red={a.red} onClick={a.run} />
+      ))}
+    </>
+  ) : (
+    <ChannelMenu s={s} u={u} dev={dev} id={c.id} />
+  )
+}
+
+function Chat({ s, u, dev, sub, topic }: View & { sub: Subject; topic: boolean }) {
+  const { kind, key } = sub, side = kind === "g" ? "members" : "info"
+  const has = kind === "g" || !!sub.x, some = !!sub.x || (sub.c && sub.c.id > 0)
+  return (
+    <section className="chat" aria-label={sub.name}>
+      <header className="bar">
+        <Ghost cls="back-l" label={t("Back to the list")} onClick={() => setUi({ list: true })}>
+          <I of={ChevronLeft} size={20} />
+        </Ghost>
+        <Id s={s} sub={sub} />
+        {!sub.opening && (
+          <Ghost label={t("Search here")} on={u.seek?.key === key} onClick={() => seek(key)}>
+            <I of={Glass} size={18} />
+          </Ghost>
+        )}
+        {kind === "h" && <KeepKey s={s} u={u} dev={dev} sub={sub} />}
+        {has && (
+          <Ghost label={kind === "g" ? t("Who's listening") : t("Details")} on={u[side] && !topic} onClick={() => (topic ? (setUi({ [side]: true }), navigate(parentOf(location.pathname))) : setUi({ [side]: !u[side] }))}>
+            <I of={kind === "g" ? Users : PanelRight} size={18} />
+          </Ghost>
+        )}
+        {some && (
+          <span className="has-menu">
+            <Ghost label={t("More")} aria-expanded={u.menu?.name === "talk"} onClick={() => toggleMenu("talk")}>
+              <I of={Ellipsis} size={18} />
+            </Ghost>
+            <Menu name="talk" label={t("More")} style={{ right: 0, top: 38 }}>
+              <MoreMenu s={s} u={u} dev={dev} sub={sub} />
+            </Menu>
+          </span>
+        )}
+      </header>
+      <Talk key={stayOf(key)} s={s} u={u} sub={sub} dev={dev} branches={kind === "g"} listed={kind === "g" && u.members && !topic} head={kind === "h" ? <TopicHead s={s} u={u} dev={dev} sub={sub} /> : undefined} />
+    </section>
+  )
+}
+
+function Topic({ s, u, dev, sub }: View & { sub: Subject }) {
+  const shut = () => navigate(parentOf(location.pathname))
+  return (
+    <aside className="side is-topic" aria-label={t("Topic")} key={stayOf(sub.key)}>
+      <header className="bar">
+        <span className="bar-t">
+          <b title={sub.name}>{sub.name}</b>
+          <small>{sub.sub}</small>
+        </span>
+        <WrapKey s={s} u={u} dev={dev} sub={sub} />
+        <Ghost label={t("Close")} onClick={shut}>
+          <I of={X} size={18} />
+        </Ghost>
+      </header>
+      <Talk s={s} u={u} sub={sub} dev={dev} slim head={<TopicHead s={s} u={u} dev={dev} sub={sub} />} dock={topicDock({ s, u, dev, sub })} />
+    </aside>
+  )
+}
+
+/** Beside a channel: who listens, its topics, its files. */
+function Side({ s, u, dev, sub }: View & { sub: Subject }) {
+  const c = sub.c!, open = dataOf(s.channels[c.group!] ?? { status: "loading" })?.topics.filter((x) => x.channel === c.id && x.state === "open").length ?? 0
+  return (
+    <aside className="side is-who" aria-label={t("Channel details")}>
+      <header className="bar">
+        <Tabs
+          label={t("What to show")}
+          value={u.side}
+          pick={(side) => setUi({ side })}
+          options={[
+            ["who", t("Who's listening")],
+            ["topics", t("Topics"), open],
+            ["files", t("Files")],
+          ]}
+        />
+      </header>
+      <div className="scroll">{u.side === "who" ? <Members s={s} u={u} dev={dev} c={c} /> : u.side === "topics" ? <TopicList s={s} u={u} dev={dev} c={c} /> : <FileList s={s} u={u} dev={dev} c={c} />}</div>
+    </aside>
+  )
+}
+
+/** In place of a chat: it is on its way, isn't there, or couldn't be fetched. */
+const Missing = ({ found }: { found: Exclude<Found, Subject> }) => (
+  <section className="chat">
+    <header className="bar">
+      <Ghost cls="back-l" label={t("Back to the list")} onClick={() => setUi({ list: true })}>
+        <I of={ChevronLeft} size={20} />
+      </Ghost>
+    </header>
+    {found === "loading" ? (
+      <div className="t-box">
+        <Bones n={5} kind="talk" />
+      </div>
+    ) : (
+      <div className="t-box">
+        <div className="mem-none is-failed is-mid">{found === "gone" ? <p>{t("This chat isn't here, or you're no longer in it.")}</p> : <Failed why={found.error} again={found.again} />}</div>
+      </div>
+    )}
+  </section>
+)
+
+// ── Pages of their own ───────────────────────────────────────────────────────
+
+/** A form with a page to itself: walked away from and come back to, what was filled in is still there. */
+const Page = ({ name, children }: { name: string; children: ReactNode }) => (
+  <section className="chat is-page" aria-label={name}>
+    <header className="bar">
+      <Ghost label={t("Back")} onClick={() => goUp(parentOf(location.pathname))}>
+        <I of={ChevronLeft} size={20} />
+      </Ghost>
+      <span className="bar-t">
+        <b>{name}</b>
+      </span>
+    </header>
+    <div className="pgx on-d scroll">{children}</div>
+  </section>
+)
+
+function People({ s, u, dev, at }: View & { at: Place }) {
+  const first = dataOf(s.contacts)?.[0]?.id, id = at.person ?? first
+  return (
+    <>
+      <section className="people" aria-label={t("Contacts")}>
+        <header className="bar">
+          <h2>{t("Contacts")}</h2>
+          <Ghost label={t("Add a contact")} on={at.page === "new-contact"} onClick={() => navigate("/contacts/new")}>
+            <I of={UserPlus} size={18} />
+          </Ghost>
+        </header>
+        <div className="scroll">
+          <Listed l={s.contacts} again={() => retry("contacts")}>
+            <ContactRows s={s} u={u} dev={dev} at={at.page ? undefined : id} />
+          </Listed>
+        </div>
+      </section>
+      {at.page === "new-contact" ? (
+        <Page name={t("Add a contact")}>
+          <AddContact s={s} u={u} dev={dev} />
+        </Page>
+      ) : id === undefined ? (
+        <section className="chat" />
+      ) : (
+        <section className="chat person" key={id}>
+          <header className="bar is-bare">
+            <i className="grow" />
+            <span className="has-menu">
+              <Ghost label={t("More")} aria-expanded={u.menu?.name === "person"} onClick={() => toggleMenu("person")}>
+                <I of={Ellipsis} size={18} />
+              </Ghost>
+              <Menu name="person" label={t("More")} cls="p-menu">
+                <PersonMenu s={s} u={u} dev={dev} id={id} />
+              </Menu>
+            </span>
+          </header>
+          <PersonPage s={s} u={u} dev={dev} id={id} />
+        </section>
+      )}
+    </>
+  )
+}
+
+// ── All of it ────────────────────────────────────────────────────────────────
+
+/** Where to go in a place that was opened with nothing picked: its first chat; none, there is nothing to open. */
+function firstIn(s: State, at: Place) {
+  if (at.key || at.page || at.set || at.tab !== "groups" || at.group === undefined) return undefined
+  const inside = dataOf(s.channels[at.group] ?? { status: "loading" })?.channels.filter((c) => !c.archived)
+  const c = inside?.find((x) => x.main) ?? inside?.[0]
+  return c && groupPath(at.group, c.id)
+}
+
+function Main({ s, u, dev, at }: View & { at: Place }) {
+  if (at.page === "new-group")
+    return (
+      <Page name={t("Add a group")}>
+        <NewGroup s={s} u={u} dev={dev} />
+      </Page>
+    )
+  const g = at.group === undefined ? undefined : groupOf(s, at.group)
+  const found = at.key && subjectOf(s, at.key), sub = found && isHere(found) ? found : undefined
+  const beside = at.topic && subjectOf(s, at.topic), topic = beside && isHere(beside) ? beside : undefined
+  return (
+    <>
+      <Column s={s} u={u} dev={dev} at={at} />
+      {at.page === "invite" && g ? (
+        <Page name={t("Invite people to “{group}”", { group: g.name })}>
+          <InvitePage s={s} u={u} dev={dev} g={g} />
+        </Page>
+      ) : at.tab === "people" ? (
+        <People s={s} u={u} dev={dev} at={at} />
+      ) : !found ? (
+        at.tab === "groups" ? (
+          <section className="chat" />
+        ) : (
+          <Nothing s={s} at={at.tab === "chats" ? "chats" : "sessions"} />
+        )
+      ) : !sub ? (
+        <Missing found={found as Exclude<Found, Subject>} />
+      ) : (
+        <>
+          <Chat s={s} u={u} dev={dev} sub={sub} topic={!!topic} />
+          {topic ? <Topic s={s} u={u} dev={dev} sub={topic} /> : sub.kind === "g" ? u.members && <Side s={s} u={u} dev={dev} sub={sub} /> : sub.x && u.info && <Info s={s} u={u} dev={dev} x={sub.x} />}
+        </>
+      )}
+    </>
+  )
+}
+
+/** The menu of a row of the chats, where it was asked for. */
+function RowMenu({ s, u }: { s: State; u: View["u"] }) {
+  const { name = "", x = 0, y = 0 } = u.menu ?? {}, id = Number(/^chat:(\d+)$/.exec(name)?.[1])
+  const c = id ? conversationOf(s, id) : undefined
+  return c ? (
+    <Menu key={name} name={name} label={t("More")} cls="c-menu" style={{ left: x, top: y }}>
+      {chatActs(c).map((a) => (
+        <Item key={a.key} icon={<I of={a.icon} size={18} />} name={a.name} red={a.red} onClick={a.run} />
+      ))}
+    </Menu>
+  ) : null
+}
+
+function Dialog({ s, u, dev, sheet }: View & { sheet: Sheet }) {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- each form takes its own sheet, and this one is the one it is named by
+  const { title, Body, cls } = SHEETS[sheet.name] as any, x = { s, u, dev, sheet }
+  return (
+    <Modal title={title(x)} cls={cls}>
+      <Body {...x} />
+    </Modal>
+  )
+}
+
+/** `at`: the place that is open; `over`: settings open over it. */
+export function Desk({ s, u, dev, at, over }: View & { at: Place; over?: Place }) {
+  const band = useBand(), first = firstIn(s, at)
+  useEffect(() => {
+    if (first && !over) navigate(first, { replace: true })
+  }, [first, over])
+  useEffect(() => void (at.tab === "sessions" ? (refreshList("agents"), refreshList("devices")) : at.tab === "groups" ? refreshList("groups") : refreshList("contacts")), [at.tab, at.group])
+  const g = over?.group === undefined ? undefined : groupOf(s, over.group)
+  const narrow = band === "small", open = !!at.key || !!at.page || at.person !== undefined
+  return (
+    <div className={`win main ${band === "small" ? "is-small" : band === "mid" ? "is-mid" : ""} ${narrow && (u.list || !open) ? "is-list" : ""}`}>
+      <Rail s={s} u={u} at={at} />
+      <Main s={s} u={u} dev={dev} at={at} />
+      <RowMenu s={s} u={u} />
+      {u.palette !== null && <Palette s={s} q={u.palette} />}
+      {over && (over.tab === "me" ? <Settings s={s} u={u} dev={dev} part={over.set!} /> : g && <GroupSet s={s} u={u} dev={dev} g={g} part={over.set!} />)}
+      {u.sheet && <Dialog s={s} u={u} dev={dev} sheet={u.sheet} />}
+      {u.view && <Viewer dev={dev} />}
+    </div>
+  )
+}

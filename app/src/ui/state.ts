@@ -1,0 +1,183 @@
+import { useSyncExternalStore } from "react"
+import type { FileRef, Message } from "@/data/contract"
+import { messageOf } from "@/data/layer"
+import type { ThreadKey } from "@/data/store"
+import { goUp, placeOf } from "@/lib/router"
+
+// How the page itself stands: what is unfolded, which menu or dialog is open, what is being picked. It is one object, as
+// the server's data is (data/store.ts), because a change of either is drawn from the top: ui/move.tsx measures the screen
+// before and after and slides what moved.
+
+/** A dialog on a wide window, a sheet from the bottom on a phone. */
+export type Sheet =
+  | { name: "plus" }
+  | { name: "new-session"; device?: string; project?: { key: string; name: string } }
+  | { name: "temp" }
+  | { name: "channel"; group: number; section?: number; id?: number }
+  | { name: "section"; group: number; id?: number }
+  | { name: "face"; agent: string }
+  | { name: "rename"; agent: string }
+  | { name: "image" | "forward"; key: ThreadKey; ids: number[] }
+  | { name: "record"; message: Message }
+  | { name: "report"; account: number; person: string; group?: number }
+  | { name: "email" }
+  | { name: "delete-account" }
+  // On a phone only.
+  | { name: "chat"; id: number }
+  | { name: "message"; key: ThreadKey; message: Message }
+  | { name: "channel-menu"; id: number }
+  | { name: "session-menu"; agent: string }
+  | { name: "hears"; id: number }
+  | { name: "join"; id: number }
+  | { name: "send-to"; key: ThreadKey }
+
+export type Ui = {
+  look: "light" | "dark" | "auto"
+  /** The text in bubbles. */
+  size: "s" | "m" | "l" | "xl"
+  filter: "all" | "wait" | "busy"
+  /** Projects with their idle sessions shown. */
+  unfold: Record<string, boolean>
+  /** Where each part of the rail was left: `sessions`, `chats`, or a group's number. `main`: the last of them all; `group`: the group a phone shows. */
+  last: Record<string, string>
+  /** The column right of a channel, and what it shows. */
+  members: boolean
+  side: "who" | "topics" | "files"
+  /** The column right of a session. */
+  info: boolean
+  /** A narrow window shows the list instead of the chat. */
+  list: boolean
+  /** The one menu open, by name, and where it was opened when that is under the pointer. */
+  menu: { name: string; x?: number; y?: number } | null
+  palette: string | null
+  sheet: Sheet | null
+  /** Looking for something in a chat. */
+  seek: { key: ThreadKey; q: string; hits: number[]; at?: number; busy?: boolean } | null
+  /** Picking messages; `out`: the ticks are sliding away. */
+  pick: { key: ThreadKey; ids: number[]; out?: boolean } | null
+  /** The sessions named in what is being written: only they get it. */
+  named: Partial<Record<ThreadKey, string>>
+  /** What a topic's wrap-up says so far. */
+  wrap: { id: number; text: string } | null
+  view: { files: FileRef[]; i: number } | null
+  /** Long messages shown whole. */
+  long: Record<number, boolean>
+  /** What was just copied, for its tick. */
+  copied: unknown
+  /** The session that is asked about before it ends. */
+  ending: string | null
+  /** The dialog open has something filled in: a click beside it doesn't close it. */
+  dirty: boolean
+  /** The message to go to and light up, once. */
+  jump: { key: ThreadKey; id: number } | null
+  /** One line that says what went wrong, or what was done, for four seconds. */
+  toast: { id: number; text: string; tone: "error" | "success" | "warning"; act?: { name: string; run: () => void } } | null
+}
+
+const KEPT = "imbo.page", KEEPS = ["look", "size", "members", "info", "last"] as const
+type Kept = Partial<Pick<Ui, (typeof KEEPS)[number]>>
+function kept(): Kept {
+  try {
+    return JSON.parse(localStorage.getItem(KEPT) ?? "{}")
+  } catch {
+    return {}
+  }
+}
+
+let ui: Ui = {
+  look: "auto",
+  size: "m",
+  filter: "all",
+  unfold: {},
+  last: {},
+  members: true,
+  side: "who",
+  info: false,
+  list: !placeOf(location.pathname)?.key,
+  menu: null,
+  palette: null,
+  sheet: null,
+  seek: null,
+  pick: null,
+  named: {},
+  wrap: null,
+  view: null,
+  long: {},
+  copied: null,
+  ending: null,
+  dirty: false,
+  jump: null,
+  toast: null,
+  ...kept(),
+}
+const listeners = new Set<() => void>()
+export const getUi = () => ui
+export const useUi = () => useSyncExternalStore((l) => (listeners.add(l), () => void listeners.delete(l)), getUi)
+export function setUi(change: Partial<Ui> | ((u: Ui) => Partial<Ui>)) {
+  const patch = typeof change === "function" ? change(ui) : change
+  ui = { ...ui, ...patch }
+  if (KEEPS.some((k) => k in patch))
+    try {
+      localStorage.setItem(KEPT, JSON.stringify(Object.fromEntries(KEEPS.map((k) => [k, ui[k]]))))
+    } catch {
+      // A browser that keeps nothing still has it for this visit.
+    }
+  listeners.forEach((l) => l())
+}
+
+export const toggleMenu = (name: string, at?: { x: number; y: number }) => setUi({ menu: ui.menu?.name === name ? null : { name, ...at } })
+export const closeMenu = () => ui.menu && setUi({ menu: null })
+export const openSheet = (sheet: Sheet) => setUi({ sheet, menu: null, palette: null, dirty: false })
+export const closeSheet = () => setUi({ sheet: null, dirty: false })
+/** Out of the settings, back to what they were opened over. */
+export const shutSet = () => goUp(ui.last.main ?? "/sessions")
+let said = 0
+export function toast(text: string, tone: NonNullable<Ui["toast"]>["tone"] = "error", act?: NonNullable<Ui["toast"]>["act"]) {
+  const id = ++said
+  setUi({ toast: { id, text, tone, act } })
+  setTimeout(() => ui.toast?.id === id && setUi({ toast: null }), 4000)
+}
+/** Runs it, and says so when it is refused; whether it went through. */
+export const attempt = (run: () => unknown) =>
+  Promise.resolve()
+    .then(run)
+    .then(
+      () => true,
+      (e: unknown) => (toast(messageOf(e)), false),
+    )
+
+/** Copies `text`; `k` is what shows the tick for 1.4 s. */
+export async function copy(k: unknown, text: string | Blob) {
+  try {
+    await (typeof text === "string" ? navigator.clipboard.writeText(text) : navigator.clipboard.write([new ClipboardItem({ [text.type]: text })]))
+  } catch {
+    return false
+  }
+  setUi({ copied: k })
+  setTimeout(() => ui.copied === k && setUi({ copied: null }), 1400)
+  return true
+}
+
+// ── Light and dark ───────────────────────────────────────────────────────────
+
+const dark = matchMedia("(prefers-color-scheme: dark)")
+dark.addEventListener("change", () => setUi({}))
+export const themeOf = (u: Ui): "light" | "dark" => (u.look === "auto" ? (dark.matches ? "dark" : "light") : u.look)
+
+// ── Wide or narrow ───────────────────────────────────────────────────────────
+
+/** Under 700 px it is the phone's layout; up to 820 the list and the chat take turns; up to 1100 the right column lies over the chat. */
+let width = innerWidth
+const resized = new Set<() => void>()
+addEventListener("resize", () => {
+  const band = bandOf(width)
+  width = innerWidth
+  if (bandOf(width) !== band) resized.forEach((l) => l())
+})
+export type Band = "phone" | "small" | "mid" | "full"
+const bandOf = (w: number): Band => (w < 700 ? "phone" : w < 820 ? "small" : w < 1100 ? "mid" : "full")
+export const band = () => bandOf(width)
+export const useBand = () => useSyncExternalStore((l) => (resized.add(l), () => void resized.delete(l)), band)
+/** Which of the two layouts is drawn: `d` wide, `p` a phone's. */
+export type Dev = "d" | "p"
+export const useDev = (): Dev => (useBand() === "phone" ? "p" : "d")

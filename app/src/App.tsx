@@ -1,98 +1,166 @@
-import { lazy, Suspense, useEffect, useSyncExternalStore } from "react"
-import { Toaster } from "sonner"
-import { AuthFlow } from "@/pages/Auth"
-import { Inbox, type Tab } from "@/pages/inbox/Shell"
-import { Admin, type AdminTab } from "@/pages/admin/Admin"
-import { demo, useStore } from "@/data/store"
-import { useDrawerOpen } from "@/components/ui/dialog"
+import { useEffect } from "react"
+import { AdminPage } from "@/admin/admin"
+import { unpick } from "@/chat/pick"
+import { isHere, subjectOf } from "@/chat/subject"
+import { boot, conversationOf, dataOf, getState, onStarted, useStore, type State } from "@/data/store"
 import { useLanguage } from "@/i18n"
-import { navigate, usePath } from "@/lib/router"
+import { navigate, parentOf, placeOf, talkPath, usePath, type Place } from "@/lib/router"
+import { Desk } from "@/shell/desk"
+import { Mobile } from "@/shell/phone"
+import { JoinPage } from "@/sign/join"
+import { Sign } from "@/sign/sign"
+import { Failed } from "@/ui/bits"
+import { Toast } from "@/ui/frame"
+import { Ground } from "@/ui/move"
+import { closeMenu, closeSheet, getUi, setUi, shutSet, themeOf, useDev, useUi, type Dev, type Ui } from "@/ui/state"
 
-const TABS: Tab[] = ["chats", "sessions", "contacts", "account"]
-// Only the mock build has the demo controls.
-const panel = demo?.then((m) => ({ default: m.DemoPanel }))
-const DemoPanel = panel && lazy(() => panel)
+/** Where the links of Imbo 1.x go now. */
+const MOVED: [RegExp, string][] = [
+  [/^\/account\/blocks$/, "/settings/blocked"],
+  [/^\/account$/, "/settings"],
+  [/^\/contacts\/(\d+)\/chat$/, "/chats/p$1"],
+  [/^\/register$/, "/login"],
+]
 
-/** Where to go after signing in: the page the sign-in interrupted, if it's one of ours. */
-function nextPage() {
-  const next = new URLSearchParams(location.search).get("next")
-  return next?.startsWith("/") && !next.startsWith("//") ? next : "/chats"
+/** What the sign-in interrupted, if it is one of ours. */
+function nextPage(search: string) {
+  const next = new URLSearchParams(search).get("next")
+  return next?.startsWith("/") && !next.startsWith("//") ? next : "/"
 }
 
-// Below the sm breakpoint a drawer rises from the bottom of the screen as a sheet with its own top bar.
-const wide = matchMedia("(min-width: 40rem)")
-const onResize = (f: () => void) => {
-  wide.addEventListener("change", f)
-  return () => wide.removeEventListener("change", f)
+/** The one left open in `at`, unless it is gone by now. */
+function leftIn(s: State, u: Ui, at: "sessions" | "chats") {
+  const path = u.last[at], key = path && placeOf(path)?.key
+  if (!key) return undefined
+  const found = subjectOf(s, key)
+  return found === "gone" || (isHere(found) && found.c && s.removed[found.c.id] !== undefined) ? undefined : path
 }
 
-const ADMIN_TABS: AdminTab[] = ["users", "dashboard"]
+/** Where this address should be instead: a page that needs signing in, an old link, a chat that lives somewhere else. */
+function aim(s: State, u: Ui, dev: Dev, path: string, search: string): string | undefined {
+  const old = MOVED.find(([from]) => from.test(path))
+  if (old) return path.replace(...old)
+  const here = path + search
+  if (!s.account) return path === "/login" ? undefined : path === "/" ? "/login" : `/login?next=${encodeURIComponent(here)}`
+  if (s.isNew) return path === "/welcome" ? undefined : `/welcome?next=${encodeURIComponent(path === "/login" ? nextPage(search) : here)}`
+  if (path === "/login") return nextPage(search)
+  if (/^\/(welcome|i|admin)(\/|$)/.test(path)) return undefined
+  const at = placeOf(path)
+  if (path === "/" || !at) return dev === "p" ? "/sessions" : (u.last.main ?? "/sessions")
+  if (at.key || at.set || at.page || at.person !== undefined) {
+    const found = at.tab === "chats" && at.key ? subjectOf(s, at.key) : undefined
+    if (!found || !isHere(found)) return undefined
+    const c = found.born === undefined ? found.c : conversationOf(s, found.born)
+    const home = c && c.id > 0 ? talkPath(c) + (at.who ? "/who" : "") : path
+    return home === path ? undefined : home
+  }
+  return dev === "d" && (at.tab === "sessions" || at.tab === "chats") ? leftIn(s, u, at.tab) : undefined
+}
 
-// /login, /register, /welcome (after sign-up), then /chats[/<chat>], /sessions[/<session>], /contacts[/<account ID>],
-// /account[/blocks], and for admins /admin[/users|/dashboard] (PAGE-WEB-ADMIN; anyone else sees "not here").
-// Signed out on one of those → /login?next=<that page>, and back there after signing in.
-function Route() {
-  const path = usePath()
-  const { account, isNew } = useStore()
-  const [, first = "", item, sub] = path.split("/")
-  const tab = TABS.find((x) => x === first)
-  const admin = first === "admin"
-  const adminTab = !item ? "reports" : ADMIN_TABS.find((x) => x === item)
-  const auth = first === "login" || first === "register"
-  const to =
-    account === undefined
-      ? null
-      : auth
-        ? account && (isNew ? "/welcome" : nextPage())
-        : !account
-          ? (tab || admin) && path !== "/chats"
-            ? `/login?next=${encodeURIComponent(path + location.search)}`
-            : "/login"
-          : first === "welcome" || admin
-            ? null
-            : !tab || (tab === "account" && item && item !== "blocks")
-              ? "/chats"
-              : null
+/** The address after all of that; an old link can take two steps. */
+function settled(s: State, u: Ui, dev: Dev, path: string, search: string) {
+  let at = path + search
+  for (let n = 0; n < 4; n++) {
+    const { pathname, search } = new URL(at, location.origin), to = aim(s, u, dev, pathname, search)
+    if (!to || to === at) break
+    at = to
+  }
+  return at
+}
 
-  useEffect(() => {
-    if (to) navigate(to, { replace: true })
-  }, [to])
+/** Escape closes one thing at a time, the last that was opened. */
+function escape(u: Ui, at: Place | undefined) {
+  if (u.menu) closeMenu()
+  else if (u.palette !== null) setUi({ palette: null })
+  else if (u.view) setUi({ view: null })
+  else if (u.sheet) closeSheet()
+  else if (at?.set && getState().account) shutSet()
+  else if (u.pick) unpick()
+  else if (u.seek) setUi({ seek: null })
+  else if (at?.topic) navigate(parentOf(location.pathname))
+  else return false
+  return true
+}
 
-  // Until /v1/me answers, nothing: the page doesn't know yet whether this browser is signed in.
-  if (to || account === undefined) return null
-  if (auth || first === "welcome") return <AuthFlow page={first as "login" | "register" | "welcome"} />
-  if (admin) return account?.admin && adminTab ? <Admin tab={adminTab} /> : <Inbox tab="chats" missing />
-  return <Inbox tab={tab!} item={item ? decodeURIComponent(item) : undefined} chat={tab === "contacts" && sub === "chat"} />
+/** The app itself, on the layout that fits. */
+function Home({ s, u, dev, path }: { s: State; u: Ui; dev: Dev; path: string }) {
+  const at = placeOf(path)!, before = u.last.main ? placeOf(u.last.main) : undefined
+  if (dev === "p") return <Mobile s={s} u={u} dev={dev} path={path} />
+  // Settings lie over what was open; a group's over that group.
+  if (at.set) return <Desk s={s} u={u} dev={dev} over={at} at={before && (at.tab === "me" || before.group === at.group) ? before : at.tab === "me" ? { tab: "sessions" } : { tab: "groups", group: at.group }} />
+  return <Desk s={s} u={u} dev={dev} at={at} />
+}
+
+function titleOf(s: State, path: string) {
+  const at = placeOf(path), key = at?.topic ?? at?.key, found = key && subjectOf(s, key)
+  const name = found && isHere(found) ? found.name : at?.group !== undefined ? dataOf(s.groups)?.find((g) => g.id === at.group)?.name : undefined
+  return name ? `${name} · Imbo` : "Imbo"
 }
 
 export function App() {
-  const isWide = useSyncExternalStore(onResize, () => wide.matches)
-  // Picking a language on the Account page draws every page again in it, on the same address.
-  const { lang } = useLanguage()
-  // Notices sit at the top centre, 8 px under the 56 px top bar as in the App (RULE-029): at the bottom they would
-  // cover the message box, and a sheet's buttons on a phone. On a phone with a drawer open they go under its top bar
-  // (12 px gap, 56 px bar) so they don't cover Cancel, Close or the main button.
-  const drawerOpen = useDrawerOpen()
-  const offset = { top: !isWide && drawerOpen ? 76 : 64 }
+  const s = useStore(), u = useUi(), now = usePath() + location.search, dev = useDev(), { lang } = useLanguage()
+  const known = s.account !== undefined, to = known ? settled(s, u, dev, location.pathname, location.search) : now
+  const { pathname: path, search } = new URL(to, location.origin)
+  const theme = themeOf(u), title = titleOf(s, path)
+
+  useEffect(() => {
+    if (to !== now) navigate(to, { replace: true })
+  }, [to, now])
+  // Where each part was left, to come back to.
+  useEffect(() => {
+    const at = placeOf(path)
+    if (!at || at.set || !s.account) return
+    const last: Ui["last"] = { ...getUi().last, main: path }
+    if (at.tab === "groups" && at.group !== undefined && !at.page) Object.assign(last, { [at.group]: path, group: String(at.group) })
+    if ((at.tab === "sessions" || at.tab === "chats") && at.key) last[at.tab] = path
+    setUi({ last })
+  }, [path, s.account])
+  useEffect(() => void (document.title = title), [title])
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme
+    document.querySelector("meta[name=theme-color]")?.setAttribute("content", getComputedStyle(document.body).backgroundColor)
+  }, [theme])
+  // The first message made a conversation of what is open: on to its own address.
+  useEffect(
+    () =>
+      onStarted((key, id) => {
+        const at = placeOf(location.pathname), c = conversationOf(getState(), id)
+        if (c && (at?.key === key || at?.topic === key)) navigate(talkPath(c), { replace: true })
+      }),
+    [],
+  )
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.isComposing || e.keyCode === 229 || e.defaultPrevented) return
+      const now = getUi()
+      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "k" && getState().account && !now.sheet && !now.view) {
+        e.preventDefault()
+        setUi({ palette: now.palette === null ? "" : null, menu: null })
+      } else if (e.key === "Escape" && escape(now, placeOf(location.pathname))) e.preventDefault()
+    }
+    addEventListener("keydown", onKey)
+    return () => removeEventListener("keydown", onKey)
+  }, [])
+
+  const first = path.split("/")[1], page = !known ? "wait" : !s.account || s.isNew ? "sign" : first === "admin" ? "admin" : first === "i" ? "join" : "home"
   return (
-    <>
-      <Route key={lang} />
-      {DemoPanel && (
-        <Suspense fallback={null}>
-          <DemoPanel />
-        </Suspense>
+    <Ground key={lang} dev={dev} theme={theme} size={u.size} still={page}>
+      {!known ? (
+        s.bootError && (
+          <div className="mem-none is-failed is-mid is-page">
+            <Failed why={s.bootError.message} again={() => void boot()} />
+          </div>
+        )
+      ) : page === "sign" ? (
+        <Sign s={s} u={u} dev={dev} welcome={!!s.account} next={nextPage(search)} />
+      ) : page === "admin" ? (
+        <AdminPage s={s} u={u} dev={dev} at={path.split("/")[2]} />
+      ) : page === "join" ? (
+        <JoinPage s={s} u={u} dev={dev} code={decodeURIComponent(path.split("/")[2] ?? "")} />
+      ) : (
+        <Home s={s} u={u} dev={dev} path={path} />
       )}
-      <Toaster
-        position="top-center"
-        offset={offset}
-        mobileOffset={offset}
-        toastOptions={{
-          unstyled: true,
-          classNames: {
-            toast: "flex w-(--width) items-center gap-2 font-(family-name:--semantic-typography-body-font-family) rounded-lg border-(length:--semantic-layout-hairline) border-border bg-popover px-4 py-3 text-body text-popover-foreground shadow-overlay",
-          },
-        }}
-      />
-    </>
+      <Toast />
+    </Ground>
   )
 }

@@ -1,0 +1,380 @@
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react"
+import { ArrowDown } from "lucide-react"
+import type { Ask as Asked, Message } from "@/data/contract"
+import { bringIn, conversationOf, isMe, loadOlder, loadThread, openThread, whoOf, type Opening, type Outgoing, type State, type Thread as Loaded, type ThreadKey } from "@/data/store"
+import { t } from "@/i18n"
+import { eventOf } from "@/lib/events"
+import { dayLabel, sameDay } from "@/lib/format"
+import { Bones, Failed, Spin } from "@/ui/bits"
+import { glide, gliding } from "@/ui/glide"
+import { I } from "@/ui/icons"
+import { setUi, toast, type Dev, type Ui } from "@/ui/state"
+import { Ask } from "./ask"
+import { EndCard, EventLine } from "./foot"
+import { asMessage, Msg, runOf } from "./message"
+import type { Subject } from "./subject"
+
+// The messages of a chat, oldest first; older pages come in as it is scrolled up. It opens on what is unread when that
+// doesn't fit, else on the newest, and stays at its end as more comes in unless it was scrolled away.
+
+type Item =
+  | { k: string; type: "day"; at: string }
+  | { k: string; type: "news"; n: number }
+  | { k: string; type: "event" | "end"; m: Message }
+  | { k: string; type: "m"; m: Message; out?: Outgoing; run: string; first: boolean; last: boolean }
+  | { k: string; type: "ask"; a: Asked; run: string; first: boolean; last: boolean }
+
+const NOTHING: Loaded = { messages: [], hasMore: false, older: "idle" }
+/** What was said to a session as it is being opened; the same list as long as it is at the same point. */
+const words = new WeakMap<Opening, Outgoing[]>()
+function firstWords(o: Opening) {
+  const was = words.get(o)
+  if (was) return was
+  const made: Outgoing[] = o.body || o.attached.length ? [{ cid: o.client_msg_id, to: "", body: o.body, files: o.attached, at: o.at, status: o.spawn?.state === "failed" ? "failed" : "sending", id: o.spawn?.message_id }] : []
+  words.set(o, made)
+  return made
+}
+
+/** What a thread shows of what's in it: a session's page, only what was said between it and me, its other talks being elsewhere. */
+export const shows = (s: State, key: ThreadKey, m: Message) => !key.startsWith("a:") || (m.conversation.kind === "direct" && (!m.conversation.peer || isMe(s, m.conversation.peer.id)))
+
+/** The number a message sent from here was stored under: its row goes on as the same one. */
+const sentAs = new Map<number, string>()
+
+function itemsOf(s: State, key: ThreadKey, th: Loaded, asks: Asked[], outbox: Outgoing[], unread?: { id: number; n: number }, root?: Message): Item[] {
+  const out: Item[] = [], me = s.account?.id
+  let day: string | undefined
+  const dated = (id: string, at: string) => {
+    if (day && sameDay(day, at)) return
+    day = at
+    out.push({ k: `d:${id}`, type: "day", at })
+  }
+  // Those from before the first message here wait for the page they belong to.
+  const from = th.hasMore ? Date.parse(th.messages[0]?.created_at ?? "") || 0 : 0
+  const waiting = asks.filter((a) => Date.parse(a.asked_at) >= from)
+  const asked = (until: number) => {
+    while (waiting.length && Date.parse(waiting[0].asked_at) < until) {
+      const a = waiting.shift()!
+      dated(a.id, a.asked_at)
+      out.push({ k: `a:${a.id}`, type: "ask", a, run: `${me}/${a.agent_id}>inbox`, first: true, last: true })
+    }
+  }
+  for (const m of root && !th.hasMore ? [root, ...th.messages] : th.messages) {
+    if (!shows(s, key, m) || (m.event && !eventOf(s, m))) continue
+    asked(Date.parse(m.created_at))
+    dated(String(m.id), m.created_at)
+    if (unread?.id === m.id) out.push({ k: "news", type: "news", n: unread.n })
+    if (m.event || m.closes) out.push({ k: `m:${m.id}`, type: m.event ? "event" : "end", m })
+    else out.push({ k: sentAs.get(m.id) ?? `m:${m.id}`, type: "m", m, run: runOf(key, m), first: true, last: true })
+  }
+  asked(Infinity)
+  for (const o of outbox) {
+    if (o.id) sentAs.set(o.id, `o:${o.cid}`)
+    dated(o.cid, o.at)
+    const m = asMessage(s, key, o)
+    out.push({ k: `o:${o.cid}`, type: "m", m, out: o, run: runOf(key, m), first: true, last: true })
+  }
+  out.forEach((x, i) => {
+    const before = out[i - 1]
+    if (!before || !("run" in x) || !("run" in before) || x.run !== before.run) return
+    x.first = false
+    before.last = false
+  })
+  return out
+}
+
+/**
+ * Bubbles as narrow as their lines: a browser makes one that wraps as wide as it may get. What stands in it is read for
+ * all of them first and written after, so a long chat is laid out once. Not those with code, a table or folded text.
+ */
+function fit(box: HTMLElement, again = false) {
+  if (again) for (const el of box.querySelectorAll<HTMLElement>(".m-line > .bubble[data-w]")) (el.style.width = ""), delete el.dataset.w
+  const all = [...box.querySelectorAll<HTMLElement>(".m-line > .bubble:not([data-w])")]
+  const range = document.createRange()
+  const wide = all.map((el) => {
+    if (el.querySelector(".code, .t-scroll, .more")) return 0
+    const b = el.getBoundingClientRect(), k = b.width / el.offsetWidth || 1
+    let right = 0
+    for (const x of el.querySelectorAll("p, li, h1, h2, h3, .who > *, .quote > *, .likes, time")) {
+      if (x.matches(".is-in-line")) continue
+      if (x.matches("p, li, h1, h2, h3")) {
+        range.selectNodeContents(x)
+        for (const r of range.getClientRects()) right = Math.max(right, r.right)
+      } else right = Math.max(right, x.matches("time") ? 0 : x.getBoundingClientRect().right)
+    }
+    return right ? Math.ceil((right - b.left) / k + parseFloat(getComputedStyle(el).paddingRight)) + 1 : 0
+  })
+  all.forEach((el, i) => {
+    el.dataset.w = ""
+    if (wide[i] && wide[i] < el.offsetWidth - 1) el.style.width = `${wide[i]}px`
+  })
+}
+
+/** Where the line over the unread stands when a chat opens on it: this far under the top. */
+const UNREAD_TOP = 16
+/** Up this far from the newest, the key that goes back to it shows (RULE-032). */
+const FAR = 160
+/** Older ones are asked for this long before the top is reached. */
+const SOON = 900
+/** A session's page fetches further back by itself while it has fewer than this to show. */
+const ENOUGH = 12
+const LIT_MS = 1400
+
+export function Thread({ s, u, sub, dev, slim, says, branches, empty, foot }: { s: State; u: Ui; sub: Subject; dev: Dev; slim?: boolean; says: boolean; branches?: boolean; empty: string; foot?: ReactNode }) {
+  const { key } = sub
+  const session = sub.kind === "s" ? key.slice(2) : undefined
+  // One still being opened has nothing on the server yet.
+  const asleep = !!sub.opening
+  useEffect(() => (asleep ? undefined : openThread(key)), [key, asleep])
+  const th = s.threads[key], thread = asleep ? NOTHING : th?.status === "ready" ? th.data : undefined
+  const outbox = sub.opening ? firstWords(sub.opening) : s.outbox[key], unread = s.unreadFrom[key]
+  const root = sub.kind === "t" && sub.c?.root !== undefined ? s.roots[sub.c.root] : undefined
+  const asks = useMemo(() => (session ? s.asks.filter((a) => a.agent_id === session).reverse() : []), [s.asks, session])
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- what it takes from the rest of the state is who I am
+  const items = useMemo(() => (thread ? itemsOf(s, key, thread, asks, outbox ?? [], unread, root) : []), [s.account?.id, key, thread, asks, outbox, unread, root])
+  const messages = thread?.messages
+  const said = useMemo(() => new Map(messages?.map((m) => [m.id, m])), [messages])
+
+  const box = useRef<HTMLDivElement>(null)
+  const [far, setFar] = useState(false)
+  /** Where it was left for further up: what came after that is counted on the key back to the newest. */
+  const [left, setLeft] = useState<number>()
+  const newest = messages?.at(-1)?.id ?? 0
+  const theirs = (m: Message) => shows(s, key, m) && !m.event && (session ? !m.from_me : !isMe(s, m.from.account_id))
+  const below = far && left !== undefined ? (messages?.filter((m) => m.id > left && theirs(m)).length ?? 0) : 0
+
+  // What came while the chat is open comes in; what was there when it opened is just there.
+  const [opened] = useState(() => new Date().toISOString())
+  const [known, setKnown] = useState<number>()
+  if (known === undefined && thread) setKnown(newest)
+
+  /** It stands at its end; how tall it was then, for older ones put in over what shows. */
+  const at = useRef({ end: true, tall: 0, first: undefined as number | undefined, high: 0, wide: 0, placed: undefined as number | undefined })
+  const ready = !!thread
+  const first = messages?.[0]?.id
+  useLayoutEffect(() => {
+    const el = box.current
+    if (!el || !ready) return
+    fit(el)
+    const was = at.current
+    if (was.first !== undefined && first !== undefined && first < was.first) el.scrollTop += el.scrollHeight - was.tall
+    was.first = first
+    was.tall = el.scrollHeight
+  })
+  // As it opens: on what is unread, or on the newest.
+  useLayoutEffect(() => {
+    const el = box.current
+    if (!el || !ready) return
+    el.scrollTop = el.scrollHeight
+    at.current.end = true
+  }, [key, ready])
+  useLayoutEffect(() => {
+    const el = box.current, line = el?.querySelector<HTMLElement>(".news")
+    if (!el || !line || !unread || at.current.placed === unread.id) return
+    at.current.placed = unread.id
+    if (el.scrollHeight - line.offsetTop <= el.clientHeight) return
+    el.scrollTop = line.offsetTop - UNREAD_TOP
+    at.current.end = false
+    setLeft(unread.id - 1)
+    setFar(true)
+  }, [unread, items])
+
+  // More at the end: along with it, unless it was scrolled away to read. My own always.
+  const tail = items.at(-1)?.k, sent = s.sent[key] ?? 0, seen = useRef({ tail, sent, foot: !!foot })
+  useLayoutEffect(() => {
+    const el = box.current, was = seen.current
+    seen.current = { tail, sent, foot: !!foot }
+    if (!el || (was.tail === tail && was.sent === sent && was.foot === !!foot) || was.tail === undefined) return
+    if (sent > was.sent || at.current.end) glide(el, "end")
+  }, [tail, sent, foot])
+
+  // The pane or what is in it changed its size: at its end it stays there; the box to write in grew: what shows moves up.
+  useEffect(() => {
+    const el = box.current
+    if (!el || !ready) return
+    const was = at.current
+    was.high = el.clientHeight
+    was.wide = el.clientWidth
+    const watch = new ResizeObserver(() => {
+      if (el.clientWidth !== was.wide) fit(el, true)
+      if (!gliding(el)) {
+        if (was.end) el.scrollTop = el.scrollHeight
+        else el.scrollTop += was.high - el.clientHeight
+      }
+      was.high = el.clientHeight
+      was.wide = el.clientWidth
+      was.tall = el.scrollHeight
+    })
+    watch.observe(el)
+    watch.observe(el.firstElementChild!)
+    let on = true
+    void document.fonts.ready.then(() => on && fit(el, true))
+    return () => {
+      on = false
+      watch.disconnect()
+    }
+  }, [key, ready])
+
+  const more = !!thread?.hasMore && thread.older === "idle"
+  const onScroll = () => {
+    const el = box.current!, up = el.scrollHeight - el.scrollTop - el.clientHeight
+    at.current.end = up < 8
+    if (up > FAR !== far) {
+      setFar(up > FAR)
+      setLeft(up > FAR ? newest : undefined)
+    }
+    if (more && el.scrollTop < SOON) void loadOlder(key)
+  }
+  // A short page may not reach its top by scrolling; and most of what a session says can be in channels.
+  const few = more && (session ? items.length < ENOUGH : false)
+  useEffect(() => {
+    const el = box.current
+    if (more && el && (few || el.scrollHeight <= el.clientHeight + SOON / 2)) void loadOlder(key)
+  }, [more, few, key, messages])
+
+  // The message being answered is in sight.
+  const re = s.replying[key]?.id
+  useEffect(() => {
+    const el = box.current, row = re === undefined ? null : el?.querySelector<HTMLElement>(`[data-msg="${re}"]`)
+    if (el && row) glide(el, Math.max(el.scrollTop, row.offsetTop + row.offsetHeight + 12 - el.clientHeight), 200)
+  }, [re])
+
+  // To a message picked elsewhere, or that a reply answers: brought in, up to 10 pages back, then lit up.
+  const [lit, setLit] = useState<number>()
+  const jump = u.jump?.key === key ? u.jump.id : undefined
+  const seek = u.seek?.key === key ? u.seek : undefined, hit = seek?.at
+  const go = useRef<(id: number) => boolean>(() => false)
+  go.current = (id) => {
+    const el = box.current, row = el?.querySelector<HTMLElement>(`[data-msg="${id}"]`)
+    if (!el || !row) return false
+    at.current.end = false
+    glide(el, row.offsetTop - Math.min(el.clientHeight / 3, Math.max(24, (el.clientHeight - row.offsetHeight) / 2)), 320)
+    return true
+  }
+  useEffect(() => {
+    if (jump === undefined || !ready) return
+    setUi({ jump: null })
+    void bringIn(key, jump).then((ok) => {
+      if (!ok) return toast(t("The message is too far back"), "warning")
+      setUi((x) => ({ long: { ...x.long, [jump]: true } }))
+      setLit(jump)
+    })
+  }, [jump, key, ready])
+  useEffect(() => {
+    if (lit === undefined) return
+    go.current(lit)
+    const id = setTimeout(() => setLit(undefined), LIT_MS)
+    return () => clearTimeout(id)
+  }, [lit])
+  useEffect(() => {
+    if (hit === undefined || !ready) return
+    void bringIn(key, hit).then((ok) => {
+      if (!ok) return toast(t("The message is too far back"), "warning")
+      setUi((x) => ({ long: { ...x.long, [hit]: true } }))
+      go.current(hit)
+    })
+  }, [hit, key, ready])
+
+  if (!asleep && (!th || th.status === "loading"))
+    return (
+      <div className="t-box">
+        <Bones n={5} kind="talk" />
+      </div>
+    )
+  if (th?.status === "error" && !asleep)
+    return (
+      <div className="t-box">
+        <div className="mem-none is-failed is-mid">
+          <Failed why={th.error.message} again={() => void loadThread(key)} />
+        </div>
+      </div>
+    )
+  const pick = u.pick?.key === key ? u.pick : undefined, mark = seek?.q.trim().toLowerCase() || undefined
+  const quoted = (id?: number) => {
+    const m = id === undefined ? undefined : said.get(id)
+    return m && whoOf(s, m)
+  }
+  const opens = (m: Message) => !!branches && m.conversation.kind === "channel" && m.id !== root?.id && (!!m.topic || !conversationOf(s, m.conversation.id)?.archived)
+  const x = sub.x
+  return (
+    <div className="t-box">
+      <div className="thread" ref={box} onScroll={onScroll} role="log" aria-label={t("Messages with {name}", { name: sub.name })} tabIndex={-1}>
+        <div className="flow">
+          {thread?.hasMore && (
+            <div className="older">
+              {thread.older === "error" ? (
+                <button type="button" className="focus-ring" onClick={() => void loadOlder(key)}>
+                  {t("Couldn't load earlier messages. Tap to try again")}
+                </button>
+              ) : (
+                <Spin size={16} />
+              )}
+            </div>
+          )}
+          {!items.length && !thread?.hasMore && !asleep && <div className="hush">{empty}</div>}
+          {items.map((i) => {
+            switch (i.type) {
+              case "day":
+                return (
+                  <div key={i.k} className="day" data-flip="">
+                    {dayLabel(i.at)}
+                  </div>
+                )
+              case "news":
+                return (
+                  <div key={i.k} className="news" data-flip="">
+                    <span>{i.n === 1 ? t("1 new message") : t("{n} new messages", { n: i.n })}</span>
+                  </div>
+                )
+              case "event":
+                return <EventLine key={i.k} s={s} m={i.m} />
+              case "end":
+                return <EndCard key={i.k} m={i.m} />
+              case "ask":
+                return (
+                  <div key={i.k} className={`m is-other is-last has-more ${i.first ? "is-first" : ""}`} data-flip="">
+                    <div className="m-body">
+                      <Ask a={i.a} x={x} />
+                    </div>
+                  </div>
+                )
+            }
+            const { m, out } = i, menu = u.menu?.name
+            return (
+              <Msg
+                key={i.k}
+                s={s}
+                m={m}
+                k={key}
+                kind={sub.kind}
+                dev={dev}
+                first={i.first}
+                last={i.last}
+                out={out}
+                slim={slim}
+                picked={pick && !out ? pick.ids.includes(m.id) : undefined}
+                going={pick?.out}
+                menu={menu === `more:${m.id}` ? "more" : menu === `seen:${m.id}` ? "seen" : undefined}
+                whole={!!u.long[m.id]}
+                quoted={quoted(m.quote?.id)}
+                mark={mark}
+                hit={hit === m.id}
+                lit={lit === m.id}
+                fresh={out ? out.at > opened : (known !== undefined && m.id > known) || undefined}
+                branches={opens(m)}
+                says={says && m.id !== root?.id}
+              />
+            )
+          })}
+          {foot}
+        </div>
+      </div>
+      {far && (
+        <button type="button" className="down is-pop state-layer focus-ring" aria-label={!below ? t("Jump to latest") : below === 1 ? t("Jump to latest, 1 new message") : t("Jump to latest, {n} new messages", { n: below })} onClick={() => glide(box.current!, "end", 360)}>
+          <I of={ArrowDown} size={18} w={2} />
+          {below > 0 && <em className="unread">{below}</em>}
+        </button>
+      )}
+    </div>
+  )
+}

@@ -26,6 +26,9 @@ export function dayLabel(at: string) {
   return new Date(at).toLocaleDateString(locale(), { weekday: "long", month: "short", day: "numeric" })
 }
 
+/** Day dividers in a shared image, which is read later: the date itself, never "Today". */
+export const dateLabel = (at: string) => new Date(at).toLocaleDateString(locale(), { year: "numeric", month: "short", day: "numeric", weekday: "short" })
+
 export const sameDay = (a: string, b: string) => startOfDay(a) === startOfDay(b)
 
 export function ago(at: string) {
@@ -36,27 +39,28 @@ export function ago(at: string) {
   return t("{n} d ago", { n: Math.round(h / 24) })
 }
 
-const PLATFORMS: Record<string, string> = { macos: "macOS", linux: "Linux", windows: "Windows" }
-/** API-006 `platform`, "macos-aarch64" → "macOS"; a system this page doesn't know shows as the server sent it. */
-export const platformName = (p: string) => PLATFORMS[p.split("-")[0]] ?? p
+/** At the end of a row, as short as it goes: how long since. */
+export function since(at: string) {
+  const m = Math.floor((Date.now() - Date.parse(at)) / 60_000)
+  if (m < 1) return t("Just now")
+  if (m < 60) return t("{n} min", { n: m })
+  const d = daysBetween(at, Date.now())
+  if (d === 0) return t("{n} h", { n: Math.floor(m / 60) })
+  return d === 1 ? t("Yesterday") : t("{n} days", { n: d })
+}
 
 export const fileSize = (b: number) =>
   b < 1024 ? `${b} B` : b < 1_048_576 ? `${(b / 1024).toFixed(1)} KB` : `${(b / 1_048_576).toFixed(1)} MB`
 
 /** "Oct 26" */
 export const shortDate = (at: string) => new Date(at).toLocaleDateString(locale(), { month: "short", day: "numeric" })
-/** "Dec 3" within this year, "2036" in another: the 72 px rail can't fit "2036年12月". */
-export const briefDate = (at: string) =>
-  new Date(at).getFullYear() === new Date().getFullYear() ? shortDate(at) : new Date(at).toLocaleDateString(locale(), { year: "numeric" })
 /** "Oct 27, 09:52" */
 export const dateTime = (at: string) => `${shortDate(at)}, ${clock(at)}`
 
 export const longDate = (at: string) => new Date(at).toLocaleDateString(locale(), { month: "short", day: "numeric", year: "numeric" })
-/** "Fri, Oct 31, 2026": the shared image says which day, since whoever sees it may see it days later. */
-export const fullDate = (at: string) => new Date(at).toLocaleDateString(locale(), { weekday: "short", month: "short", day: "numeric", year: "numeric" })
 
-/** Whole days from now until `t`, never below 0. */
-export const daysUntil = (t: string) => Math.max(0, Math.ceil((Date.parse(t) - Date.now()) / DAY))
+/** Whole days from now until `at`, never below 0. */
+export const daysUntil = (at: string) => Math.max(0, Math.ceil((Date.parse(at) - Date.now()) / DAY))
 
 const TOOLS: Record<string, string> = {
   "claude-code": "Claude Code",
@@ -70,9 +74,16 @@ const TOOLS: Record<string, string> = {
   hermes: "Hermes Agent",
   "deepseek-harness": "DeepSeek Harness",
   antigravity: "Antigravity CLI",
+  "oh-my-pi": "Oh My Pi",
+  "qwen-code": "Qwen Code",
+  "copilot-cli": "GitHub Copilot CLI",
+  "command-code": "Command Code",
+  codewhale: "Codewhale",
+  grok: "Grok Build",
+  codebuddy: "CodeBuddy Code",
+  cline: "Cline CLI",
 }
 /** Display name of a server `tool` value; one this app doesn't know yet shows as sent. */
 export const toolName = (tool: string) => (tool === "terminal" ? t("Terminal") : (TOOLS[tool] ?? tool))
-
 /** Chinese text gets lang="zh-CN" so tokens.css switches to the CJK stack and line height. */
 export const langOf = (s: string) => (/[㐀-鿿]/.test(s) ? "zh-CN" : undefined)

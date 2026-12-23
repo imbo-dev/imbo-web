@@ -1,0 +1,113 @@
+import { useEffect, useRef, useState } from "react"
+import { Download, Play } from "lucide-react"
+import type { FileRef } from "@/data/contract"
+import { fetchCover, fetchFile, fetchedFile, fileExpired, mediaOf, PICTURE_SHOWN_BYTES } from "@/data/store"
+import { t } from "@/i18n"
+import { fileSize } from "@/lib/format"
+import { kindOf } from "@/lib/file-kind"
+import { useObjectUrl } from "@/lib/useObjectUrl"
+import { B, FileArt } from "@/ui/bits"
+import { I } from "@/ui/icons"
+import { setUi, useDev } from "@/ui/state"
+
+// What came with a message (prototype/parts/4-thread.js): pictures and videos as they look, the rest as cards. Any of
+// them opens in the viewer, which goes through all of the message's.
+
+/** The most a picture takes in a chat, before it is cut: across and down. */
+const MOST = { d: [360, 320], p: [252, 300] } as const
+/** As big as it fits, and never a sliver: a very long or wide one is cut in the middle. */
+function boxOf(dev: "d" | "p", w = 0, h = 0): [number, number] {
+  const [mw, mh] = MOST[dev]
+  if (!w || !h) return [Math.min(mw, 240), 160]
+  const k = Math.min(1, mw / w, mh / h)
+  return [Math.max(96, Math.round(w * k)), Math.max(56, Math.round(h * k))]
+}
+
+/** True once it is about to be seen: a picture isn't fetched for a part of the chat nobody scrolls to. */
+function useNear(ref: React.RefObject<HTMLElement | null>, off: boolean) {
+  const [near, setNear] = useState(off)
+  useEffect(() => {
+    if (near) return
+    const watch = new IntersectionObserver((l) => l.some((x) => x.isIntersecting) && setNear(true), { rootMargin: "600px" })
+    watch.observe(ref.current!)
+    return () => watch.disconnect()
+  }, [near, ref])
+  return near
+}
+
+function Shot({ f, onOpen }: { f: FileRef; onOpen: () => void }) {
+  const dev = useDev(), ref = useRef<HTMLButtonElement>(null)
+  const video = mediaOf(f) === "video", big = !video && f.size > PICTURE_SHOWN_BYTES, has = !big && (!video || !!f.cover)
+  const [blob, setBlob] = useState(() => (video ? undefined : fetchedFile(f)))
+  const near = useNear(ref, !!blob)
+  const [w, h] = boxOf(dev, f.cover?.width ?? f.width, f.cover?.height ?? f.height)
+  useEffect(() => {
+    if (!near || !has || blob) return
+    let on = true
+    ;(video ? fetchCover(f) : fetchFile(f)).then((b) => on && setBlob(b), () => undefined)
+    return () => void (on = false)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- one file, once it is near
+  }, [near, f.id])
+  const url = useObjectUrl(blob)
+  return (
+    <button ref={ref} type="button" className="shot focus-ring" style={{ width: w, aspectRatio: `${w} / ${h}` }} aria-label={video ? t("Play {name}", { name: f.name }) : f.name} title={f.name} onClick={onOpen}>
+      {url && <img src={url} alt="" draggable={false} />}
+      {video && (
+        <span className="play">
+          <I of={Play} size={22} fill="currentColor" />
+        </span>
+      )}
+      {(big || video) && <time>{fileSize(f.size)}</time>}
+    </button>
+  )
+}
+
+/** One of the rest: its kind's page, its name and how big it is. */
+export function FileCard({ f, onOpen }: { f: FileRef; onOpen?: () => void }) {
+  if (fileExpired(f))
+    return (
+      <div className="filecard is-old">
+        <FileArt name={f.name} />
+        <span>
+          <b title={f.name}>{f.name}</b>
+          <small>{t("Over 7 days old, it's gone")}</small>
+        </span>
+      </div>
+    )
+  const kind = kindOf(f.name)
+  return (
+    <B cls="filecard" onClick={onOpen}>
+      <FileArt name={f.name} />
+      <span>
+        <b title={f.name}>{f.name}</b>
+        <small>{[fileSize(f.size), kind?.word()].filter(Boolean).join(" · ")}</small>
+      </span>
+      <I of={Download} size={16} />
+    </B>
+  )
+}
+
+/** `still`: in a picture to share, every file by its name. */
+export function Files({ files, still }: { files: FileRef[]; still?: boolean }) {
+  const open = files.filter((f) => !fileExpired(f))
+  const view = (f: FileRef) => setUi({ view: { files: open, i: open.indexOf(f) } })
+  const shots = still ? [] : files.filter(mediaOf), rest = still ? files : files.filter((f) => !mediaOf(f))
+  return (
+    <>
+      {shots.length > 0 && (
+        <div className={`shots ${shots.length > 1 ? "is-many" : ""}`}>
+          {shots.map((f) => (
+            <Shot key={f.id} f={f} onOpen={() => view(f)} />
+          ))}
+        </div>
+      )}
+      {rest.length > 0 && (
+        <div className="files">
+          {rest.map((f) => (
+            <FileCard key={f.id} f={f} onOpen={still ? undefined : () => view(f)} />
+          ))}
+        </div>
+      )}
+    </>
+  )
+}
