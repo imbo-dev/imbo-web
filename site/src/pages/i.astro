@@ -39,5 +39,5 @@ const bad = [["expired", c.expired, c.expiredText], ["revoked", c.revoked, c.rev
       <span {...when("ok fresh browser open")}><Both s={c.until} /></span>
     </p>
   </div>
-  <noscript><style>.door-g, .sk, .door-k, [data-lang] { display: none !important; }</style><p class="door-x">{c.script.map((s, i) => <span lang={i ? "zh-CN" : "en"}>{s}</span>)}<span><a href={links.ios}>iPhone</a> · <a href={links.android}>Android</a> · <a href={links.mac}>Mac</a></span></p></noscript>
+  <noscript><style>.door-g, .sk, .door-k, [data-lang] { display: none !important; }</style><p class="door-x">{c.script.map((s, i) => <span lang={i ? "zh-CN" : "en"}>{s}</span>)}<span><a href={links.ios}>iPhone</a> · <a href={links.android}>Android</a> · <a href="/download">Mac</a></span></p></noscript>
 </Door>

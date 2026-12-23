@@ -25,7 +25,7 @@ for (const [p, type, r] of await all(files, async ([p, type]) => [p, type, await
 const sh = await get("/install"), script = await get("/install", { redirect: "follow" });
 say(sh.is === 302 && script.is === 200 && script.body.startsWith("#!"), "/install 是安装脚本", sh.to);
 // 这两类网址里有码：不能记进访问统计，也不能让别处看到从哪来
-for (const [p, r] of await all(["/i/AbCd1234", "/q/AbCd1234"], async (p) => [p, await get(p)])) say(r.is === 200 && r.h("referrer-policy") === "no-referrer" && r.h("cache-control").includes("no-transform") && r.h("x-robots-tag").includes("noindex") && !r.body.includes("cloudflareinsights"), `${p} 不留痕迹`, r.is);
+for (const [p, r] of await all(["/i/AbCd1234", "/q/AbCd1234"], async (p) => [p, await get(p)])) { html[p] = r.body; say(r.is === 200 && r.h("referrer-policy") === "no-referrer" && r.h("cache-control").includes("no-transform") && r.h("x-robots-tag").includes("noindex") && !r.body.includes("cloudflareinsights"), `${p} 不留痕迹`, r.is); }
 if (live) {
   const app = await all(["https://app.imbo.dev/login", "https://app.imbo.dev/i/AbCd1234"], async (p) => [p, await get(p)]);
   for (const [p, r] of app) say(r.is === 200 && !r.body.includes("cloudflareinsights"), `${p} 没有访问统计`, r.is);
@@ -41,7 +41,7 @@ const card = (k) => cards.find(k)?.match(/class="dl-v"><span>([^<]+)<\/span>(?: 
 for (const [name, want, has] of [["Mac", mac, card((c) => /^[^]{0,60}Mac<\/b>/.test(c))], ["安卓", droid, card((c) => /^[^]{0,60}Android<\/b>/.test(c))], ["命令行", cli, card((c) => c.includes("imbo.dev/install"))]]) say(want ? has.startsWith(`${want} `) : has === "没写" || !/^\d+\./.test(has), `下载页的${name}`, `写着 ${has}，GitHub 上最新是 ${want || "还没有"}`);
 console.log(`  法律页日期：${["/privacy", "/terms"].map((p) => html[p].match(/Last updated ([^<]+)</)?.[1]).join("、")}`);
 
-const links = [...new Set(pages.flatMap((p) => [...html[p].matchAll(/href="(https:\/\/[^"]+)"/g)].map((m) => decodeURI(m[1].replaceAll("&amp;", "&")))))].filter((u) => !u.startsWith("https://imbo.dev"));
+const links = [...new Set(Object.values(html).flatMap((h) => [...h.matchAll(/<a\b[^>]*? href="(https:\/\/[^"]+)"/g)].map((m) => decodeURI(m[1].replaceAll("&amp;", "&")))))].filter((u) => !u.startsWith("https://imbo.dev"));
 for (const [u, r] of await all(links, async (u) => [u, await get(u, { redirect: "follow", method: /\.(apk|zip|gz)$/.test(u) ? "HEAD" : "GET" })])) {
   const part = u.startsWith("https://github.com") && u.includes("#") ? u.split("#")[1] : "", full = /beta is full|accepting any new testers/i.test(r.body);
   if (r.is !== 200 || (part && !r.body.includes(`user-content-${part}`)) || full) say(false, u, full ? "TestFlight 不收人了" : r.is === 200 ? "页面在，那一节不在" : r.is);
