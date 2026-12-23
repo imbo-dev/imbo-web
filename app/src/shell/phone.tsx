@@ -359,6 +359,12 @@ function Page({ s, u, dev, at }: View & { at: Place }) {
         </div>
       </Plain>
     )
+  if (at.group !== undefined && !g && dataOf(s.groups))
+    return (
+      <Plain title="">
+        <p className="mem-none is-failed is-mid">{t("This group is gone, or you're no longer in it.")}</p>
+      </Plain>
+    )
   const found = subjectOf(s, (at.topic ?? at.key)!)
   if (!isHere(found)) return <Missing found={found} />
   if (!at.who) return <ChatPage {...x} sub={found} />

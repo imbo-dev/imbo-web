@@ -492,7 +492,8 @@ await run({
       await box(a).click()
       await a.page.keyboard.type("@")
       await names.waitFor()
-      await until("bob's one session", async () => (await all.count()) === 1)
+      const every = await all.allInnerTexts()
+      must(every.some((x) => /Payments API/.test(x)) && every.every((x) => /bob's/.test(x)), `bob's sessions: ${every}`)
     })
   },
 
@@ -1047,20 +1048,20 @@ await run({
     })
   },
 
-  // Two minutes: a page is 50 messages, and a chat takes 30 a minute. Last: for a while nothing more can be said there.
+  // Two minutes: a page is 50 messages, and a chat takes 30 a minute: in a channel nothing else here is said in.
   async past() {
-    const a = await visit("alice", { h: 500 })
+    const a = await visit("alice", { h: 500 }), { group, main } = kept(), open = () => a.go(`/groups/${group}/${main}`)
     await a.enter()
     // Every fifth one folds, which is known only once it is laid out.
-    const some = (from) => Array.from({ length: 28 }, (_, i) => stage("say", "carol", "alice", lines(`Past ${from + i}`, (from + i) % 5 ? 3 : 24)))
+    const some = (from) => Array.from({ length: 28 }, (_, i) => stage("say", "carol", "main", lines(`Past ${from + i}`, (from + i) % 5 ? 3 : 24)))
     some(1)
-    await chat(a, "carol")
+    await open()
     await msg(a, `Past 28 (${once})`).waitFor()
-    await leave(a)
+    await a.go("/contacts")
     await rest(61_000)
     some(29)
     await step("it opens on the line over what is unread, and stays on it", a, async () => {
-      await chat(a, "carol")
+      await open()
       const line = a.page.locator(".news")
       await line.getByText("28 new messages").waitFor()
       await rest(1000)

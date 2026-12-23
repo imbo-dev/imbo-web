@@ -15,7 +15,8 @@
 .rail { padding-top: 14px; overflow-y: auto; scrollbar-width: none; } .rail > * { flex: none; } .rail .rail-add { margin-bottom: 4px; }
 .wide .viewer header { padding-left: 24px; }
 /* 滚动条占的地方一直留着，有没有内容、开不开弹框都不会把里面的东西顶歪 */
-.thread { scrollbar-gutter: stable; scrollbar-width: thin; overflow-anchor: none; }
+/* 滚动条不占宽度：里面照整列的宽度排，滚动条压在右边那 20 px 空白里 */
+.thread { scrollbar-gutter: stable; scrollbar-width: thin; overflow-anchor: none; } .wide .t-box { container-type: inline-size; } .wide .t-box > .thread > .flow { width: 100cqi; }
 .wide :is(.is-set, .palette) { max-height: calc(100% - 48px); max-width: calc(100vw - 48px); box-sizing: border-box; } .wide .modal:not(.is-set) { max-height: calc(100% - 92px); max-width: calc(100vw - 96px); } .wide .modal:not(.is-set) { display: flex; flex-direction: column; } .wide .modal:not(.is-set) > :not(header) { min-height: 0; overflow-y: auto; scrollbar-width: none; margin: -4px -8px; padding: 4px 8px; }
 [data-theme="dark"] .drop { background: color-mix(in srgb, var(--semantic-color-surface-raised) 94%, transparent); }
 
@@ -123,8 +124,8 @@
 /* 减少动态时所有进出都直接到位 */
 @media (prefers-reduced-motion: reduce) { .is-in, .is-pop, .side, .viewer, .scrim, .modal { animation-duration: 1ms !important; } .spin svg { animation-duration: 2.4s; } }
 
-/* 消息旁那排键不占气泡的地方：列宽放不下两样时外框先缩，键叠在气泡角上。话题那一栏照原型留着位 */
-.tools-at { flex: 0 99999 auto; min-width: 0; align-self: stretch; display: flex; align-items: flex-end; justify-content: flex-end; } :is(.is-own, .is-agent) .tools-at { justify-content: flex-start; } .side .m:not(.is-pick) .tools-at { flex-shrink: 0; }
+/* 消息旁那排键一直留着位，露出来时不盖住字和时间 */
+.tools-at { flex: none; align-self: stretch; display: flex; align-items: flex-end; justify-content: flex-end; } :is(.is-own, .is-agent) .tools-at { justify-content: flex-start; }
 /* 消息旁那排键：键盘走到时也露出来；没有鼠标的平板点一下这条消息就出来 */
 .tools:has(:focus-visible), .m-body:has(> .m-line > .m-extra:hover) > .m-line .tools { opacity: 1; pointer-events: auto; } @media (hover: none) { .wide .m-line { cursor: pointer; } }
 /* 申请的人叫什么、编号多少，一行里 */

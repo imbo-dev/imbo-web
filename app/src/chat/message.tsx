@@ -368,7 +368,7 @@ const Row = ({ s, m, k, kind, dev, first, last, out, slim, still, picked, going,
       {state}
     </time>
   )
-  const tools = !still && !picking && dev === "d" && (out ? !!fail || waits : true) && <Tools s={s} m={m} k={k} kind={kind} slim={slim} branches={branches} says={says} out={out} box={inner} />
+  const tools = !still && dev === "d" && (out ? !!fail || waits : true) && <Tools s={s} m={m} k={k} kind={kind} slim={slim} branches={branches} says={says} out={out} box={inner} />
   const face = kind !== "s" && (
     <span className="m-face">{last && (still || picking ? <Member s={s} of={someoneOf(m)} size={32} /> : <Opens s={s} m={m} />)}</span>
   )
@@ -493,7 +493,7 @@ export function actsOf(s: State, k: ThreadKey, m: Message, { out, part, size = 1
   } satisfies Record<string, Does>
 }
 
-/** Beside a message under the pointer, on the line of its time; over its corner where the column has no room for both. */
+/** Beside a message under the pointer, on the line of its time. */
 function Tools({ s, m, k, kind, slim, branches, says, out, box }: Pick<MsgProps, "s" | "m" | "k" | "kind" | "slim" | "branches" | "says" | "out"> & { box: React.RefObject<HTMLDivElement | null> }) {
   const all = actsOf(s, k, m, { out, part: () => selectedIn(box.current) })
   const its: (keyof typeof all)[] = out ? ["copy", "drop"] : slim ? ["re", "copy"] : kind === "g" ? ["re", "topic", "copy", "pick"] : ["re", "copy", "pick"]

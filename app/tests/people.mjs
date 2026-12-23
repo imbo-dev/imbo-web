@@ -198,8 +198,8 @@ await run({
 
   async leave() {
     const name = `Attic ${once}`, g = group("alice", name, ["bob", "carol"])
-    const a = await inside("alice"), b = await inside("bob"), c = await inside("carol")
-    for (const v of [a, b, c]) expects(v, /\/v1\/(groups|conversations)\//)
+    const a = await inside("alice"), b = await inside("bob"), c = await inside("carol"), p = await visit("carol", { w: 390, h: 844, touch: true })
+    for (const v of [a, b, c, p]) expects(v, /\/v1\/(groups|conversations)\//)
     await step("a member leaves, and the group with them", b, async () => {
       await b.go(`/groups/${g.id}/settings/profile`)
       await press(b, "Leave group…").click()
@@ -219,6 +219,8 @@ await run({
     await step("the owner dissolves it once its name is typed", a, async () => {
       await c.go(`/groups/${g.id}`)
       await c.page.getByPlaceholder("Message # General").waitFor()
+      await p.go(c.page.url().replace(/^.*?\/\/[^/]+/, ""))
+      await p.page.getByPlaceholder("Message # General").waitFor()
       await a.go(`/groups/${g.id}/settings/profile`)
       await press(a, "Dissolve group…").click()
       const yes = a.page.getByRole("button", { name: "Dissolve", exact: true, disabled: true }), typed = field(a, "Type the group's name to confirm")
@@ -232,6 +234,10 @@ await run({
       await gone(rail(a, name))
     })
     await step("whoever has it open is told", c, () => c.text("This group is gone, or you're no longer in it.").waitFor({ timeout: LATE }))
+    await step("on a phone, too, with nothing left to write in", p, async () => {
+      await p.text("This group is gone, or you're no longer in it.").waitFor({ timeout: LATE })
+      await gone(p.page.getByPlaceholder("Message # General"))
+    })
   },
 
   async revoke() {

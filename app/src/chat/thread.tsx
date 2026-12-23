@@ -251,6 +251,8 @@ export function Thread({ s, u, sub, dev, slim, says, branches, empty, foot }: { 
   const more = !!thread?.hasMore && thread.older === "idle"
   const onScroll = () => {
     const el = box.current!, up = el.scrollHeight - el.scrollTop - el.clientHeight
+    // It is wider than what shows of it (web.css): text selected to its edge would pull it aside.
+    if (el.scrollLeft) el.scrollLeft = 0
     // What grows as it is put at its end leaves it short of it with nobody having scrolled: only going up is leaving it.
     if (up < 8) at.current.end = true
     else if (el.scrollTop < at.current.top) at.current.end = false
