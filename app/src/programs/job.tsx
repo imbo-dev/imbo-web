@@ -2,7 +2,7 @@ import { useState } from "react"
 import { Check, CircleAlert, CircleCheck, CircleSlash, Clock, MessageCircleQuestionMark, Unplug, X, type LucideIcon } from "lucide-react"
 import { Command } from "@/chat/ask"
 import type { Job, Program } from "@/data/contract"
-import { answerJob, cancelJob, dataOf, jobPage, jobsOf, questionsTotal, type State } from "@/data/store"
+import { answerJob, cancelJob, dataOf, jobPage, jobsOf, type State } from "@/data/store"
 import { t } from "@/i18n"
 import { clock, dateTime, sameDay, shortWhen } from "@/lib/format"
 import { plain } from "@/lib/markdown"
@@ -30,6 +30,8 @@ const ABOUT: Record<NonNullable<Job["question"]>["about"], { by: (name: string) 
   other: { by: (name) => t("{name} needs you to decide", { name }), bare: () => t("Needs you to decide") },
   computer: { by: (name) => t("{name} is stuck at the computer", { name }), bare: () => t("Stuck at the computer") },
 }
+/** Its tool asks on a card in its session, which can be answered from here. */
+const CARD: (typeof ABOUT)["computer"] = { by: (name) => t("{name} needs your OK", { name }), bare: () => t("Waiting for your OK") }
 /** Until when it waits. */
 function dueOf(at: string) {
   const now = new Date(), next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)
@@ -41,7 +43,7 @@ const MOST = 8000
 
 /** The card a job stops on until I answer. `onDone` gets the job as it is after; nothing when the answer was refused, as when it was given elsewhere. */
 export function JobAsk({ s, dev, j, bare, onDone }: Row & { bare?: boolean; onDone: (after?: Job) => void }) {
-  const q = j.question!, p = programOf(s, j)
+  const q = j.question!, p = programOf(s, j), what = q.ask_id ? CARD : ABOUT[q.about]
   const [busy, setBusy] = useState(false)
   const [draft, write, forget] = useKept(`job:${j.id}:${q.n}`, { text: "" })
   const text = draft.text.trim()
@@ -58,7 +60,7 @@ export function JobAsk({ s, dev, j, bare, onDone }: Row & { bare?: boolean; onDo
     <div className="nod notice is-info pr-ask" data-flip={`ask-${j.id}`}>
       <header>
         {!bare && <AppTile id={j.program.id} name={j.program.name} src={j.program.avatar_url} size={22} />}
-        <b>{bare ? ABOUT[q.about].bare() : ABOUT[q.about].by(j.program.name)}</b>
+        <b>{bare ? what.bare() : what.by(j.program.name)}</b>
         <small>{shortWhen(q.asked_at)}</small>
       </header>
       {!bare && j.content.task && (
@@ -69,7 +71,13 @@ export function JobAsk({ s, dev, j, bare, onDone }: Row & { bare?: boolean; onDo
       {j.content.question && <p className="is-text">{j.content.question}</p>}
       {j.content.command && <Command text={j.content.command} />}
       {bare && j.due_at && <small className="pr-of">{t("Without an answer by {at}, the job stops.", { at: dueOf(j.due_at) })}</small>}
-      {q.about === "computer" ? (
+      {q.ask_id && j.session ? (
+        <footer>
+          <Key look="plain" sm onClick={() => navigate(sessionPath(j.session!.agent_id))}>
+            {t("Answer it in the session")}
+          </Key>
+        </footer>
+      ) : q.about === "computer" ? (
         <footer>
           <small>{t("Needs someone at {computer}. You can't answer it from here.", { computer: computerOf(p) })}</small>
         </footer>
@@ -112,7 +120,7 @@ export function JobAsk({ s, dev, j, bare, onDone }: Row & { bare?: boolean; onDo
 export function Waits({ s, dev, p }: { s: State; dev: Dev; p?: Program }) {
   const { data, why, again } = useAsked(() => jobsOf({ program: p?.id, state: "waiting", limit: 100 }), [s.jobsAt])
   if (data) return data.jobs.map((j) => j.question && <JobAsk key={`${j.id}:${j.question.n}`} s={s} dev={dev} j={j} onDone={again} />)
-  if (!(p ? p.questions : questionsTotal(s))) return null
+  if (!(p ? [p] : s.programs).some((p) => p.questions)) return null
   return why ? <Failed why={why} again={again} /> : <Bones n={1} kind="list" />
 }
 

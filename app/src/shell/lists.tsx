@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { Bell, BellOff, ChevronRight, CircleMinus, Folder, MessageSquareDot, MessageSquareText, Pin, PinOff, Plus, Unplug } from "lucide-react"
 import type { Conversation, MyAgent } from "@/data/contract"
-import { conversationTitle, chatsShown, cutOff, dataOf, folderOf, isMe, markChatRead, nowOf, openingsShown, questionsTotal, removeChat, setChatPrefs, silenced, titleFrom, waitsForMe, type Opening, type State } from "@/data/store"
+import { conversationTitle, chatsShown, cutOff, dataOf, folderOf, isMe, markChatRead, nowOf, openingsShown, questionsOf, questionsTotal, removeChat, setChatPrefs, silenced, titleFrom, waitsForMe, type Opening, type State } from "@/data/store"
 import { t } from "@/i18n"
 import { eventOf } from "@/lib/events"
 import { shortWhen, since } from "@/lib/format"
@@ -213,7 +213,7 @@ function Unopened({ s, o, dev, on }: { s: State; o: Opening; dev: Dev; on: boole
 
 /** A program that hands my sessions work has stopped for my OK. */
 function Knock({ s }: { s: State }) {
-  const n = questionsTotal(s), [first] = s.programs.filter((p) => p.questions > 0)
+  const n = questionsTotal(s), first = s.programs.find((p) => questionsOf(p) > 0)
   if (!first) return null
   return (
     <B cls="knock notice is-info is-in" data-flip="jobs" onClick={() => navigate(n === 1 ? setPath("programs", first.id) : setPath("programs"))}>

@@ -2215,8 +2215,10 @@ export function newsOf(s: State, g: Group) {
 export const ringingTotal = (s: State) => (dataOf(s.groups) ?? []).reduce((n, g) => n + newsOf(s, g).count, 0)
 /** Whether I'm the group's owner or one of its admins. */
 export const iRun = (s: State, g: Group) => (g.owner ? isMe(s, g.owner.id) : false) || g.members.some((m) => m.role === "admin" && isMe(s, m.id))
-/** What the Me tab counts: programs' jobs that wait for my answer. */
-export const questionsTotal = (s: State) => s.programs.reduce((n, p) => n + p.questions, 0)
+/** What a program's jobs themselves wait for me to answer. One on a card in its session isn't among them: that session counts it. */
+export const questionsOf = (p: Program) => p.questions - p.on_cards
+/** What the Me tab counts: that, of all programs. */
+export const questionsTotal = (s: State) => s.programs.reduce((n, p) => n + questionsOf(p), 0)
 /** What a session waits for me to allow, oldest first. */
 export const openAsks = (s: State, agentId: string) => s.asks.filter((a) => a.agent_id === agentId && !a.answered_at && !a.ended_at).reverse()
 /** A session waits for me: it said something I haven't read, asks me to allow something, or is stuck at its computer. */

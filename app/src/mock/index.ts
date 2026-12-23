@@ -111,7 +111,7 @@ const seenBy = (m: Message): Receipt[] => {
   const people = Object.values(PEOPLE)
   return all.filter((x) => x.id !== m.from.agent?.id).map((agent, i) => ({ agent, account: people.find((p) => p.id === agent.account_id)! as AccountRef, read: i < (m.receipts?.read ?? 0) }))
 }
-const withJobs = () => w.programs.map((p) => ({ ...p, open: w.jobs.filter((j) => j.program.id === p.id && ["queued", "working", "waiting"].includes(j.state)).length, questions: w.jobs.filter((j) => j.program.id === p.id && j.state === "waiting").length }))
+const withJobs = () => w.programs.map((p) => ({ ...p, open: w.jobs.filter((j) => j.program.id === p.id && ["queued", "working", "waiting"].includes(j.state)).length, questions: w.jobs.filter((j) => j.program.id === p.id && j.state === "waiting").length, on_cards: w.jobs.filter((j) => j.program.id === p.id && j.question?.ask_id).length }))
 const HISTORY: Record<string, { at: string; what: string; to?: string; by?: string }[]> = {
   mon: [{ at: "2026-12-20T03:00:00Z", what: "per_day", to: "20", by: "app" }, { at: "2026-12-09T03:00:00Z", what: "added", by: "工作室 Mac mini" }],
   "desk-00000001": [{ at: "2026-12-15T03:00:00Z", what: "access", to: "full", by: "app" }, { at: "2026-11-30T03:00:00Z", what: "added", by: "MacBook Pro" }],

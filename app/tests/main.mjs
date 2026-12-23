@@ -57,11 +57,34 @@ await run({
   },
 
   async job() {
-    const a = await visit("alice"), pc = going("job")
-    await step("a program's question is on top of the sessions, and the answer goes back", a, async () => {
+    const a = await visit("alice"), pc = going("job"), knock = a.key("Error watcher needs your OK")
+    // The server's answer is changed on its way, as if its tool had stopped on a card in its session.
+    await step("one that waits on a card in its session is counted there alone, and leads there", a, async () => {
+      const tab = a.page.getByRole("navigation", { name: "Go to" }).getByRole("button", { name: "Sessions" }), count = async () => Number((await tab.locator(".unread").allInnerTexts())[0] ?? 0)
       await pc.said('"job"')
       await a.go("/sessions")
-      await a.key("Error watcher needs your OK").click()
+      await knock.waitFor()
+      const before = await count(), jobs = /\/v1\/programs(\/jobs.*)?$/
+      let session = ""
+      await a.page.route(jobs, async (r) => {
+        const got = await r.fetch(), body = await got.json()
+        for (const p of body.programs ?? []) p.on_cards = p.questions
+        for (const j of body.jobs ?? []) if (j.question) Object.assign(j.question, { about: "computer", ask_id: "card" }), (session = j.session.agent_id)
+        await r.fulfill({ response: got, json: body })
+      })
+      await a.page.reload()
+      await until("one less on the tab", async () => (await count()) === before - 1)
+      if (await knock.isVisible()) throw new Error("it is still on top of the sessions")
+      await a.go("/settings/programs")
+      await sees(a, "1 waiting")
+      await a.snap("job-card")
+      await a.key("Answer it in the session").click()
+      await at(a, (url) => url.pathname === `/sessions/${session}`)
+      await a.page.unroute(jobs)
+    })
+    await step("a program's question is on top of the sessions, and the answer goes back", a, async () => {
+      await a.go("/sessions")
+      await knock.click()
       await sees(a, "fly deploy --image shop:420")
       await a.key("Allow").click()
       await pc.said("job_answer")

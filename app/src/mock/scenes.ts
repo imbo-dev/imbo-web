@@ -40,8 +40,24 @@ const did = (id: string, online = false) => (w: World) => {
   const { session: x, program } = w.jobs.find((j) => j.id === id)!, p = w.programs.find((p) => p.id === program.id)!
   w.agents.push({ ...w.agents[0], id: x!.agent_id, session_id: x!.agent_id, short_id: id, title: x!.title, tool: p.tool, online, state: undefined, doing: undefined, wakeable: true, unread: 0, last: undefined, device_id: p.computer!.id, device_name: p.computer!.name })
 }
+/** Its tool asks on a card in the session. */
+const jobOnCard = (w: World) => {
+  did("j1", true)(w)
+  const j = w.jobs.find((x) => x.id === "j1")!, asked_at = at("14:06"), content = { command: "pnpm deploy --prod pay-gateway@2.3.2" }
+  Object.assign(j, { state: "waiting", question: { n: 1, about: "computer", asked_at, ask_id: "a3" }, due_at: new Date(Date.parse(asked_at) + 86_400_000).toISOString() })
+  Object.assign(j.content, content)
+  j.questions = [{ n: 1, about: "computer", asked_at, content }]
+  w.asks.push({ id: "a3", agent_id: j.session!.agent_id, about: "command", content, partial: false, asked_at })
+}
 /** Closed; saying something to it opens it. */
 const shut = (id: string) => (w: World) => void Object.assign(w.agents.find((x) => x.id === id)!, { online: false, state: undefined, wakeable: true })
+/** Said something to while it was closed, and its computer couldn't open it. */
+const missed = (id: string, body: string) => (w: World) => {
+  shut(id)(w)
+  const x = w.agents.find((x) => x.id === id)!, created_at = at("14:07")
+  Object.assign(x, { unread: 0, last: undefined, last_message_at: created_at, wake: { state: "failed", detail: "It didn't come online within 30 seconds.", at: created_at } })
+  w.messages.push({ ...message(w, 37), id: 1999, body, created_at, to: w.slim(x), receipts: { read: 0, total: 1 } })
+}
 const lose = (id: string) => (w: World) => {
   w.lost.push(id)
   for (const a of w.agents) if (a.device_id === id) Object.assign(a, { online: false, state: undefined, doing: undefined, wakeable: false })
@@ -119,6 +135,7 @@ const SCENES: Record<string, Scene> = {
   // One that can't be woken; on a phone, one that opens once something is said to it.
   closed: { path: innerWidth < 700 ? "/sessions/launch" : "/sessions/survey", before: shut("launch") },
   "closed-new": { path: "/sessions/alert" },
+  "closed-fail": innerWidth < 700 ? { path: "/sessions/launch", before: missed("launch", "弱网下再跑一遍。") } : { path: "/sessions/refund", before: missed("refund", "先都记成退款，明天我再核一遍。") },
   "session-info": { path: "/sessions/checkout", after: () => setUi({ info: true, ending: "checkout" }) },
   new: { path: CANARY, after: () => openSheet({ name: "new-session", device: "mini", project: { key: "mini:~/work/pay-gateway", name: "pay-gateway" } }) },
   "new-shut": { path: CANARY, after: () => openSheet({ name: "new-session", device: "box" }) },
@@ -167,6 +184,8 @@ const SCENES: Record<string, Scene> = {
   "prog-ask": { path: set("programs"), before: jobAsks },
   "prog-one": { path: set("programs", "mon") },
   "prog-off": { path: set("programs", "night-00000002") },
+  // The same on a card in its session: only that session counts it.
+  "prog-card": { path: set("programs"), before: jobOnCard },
   "prog-job": { path: set("programs", "mon", "j1"), before: (w) => (did("j1", true)(w), jobAsks(w)) },
   "prog-done": { path: set("programs", "mon", "j2"), before: did("j2") },
   "prog-late": { path: set("programs", "mon", "j4"), before: did("j4") },

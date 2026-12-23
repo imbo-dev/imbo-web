@@ -805,6 +805,7 @@ export const zh = {
   "Needs you to decide": "要你拿个主意",
   "{name} is stuck at the computer": "{name}卡在电脑上了",
   "Stuck at the computer": "卡在电脑上了",
+  "Answer it in the session": "去会话里点头",
   "Without an answer by {at}, the job stops.": "{at} 前没人回，这件活就停下。",
   "Needs someone at {computer}. You can't answer it from here.": "要到「{computer}」前面处理，这里点不了。",
   "See the job": "看这件活",

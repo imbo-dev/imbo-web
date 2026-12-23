@@ -370,7 +370,8 @@ export const answeredAsk = z.object({ ask })
 /**
  * A program that hands my sessions work: bound to a computer, a tool there and a folder. `access`: `ask_first` asks me
  * before the four risky kinds of thing, `full` doesn't. `on`: off, its jobs are refused. `questions`: how many of its jobs
- * wait for my answer. `computer`: gone once that computer signed out; `at_once`: how many jobs it does side by side.
+ * wait for my answer; `on_cards`: how many of those wait on a card in their session, which counts there already.
+ * `computer`: gone once that computer signed out; `at_once`: how many jobs it does side by side.
  */
 export const program = z.object({
   id: z.string(),
@@ -385,6 +386,7 @@ export const program = z.object({
   today: z.number().default(0),
   open: z.number().default(0),
   questions: z.number().default(0),
+  on_cards: z.number().default(0),
   callback: z.string().optional(),
   key_hint: z.string().optional(),
   created_at: time.optional(),
@@ -395,7 +397,7 @@ export const programs = z.object({ programs: z.array(program), per_day: z.number
 /** What was changed about it, newest first; `to`: what it is now, where it says something; `by`: where. */
 export const programChange = z.object({ at: time, what: z.string(), to: z.string().optional(), by: z.string().optional() })
 export const programPage = z.object({ program, changes: z.array(programChange).default([]) })
-/** What a job asks: `computer` can only be answered at its computer, `other` in words. */
+/** What a job asks: `computer` can only be answered at its computer, or on the card `ask_id` in its session; `other` in words. */
 const jobAbout = z.enum(["send_out", "delete", "spend", "production", "other", "computer"]).catch("other")
 /**
  * One piece of work a program handed over. `content`: what people and programs wrote: `task`, the `question` it stopped
@@ -408,7 +410,7 @@ export const job = z.object({
   state: z.enum(["queued", "working", "waiting", "done", "failed", "canceled", "expired"]).catch("working"),
   access: z.enum(["ask_first", "full"]).optional().catch(undefined),
   session: z.object({ agent_id: z.string(), title: z.string(), online: z.boolean().default(false) }).optional(),
-  question: z.object({ n: z.number(), about: jobAbout, asked_at: time }).optional(),
+  question: z.object({ n: z.number(), about: jobAbout, asked_at: time, ask_id: z.string().optional() }).optional(),
   error: z.string().optional(),
   rejections: z.number().default(0),
   computer_online: z.boolean().default(true),
