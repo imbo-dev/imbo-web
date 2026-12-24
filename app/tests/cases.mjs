@@ -1046,6 +1046,8 @@ await run({
   },
 
   async folds() {
+    // A folder of its own lists the only session in it.
+    for (const n of [1, 2]) fakes(`65800000-0000-0000-0000-00000065800${n}`, `t658-${n}`)
     for (const [name, how] of [["on a wide screen", {}], ["on a phone", hand]]) {
       const a = await inside("alice", how), side = a.page.locator(".dir")
       const proj = side.locator(".proj", { has: a.page.getByText("shop", { exact: true }) }), title = proj.getByRole("button", { name: /shop/ }).first(), plus = proj.getByRole("button", { name: "New session in shop" })
@@ -1053,8 +1055,8 @@ await run({
       const wide = (x) => x.evaluate((e) => (({ x, width }) => [x, width].map(Math.round).join())(e.getBoundingClientRect()))
       const opened = (yes) => until(yes ? "open" : "folded", async () => (await title.getAttribute("aria-expanded")) === String(yes))
       const words = `Folded ${how.touch ? "p" : "d"} (${once})`
-      // Used less than a minute ago a session isn't idle, and here all of them are new.
-      await a.page.clock.setSystemTime(Date.now() + 120_000)
+      // Used less than five minutes ago a session isn't idle, and here all of them are new.
+      await a.page.clock.setSystemTime(Date.now() + 360_000)
       await step(`1, ${name}: its name folds a folder away, with how many are in it; nothing else moves or opens`, a, async () => {
         await a.go("/sessions")
         await unfold(a)
@@ -1083,7 +1085,7 @@ await run({
         await gone(its)
       })
       await step(`4, ${name}: loaded again it is as it was left, the idle ones too`, a, async () => {
-        const blog = side.locator(".proj", { has: a.page.getByText("blog", { exact: true }) }), less = blog.getByRole("button", { name: /^(Hide idle ones|Show less)$/ })
+        const loose = side.locator(".proj", { has: a.page.locator(".ses", { hasText: "t658-1" }) }), less = loose.getByRole("button", { name: /^(Hide idle ones|Show less)$/ })
         await a.page.reload()
         await opened(false)
         await none(its)
@@ -1092,7 +1094,7 @@ await run({
         await gone(less)
         await a.page.reload()
         await opened(false)
-        await blog.getByRole("button", { name: /^\d+ more( idle)?$/ }).waitFor()
+        await loose.getByRole("button", { name: /^\d+ more( idle)?$/ }).waitFor()
         await none(less)
         // Its computer signed in again, and has another number since.
         const all = /\/v1\/agents(\?.*)?$/
@@ -1102,7 +1104,7 @@ await run({
           await r.fulfill({ response: got, json: { ...json, agents: json.agents.map((x) => ({ ...x, device_id: x.device_id + 5000 })) } }).catch(() => {})
         })
         await a.page.reload()
-        await blog.waitFor()
+        await loose.waitFor()
         await opened(false)
         await a.page.unroute(all)
       })
@@ -4358,8 +4360,8 @@ await run({
     const b = await inside("bob"), z = await inside("bob", { ...night, ...zh }), shards = () => api("bob", "GET", "/v1/agents").agents.filter((x) => x.title.startsWith("Shard")).length
     if (shards() < 40) stage("many", "bob", "40")
     const more = b.page.locator(".proj", { has: b.page.locator(".ses", { hasText: "Shard" }) }).getByRole("button", { name: /^\d+ more( idle)?$/ }), shows = b.page.locator(".ses", { hasText: "Shard" }).filter({ visible: true })
-    await step("3, 4: a minute later those with nothing to do are one line, which opens and closes", b, async () => {
-      await rest(61_000)
+    await step("3, 4: five minutes later those with nothing to do are one line, which opens and closes", b, async () => {
+      await b.page.clock.setSystemTime(Date.now() + 360_000)
       await b.go("/sessions")
       await more.waitFor()
       must(Number((await more.innerText()).match(/\d+/)[0]) >= 40, `how many there are: ${await more.innerText()}`)

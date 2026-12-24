@@ -122,7 +122,7 @@ const working = (s: State, a: MyAgent) => ["busy", "opening"].includes(nowOf(s, 
 function weightOf(s: State, a: MyAgent) {
   if (waitsForMe(s, a)) return 2
   const now = nowOf(s, a)
-  return now === "busy" || now === "opening" || ((now === "idle" || now === "unknown") && Date.now() - Date.parse(lastOf(a) ?? "") < 60_000) ? 1 : 0
+  return now === "busy" || now === "opening" || ((now === "idle" || now === "unknown") && Date.now() - Date.parse(lastOf(a) ?? "") < 5 * 60_000) ? 1 : 0
 }
 
 type Spot = { key: string; folder: string; project?: { key: string; name: string }; computer: string; device: string | null; sessions: MyAgent[]; openings: Opening[] }
