@@ -93,7 +93,7 @@ function All({ s, dev }: { s: State; dev: Dev }) {
           </Key>
         )}
       </div>
-      <Fold open={sure && on} flip="alloff">
+      <Fold open={sure && on} flip="alloff" follow>
         <Ask yes={t("Stop all")} busy={busy} onYes={() => void stop()} onNo={() => setSure(false)}>
           {!open ? t("New jobs aren't taken. You can turn programs back on one by one.") : open === 1 ? t("The unfinished job is canceled and new ones aren't taken. You can turn programs back on one by one.") : t("All {n} unfinished jobs are canceled and new ones aren't taken. You can turn programs back on one by one.", { n: open })}
         </Ask>

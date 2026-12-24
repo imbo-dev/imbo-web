@@ -1,5 +1,5 @@
 ---
-/** Lucide 图标，取自 src/brand/icons */
+/** 图标，取自 src/brand/icons：会话和私聊两个是自己画的，其余是 Lucide */
 interface Props { name: string; size?: number }
 const { name, size = 20 } = Astro.props;
 const files = import.meta.glob<string>("../brand/icons/*.svg", { query: "?raw", import: "default", eager: true });
