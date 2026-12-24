@@ -18,8 +18,8 @@ const lin = c.peer.name;
   <div class="stage"><div class="ui win">
     <div class="rail" aria-hidden="true">
       <span class="lights"><i /><i /><i /></span>
-      <span class="rail-i"><Icon name="square-terminal" /><span>{c.rail.sessions}</span><i class="unread">3</i></span>
-      <span class="rail-i is-on"><Icon name="message-square" /><span>{c.rail.chats}</span><i class="unread">2</i></span>
+      <span class="rail-i"><Icon name="session" /><span>{c.rail.sessions}</span><i class="unread">3</i></span>
+      <span class="rail-i is-on"><Icon name="dm-filled" /><span>{c.rail.chats}</span><i class="unread">2</i></span>
       <hr />{c.rail.groups.map((g) => <span class="rail-g">{g}</span>)}<Icon name="plus" />
     </div>
     <div class="list" aria-hidden="true">

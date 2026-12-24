@@ -26,8 +26,9 @@ const copies = [
   [path.join(release, "icon/png/apple-touch-icon-180.png"), "public/apple-touch-icon.png"],
   [path.join(release, "icon/png/app-icon-512.png"), "public/icon-512.png"],
 ];
-for (const n of ["arrow-right", "arrow-up", "check", "chevron-down", "chevron-left", "chevron-right", "circle-check", "copy", "ellipsis", "folder", "message-square", "paperclip", "plus", "refresh-cw", "search", "settings", "square-terminal", "users", "x"])
+for (const n of ["arrow-right", "arrow-up", "check", "chevron-down", "chevron-left", "chevron-right", "circle-check", "copy", "ellipsis", "folder", "message-square", "paperclip", "plus", "refresh-cw", "search", "session", "settings", "users", "x"])
   copies.push([path.join(brand, "assets/icons", `${n}.svg`), `src/brand/icons/${n}.svg`]);
+copies.push([path.join(brand, "assets/icons-filled/dm.svg"), "src/brand/icons/dm-filled.svg"]);
 copies.push([path.join(brand, "assets/icons/LICENSE"), "src/brand/icons/LICENSE"]);
 const logos = path.join(brand, "examples/source/logos");
 for (const f of fs.readdirSync(logos)) if (f.endsWith(".svg")) copies.push([path.join(logos, f), `src/brand/tools/${f}`]);
