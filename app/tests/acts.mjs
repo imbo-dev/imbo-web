@@ -313,7 +313,11 @@ export const dragged = (v, ...names) =>
   }, names)
 /** Selects words of a message with the mouse: Firefox tells a selection that a script made from one that a hand did. */
 export async function selects(m, words) {
-  const p = m.locator("p").first(), { mouse } = m.page()
+  const p = m.locator("p").first(), { mouse } = m.page(), more = m.getByRole("button", { name: "Show more" })
+  if (await more.count()) {
+    await more.click()
+    await until("it is still", () => still({ page: m.page() }))
+  }
   await p.scrollIntoViewIfNeeded()
   const [from, to] = await p.evaluate((p, words) => {
     getSelection().removeAllRanges()
