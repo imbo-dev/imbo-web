@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState, type ReactNode } from "react"
-import { ChevronLeft, Hash, MessagesSquare, Plus, Search } from "lucide-react"
+import { ChevronLeft, MessagesSquare, Plus, Search } from "lucide-react"
 import { subOf } from "@/chat/subject"
 import { chatsShown, conversationTitle, dataOf, nowOf, type State } from "@/data/store"
 import { t } from "@/i18n"
@@ -9,7 +9,7 @@ import { Head } from "@/sign/cast"
 import { B } from "@/ui/bits"
 import { Avatar, TalkFace, Tile } from "@/ui/faces"
 import { useTrap } from "@/ui/frame"
-import { I } from "@/ui/icons"
+import { ChannelMark, I } from "@/ui/icons"
 import { openSheet, setUi, type Dev } from "@/ui/state"
 
 export const PALETTE_KEYS = /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘K" : "Ctrl K"
@@ -33,7 +33,7 @@ function all(s: State): Hit[] {
         sub: g.name,
         face: (
           <span className="pal-i">
-            <I of={c.kind === "topic" ? MessagesSquare : Hash} size={18} />
+            <I of={c.kind === "topic" ? MessagesSquare : ChannelMark} size={18} />
           </span>
         ),
         go: () => navigate(talkPath(c)),

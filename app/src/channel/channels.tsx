@@ -1,6 +1,6 @@
 import { type ReactNode } from "react"
 import { createPortal } from "react-dom"
-import { BellOff, ChevronDown, ChevronRight, Hash, Pencil, Plus } from "lucide-react"
+import { BellOff, ChevronDown, ChevronRight, Pencil, Plus } from "lucide-react"
 import type { Conversation, Group } from "@/data/contract"
 import { conversationTitle, foldSection, iRun, retryChannels, ringing, type ThreadKey, joinsOf } from "@/data/store"
 import { t } from "@/i18n"
@@ -9,7 +9,7 @@ import { B, Bones, Cut, Failed, Fold, Ghost } from "@/ui/bits"
 import { Avatar } from "@/ui/faces"
 import { Menu } from "@/ui/frame"
 import { useHold } from "@/ui/hold"
-import { I } from "@/ui/icons"
+import { ChannelMark, I } from "@/ui/icons"
 import type { View } from "@/ui/props"
 import { openSheet, toggleMenu, type Dev } from "@/ui/state"
 import { ChannelMenu } from "./menu"
@@ -52,7 +52,7 @@ function Channel({ s, u, dev, g, c, at, topic, topics }: View & { g: Group; c: C
         label={told(t("Channel {name}", { name }), c, n, isNew, draft && t("Has a draft"), muted && t("Muted"))}
         go={() => navigate(groupPath(g.id, c.id))}
       >
-        <I of={Hash} size={17} />
+        <I of={ChannelMark} size={17} />
         <span>{name}</span>
         {draft && <I of={Pencil} size={14} className="drafted" />}
         {n > 0 ? <Count c={c} n={n} /> : muted && <I of={BellOff} size={14} />}

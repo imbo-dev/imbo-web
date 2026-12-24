@@ -1,5 +1,5 @@
 import { useEffect, type ReactNode } from "react"
-import { ChevronDown, ChevronLeft, Ellipsis, Hash, MessageSquare, MessagesSquare, PanelRight, Plus, Search as Glass, Settings as Gear, SquareTerminal, UserPlus, Users, X } from "lucide-react"
+import { ChevronDown, ChevronLeft, Ellipsis, MessagesSquare, PanelRight, Plus, Search as Glass, Settings as Gear, UserPlus, Users, X } from "lucide-react"
 import { Channels } from "@/channel/channels"
 import { Members } from "@/channel/members"
 import { ChannelMenu } from "@/channel/menu"
@@ -24,7 +24,7 @@ import { SessionMenu } from "@/session/menu"
 import { B, BarBones, Bones, Failed, Ghost, Key, Offline, Search, Swap, TabBones, Tabs } from "@/ui/bits"
 import { Avatar, Place as Badge, TalkFace, Tile } from "@/ui/faces"
 import { CloseOver, Item, Menu, Modal } from "@/ui/frame"
-import { F, I } from "@/ui/icons"
+import { ChannelMark, ChatIcon, ChatSolid, I, SessionIcon, SessionSolid } from "@/ui/icons"
 import { Part } from "@/ui/part"
 import type { View } from "@/ui/props"
 import { besideShown, closeSheet, getUi, openSheet, setUi, shutSet, showBeside, toggleMenu, useBand, type Sheet } from "@/ui/state"
@@ -56,8 +56,8 @@ function Rail({ s, u, at }: { s: State; u: View["u"]; at: Place }) {
   )
   return (
     <nav className="rail" aria-label={t("Go to")}>
-      {fixed("sessions", t("Sessions"), now === "sessions" ? <F name="terminal" size={22} /> : <I of={SquareTerminal} size={22} />, waitingTotal(s) + questionsTotal(s))}
-      {fixed("chats", t("Chats"), now === "chats" ? <F name="message-square" size={22} /> : <I of={MessageSquare} size={22} />, pendingTotal(s) + callsOf(s).length)}
+      {fixed("sessions", t("Sessions"), now === "sessions" ? <I of={SessionSolid} size={22} /> : <I of={SessionIcon} size={22} />, waitingTotal(s) + questionsTotal(s))}
+      {fixed("chats", t("Chats"), now === "chats" ? <I of={ChatSolid} size={22} /> : <I of={ChatIcon} size={22} />, pendingTotal(s) + callsOf(s).length)}
       <hr />
       {dataOf(s.groups)?.map((g) => {
         const news = newsOf(s, g), on = now === String(g.id)
@@ -222,7 +222,7 @@ const Id = ({ s, sub }: { s: State; sub: Subject }) => (
   <span className="bar-id" key={sub.key}>
     {sub.kind === "g" ? (
       <span className="hash">
-        <I of={Hash} size={20} />
+        <I of={ChannelMark} size={20} />
       </span>
     ) : sub.x ? (
       <Tile of={sub.x} tool={sub.x.tool} size={32} busy={nowOf(s, sub.x) === "busy"} off={!sub.x.online && !cutOff(s, sub.x)} />

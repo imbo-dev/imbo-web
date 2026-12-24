@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react"
-import { CircleAlert, Copy, Download, Hash, Share } from "lucide-react"
+import { CircleAlert, Copy, Download, Share } from "lucide-react"
 import dark from "@/brand/logo/imbo-wordmark-dark.svg"
 import light from "@/brand/logo/imbo-wordmark-light.svg"
 import { fetchDrawn } from "@/chat/files"
@@ -13,7 +13,7 @@ import { namesAt } from "@/lib/markdown"
 import { Done, Key, Switch } from "@/ui/bits"
 import { TalkFace, Tile } from "@/ui/faces"
 import { Line } from "@/ui/frame"
-import { I } from "@/ui/icons"
+import { ChannelMark, I } from "@/ui/icons"
 import type { SheetOf } from "@/ui/props"
 import { copy, doneWith, themeOf, unpick } from "@/ui/state"
 import { Reel } from "./reel"
@@ -84,7 +84,7 @@ function Head({ s, sub, hide, list }: { s: State; sub: Subject; hide: boolean; l
     <header>
       {kind === "g" ? (
         <span className="hash">
-          <I of={Hash} size={18} />
+          <I of={ChannelMark} size={18} />
         </span>
       ) : (
         !hide && (c ? <TalkFace s={s} c={c} size={26} /> : x && <Tile of={x} tool={x.tool} size={26} />)

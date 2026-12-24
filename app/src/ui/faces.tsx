@@ -1,12 +1,12 @@
 import { useState, type ReactNode } from "react"
-import { Hash, MessagesSquare, Terminal } from "lucide-react"
+import { MessagesSquare, Terminal } from "lucide-react"
 import names from "@/brand/avatars/names.json"
 import type { Conversation, Someone } from "@/data/contract"
 import { conversationTitle, isMe, photoOf, type State } from "@/data/store"
 import { charsOf } from "@/lib/chars"
 import { toolName } from "@/lib/format"
 import { visible } from "@/lib/visible"
-import { I } from "./icons"
+import { ChannelMark, I } from "./icons"
 
 // Faces: a session's is square, one of 160 drawings with its tool's logo in the corner and a blue bubble while it's busy;
 // a person's is round; a group's a square with its picture or two letters; a channel's is a #.
@@ -143,7 +143,7 @@ export function TalkFace({ s, c, size = 40 }: { s: State; c: Conversation; size?
   if (c.kind === "channel")
     return (
       <span className="ch-face" style={size$(size)}>
-        <I of={Hash} size={18} />
+        <I of={ChannelMark} size={18} />
       </span>
     )
   if (c.kind === "direct" && c.peer) {
