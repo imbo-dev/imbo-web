@@ -1379,6 +1379,11 @@ await run({
       const seen = [...new Set(film)]
       must(seen.length === 2 && seen.every((x) => /^[^,]+ 1$/.test(x)), `one page at a time, not ${seen.join(" | ")}`)
     })
+    await step("a key alone on its row is as wide as the page's column", p, async () => {
+      await p.go(`/contacts/${kept().people.bob}`)
+      const key = p.page.locator(".card-p > .key")
+      await until("it goes from edge to edge", async () => (await key.boundingBox())?.x === 20 && (await key.boundingBox()).width === 350)
+    })
   },
 
   // Two minutes: a page is 50 messages, and a chat takes 30 a minute: in a channel nothing else here is said in.

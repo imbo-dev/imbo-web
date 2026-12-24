@@ -559,13 +559,16 @@ await run({
       const what = new URL(r.request().url()).pathname.split("/").at(-1)
       if (!none[what] || r.request().method() !== "GET") return r.continue()
       const got = await r.fetch()
+      // The sessions come last, so what is said without them would be seen.
+      if (what === "agents") await rest(500)
       await r.fulfill({ response: got, json: { ...(await got.json()), [what]: [] } })
     })
     /** What stands beside an empty list, and its keys. */
     const says = (at, gone, title, keys) => async () => {
       Object.assign(none, { agents: gone.includes("agents"), conversations: gone.includes("conversations") })
       await a.go(at)
-      await a.page.locator(".nothing h2").getByText(title, { exact: true }).waitFor()
+      const first = await a.page.locator(".nothing h2").first().innerText()
+      if (first !== title) throw new Error(`${first} comes first`)
       const there = (await a.page.locator(".nothing .key").allInnerTexts()).join()
       if (there !== keys) throw new Error(`${there}, not ${keys}`)
       await a.snap(`empty-${at.slice(1)}-${gone.length}`)
