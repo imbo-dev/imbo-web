@@ -124,7 +124,15 @@ await run({
   },
   async file() {
     const v = await hostile("image")
+    await step("a picture says its name written out, to a pointer over it and to who can't see it", v, async () => {
+      await v.page.locator(".look .is-on .look-z").waitFor()
+      assert.match(await v.page.locator(".look .is-on .look-z").getAttribute("title"), MARK)
+      assert.match(await v.page.locator(".look").getAttribute("aria-label"), MARK)
+      await v.page.keyboard.press("Escape")
+      await v.page.locator(".look").waitFor({ state: "detached" })
+    })
     await step("a file downloads under its name as it is, which is written out above it", v, async () => {
+      await v.page.locator(".filecard", { hasText: "exe.gpj" }).first().click()
       const link = v.page.locator(".viewer a[download]")
       await link.waitFor()
       const names = await store(v, "(s) => Object.values(s.threads).flatMap((x) => x.data?.messages ?? []).flatMap((m) => m.files).map((f) => f.name)")
