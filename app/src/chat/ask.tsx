@@ -13,6 +13,8 @@ import { attempt } from "@/ui/state"
 
 /** A command or a list this long shows its start until all of it is asked for. */
 const LINES = 8
+/** What is said along with it shows this many lines until all of it is asked for. */
+const SAID = 4
 const FILES = 6
 /** Where a file is: what doesn't fit goes from the folders at its start. The one it is in and its name always show, as there can be the same name in two. */
 function Path({ of }: { of: string }) {
@@ -57,23 +59,26 @@ export function useFolded() {
 }
 type Folds = { onFold?: (what: string, folded: boolean) => void }
 
-/** A command (`code`), or what is said with it. What makes it long is the lines it takes here, so they are counted again when it gets wider or narrower. */
-export function Long({ text, code, onFold }: { text: string; code?: boolean } & Folds) {
+/**
+ * A command (`code`), or what is said with it. What makes it long is the lines it takes here, so they are counted again
+ * when it gets wider or narrower. `lines`: how many show before it is asked for in full.
+ */
+export function Long({ text, code, lines = LINES, onFold }: { text: string; code?: boolean; lines?: number } & Folds) {
   const Box = code ? "pre" : "p", what = code ? "command" : "words"
   const box = useRef<HTMLSpanElement>(null), [long, setLong] = useState<boolean>(), [all, setAll] = useState(false)
   useLayoutEffect(() => {
-    const el = box.current!, count = () => setLong(el.scrollHeight > (LINES + 0.5) * parseFloat(getComputedStyle(el).lineHeight))
+    const el = box.current!, count = () => setLong(el.scrollHeight > (lines + 0.5) * parseFloat(getComputedStyle(el).lineHeight))
     count()
     const watch = new ResizeObserver(count)
     watch.observe(el)
     return () => watch.disconnect()
-  }, [text])
+  }, [text, lines])
   useLayoutEffect(() => {
     if (long !== undefined) onFold?.(what, long && !all)
   }, [long, all, onFold, what])
   return (
     <Box className={code ? undefined : "is-text"} data-grow={long ? String(all) : undefined}>
-      <span ref={box} className="cmd" style={long && !all ? { maxHeight: `${LINES}lh` } : undefined}>
+      <span ref={box} className="cmd" style={long && !all ? { maxHeight: `${lines}lh` } : undefined}>
         {code ? <Lines of={text.split("\n")} /> : text}
       </span>
       {long && <More open={all} label={all ? t("Show less") : t("Show all|lines")} onClick={() => setAll(!all)} />}
@@ -121,8 +126,9 @@ function Open({ a, x }: { a: Asked; x?: MyAgent }) {
       </header>
       {!!a.content.command && <Long code text={a.content.command} onFold={onFold} />}
       {!!a.content.files?.length && <Edits files={a.content.files} more={a.content.more} onFold={onFold} />}
-      {!!a.content.text && <p className="is-text">{a.content.text}</p>}
-      {!!a.content.why && <p>{a.content.why}</p>}
+      {/* Why it wants to can be 15,000 characters: folded, it can't push the command and the keys out of sight. Reading it isn't what the answer turns on, so it doesn't hold the keys back. */}
+      {!!a.content.text && <Long text={a.content.text} lines={SAID} />}
+      {!!a.content.why && <Long text={a.content.why} lines={SAID} />}
       {a.partial && <p className="is-warn">{t("Too long to show it all here. Read it on the computer before allowing it.")}</p>}
       <footer>
         <YesNo yes={t("Allow")} no={t("Don't allow")} busy={busy} only={a.partial ? "no" : undefined} {...held} onYes={() => void answer(true)} onNo={() => void answer(false)} />

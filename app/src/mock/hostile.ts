@@ -54,11 +54,16 @@ export function hostile(w: World) {
     if (a.content.command) a.content.command = `${SAMPLES.command}\n${SAMPLES.escapes}`
     for (const f of a.content.files ?? []) f.path = `src/${SAMPLES.file}`
     if (a.content.text) a.content.text = `${OPEN}${a.content.text}`
+    // 15,000 characters of why it wants to, which would push the command and the keys off the screen.
+    a.content.why = `先说清楚为什么要跑这条命令，${"它只看不改，不会动你的文件，跑完会把结果贴回来。".repeat(600)}`
   }
   for (const j of w.jobs) {
     if (j.content.command) j.content.command = SAMPLES.command
     if (j.content.question) j.content.question = `${RTL}${j.content.question}`
     if (j.content.task) j.content.task = `${OPEN}${j.content.task}`
+    // The same 15,000 characters on a job's card: what it asks, and what the job itself is.
+    j.content.question = `为什么要这么做，${"它只看不改，跑完会把结果贴回来。".repeat(700)}`
+    j.content.note = j.content.note && `${j.content.note}${"。再说一遍".repeat(2000)}`
   }
 
   // Attachments, links and numbers in what was said.
