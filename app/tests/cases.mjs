@@ -3899,7 +3899,9 @@ await run({
       for (const [v, ...words] of [[a, "Needs your OK at the computer", "This time it only takes an answer in its own window."], [p, "要去电脑上点头", "这次它只认自己窗口里点的。"]]) {
         for (const x of [...words, "date > a.txt"]) await card(v).getByText(x, { exact: true }).waitFor()
         await none(card(v).getByRole("button"))
-        must((await card(v).count()) === 1 && !(await v.page.locator(".nod.is-done", { hasText: "date > a.txt" }).filter({ visible: true }).count()), "in place of the line")
+        must((await card(v).count()) === 1, "one of it")
+        // In place of the line, which fades out.
+        await gone(v.page.locator(".nod.is-done", { hasText: "date > a.txt" }).filter({ visible: true }))
       }
       await a.snap("there")
       await p.snap("there-phone")
