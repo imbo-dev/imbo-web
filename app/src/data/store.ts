@@ -686,6 +686,7 @@ export async function loadThread(key: ThreadKey, quiet = false) {
     const p = await fetchPage(key)
     if (seq[key] !== n) return
     stale.delete(key)
+    waited(key)
     setThread(key, ready({ messages: p.messages, hasMore: p.has_more, older: "idle" }))
     markShown(key)
   } catch (e) {
@@ -763,6 +764,7 @@ async function fetchNewer(key: ThreadKey) {
   }
   const arrived = added.some((m) => !m.from_me)
   const caughtUp = stale.delete(key)
+  if (caughtUp) waited(key)
   if (arrived || caughtUp) markShown(key, arrived)
 }
 
@@ -827,6 +829,8 @@ const readUpTo: Partial<Record<ThreadKey, number>> = {}
 const opened = new Map<ThreadKey, number>()
 /** Within this long of opening, the count in the list is what was unread when the thread opened. */
 const OPENING_MS = 5_000
+/** What a thread had to wait for is in: on a slow line that alone can take longer than `OPENING_MS`, so it counts from now. */
+const waited = (key: ThreadKey) => void (opened.has(key) && opened.set(key, Date.now()))
 /**
  * The threads that opened showing what was loaded the time before, or less than the chat list has heard of, until what
  * came in since is fetched: counted on what it shows now, the unread would start among messages already read.

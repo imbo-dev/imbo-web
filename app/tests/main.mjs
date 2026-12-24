@@ -88,14 +88,14 @@ await run({
       await p.key(/Release checks.*Wants to run a command/).click()
       const card = p.page.locator(".nod"), pre = card.locator("pre"), all = p.key("Show all", true), less = p.key("Show less", true)
       const seen = (of) => pre.getByText(of, { exact: true }).evaluate((w) => {
-        const a = w.getBoundingClientRect(), b = w.closest("pre").getBoundingClientRect(), key = w.closest("pre").querySelector("button")?.getBoundingClientRect()
+        const a = w.getBoundingClientRect(), b = w.closest("pre").getBoundingClientRect(), key = w.closest("pre").querySelector("button:not([hidden])")?.getBoundingClientRect()
         return a.bottom <= (key?.top ?? b.bottom) + 1
       })
       const says = (what, ok) => {
         if (!ok) throw new Error(`not so: ${what}`)
       }
       await all.waitFor()
-      const lines = await pre.evaluate((el) => (el.querySelector("button").getBoundingClientRect().top - el.getBoundingClientRect().top - parseFloat(getComputedStyle(el).paddingTop)) / parseFloat(getComputedStyle(el).lineHeight))
+      const lines = await pre.evaluate((el) => (el.querySelector("button:not([hidden])").getBoundingClientRect().top - el.getBoundingClientRect().top - parseFloat(getComputedStyle(el).paddingTop)) / parseFloat(getComputedStyle(el).lineHeight))
       says(`eight lines, not ${lines}`, Math.floor(lines) === 8)
       says("its end isn't in sight", (await seen(tests[0])) && !(await seen(tests.at(-1))))
       await shut(card)

@@ -94,7 +94,7 @@ export function Members({ s, dev, c }: View & { c: Conversation }) {
       {rows.length + people.length > MANY && (
         <label className="well focus-ring is-field mem-q">
           <I of={Search} size={16} />
-          <input placeholder={t("Find a session or person")} aria-label={t("Find a session or person")} value={q} autoComplete="off" spellCheck={false} onChange={(e) => setQ(e.target.value)} />
+          <input placeholder={t("Search sessions or people")} aria-label={t("Search sessions or people")} value={q} autoComplete="off" spellCheck={false} onChange={(e) => setQ(e.target.value)} />
         </label>
       )}
       {canBring(s, c) && (

@@ -6,6 +6,7 @@ import { t } from "@/i18n"
 import { eventOf } from "@/lib/events"
 import { toolName, within } from "@/lib/format"
 import { doingOf } from "@/lib/session-line"
+import { askedThere } from "@/lib/there"
 import { whyOf } from "@/lib/why"
 import { I } from "@/ui/icons"
 import { Text } from "@/ui/text"
@@ -58,6 +59,8 @@ export const closed = (s: State, x: MyAgent) => nowOf(s, x) === "off" && x.wake?
 export function Working({ s, x, bare }: { s: State; x: MyAgent; bare: boolean }) {
   const now = nowOf(s, x), on = x.device_name ?? t("its computer")
   if (now === "busy" || now === "opening") return <Typing key="works">{now === "opening" ? t("Opening on {on}", { on }) : doingOf(s, x)}</Typing>
+  // The card it waits on says so itself.
+  if (now === "stuck" && askedThere(x, s.asks)) return null
   if (now === "stuck")
     return (
       <Told key="stuck" icon={Laptop} title={t("Waiting for you at the computer")}>

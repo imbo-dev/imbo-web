@@ -172,6 +172,12 @@ export function App() {
     addEventListener("keydown", onKey)
     return () => removeEventListener("keydown", onKey)
   }, [])
+  // What the Tab key comes to is seen whole. Firefox leaves what is half in sight where it is, and older messages may come in above it.
+  useEffect(() => {
+    const onTab = (e: KeyboardEvent) => e.key === "Tab" && requestAnimationFrame(() => document.activeElement!.scrollIntoView({ block: "nearest", inline: "nearest" }))
+    addEventListener("keydown", onTab)
+    return () => removeEventListener("keydown", onTab)
+  }, [])
 
   // While who is signed in is being asked, the file that is most likely wanted is on its way too.
   const first = path.split("/")[1], out = known ? !s.account || s.isNew : !u.last.main || first === "login"

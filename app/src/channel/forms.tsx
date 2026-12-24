@@ -149,8 +149,8 @@ export function SectionForm({ s, sheet }: SheetOf<"section">) {
       {!asking && <Oops>{error}</Oops>}
       <Swap k={asking ? "ask" : "keys"}>
         {asking ? (
-          <Sure yes={t("Delete section")} busy={busy} onYes={() => go(() => removeSection(group, id!))} onNo={() => (clear(), setAsking(false))}>
-            <p>{t("Delete “{name}”? Its channels stay and move to the top.", { name: was })}</p>
+          <Sure yes={t("Remove section")} busy={busy} onYes={() => go(() => removeSection(group, id!))} onNo={() => (clear(), setAsking(false))}>
+            <p>{t("Remove the section “{name}”? Its channels stay and move to the top.", { name: was })}</p>
             <Oops>{error}</Oops>
           </Sure>
         ) : (
@@ -164,7 +164,7 @@ export function SectionForm({ s, sheet }: SheetOf<"section">) {
               <>
                 <Key look="plain" disabled={busy} onClick={() => (clear(), setAsking(true))}>
                   <I of={Trash2} size={16} />
-                  {t("Delete section")}
+                  {t("Remove section")}
                 </Key>
                 <i className="grow" />
               </>

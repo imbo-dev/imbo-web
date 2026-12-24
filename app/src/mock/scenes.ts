@@ -30,6 +30,13 @@ const asks = (id: "a1" | "a2") => (w: World) => {
   w.asks.push({ ...ASKS[id] })
   Object.assign(w.agents.find((a) => a.id === "coupon")!, { state: undefined, doing: undefined })
 }
+/** Allowed here, and its tool asks the same in its own window all the same. */
+const asksThere = (id: "a1" | "a2") => (w: World) => {
+  asks(id)(w)
+  const over = w.asks.at(-1)!.asked_at
+  Object.assign(w.asks.at(-1)!, { answered_at: over, allow: true, by: "app" })
+  Object.assign(w.agents.find((a) => a.id === "coupon")!, { state: "stuck", stuck_on: "other", state_at: over })
+}
 const jobAsks = (w: World) => {
   const j = w.jobs.find((x) => x.id === "j1")!
   Object.assign(j, { state: "waiting", question: { n: 1, about: "production", asked_at: at("14:06") }, due_at: new Date(Date.parse(at("14:06")) + 86_400_000).toISOString() })
@@ -155,6 +162,9 @@ const SCENES: Record<string, Scene> = {
   stuck: { path: "/sessions/cert", after: () => setUi({ info: true }) },
   ask: { path: "/sessions/coupon", before: asks("a1") },
   "ask-edit": { path: "/sessions/coupon", before: asks("a2") },
+  "ask-again": { path: "/sessions/coupon", before: asksThere("a1") },
+  "ask-again-small": { path: "/sessions/coupon", before: asksThere("a2") },
+  "p-ask-again": { path: "/sessions/coupon", before: asksThere("a2") },
   long: { path: "/sessions/p95" },
   at: { path: CANARY, before: () => keepLater(canary, "@") },
   compose: {
@@ -165,6 +175,7 @@ const SCENES: Record<string, Scene> = {
   "bare-quote": bare(["me", "14:01", "头图那段改成什么样了？直接贴代码。"], ["it", "14:02", HERO, 0], ["me", "14:06", SEED, 1]),
   "bare-two": bare(["me", "14:01", "字段改名那处，和导表的命令，都贴给我。"], ["it", "14:02", ORDER], ["it", "14:02", DUMP], ["me", "14:06", SEED], ["me", "14:07", block("sh", "pnpm test orders")]),
   "bare-mix": bare(["me", "14:01", "把字段改名那处贴给我。"], ["it", "14:02", `只有这一处，旧名字周五停用：\n${ORDER}`], ["me", "14:06", `照这个补一条数据：\n${SEED}`]),
+  "bare-mine": bare(["me", "13:36", "结账页这次改六件事，按顺序来，做完一件跟我说一声。\n\n第一件，地址一步填完。现在分三步：先选省市，再填街道，最后填电话。能从账号里带出来的就带出来，带不出来的放在同一页，填错了在那一格底下说，别弹窗。\n\n第二件，优惠券。能用的排前面，不能用的收起来，写清为什么不能用。两张满减只算大的那张，运费券可以一起用。\n\n第三件，付款按钮。金额写在按钮上，点下去以后按钮变成「正在付款」，这时再点不会扣第二次。网断了要说清钱扣没扣。\n\n第四件，发票。默认开电子发票，抬头记住上一次的，换抬头不用回到上一页。公司抬头要填税号，格式不对当场说哪里不对。\n\n第五件，订单备注。最多 200 字，写到 180 字开始提醒，商家看得到，客服也看得到。\n\n第六件，付完款那一页。写清哪天发货，下面放「看订单」和「接着逛」，别再放广告。\n\n六件都做完，在预发上走一遍：新账号一次，老账号一次，没有地址的一次。截图发到「回调补发」那个频道，林晚会看。"]),
   "bare-long": bare(["me", "14:01", "补记那段写成什么样？直接贴代码。"], ["it", "14:04", LONG], ["me", "14:06", "可以，先在预发跑。"]),
   image: { path: CANARY, after: (w) => setUi({ view: { files: message(w, 8).files, i: 0, at: { key: canary, id: message(w, 8).id } } }) },
   doc: { path: CANARY, after: (w) => setUi({ view: { files: message(w, 1).files, i: 0 } }) },
@@ -283,6 +294,7 @@ const SCENES: Record<string, Scene> = {
   invited: { path: "/i/7Qk2mX4p7Qk2mX4p", before: (w) => void (w.signed = false) },
   login: { path: "/login", before: (w) => void (w.signed = false) },
   reports: { path: "/admin" },
+  dashboard: { path: "/admin/dashboard" },
 }
 /** What was being written when the page was last closed. */
 function keepLater(key: ThreadKey, text: string) {

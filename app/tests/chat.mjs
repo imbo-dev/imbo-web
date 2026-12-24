@@ -2,7 +2,7 @@
 // only what `stage.py up` made, and can be run again on the same server. A chat takes 30 messages a minute, whoever says them,
 // and all of alice's sessions are one chat there: a new part that says a lot goes to one that is quiet.
 import fs from "node:fs"
-import { attach, box, chat, clip, does, ffmpeg, file, finder, finds, finger, found, inSight, leave, lines, list, log, msg, must, picture, row, seekbar, seeks, sends, still, stored } from "./acts.mjs"
+import { attach, box, chat, clip, does, ffmpeg, file, finder, finds, finger, found, fromTop, inSight, leave, lines, list, log, msg, must, picture, row, seekbar, seeks, sends, still, stored } from "./acts.mjs"
 import { at, chrome, expects, kept, once, rest, run, sees, stage, step, takes, tool, tools, until, visit } from "./kit.mjs"
 
 await run({
@@ -858,6 +858,17 @@ await run({
       must(await line.evaluate((el, words) => el.nextElementSibling.textContent.includes(words), `New one (${once})`), "the line is over the first of them")
       await a.snap("unread")
     })
+    await step("opened by its address it stands on the line too, though what is over it folds only once it is drawn", a, async () => {
+      const to = new URL(a.page.url()).pathname
+      await a.go("/contacts")
+      stage("say", "bob", "alice", `Cold one (${once})`)
+      stage("say", "bob", "alice", lines("Cold two", 24))
+      await a.go(to)
+      await line.getByText("2 new messages").waitFor()
+      await still(a)
+      const top = await fromTop(line)
+      must(top >= 0 && top < 40, `the line is at the top: ${top}`)
+    })
     await step("said where nothing is open, it is in the list at once, not only when the page next looks for itself", a, async () => {
       const { group, channel } = kept()
       await leave(a)
@@ -905,6 +916,63 @@ await run({
       await it.click()
       await line.getByText("2 new messages").waitFor()
       await isRead()
+    })
+  },
+
+  async late() {
+    // Low, so that what is new doesn't fit.
+    const a = await visit("alice", { h: 500 }), line = a.page.locator(".news"), slow = /\/v1\/conversations\/\d+\/messages/
+    await a.enter()
+    const says = (what) => (stage("say", "bob", "alice", `${what} one (${once})`), stage("say", "bob", "alice", lines(`${what} two`, 24)))
+    /** The messages of a chat take 8 seconds to come, from `opens` on; and the line is over the new ones. */
+    const comes = async (what, opens) => {
+      await a.page.route(slow, async (r) => (await rest(8000), r.continue().catch(() => {})))
+      await opens()
+      await line.getByText("2 new messages").waitFor({ timeout: 15_000 })
+      must(await line.evaluate((el, words) => el.nextElementSibling.textContent.includes(words), `${what} one (${once})`), "the line is over the first of them")
+      await a.page.unroute(slow)
+      await still(a)
+      await rest(500)
+    }
+    const lands = async () => {
+      const top = await fromTop(line)
+      must(top >= 0 && top < 40, `the line is at the top: ${top}`)
+    }
+    const again = async (what) => {
+      await leave(a)
+      await row(a, "bob").locator(".unread").waitFor({ state: "detached" })
+      says(what)
+      await until("2 on its row", async () => (await row(a, "bob").locator(".unread").allInnerTexts())[0] === "2")
+    }
+    await step("opened again on a slow line, what is new still stands under a line, and it opens there", a, async () => {
+      stage("say", "bob", "alice", lines("Early", 24))
+      await chat(a, "bob")
+      await msg(a, `Early (${once})`).waitFor()
+      await again("Again")
+      await comes("Again", () => row(a, "bob").click())
+      await lands()
+      stage("say", "bob", "alice", `Again three (${once})`)
+      await msg(a, `Again three (${once})`).waitFor()
+      must((await line.count()) === 1 && (await line.innerText()).trim() === "2 new messages", "what comes from then on isn't counted on it")
+    })
+    await step("gone up to read meanwhile, it stays there", a, async () => {
+      await again("Up")
+      await comes("Up", async () => {
+        await row(a, "bob").click()
+        await msg(a, `Again three (${once})`).waitFor()
+        await rest(500)
+        await log(a).evaluate((el) => (el.scrollTop -= 300))
+        await until("what it was opened on is out of sight", async () => !(await inSight(msg(a, `Again three (${once})`))))
+      })
+      must(!(await inSight(line)), "the line is further down")
+      await a.key("Jump to latest, 2 new messages").waitFor()
+    })
+    await step("so it does the first time a chat is opened", a, async () => {
+      const to = new URL(a.page.url()).pathname
+      await a.go("/contacts")
+      says("First")
+      await comes("First", () => a.go(to))
+      await lands()
     })
   },
 
@@ -1411,8 +1479,8 @@ await run({
       const line = a.page.locator(".news")
       await line.getByText("28 new messages").waitFor()
       await rest(1000)
-      const over = await line.evaluate((el) => el.getBoundingClientRect().top - el.closest(".thread").getBoundingClientRect().top)
-      must(over >= 0 && over < 40, `it is at the top: ${over}`)
+      const top = await fromTop(line)
+      must(top >= 0 && top < 40, `the line is at the top: ${top}`)
     })
     await step("the key to the latest says how many are new", a, () => a.key("Jump to latest, 28 new messages", true).waitFor())
     await step("older ones come in over what is read, which stays where it is", a, async () => {

@@ -192,6 +192,8 @@ export const inSight = (m) =>
     const a = el.getBoundingClientRect(), b = el.closest(".thread").getBoundingClientRect()
     return a.bottom > b.top && a.top < b.bottom
   })
+/** How far under the upper edge of what shows of the thread it is. */
+export const fromTop = (el) => el.evaluate((x) => x.getBoundingClientRect().top - x.closest(".thread").getBoundingClientRect().top)
 
 // The list of chats beside a page that is no chat: the contacts'.
 export const list = (v) => v.page.getByRole("region", { name: "Chats", exact: true })

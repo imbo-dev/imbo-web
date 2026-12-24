@@ -16,7 +16,8 @@ import { copy } from "./state"
 // alone, which write out what turns them around, so this file makes its elements with React's own (ui/jsx has another way).
 
 /** `mark`: what is being looked for, in lower case. `gap`: room at the very end for the time, which stands on the last line. */
-type Look = { mark?: string; gap?: boolean }
+/** `folded`: only the start of it is seen. The Tab key passes by what is in it: come to further down, that would scroll "Show more" away. */
+type Look = { mark?: string; gap?: boolean; folded?: boolean }
 
 const marked = (raw: string, mark?: string): ReactNode => {
   const text = readable(raw)
@@ -73,7 +74,7 @@ function inline(tokens: Token[] = [], look: Look, inLink = false): ReactNode[] {
         const said = tk.type === "image" ? tk.text || href : saidBy(tk.tokens ?? []), other = elsewhere(said, url), code = inviteIn(url)
         return (
           <Fragment key={i}>
-            <a href={code ? `/i/${code}` : url.href} target={url.protocol === "mailto:" ? undefined : "_blank"} rel="noreferrer noopener" title={address(said, url)} className="focus-ring">
+            <a href={code ? `/i/${code}` : url.href} target={url.protocol === "mailto:" ? undefined : "_blank"} rel="noreferrer noopener" title={address(said, url)} className="focus-ring" tabIndex={look.folded ? -1 : undefined}>
               {text}
             </a>
             {other && <span className="t-goes"> → {other}</span>}
@@ -115,7 +116,7 @@ const linesOf = (runs: Run[]) => {
     })
   return lines.length > PIECES ? [runs] : lines
 }
-export function Code({ code, lang, mark }: { code: string; lang?: string; mark?: string }) {
+export function Code({ code, lang, mark, folded }: { code: string; lang?: string } & Look) {
   const [name = "", file] = lang?.trim().split(/\s+/) ?? []
   const diff = isDiff(lang), k = `code:${code}`
   const lines = linesOf(useRuns(readable(code), lang)), whole = lines.length === 1 && code.includes("\n")
@@ -123,11 +124,11 @@ export function Code({ code, lang, mark }: { code: string; lang?: string; mark?:
     <div className="code">
       <header>
         {readable(file ?? name)}
-        <button type="button" className="focus-ring" aria-label={t("Copy code")} title={t("Copy code")} onClick={(e) => (e.stopPropagation(), copy(k, code))}>
+        <button type="button" className="focus-ring" tabIndex={folded ? -1 : undefined} aria-label={t("Copy code")} title={t("Copy code")} onClick={(e) => (e.stopPropagation(), copy(k, code))}>
           <Copied k={k} size={13} />
         </button>
       </header>
-      <pre tabIndex={0}>
+      <pre tabIndex={folded ? -1 : 0}>
         {lines.map((line, i) => (
           <span key={i} className={whole ? "is-whole" : diff ? ({ "-": "del", "+": "add" }[line[0]?.text[0] ?? ""] ?? "") : ""}>
             {line.map((r, j) => (r.paint && PAINT[r.paint] ? <span key={j} className={PAINT[r.paint]}>{marked(r.text, mark)}</span> : <Fragment key={j}>{marked(r.text, mark)}</Fragment>))}
@@ -150,7 +151,7 @@ function blocks(tokens: Token[], look: Look): ReactNode[] {
         return <H key={i}>{inline(tk.tokens, look)}</H>
       }
       case "code":
-        return <Code key={i} code={tk.text} lang={tk.lang} mark={look.mark} />
+        return <Code key={i} code={tk.text} lang={tk.lang} mark={look.mark} folded={look.folded} />
       case "blockquote":
         return <blockquote key={i}>{blocks(tk.tokens ?? [], { ...look, gap: false })}</blockquote>
       case "hr":
@@ -165,7 +166,7 @@ function blocks(tokens: Token[], look: Look): ReactNode[] {
           </H>
         )
         return (
-          <div key={i} className="t-scroll" tabIndex={0}>
+          <div key={i} className="t-scroll" tabIndex={look.folded ? -1 : 0}>
             <table>
               <thead>
                 <tr>{header.map((x, j) => cell(x, j, "th"))}</tr>
@@ -213,9 +214,9 @@ function List({ list, look }: { list: Tokens.List; look: Look }) {
 export const Said = ({ children }: { children: string }) => <>{readable(children)}</>
 
 /** `names`: whom it names, so each @ of theirs stands out. */
-export const Text = memo(function Text({ body, names, mark, gap }: { body: string; names?: string[]; mark?: string; gap?: boolean }) {
-  return <>{blocks(blocksOf(body, names), { mark, gap })}</>
-}, (a, b) => a.body === b.body && a.mark === b.mark && a.gap === b.gap && a.names?.join() === b.names?.join())
+export const Text = memo(function Text({ body, names, ...look }: { body: string; names?: string[] } & Look) {
+  return <>{blocks(blocksOf(body, names), look)}</>
+}, (a, b) => a.body === b.body && a.mark === b.mark && a.gap === b.gap && a.folded === b.folded && a.names?.join() === b.names?.join())
 /** Whether the time can stand on its last line: it ends in words, not in code, a table or a rule. */
 export function endsInWords(body: string, names?: string[]) {
   const last = blocksOf(body, names).findLast((tk) => tk.type !== "space")

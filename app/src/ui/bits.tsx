@@ -107,12 +107,28 @@ export const Tabs = <K extends string>({ label, value, options, pick, cls = "" }
   </div>
 )
 
-/** Opens and folds: from no height to what is in it. Folded, nothing in it can be reached. */
-export const Fold = ({ open, flip, children }: { open: boolean; flip?: string; children: ReactNode }) => (
-  <div className={`folds ${open ? "is-open" : ""}`} data-flip={flip} inert={!open}>
-    <div>{children}</div>
-  </div>
-)
+/** What opens at the end of a list is below the edge: the list follows it. */
+function useFollow(box: RefObject<HTMLElement | null>, on: boolean) {
+  const was = useRef(on)
+  useEffect(() => {
+    if (on && !was.current) {
+      const id = setTimeout(() => box.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }), 240)
+      was.current = on
+      return () => clearTimeout(id)
+    }
+    was.current = on
+  }, [box, on])
+}
+/** Opens and folds: from no height to what is in it. Folded, nothing in it can be reached. `follow`: what opens is a question or a form, and is to be seen. */
+export function Fold({ open, flip, follow = false, children }: { open: boolean; flip?: string; follow?: boolean; children: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null)
+  useFollow(box, open && follow)
+  return (
+    <div ref={box} className={`folds ${open ? "is-open" : ""}`} data-flip={flip} inert={!open}>
+      <div>{children}</div>
+    </div>
+  )
+}
 
 type Way = "next" | "prev" | "push" | "pop" | "cut" | ""
 /** For a Swap: further along the list goes to the left, back goes to the right. */
@@ -196,7 +212,7 @@ export function useStay(list: Layer[], ms: number): Layer[] {
   return gone && !list.some((x) => x.key === gone.key) ? list.toSpliced(gone.at, 0, gone) : list
 }
 export const layer = (x: Layer) => (
-  <div key={x.key} className={`layer ${x.cls ?? ""}`} inert={x.cls === "is-out" || x.cls === "is-left"}>
+  <div key={x.key} className={`layer ${x.cls ?? ""}`} inert={!!x.cls && x.cls !== "is-top"}>
     {x.node}
   </div>
 )
@@ -423,17 +439,9 @@ export function Read({ read, total }: { read: number; total: number }) {
 
 /** A bar that is there for a while: it grows from no height, and shrinks away with what was in it. */
 export function Slot({ on, children }: { on: boolean; children: ReactNode }) {
-  const kept = useRef<ReactNode>(null), box = useRef<HTMLDivElement>(null), was = useRef(on)
+  const kept = useRef<ReactNode>(null), box = useRef<HTMLDivElement>(null)
   if (on) kept.current = children
-  // Opened at the end of a list it would be below the edge.
-  useEffect(() => {
-    if (on && !was.current) {
-      const id = setTimeout(() => box.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }), 240)
-      was.current = on
-      return () => clearTimeout(id)
-    }
-    was.current = on
-  }, [on])
+  useFollow(box, on)
   return (
     <div ref={box} className={`slot ${on ? "is-open" : ""}`} inert={!on}>
       <div>{kept.current}</div>

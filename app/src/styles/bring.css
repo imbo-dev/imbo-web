@@ -14,7 +14,7 @@
 .mem-add { display: grid; place-items: center; flex: none !important; width: 28px; height: 28px; border-radius: 8px; background: var(--semantic-color-surface-background); color: var(--semantic-color-text-secondary); }
 .mem.is-add { text-align: left; } .phone .mem.is-add .mem-add { width: 40px; height: 40px; border-radius: 11px; }
 :is(.wide, .phone) .at-menu .mem-add { width: 24px; height: 24px; border-radius: 7px; }
-.at-menu { --pad: 6px; } .wide .at-menu { --pad: 4px; }
+.at-menu { --pad: 6px; } .wide .at-menu { --pad: 3px; padding: 3px 4px; }
 /* 名单再长，最后这行也看得见 */
 .at-more { position: sticky; bottom: calc(-1 * var(--pad)); z-index: 1; margin-bottom: calc(-1 * var(--pad)); padding-bottom: var(--pad); background: var(--semantic-color-surface-overlay); } .wide .at-more hr { margin-top: 0; }
 .at-menu hr { margin: 0 12px 4px; border: 0; border-top: .5px solid var(--semantic-color-border-subtle); }

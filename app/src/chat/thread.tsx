@@ -5,6 +5,7 @@ import { bringIn, conversationOf, isMe, loadOlder, loadThread, openThread, whoOf
 import { t } from "@/i18n"
 import { eventOf } from "@/lib/events"
 import { dayLabel, sameDay } from "@/lib/format"
+import { askedThere } from "@/lib/there"
 import { Bones, Failed, Spin } from "@/ui/bits"
 import { glide, gliding } from "@/ui/glide"
 import { I } from "@/ui/icons"
@@ -222,17 +223,27 @@ export function Thread({ s, u, sub, dev, slim, says, branches, empty, foot }: { 
     el.scrollTop = el.scrollHeight
     at.current.end = true
   }, [key, ready])
+  // Long messages fold once they are measured, all in the drawing after the one that brings the line: only then is it where it stays.
+  const [lined, setLined] = useState<number>()
   useLayoutEffect(() => {
     const el = box.current, line = el?.querySelector<HTMLElement>(".news")
     if (!el || !line || !unread || at.current.placed === unread.id) return
+    if (lined !== unread.id) {
+      // Someone who went up to read while what is new was being fetched stays there.
+      if (!at.current.end) return void (at.current.placed = unread.id)
+      at.current.end = false
+      return setLined(unread.id)
+    }
     at.current.placed = unread.id
-    if (el.scrollHeight - line.offsetTop <= el.clientHeight) return
+    if (el.scrollHeight - line.offsetTop <= el.clientHeight) {
+      at.current.end = true
+      return glide(el, "end")
+    }
     el.scrollTop = line.offsetTop - UNREAD_TOP
-    at.current.end = false
     pin()
     setLeft(unread.id - 1)
     setFar(true)
-  }, [unread, items])
+  }, [unread, items, lined])
 
   // More at the end: along with it, unless it was scrolled away to read. My own always.
   const tail = items.at(-1)?.k, sent = s.sent[key] ?? 0, seen = useRef({ tail, sent })
@@ -364,7 +375,7 @@ export function Thread({ s, u, sub, dev, slim, says, branches, empty, foot }: { 
     return m && whoOf(s, m)
   }
   const opens = (m: Message) => !!branches && m.conversation.kind === "channel" && m.id !== root?.id && (!!m.topic || !conversationOf(s, m.conversation.id)?.archived)
-  const x = sub.x, bare = !items.length && !thread?.hasMore
+  const x = sub.x, there = x && askedThere(x, asks), bare = !items.length && !thread?.hasMore
   return (
     <div className="t-box">
       <div className="thread" ref={box} onScroll={onScroll} onClickCapture={onFold} role="log" aria-label={t("Messages with {name}", { name: sub.name })} tabIndex={-1}>
@@ -403,7 +414,7 @@ export function Thread({ s, u, sub, dev, slim, says, branches, empty, foot }: { 
                 return (
                   <div key={i.k} className={`m is-other is-last has-more ${i.first ? "is-first" : ""}`} data-flip="">
                     <div className="m-body">
-                      <Ask a={i.a} x={x} />
+                      <Ask a={i.a} x={x} there={i.a.id === there?.id} />
                     </div>
                   </div>
                 )
