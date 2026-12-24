@@ -343,7 +343,7 @@ await run({
       await row("Channel news, Muted").waitFor()
       await a.snap("quiet-group")
     })
-    await step("its switch goes over once, though a list of my groups that was asked for before comes after", p, async () => {
+    await step("its switch goes over once, though a list of my groups comes that the server made before", p, async () => {
       await p.go(`/groups/${g.id}/settings`)
       const key = p.page.getByRole("switch", { name: "Mute the whole group" }), late = []
       await key.waitFor()
@@ -352,7 +352,7 @@ await run({
         late.push(() => route.fulfill({ response: r }).catch(() => {}))
         if (late.length > 1) late.at(-1)()
       })
-      await p.page.route(/\/v1\/groups\/\d+\/mute$/, async (route) => (await rest(600), route.continue()))
+      await p.page.route(/\/v1\/groups\/\d+\/mute$/, async (route) => (await rest(1500), route.continue()))
       stage("say", "bob", `c${id}`, `Wet paint (${once})`)
       await until("the list is on its way", () => late.length)
       await key.evaluate((el) => {
@@ -362,6 +362,9 @@ await run({
       await key.click()
       await rest(100)
       late[0]()
+      // Another one, asked for while the switch is still on its way.
+      stage("say", "bob", `c${id}`, `Dry paint (${once})`)
+      await until("another list is on its way", () => late.length > 1)
       await rest(1500)
       const said = await p.page.evaluate(() => window.said)
       await p.page.unrouteAll({ behavior: "ignoreErrors" })
@@ -374,7 +377,7 @@ await run({
       await one(a, "switch", `Notifications from ${name}`, { checked: false }).click()
       await one(a, "switch", `Notifications from ${name}`, { checked: true }).waitFor()
       await a.go(`/groups/${g.id}`)
-      await row("Channel news, 2 new messages").waitFor()
+      await row("Channel news, 3 new messages").waitFor()
     })
   },
 

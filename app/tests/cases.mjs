@@ -56,8 +56,8 @@ await run({
       await a.page.route(all, (r) => r.abort())
       await a.go("/chats")
       await list(a).getByText("Imbo didn't answer. Check your connection and try again.").waitFor({ timeout: 30_000 })
-      await a.page.unroute(all)
-      await list(a).getByRole("button", { name: "Try again" }).click()
+      // The page asks again by itself too, and the key is gone once that answers.
+      await Promise.all([list(a).getByRole("button", { name: "Try again" }).click(), a.page.unroute(all)])
       await row(a, "bob").waitFor()
     })
     await step("35: signed out under a chat, it opens again after signing in", a, async () => {
@@ -1765,8 +1765,8 @@ await run({
       share("bob", "alice", "all")
       await chat(a, "bob")
       await none(a.page.getByRole("complementary"))
-      const keys = await a.page.locator(".bar").last().getByRole("button").evaluateAll((l) => l.map((x) => x.ariaLabel ?? x.textContent))
-      must(keys.filter((x) => !/bob/.test(x)).join() === "Search here,More", `only those two, not ${keys}`)
+      const keys = () => a.page.locator(".bar").last().getByRole("button").evaluateAll((l) => l.map((x) => x.ariaLabel ?? x.textContent).filter((x) => !/bob/.test(x)).join())
+      await until("only those two", async () => (await keys()) === "Search here,More")
       await a.key("More", true).click()
       await a.page.getByRole("group", { name: "More" }).getByRole("button", { name: "View profile" }).click()
       await at(a, new RegExp(`/contacts/${people.bob}$`))
@@ -1775,8 +1775,8 @@ await run({
     await step("7: a group's menu", a, async () => {
       await rail(a, /^Release team/).click()
       await groupMenu(a, "Release team")
-      const all = (await a.page.locator(".menu, [role=group]").last().getByRole("button").allInnerTexts()).map((x) => x.trim().split("\n")[0])
-      must(all.join() === "Invite people,Add a channel,Add a section,Mute the whole group,Group settings", `those five, not ${all}`)
+      const all = async () => (await a.page.locator(".menu, [role=group]").last().getByRole("button").allInnerTexts()).map((x) => x.trim().split("\n")[0]).join()
+      await until("those five", async () => (await all()) === "Invite people,Add a channel,Add a section,Mute the whole group,Group settings")
       await a.page.keyboard.press("Escape")
     })
     await step("8: on a narrower window it isn't there until asked for, and lies over the chat", a, async () => {
