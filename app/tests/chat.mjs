@@ -1260,6 +1260,8 @@ await run({
         await p.page.locator(`.phone[data-theme=${colorScheme}]`).waitFor()
         await until(`the same when it is ${colorScheme}`, async () => (await off()) <= 2)
       }
+      // The page as it was in the other colours fades over this one.
+      await p.page.locator(".ground.is-leaving").waitFor({ state: "detached" })
     })
     await step("a sheet pulled down and pushed up again stays; held further down, it goes", p, async () => {
       const b = await p.page.locator(".grab").boundingBox(), tall = await p.page.locator(".sheet").evaluate((el) => el.offsetHeight), x = b.x + b.width / 2, y = b.y + 8
