@@ -1,5 +1,5 @@
 import type { Token, Tokens } from "marked"
-import { Reader } from "./reader"
+import { level, Reader } from "./reader"
 
 // RULE-026: a message's text is read as Markdown when it's shown, with the same parser and options as the App. Nothing in
 // it is run or fetched: HTML tags stay as written, and what the bubble draws comes from these tokens alone.
@@ -20,7 +20,10 @@ export function blocksOf(body: string, names: string[] = []): Token[] {
   const was = read.get(key)
   if (was) return was
   let all: Token[] = new Reader().lex(body)
-  if (tooMany(all)) all = [{ type: "paragraph", raw: body, text: body, tokens: [{ type: "text", raw: body, text: body, escaped: false }] }]
+  if (tooMany(all)) {
+    const text = level(body)
+    all = [{ type: "paragraph", raw: text, text, tokens: [{ type: "text", raw: text, text, escaped: false }] }]
+  }
   const now = names.length ? naming(all, names) : all
   if (read.size >= KEPT) read.delete(read.keys().next().value!)
   read.set(key, now)
@@ -46,7 +49,7 @@ function tooMany(tokens: Token[]) {
 /** Whether it is shown as it was written: it has too much in it to draw, or reading it took too long (reader.ts). */
 export function asWritten(body: string) {
   const [one, more] = blocksOf(body)
-  return !more && one?.type === "paragraph" && one.tokens?.length === 1 && one.tokens[0].raw === body && body.includes("\n")
+  return !more && one?.type === "paragraph" && one.tokens?.length === 1 && one.tokens[0].raw === level(body) && body.includes("\n")
 }
 
 /**

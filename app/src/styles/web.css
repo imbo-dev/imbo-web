@@ -166,6 +166,8 @@
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .cut { position: relative; display: flex; align-items: baseline; min-width: 0; max-width: 100%; white-space: pre; } .cut > * { flex: none; } .cut > :nth-child(3) { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .bar-t { grid-template-columns: minmax(0, 1fr); } .bar-t > .has-menu { display: grid; justify-items: start; min-width: 0; } .to, .to-sub { max-width: 100%; min-width: 0; } :is(.to, .to-sub) > span { min-width: 0; } :is(.to, .to-sub) > svg { flex: none; } .to { box-sizing: border-box; }
+/* 正文的字画不到名字上：一个字能叠 4 个附加符号，在 Safari 里还会往上伸 14 px。键盘停在里面时不裁，焦点框要画全 */
+.who + div:not(:has(> .quote, :focus-visible)) { clip-path: inset(0 -100vw -100vh); }
 /* 谁说的：会话名放不下时，先收短后面的主人和收件人，收到剩几个字再收会话名 */
 .who { max-width: 100%; } .who > :first-child { flex: 0 1 auto; min-width: 0; } .who > .is-long { flex: 0 1000000 auto; min-width: 72px; } .who > span > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; } .who > span > :is(svg, .avatar) { flex: none; }
 .m-body { grid-template-columns: minmax(0, 1fr); }

@@ -154,6 +154,19 @@ await run({
       assert.ok((await row.locator(".prev").textContent()).endsWith(readable(body)))
     })
   },
+  async piles() {
+    const v = await hostile("main"), box = v.page.locator(".bubble", { hasText: /两\p{M}/u }).first()
+    await box.waitFor()
+    await step("marks piled on what is said leave who says it in sight", v, async () => {
+      const name = box.locator(".who")
+      await name.scrollIntoViewIfNeeded()
+      const clip = await name.boundingBox()
+      const seen = () => v.page.screenshot({ clip, animations: "disabled" })
+      const was = await seen()
+      await box.locator("p").first().evaluate((p) => (p.style.visibility = "hidden"))
+      assert.ok(was.equals(await seen()))
+    })
+  },
   async links() {
     const v = await hostile("main"), box = v.page.locator(".bubble", { hasText: "看文档" }).first()
     await box.waitFor()
