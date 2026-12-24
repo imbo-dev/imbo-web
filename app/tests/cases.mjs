@@ -3777,6 +3777,28 @@ await run({
       await a.page.unroute(others, holds)
     })
   },
+  async plugged() {
+    const a = await inside("alice"), says = (words) => a.sheet().getByRole("status").getByText(words).waitFor({ timeout: 10_000 })
+    try {
+      await step("a computer with no tool connected says that, not that opening sessions is off there", a, async () => {
+        stage("plugged", "off")
+        await a.go("/sessions")
+        await a.page.getByRole("button", { name: "New session", exact: true }).first().click()
+        await a.sheet().getByRole("radio", { name: "seed", exact: true }).click()
+        await says("No tool on that computer can open sessions yet")
+        await a.snap("no-tool")
+      })
+      await step("with one connected it says that it is off, and once it is on a session can be opened", a, async () => {
+        stage("plugged", "off", "claude-code")
+        await says("“Allow new sessions from your phone” is off. Turn it on at that computer.")
+        stage("plugged", "on", "claude-code")
+        await a.sheet().getByRole("radio", { name: "Claude Code", exact: true }).waitFor()
+        await says("Asks before it changes")
+      })
+    } finally {
+      stage("plugged", "on", "claude-code")
+    }
+  },
   async lost() {
     const who = await person("lost"), [c, d] = ["Cello", "Drum"].map((x) => group(who, `${x} ${once}`)), it = await far()
     const v = await inside(who), p = await inside(who, hand), mine = () => api(who, "GET", "/v1/groups").groups

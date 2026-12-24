@@ -16,6 +16,7 @@
     python3 tests/stage.py speaks "Release notes" channel "text"    # one of alice's sessions, into a conversation or to a session
     python3 tests/stage.py hears bob "claude-code:<session ID>"     # what that session of theirs gets when it asks for its messages
     python3 tests/stage.py ago 12 30               # as if message 12 was said 30 hours earlier
+    python3 tests/stage.py plugged off claude-code # alice's computer lets no sessions be opened from elsewhere, and has that connected
     python3 tests/stage.py down
 
 Reads IMBO_TEST_HOME (short, /tmp/…), IMBO_TEST_PORT, WEB_ORIGIN (where the page is open) and IMBO_SCRIPTS (the
@@ -212,6 +213,14 @@ def many(who, n):
 def api(who, method, path, body=None):
     """Any call, as someone's App."""
     print(json.dumps(do(method, path, app(who), body and json.loads(body)), indent=1, ensure_ascii=False))
+
+
+def plugged(phone, *tools):
+    """alice's computer from now on: sessions can be opened from elsewhere, `on` or `off`, and these tools are connected."""
+    open(f"{L}/alice/state/tools", "w").write("".join(f"{t}\n" for t in tools))
+    for op in ({"op": "tools_changed"}, {"op": "allow_phone", "on": phone == "on"}):
+        r = A.desktop(**op)
+        assert r["ok"], r
 
 
 def ask(*command):

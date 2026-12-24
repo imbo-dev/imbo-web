@@ -32,8 +32,10 @@ const same = (a: Spot, b: Spot) => (a.key && b.key ? a.key === b.key : !!a.path 
 /** Why no session can be opened on it from here. */
 function shutOf(d: Device) {
   if (d.spawn?.length) return undefined
-  if (d.spawn) return t("No tool on that computer can open sessions yet")
-  return d.online ? t("“Allow new sessions from your phone” is off. Turn it on at that computer.") : t("Can't be reached. Wait until it's back.")
+  if (!d.online) return t("Can't be reached. Wait until it's back.")
+  // The server leaves `spawn` out both while that is off there and when no tool is connected.
+  if (d.spawn || d.tools?.every((x) => !x.connected)) return t("No tool on that computer can open sessions yet")
+  return t("“Allow new sessions from your phone” is off. Turn it on at that computer.")
 }
 
 const lastAt = (a: MyAgent) => a.last_message_at ?? a.state_at ?? a.last_online_at ?? ""
