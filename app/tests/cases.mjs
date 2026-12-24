@@ -3799,6 +3799,84 @@ await run({
       stage("plugged", "on", "claude-code")
     }
   },
+  async hid() {
+    const who = await person("hid"), pal = await person("pal")
+    friends(who, pal)
+    stage("say", pal, String(idOf(who)), "Hello")
+    const chats = () => api(who, "GET", "/v1/conversations").conversations.find((c) => c.peer?.id === idOf(pal)), id = chats().id
+    const says = (words) => stage("say", pal, String(idOf(who)), `${words} (${once})`), text = (v, words) => v.page.getByRole("log").getByText(`${words} (${once})`)
+    /** It stays so for longer than the time in which an opened chat counts what is unread in it. */
+    const unread = async (n) => {
+      for (const end = Date.now() + 6000; Date.now() < end; await rest(500)) must(chats().unread === n, `${n} unread: ${chats().unread}`)
+    }
+    const read = () => until("it is read", () => chats().unread === 0), line = (v) => v.page.locator(".news").getByText("2 new messages")
+    const p = await inside(who, hand)
+    await step("on a phone, what comes while another page is over the chat isn't read until that is gone", p, async () => {
+      await p.go(`/chats/${id}`)
+      await read()
+      await p.key("View profile").click()
+      await at(p, /\/who$/)
+      says("Behind the page")
+      await unread(1)
+      await p.page.goBack()
+      await text(p, "Behind the page").waitFor()
+      await read()
+    })
+    await step("opened with a page over it from the start, the chat still says from where on it is new", p, async () => {
+      await p.go("/contacts")
+      says("First"), says("Second")
+      await p.go(`/chats/${id}/who`)
+      await unread(2)
+      await p.page.locator(".layer.is-top").getByRole("button", { name: "Back" }).click()
+      await line(p).waitFor()
+      await read()
+    })
+    await step("nor is it while the whole screen is for finding something", p, async () => {
+      await p.go("/chats")
+      await p.go(`/chats/${id}`)
+      await read()
+      await p.page.keyboard.press("Meta+k")
+      await p.page.getByRole("combobox").waitFor()
+      says("Behind the finding")
+      await unread(1)
+      await p.page.keyboard.press("Escape")
+      await text(p, "Behind the finding").waitFor()
+      await read()
+    })
+    // It would read what comes now.
+    await p.go("/contacts")
+    const v = await inside(who)
+    await step("nor while a picture is over all of the window, and the line over what was new stays", v, async () => {
+      await v.go(`/chats/${id}`)
+      await attach(v, file(`hid-${once}.png`, await picture(v, "#4a7")))
+      await v.key("Send").click()
+      const look = v.page.getByRole("log").getByRole("button", { name: `hid-${once}.png` }).last()
+      await look.waitFor()
+      await v.go("/contacts")
+      says("Before the picture"), says("And another")
+      await v.go(`/chats/${id}`)
+      await line(v).waitFor()
+      await read()
+      await look.click()
+      await v.page.locator(".look").waitFor()
+      says("Behind the picture")
+      await unread(1)
+      await v.page.keyboard.press("Escape")
+      await text(v, "Behind the picture").waitFor()
+      await read()
+      await line(v).waitFor()
+    })
+    await step("a chat opened in another tab says from where on it is new once that tab is looked at", v, async () => {
+      await v.go("/contacts")
+      says("Third"), says("Fourth")
+      await v.page.addInitScript(() => Object.defineProperty(document, "hidden", { configurable: true, get: () => !window.seen }))
+      await v.go(`/chats/${id}`)
+      await unread(2)
+      await v.page.evaluate(() => ((window.seen = true), document.dispatchEvent(new Event("visibilitychange"))))
+      await line(v).waitFor()
+      await read()
+    })
+  },
   async lost() {
     const who = await person("lost"), [c, d] = ["Cello", "Drum"].map((x) => group(who, `${x} ${once}`)), it = await far()
     const v = await inside(who), p = await inside(who, hand), mine = () => api(who, "GET", "/v1/groups").groups

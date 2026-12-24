@@ -731,6 +731,8 @@ export function refreshList(key: ListKey) {
 
 /** The threads on the screen, and how many places show each: a channel and a topic of it stand side by side. */
 const openKeys = new Map<ThreadKey, number>()
+/** Those of them that can be seen, in as many places: not with a page or a picture over all of it. */
+const inSight = new Map<ThreadKey, number>()
 const showAll = () => openKeys.forEach((_, key) => markShown(key))
 
 /** Sent messages that are now in the thread leave the outbox in the same update, so neither shows twice. */
@@ -894,7 +896,7 @@ const readUpTo: Partial<Record<ThreadKey, number>> = {}
 const opened = new Map<ThreadKey, number>()
 /** Within this long of opening, the count in the list is what was unread when the thread opened. */
 const OPENING_MS = 5_000
-/** What a thread had to wait for is in: on a slow line that alone can take longer than `OPENING_MS`, so it counts from now. */
+/** What a thread had to wait for is in, or it is seen only now: on a slow line that alone can take longer than `OPENING_MS`, so it counts from now. */
 const waited = (key: ThreadKey) => void (opened.has(key) && opened.set(key, Date.now()))
 /**
  * The threads that opened showing what was loaded the time before, or less than the chat list has heard of, until what
@@ -924,7 +926,7 @@ function markUnreadStart(key: ThreadKey, messages: Message[], n: number, upTo = 
 async function markShown(key: ThreadKey, arrived = false) {
   const t = state.threads[key]
   const chat = key.startsWith("c:")
-  if (!(chat || key.startsWith("a:")) || !openKeys.has(key) || !foreground() || t?.status !== "ready" || stale.has(key)) return
+  if (!(chat || key.startsWith("a:")) || !inSight.has(key) || !foreground() || t?.status !== "ready" || stale.has(key)) return
   const id = key.slice(2)
   const last = t.data.messages.at(-1)?.id
   const c = chat ? conversationOf(state, Number(id)) : undefined
@@ -1002,6 +1004,18 @@ export function openThread(key: ThreadKey) {
       const { [key]: _, ...rest } = state.unreadFrom
       set({ unreadFrom: rest })
     }
+  }
+}
+
+/** The open thread can be seen: what is in it is read. Returns the cleanup. */
+export function seeThread(key: ThreadKey) {
+  inSight.set(key, (inSight.get(key) ?? 0) + 1)
+  waited(key)
+  markShown(key)
+  return () => {
+    const more = inSight.get(key)! - 1
+    if (more) inSight.set(key, more)
+    else inSight.delete(key)
   }
 }
 
@@ -1571,6 +1585,7 @@ document.addEventListener("visibilitychange", () => {
   tick()
   fast()
   all.forEach(changed)
+  inSight.forEach((_, key) => waited(key))
   showAll()
 })
 

@@ -1,7 +1,7 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react"
+import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react"
 import { ArrowDown } from "lucide-react"
 import type { Ask as Asked, Message } from "@/data/contract"
-import { bringIn, conversationOf, isMe, loadOlder, loadThread, openThread, whoOf, type Opening, type Outgoing, type State, type Thread as Loaded, type ThreadKey } from "@/data/store"
+import { bringIn, conversationOf, isMe, loadOlder, loadThread, openThread, seeThread, whoOf, type Opening, type Outgoing, type State, type Thread as Loaded, type ThreadKey } from "@/data/store"
 import { t } from "@/i18n"
 import { eventOf } from "@/lib/events"
 import { dayLabel, sameDay } from "@/lib/format"
@@ -9,6 +9,7 @@ import { askedThere } from "@/lib/there"
 import { Bones, Failed, Spin } from "@/ui/bits"
 import { glide, gliding } from "@/ui/glide"
 import { I } from "@/ui/icons"
+import { Covered } from "@/ui/props"
 import { setUi, toast, type Dev, type Ui } from "@/ui/state"
 import { Ask } from "./ask"
 import { EndCard, EventLine } from "./foot"
@@ -133,7 +134,10 @@ export function Thread({ s, u, sub, dev, slim, says, branches, empty, foot }: { 
   const session = sub.kind === "s" ? key.slice(2) : undefined
   // One still being opened has nothing on the server yet.
   const asleep = !!sub.opening
+  // A dialog leaves some of it in sight; a picture or a file, and on a phone a page or the finder, doesn't.
+  const hid = useContext(Covered) || !!u.view || (dev === "p" && u.palette !== null)
   useEffect(() => (asleep ? undefined : openThread(key)), [key, asleep])
+  useEffect(() => (asleep || hid ? undefined : seeThread(key)), [key, asleep, hid])
   const th = s.threads[key], thread = asleep ? NOTHING : th?.status === "ready" ? th.data : undefined
   const outbox = sub.opening ? firstWords(sub.opening) : s.outbox[key], unread = s.unreadFrom[key]
   const root = sub.kind === "t" && sub.c?.root !== undefined ? s.roots[sub.c.root] : undefined

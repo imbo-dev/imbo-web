@@ -19,7 +19,7 @@ import { TalkFace, Tile } from "@/ui/faces"
 import { BottomSheet } from "@/ui/frame"
 import { ChannelIcon, ChannelMark, ChannelSolid, ChatIcon, ChatSolid, I, MeIcon, MeSolid, SessionIcon, SessionSolid } from "@/ui/icons"
 import { Part } from "@/ui/part"
-import type { View } from "@/ui/props"
+import { Covered, type View } from "@/ui/props"
 import { openSheet, setUi, type Sheet } from "@/ui/state"
 import { groupLine, Listed } from "./desk"
 import { NoChats, NoGroups, NoSessions } from "./empty"
@@ -412,7 +412,7 @@ addEventListener(
 export function Mobile({ s, u, dev, path }: View & { path: string }) {
   const { root, over } = stackOf(path), x = { s, u, dev }
   const pages = useStay(
-    over.map(({ path, at }, i) => ({ key: keyOf(path, at), cls: i < over.length - 1 ? "is-under" : "is-top", node: <Page {...x} at={at} /> })),
+    over.map(({ path, at }, i) => ({ key: keyOf(path, at), cls: i < over.length - 1 ? "is-under" : "is-top", node: <Covered.Provider value={i < over.length - 1}><Page {...x} at={at} /></Covered.Provider> })),
     480,
   )
   useEffect(() => void (root.tab === "sessions" ? (refreshList("agents"), refreshList("devices")) : root.tab === "groups" ? refreshList("groups") : root.tab === "me" ? refreshList("devices") : refreshList("contacts")), [root.tab, root.group])
