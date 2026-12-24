@@ -467,6 +467,8 @@ await run({
       await box(a).click()
       await a.page.keyboard.type("@")
       await names.getByRole("option", { name: /Payments API/ }).waitFor()
+      // The people come with my groups, the sessions with the channels of this one.
+      await names.getByRole("option", { name: /bob$/ }).waitFor()
       const every = await all.allInnerTexts(), is = (i) => until(`number ${i + 1} is picked`, async () => (await on.innerText()) === every.at(i))
       must(every.length >= 4 && !every.some((x) => /alice/.test(x)), `sessions and people but me: ${every}`)
       await is(0)
@@ -964,6 +966,8 @@ await run({
       await until("carol is under bob", async () => (await row(a, "carol").isVisible()) && (await first()) !== "carol")
       await does(a, "carol", "Pin")
       await until("carol is on top", async () => (await first()) === "carol")
+      // It shows before the server has it, and a page that is opened again drops what is still on its way there.
+      await until("the server has it", () => JSON.parse(stage("api", "alice", "GET", "/v1/conversations")).conversations.find((c) => c.id === id).pinned)
       await a.page.reload()
       await row(a, "carol").waitFor()
       must((await first()) === "carol", "still on top")
