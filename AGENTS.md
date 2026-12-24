@@ -30,7 +30,7 @@
 
 连真服务端：`python3 tests/stage.py up` 在 `/tmp` 里起一台带数据的 2.0 服务器（要 imbo 仓库的 `scripts/`，路径给 `IMBO_SCRIPTS`），再 `IMBO_API=http://127.0.0.1:<端口> pnpm dev`。页面必须从 `WEB_ORIGIN` 写的那个地址打开，默认 `http://localhost:5190`，否则登录会被来源检查拒掉；构建产物连的是线上，不能拿来测。线上页面和接口不在一个源，图片、下载这类改动再加上 `VITE_API=http://localhost:<端口>` 跑一遍，页面就像线上那样跨源去取。
 
-浏览器脚本都在 `app/tests/`，对着上面那台服务器跑：`node tests/main.mjs <截图目录>` 走主流程，`chat.mjs` 是对话里的事，`people.mjs` 是群、联系人和管理；`cases.mjs`（对话和会话）、`folk.mjs`（群、联系人、设置和管理）按测试文档的用例一条一段，段名就是编号，如 `tc362`。后面加名字只跑那几段；公用的在 `kit.mjs`，几份都用的动作在 `acts.mjs`。`visible.mjs`（`node --test`）和 `unseen.mjs`（对着 `pnpm dev:mock`）不用服务器，查看不见的字怎么写、原值有没有被改。`prod.mjs` 是发版后的线上巡检（TC-104），只看不发。`seed.sh` 和 `wake-env.sh` 给 App 的界面用例用，不要删。
+浏览器脚本都在 `app/tests/`，对着上面那台服务器跑：`node tests/main.mjs <截图目录>` 走主流程，`chat.mjs` 是对话里的事，`people.mjs` 是群、联系人和管理；`cases.mjs`（对话和会话）、`folk.mjs`（群、联系人、设置和管理）按测试文档的用例一条一段，段名就是编号，如 `tc362`。后面加名字只跑那几段；公用的在 `kit.mjs`，几份都用的动作在 `acts.mjs`。`visible.mjs`（`node --test`）和 `hostile.mjs`（对着 `pnpm dev:mock`）不用服务器：看不见的字怎么写、原值有没有被改，别人发来的坏东西画成什么样（假数据加 `&hostile` 就是那一份）。`prod.mjs` 是发版后的线上巡检（TC-104），只看不发。`seed.sh` 和 `wake-env.sh` 给 App 的界面用例用，不要删。
 
 视觉事实源：官网和网页端都是 `../brand/next/BRAND.md`；产品设计与测试文档在 `../docs/`。代码推 GitHub 公开仓 `imbo-dev/imbo-web`，发布用 `site/deploy.sh`、`app/deploy.sh`；仓库里不放 workflow。
 

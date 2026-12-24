@@ -1,7 +1,8 @@
-// Names, paths and files whose characters nobody can see, all the way through the page: written out where they are drawn, and as
-// they came where they are compared, filled in to change, or sent back. On made-up data, so it needs no server:
+// What someone else writes at its worst (src/mock/hostile.ts), and what the page makes of it. Characters nobody can see are written
+// out where a name, a path or a file is drawn, and are as they came where it is compared, filled in to change, or sent back. On
+// made-up data, so it needs no server:
 //
-//     pnpm dev:mock --port 5191 & WEB_ORIGIN=http://localhost:5191 IMBO_TEST_HOME=<a folder> node tests/unseen.mjs <folder for pictures>
+//     pnpm dev:mock --port 5191 & WEB_ORIGIN=http://localhost:5191 IMBO_TEST_HOME=<a folder> node tests/hostile.mjs <folder for pictures>
 //
 // What the page asks its data layer for is written down by the made-up one (src/mock).
 import assert from "node:assert/strict"
@@ -109,6 +110,33 @@ await run({
       const row = v.page.locator(".row", { hasText: visible(name) }).first()
       await row.waitFor()
       assert.ok((await row.locator(".prev").textContent()).endsWith(readable(body)))
+    })
+  },
+  async fold() {
+    const v = await hostile("ask"), key = v.page.locator(".nod .nod-more").last(), thread = v.page.locator(".thread")
+    const top = () => thread.evaluate((x) => x.scrollTop), of = async (x) => (await x.boundingBox()).y
+    await step("15,000 characters of why leave the command and both keys in sight", v, async () => {
+      await key.waitFor()
+      for (const x of [v.page.locator(".nod pre"), v.key("Allow", true), v.key("Don't allow")]) assert.ok((await of(x)) > 0 && (await of(x)) < 800)
+      assert.ok(await v.key("Allow", true).isEnabled())
+    })
+    await step("shown in full it is read from its start: it grows down and nothing scrolls", v, async () => {
+      // So low that there is something to scroll before it is opened.
+      await v.page.setViewportSize({ width: 1280, height: 480 })
+      await until("at the end", () => thread.evaluate((x) => x.scrollTop > 0 && x.scrollHeight - x.scrollTop - x.clientHeight < 2))
+      const was = await top()
+      await key.click()
+      for (let i = 0; i < 10; i++, await v.page.waitForTimeout(50)) assert.equal(await top(), was)
+      assert.equal(await key.textContent(), "Show less")
+    })
+    await step("folded again it is as it was, the keys where the pointer is", v, async () => {
+      await key.scrollIntoViewIfNeeded()
+      const y = await of(key)
+      await key.click()
+      await v.page.waitForTimeout(400)
+      assert.ok(Math.abs((await of(key)) - y) < 2)
+      const no = await of(v.key("Don't allow"))
+      assert.ok(no > y && no < 480)
     })
   },
 })
