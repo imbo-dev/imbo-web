@@ -173,6 +173,15 @@ function useKept(s: State, agents: MyAgent[], why: string) {
   useEffect(() => void (left = next))
   return next
 }
+/** The sessions that are, or were while the list is read, the only one of their folder: they are listed, and stay so as others come. */
+function useAlone(shown: Spot[], view: string) {
+  const [kept, setKept] = useState<{ view: string; ids: string[] }>({ view, ids: [] })
+  const was = kept.view === view ? kept.ids : []
+  const come = shown.flatMap((p) => (p.sessions.length + p.openings.length === 1 ? p.sessions.map((a) => a.id) : [])).filter((id) => !was.includes(id))
+  const ids = come.length ? [...was, ...come] : was
+  if (kept.view !== view || come.length) setKept({ view, ids })
+  return ids
+}
 /** Draws again every half minute: how long ago is in words. */
 function useClock() {
   const [, tick] = useState(0)
@@ -229,7 +238,7 @@ function Knock({ s }: { s: State }) {
 const VIEWS = ["all", "wait", "busy"] as const
 /** What a folder that is folded away still says: how many messages in it I haven't read, but for those of the one that is open, and one for each other session that stopped. */
 const newsOf = (s: State, p: Spot, at?: string) => p.sessions.reduce((n, a) => n + ((a.id === at ? 0 : a.unread) || +stopped(s, a)), 0)
-/** Those that wait for me, work or were just used show; the rest of each folder are one line that unfolds. A folder is folded away by its name. */
+/** Those that wait for me, work or were just used show, and the only one of a folder; the rest of each are one line that unfolds. A folder is folded away by its name. */
 export function Directory({ s, u, dev, at }: { s: State; u: Ui; dev: Dev; at?: string }) {
   useClock()
   const all = useMemo(() => dataOf(s.agents) ?? [], [s.agents]), view = u.filter
@@ -238,7 +247,7 @@ export function Directory({ s, u, dev, at }: { s: State; u: Ui; dev: Dev; at?: s
   const place = new Map(order.map((id, i) => [id, i]))
   const unopened = openingsShown(s).filter((o) => view === "all" || (view === "busy" && o.spawn!.state === "starting"))
   const spots = spotsOf(all.filter((a) => view === "all" || (view === "wait" ? weights[a.id] === 2 : working(s, a) || weights[a.id] === 1)).sort((a, b) => place.get(a.id)! - place.get(b.id)!))
-  const shown = withOpenings(s, spots, unopened)
+  const shown = withOpenings(s, spots, unopened), alone = useAlone(shown, view)
   const box = useRef<HTMLDivElement>(null)
   // Come from the finder, the row that is open is in sight.
   useLayoutEffect(() => {
@@ -264,7 +273,7 @@ export function Directory({ s, u, dev, at }: { s: State; u: Ui; dev: Dev; at?: s
       <Swap k={view} how={dev === "p" ? cut : sideOf(...VIEWS)}>
         {!shown.length && <p className="mem-none">{view === "wait" ? t("Nothing is waiting for you.") : t("Nothing is busy.")}</p>}
         {shown.map((p) => {
-          const lively = view === "all" ? p.sessions.filter((a) => a.id === at || weights[a.id] > 0) : p.sessions
+          const lively = view === "all" ? p.sessions.filter((a) => a.id === at || weights[a.id] > 0 || alone.includes(a.id)) : p.sessions
           const rest = p.sessions.filter((a) => !lively.includes(a)), open = s.spots.more.includes(p.key)
           const sure = !rest.some((a) => nowOf(s, a) === "unknown")
           const lost = dataOf(s.devices)?.find((d) => d.id === p.device)?.online === false

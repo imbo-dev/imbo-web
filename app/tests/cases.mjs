@@ -3799,6 +3799,49 @@ await run({
       stage("plugged", "on", "claude-code")
     }
   },
+  async alone() {
+    const a = await inside("alice"), { agents } = kept(), old = "2026-01-02T03:04:05Z"
+    /** Sessions that idle, by the folder they are in; they come with my own. */
+    let folders = { one: ["Lonely"], shut: ["Closed"], two: ["First", "Second"] }
+    const ids = {}, name = (x) => `${x} ${once}`
+    await a.page.route(/\/v1\/agents(\?|$)/, async (r) => {
+      const was = await r.fetch(), body = await was.json()
+      for (const [folder, titles] of Object.entries(folders))
+        for (const title of titles) body.agents.push({ ...body.agents[0], id: (ids[title] ??= crypto.randomUUID()), session_id: ids[title], title: name(title), project: { key: `alone/${folder}`, name: folder }, state: title === "Closed" ? null : "idle", online: title !== "Closed", unread: 0, last_message_at: old, state_at: old, last_online_at: old, last_message: null })
+      await r.fulfill({ response: was, json: body })
+    })
+    const folder = (x) => a.page.locator(".proj", { has: a.page.locator(".proj-t b").getByText(x, { exact: true }) }), idle = (x) => folder(x).getByRole("button", { name: /more( idle)?$/ })
+    const listed = (x, title) => folder(x).locator(".ses:visible", { hasText: name(title) }), folded = (x, n) => idle(x).getByText(`${n} more idle`).waitFor({ timeout: 15_000 })
+    await step("the only session of a folder is listed, though it idles or is closed; two are one line", a, async () => {
+      await a.go(`/sessions/${agents["Release notes"]}`)
+      await listed("one", "Lonely").waitFor()
+      await listed("shut", "Closed").waitFor()
+      await folded("two", 2)
+      await none(idle("one")), await none(idle("shut"))
+      await none(listed("two", "First"))
+    })
+    await step("another one comes: the first stays, also when something is said elsewhere", a, async () => {
+      folders = { ...folders, one: ["Lonely", "Later"] }
+      await folded("one", 1)
+      must(await listed("one", "Lonely").count(), "it stays")
+      stage("reply", "Faster first screen", `Elsewhere (${once})`)
+      await a.page.locator(".ses", { hasText: `Elsewhere (${once})` }).first().waitFor({ timeout: 15_000 })
+      must((await listed("one", "Lonely").count()) && !(await listed("one", "Later").count()), "and still does")
+    })
+    await step("the other one goes: the one that was folded shows", a, async () => {
+      folders = { ...folders, two: ["Second"] }
+      await listed("two", "Second").waitFor({ timeout: 15_000 })
+      await gone(idle("two"))
+    })
+    await step("looked at again, they are counted anew", a, async () => {
+      folders = { ...folders, two: ["First", "Second"] }
+      await folded("two", 1)
+      await one(a, "radio", /^Busy/).click()
+      await one(a, "radio", /^All/).click()
+      await folded("two", 2)
+      await folded("one", 2)
+    })
+  },
   async hid() {
     const who = await person("hid"), pal = await person("pal")
     friends(who, pal)
