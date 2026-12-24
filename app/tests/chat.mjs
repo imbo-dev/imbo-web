@@ -919,6 +919,63 @@ await run({
     })
   },
 
+  async late() {
+    // Low, so that what is new doesn't fit.
+    const a = await visit("alice", { h: 500 }), line = a.page.locator(".news"), slow = /\/v1\/conversations\/\d+\/messages/
+    await a.enter()
+    const says = (what) => (stage("say", "bob", "alice", `${what} one (${once})`), stage("say", "bob", "alice", lines(`${what} two`, 24)))
+    /** The messages of a chat take 8 seconds to come, from `opens` on; and the line is over the new ones. */
+    const comes = async (what, opens) => {
+      await a.page.route(slow, async (r) => (await rest(8000), r.continue().catch(() => {})))
+      await opens()
+      await line.getByText("2 new messages").waitFor({ timeout: 15_000 })
+      must(await line.evaluate((el, words) => el.nextElementSibling.textContent.includes(words), `${what} one (${once})`), "the line is over the first of them")
+      await a.page.unroute(slow)
+      await still(a)
+      await rest(500)
+    }
+    const lands = async () => {
+      const top = await fromTop(line)
+      must(top >= 0 && top < 40, `the line is at the top: ${top}`)
+    }
+    const again = async (what) => {
+      await leave(a)
+      await row(a, "bob").locator(".unread").waitFor({ state: "detached" })
+      says(what)
+      await until("2 on its row", async () => (await row(a, "bob").locator(".unread").allInnerTexts())[0] === "2")
+    }
+    await step("opened again on a slow line, what is new still stands under a line, and it opens there", a, async () => {
+      stage("say", "bob", "alice", lines("Early", 24))
+      await chat(a, "bob")
+      await msg(a, `Early (${once})`).waitFor()
+      await again("Again")
+      await comes("Again", () => row(a, "bob").click())
+      await lands()
+      stage("say", "bob", "alice", `Again three (${once})`)
+      await msg(a, `Again three (${once})`).waitFor()
+      must((await line.count()) === 1 && (await line.innerText()).trim() === "2 new messages", "what comes from then on isn't counted on it")
+    })
+    await step("gone up to read meanwhile, it stays there", a, async () => {
+      await again("Up")
+      await comes("Up", async () => {
+        await row(a, "bob").click()
+        await msg(a, `Again three (${once})`).waitFor()
+        await rest(500)
+        await log(a).evaluate((el) => (el.scrollTop -= 300))
+        await until("what it was opened on is out of sight", async () => !(await inSight(msg(a, `Again three (${once})`))))
+      })
+      must(!(await inSight(line)), "the line is further down")
+      await a.key("Jump to latest, 2 new messages").waitFor()
+    })
+    await step("so it does the first time a chat is opened", a, async () => {
+      const to = new URL(a.page.url()).pathname
+      await a.go("/contacts")
+      says("First")
+      await comes("First", () => a.go(to))
+      await lands()
+    })
+  },
+
   async receipts() {
     const a = await visit("alice"), b = await visit("bob"), m = msg(a, `Seen it (${once})?`)
     await a.enter()

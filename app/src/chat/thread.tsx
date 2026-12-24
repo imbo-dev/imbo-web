@@ -229,6 +229,8 @@ export function Thread({ s, u, sub, dev, slim, says, branches, empty, foot }: { 
     const el = box.current, line = el?.querySelector<HTMLElement>(".news")
     if (!el || !line || !unread || at.current.placed === unread.id) return
     if (lined !== unread.id) {
+      // Someone who went up to read while what is new was being fetched stays there.
+      if (!at.current.end) return void (at.current.placed = unread.id)
       at.current.end = false
       return setLined(unread.id)
     }
