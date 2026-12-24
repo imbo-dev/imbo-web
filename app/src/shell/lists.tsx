@@ -262,7 +262,7 @@ export function Directory({ s, u, dev, at }: { s: State; u: Ui; dev: Dev; at?: s
       />
       {view !== "busy" && <Knock s={s} />}
       <Swap k={view} how={dev === "p" ? cut : sideOf(...VIEWS)}>
-        {!shown.length && <p className="mem-none">{view === "wait" ? t("Nothing is waiting for you.") : t("Nothing is running.")}</p>}
+        {!shown.length && <p className="mem-none">{view === "wait" ? t("Nothing is waiting for you.") : t("Nothing is busy.")}</p>}
         {shown.map((p) => {
           const lively = view === "all" ? p.sessions.filter((a) => a.id === at || weights[a.id] > 0) : p.sessions
           const rest = p.sessions.filter((a) => !lively.includes(a)), open = s.spots.more.includes(p.key)

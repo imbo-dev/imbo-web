@@ -1274,7 +1274,7 @@ await run({
       await v.go("/login")
       await v.page.getByLabel("邮箱").fill("new@imbo.test")
       await press(v, "发验证码").click()
-      await sees(v, "验证码没发出去，过一分钟再试。")
+      await sees(v, "验证码没发出去，过一会儿再试。")
     })
   },
 })

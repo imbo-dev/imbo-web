@@ -168,7 +168,7 @@ const WHY: Record<string, (j: Job) => string> = {
   gave_up: () => t("The session said it can't do this."),
   bad_result: () => t("It handed in a result 5 times, never in the form asked for."),
   bad_schema: () => t("The result format the program asked for is broken."),
-  session_closed: () => t("Its session was closed halfway."),
+  session_closed: () => t("Its session was closed."),
   not_opened: () => t("No session could be opened on the computer."),
 }
 /** Whether its result got to the program's address: the server is `trying`, or has `given_up`. */

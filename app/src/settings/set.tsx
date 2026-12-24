@@ -42,7 +42,7 @@ function Account({ s, dev }: View) {
         <b className="num">{me.id}</b>
         <CopyKey label={t("Copy account ID")} text={String(me.id)} />
         {dev === "p" && "share" in navigator && (
-          <Ghost label={t("Share account ID")} onClick={() => void navigator.share({ text: t("My Imbo ID: {id}", { id: me.id }) }).catch(() => undefined)}>
+          <Ghost label={t("Share account ID")} onClick={() => void navigator.share({ text: t("My Imbo account ID: {id}", { id: me.id }) }).catch(() => undefined)}>
             <I of={Share} size={16} />
           </Ghost>
         )}

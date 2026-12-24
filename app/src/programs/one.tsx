@@ -318,7 +318,7 @@ export function One({ s, dev, id }: { s: State; dev: Dev; id: string }) {
   if (p) return <Page s={s} dev={dev} p={p} />
   return s.jobsAt ? (
     <div className="set-c">
-      <p className="mem-none">{t("This program is gone.")}</p>
+      <p className="mem-none">{t("This program isn't here any more.")}</p>
     </div>
   ) : (
     <Coming why={s.programsWhy} />
