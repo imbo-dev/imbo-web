@@ -1152,11 +1152,21 @@ onHeard((answered) => {
   set({ offline: !answered })
   if (!answered) return
   sendAllWaiting()
+  clearTimeout(back)
+  back = setTimeout(isBack, wentBack + BACK_MS - Date.now())
+})
+/** Where the server answers only now and then, all of it asked for again brings on the next time it does: that long is between two. */
+const BACK_MS = 10_000
+let wentBack = 0
+let back: ReturnType<typeof setTimeout> | undefined
+function isBack() {
+  if (state.offline) return
+  wentBack = Date.now()
   // The live connection would wait up to 30 s before trying again.
   disconnect()
   connect()
   changed({ area: "all" })
-})
+}
 
 /**
  * The first message to a contact started the chat (REQ-098), or a topic (`c`). The screen it was written on keeps showing it

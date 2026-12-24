@@ -3687,7 +3687,7 @@ await run({
       await v.sheet().getByText(`Renamed ${once}`).first().waitFor()
     })
   },
-  // About two and a half minutes: what is waited for takes that long.
+  // About three minutes: what is waited for takes that long.
   async slow() {
     const a = await inside("alice"), { agents } = kept(), id = agents["Release notes"], other = "Faster first screen", lists = /\/v1\/(conversations|agents|groups)(\?|$)/
     const ses = (name) => a.page.getByRole("region", { name: "Sessions", exact: true }).locator(".ses", { hasText: name }).first()
@@ -3849,6 +3849,18 @@ await run({
       await until("it says so", async () => (await up(), await older.count()))
       must(n === 2, `asked ${n} times`)
       await a.page.unroute(pages)
+    })
+    await step("12: with every third thing answered by what stands in front of the server, it doesn't ask without end", a, async () => {
+      await goes("/chats", 0)
+      await until("they are there", () => row(a, "bob").isVisible())
+      const all = /\/v1\//
+      let n = 0
+      await a.page.route(all, (r) => (++n % 3 ? r.fallback() : r.fulfill({ status: 502, contentType: "text/html", body: "<h1>502 Bad Gateway</h1>" })))
+      await rest(20_000)
+      must(n < 150, `asked ${n} times in 20 seconds`)
+      await a.page.unroute(all)
+      stage("say", "bob", "alice", `Well again (${once})`)
+      await row(a, "bob").getByText(`Well again (${once})`).waitFor({ timeout: 15_000 })
     })
   },
   async plugged() {
