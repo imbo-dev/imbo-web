@@ -2680,7 +2680,7 @@ await run({
       if (!(await a.page.getByRole("complementary", { name: "Session details" }).count())) await a.key("Details", true).click()
       await opens$()
       must((await name.inputValue()) === "Release notes", "Release notes in the box")
-      await sees(a, /^The contacts and groups that can see this session see this name instead of the tool's title, .*Leave it empty to use .* again\.$/s)
+      await sees(a, "Everyone who can see this session sees the new name.")
       must(await save.isDisabled(), "nothing to save yet")
     })
     await step("2: 200 characters at most", a, async () => {
