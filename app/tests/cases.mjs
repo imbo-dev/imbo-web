@@ -1021,7 +1021,8 @@ await run({
         const all = /\/v1\/agents(\?.*)?$/
         await a.page.route(all, async (r) => {
           const got = await r.fetch(), json = await got.json()
-          await r.fulfill({ response: got, json: { ...json, agents: json.agents.map((x) => ({ ...x, device_id: x.device_id + 5000 })) } })
+          // The page may be gone, or asked again, by then.
+          await r.fulfill({ response: got, json: { ...json, agents: json.agents.map((x) => ({ ...x, device_id: x.device_id + 5000 })) } }).catch(() => {})
         })
         await a.page.reload()
         await blog.waitFor()
