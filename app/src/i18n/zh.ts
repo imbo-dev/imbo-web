@@ -647,6 +647,7 @@ export const zh = {
   "A new session": "新会话",
   "Topics": "话题",
   "Too much at once. Pick fewer messages.": "一次选得太多了，少选几条。",
+  "{n} of {count}|attached": "第 {n} 个，共 {count} 个",
   "Only files can be attached, not folders.": "只能添加文件，文件夹加不了。",
   "The account with this email is inactive": "这个邮箱的账号已停用",
   "6-digit code": "6 位验证码",

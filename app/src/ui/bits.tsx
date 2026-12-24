@@ -293,6 +293,8 @@ export function FileName({ name }: { name: string }) {
   )
 }
 
+/** Which of the files it is, read out: a browser says where a list begins and ends, not how far along it one is. */
+export const nthOf = (i: number, count: number) => t("{n} of {count}|attached", { n: i + 1, count })
 /** The files that go with a message, side by side: what doesn't fit is slid to. Those just added are in sight, and when one goes the others close up. */
 export function Atts({ n, children }: { n: number; children: ReactNode }) {
   const box = useRef<HTMLDivElement>(null), was = useRef(n), roll = useRef(0), at = useRef(new Map<Element, number>())
@@ -328,10 +330,16 @@ export function Atts({ n, children }: { n: number; children: ReactNode }) {
       el.scrollLeft += e.deltaMode ? e.deltaY * 40 : e.deltaY
     }
     el.addEventListener("wheel", wheel, { passive: false })
-    const watch = new ResizeObserver(sides)
-    watch.observe(el)
-    return () => (el.removeEventListener("wheel", wheel), watch.disconnect())
+    return () => el.removeEventListener("wheel", wheel)
   }, [any])
+  // A card's width changes after it is there: its name is cut to fit, it couldn't go up, it is no picture after all.
+  useEffect(() => {
+    const el = box.current
+    if (!el) return
+    const watch = new ResizeObserver(sides)
+    for (const e of [el, ...el.children]) watch.observe(e)
+    return () => watch.disconnect()
+  }, [n])
   return (
     any && (
       <div

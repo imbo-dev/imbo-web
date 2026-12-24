@@ -2269,13 +2269,13 @@ await run({
     const a = await inside("alice"), names = ["one", "two", "three", "four"].map((x) => `T565-${x}-${once}.png`), over = a.page.locator(".comp"), all = [], note = file(`T565-${once}.txt`, "Beside them.")
     for (const [i, colour] of ["#c33", "#3a3", "#33c", "#963"].entries()) all.push(file(names[i], await picture(a, colour)))
     const little = (v, name) => v.page.locator(".comp").getByRole("img", { name }), x$ = (v, name) => v.key(`Remove ${name}`)
-    /** 18 across, 6 out over the picture's upper right corner, and nothing over it. */
-    const corner = async (v, name) => {
+    /** Its size, 6 out over the picture's upper right corner, and nothing over it. */
+    const corner = async (v, name, size = 18) => {
       await until("it is still", () => still(v))
       const [p, x] = await Promise.all([little(v, name).boundingBox(), x$(v, name).boundingBox()])
-      must(Math.round(p.width) === 56 && Math.round(p.height) === 56, `56×56, not ${p.width}×${p.height}`)
-      must(Math.round(x.width) === 18 && Math.round(x.height) === 18 && Math.abs(x.x + 18 - (p.x + 56) - 6) < 1 && Math.abs(p.y - x.y - 6) < 1, `6 out at the corner: ${JSON.stringify([p, x])}`)
-      await until("it is on top", () => x$(v, name).evaluate((el) => ((b) => el.contains(document.elementFromPoint(b.x + 9, b.y + 9)))(el.getBoundingClientRect())))
+      must(Math.round(p.width) === 72 && Math.round(p.height) === 72, `72×72, not ${p.width}×${p.height}`)
+      must(Math.round(x.width) === size && Math.round(x.height) === size && Math.abs(x.x + size - (p.x + 72) - 6) < 1 && Math.abs(p.y - x.y - 6) < 1, `6 out at the corner: ${JSON.stringify([p, x])}`)
+      await until("it is on top", () => x$(v, name).evaluate((el) => ((b) => el.contains(document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2)))(el.getBoundingClientRect())))
     }
     await step("565, 1; 624, 1: pictures over the box are small, without a name, each with an × at its corner", a, async () => {
       await chat(a, "bob")
@@ -2312,7 +2312,7 @@ await run({
       await flat(p)
       await attach(p, all[0])
       await little(p, names[0]).waitFor()
-      await corner(p, names[0])
+      await corner(p, names[0], 22)
       await x$(p, names[0]).click()
       await gone(little(p, names[0]))
     })
