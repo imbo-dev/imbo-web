@@ -136,8 +136,8 @@ function Links({ s, g }: { s: State; g: Group }) {
 export function InvitePage({ s, g }: View & { g: Group }): ReactNode {
   const [f, put] = useKept(`invite:${g.id}`, { pick: [] as string[], sent: [] as string[] })
   const { error, busy, run, clear } = useTry(), [refused, setRefused] = useState<string>()
-  const [title, all] = choices(s, { only: ["people"], skip: g.members.map((m) => `p:${m.id}`) })[0] ?? ["", []]
-  const rows = all.map((x) => (f.sent.includes(x.id) ? { ...x, off: t("Waiting for them to accept") } : x)).sort((a, b) => Number(!!a.off) - Number(!!b.off))
+  const [part] = choices(s, { only: "people", off: (id) => (f.sent.includes(id) ? t("Waiting for them to accept") : undefined) })
+  const rows = part.groups[0][1].filter((x) => !g.members.some((m) => x.id === `p:${m.id}`)).sort((a, b) => Number(!!a.off) - Number(!!b.off))
   const picked = f.pick.filter((id) => rows.some((x) => x.id === id && !x.off)), n = picked.length
   const go = () =>
     run(async () => {
@@ -160,7 +160,7 @@ export function InvitePage({ s, g }: View & { g: Group }): ReactNode {
         <Failed why={s.contacts.error.message} again={() => retry("contacts")} />
       ) : rows.length ? (
         <Finder
-          groups={[[title, rows]]}
+          parts={[{ ...part, groups: [["", rows]] }]}
           picked={picked}
           onPick={(id) => {
             clear()

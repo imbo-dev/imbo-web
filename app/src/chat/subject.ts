@@ -57,7 +57,7 @@ export function subOf(s: State, c: Conversation) {
     const n = p?.sessions.filter((x) => x.online).length ?? 0
     return !p ? "" : n === 1 ? t("1 session online") : n ? t("{n} sessions online", { n }) : t("No sessions online")
   }
-  if (c.kind === "channel") return c.about || listenLine(liveIn(s, c)) || t("No session listens")
+  if (c.kind === "channel") return c.about || listenLine(liveIn(s, c)) || (c.listening?.length ? t("People only|channel") : t("No session listening"))
   if (c.kind === "topic") {
     const home = c.channel === undefined ? undefined : conversationOf(s, c.channel)
     return home ? t("Topic in # {name}", { name: conversationTitle(home) }) : t("Topic")

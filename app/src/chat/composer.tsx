@@ -4,6 +4,7 @@ import { t } from "@/i18n"
 import {
   addressOf,
   attach,
+  canBring,
   chooseRecipient,
   chosenSession,
   contactOf,
@@ -29,12 +30,12 @@ import { useObjectUrl } from "@/lib/useObjectUrl"
 import { Atts, Bold, Cut, FileName, Ghost, Key, nthOf } from "@/ui/bits"
 import { Avatar, Tile } from "@/ui/faces"
 import { FileArt } from "@/ui/file"
-import { closeSheet, setUi, showBeside, toast, toggleMenu, type Dev, type Ui } from "@/ui/state"
+import { closeSheet, openSheet, setUi, showBeside, toast, toggleMenu, type Dev, type Ui } from "@/ui/state"
 import { Item, Line, Menu, On } from "@/ui/frame"
 import { I } from "@/ui/icons"
 import { Said } from "@/ui/text"
 import type { Subject } from "./subject"
-import { deleteWhole, matching, MentionList, namedIn, typingAt } from "./mention"
+import { deleteWhole, elsewhere, matching, MentionList, namedIn, typingAt } from "./mention"
 
 // The box at the foot of a chat (prototype/parts/6-compose.js): text and files, sent as me. Enter sends and Shift+Enter
 // starts a new line; on a touch screen Enter is a new line and only the key sends.
@@ -76,12 +77,20 @@ export function Whom({ s, u, sub, dev, listed }: { s: State; u: Ui; sub: Subject
       </span>
     )
   }
-  if (listed && !only) return null
   // A topic from a list doesn't say yet who is in it.
   if (c.kind !== "channel" && c.id > 0 && !c.sessions && s.details[c.id]?.status !== "ready") return <span className={cls} />
   const n = liveIn(s, c)
+  // Nobody hears it, not even one that is offline: that is said even with the list beside it, and what can be done about it with it.
+  if (!only && c.kind === "channel" && !c.listening?.length && canBring(s, c))
+    return (
+      <button type="button" className={`${cls} is-none`} onClick={() => openSheet({ name: "bring", id: c.id })}>
+        <span>{t("No session listening")}</span>
+        <b>{t("Bring one in")}</b>
+      </button>
+    )
+  if (listed && !only) return null
   return (
-    <button type="button" className={cls} onClick={() => (dev === "p" ? setUi({ sheet: { name: c.kind === "channel" ? "hears" : "join", id: c.id } }) : (setUi({ side: "who" }), showBeside("members", key)))}>
+    <button type="button" className={cls} onClick={() => (dev === "p" ? openSheet({ name: c.kind === "channel" ? "hears" : "bring", id: c.id }) : (setUi({ side: "who" }), showBeside("members", key)))}>
       <span>
         {only ? (
           <Cut bold="name" name={only.length > 2 ? only[0] : only.join(t(", "))} say={(who) => (only.length > 2 ? t("Only {who} and {more} more get it", { who, more: only.length - 1, n: only.length }) : t("Only {who} gets it", { who }))} />
@@ -245,16 +254,18 @@ export function Composer({ s, u, sub, dev, listed }: { s: State; u: Ui; sub: Sub
   useEffect(() => {
     if (theirs && chat) chooseRecipient(chat, theirs)
   }, [chat, theirs])
-  const offered = names.filter((m) => m.kind === "member" || m.online)
+  const offered = names.filter((m) => m.kind === "member" || m.online), can = canBring(s, c), lists = offered.length > 0 || can
   const [caret, setCaret] = useState<number>()
   /** Escape closed the list for the @ that starts there. */
   const [shut, setShut] = useState<number>()
   const [nav, setNav] = useState({ of: "", i: 0 })
   const list = useId()
-  const typing = caret === undefined || !offered.length ? undefined : typingAt(text, caret)
+  const typing = caret === undefined || !lists ? undefined : typingAt(text, caret)
   const found = typing && typing.start !== shut ? matching(offered, typing.query) : []
   const rows = [...found.filter((m) => m.kind === "session"), ...found.filter((m) => m.kind === "member")]
-  const of = typing ? `${typing.start}:${typing.query}` : "", at = nav.of === of && nav.i < rows.length ? nav.i : 0
+  // Under them the way to bring in another; it stays for the name of a session of mine that isn't here.
+  const more = can && !!typing && typing.start !== shut && (rows.length > 0 || !typing.query || elsewhere(s, c!, typing.query)), n = rows.length + (more ? 1 : 0)
+  const of = typing ? `${typing.start}:${typing.query}` : "", at = nav.of === of && nav.i < n ? nav.i : 0
   const put = useRef<number>(undefined)
   useLayoutEffect(() => {
     if (put.current === undefined) return
@@ -275,6 +286,11 @@ export function Composer({ s, u, sub, dev, listed }: { s: State; u: Ui; sub: Sub
     if (!typing || caret === undefined) return
     const before = `${text.slice(0, typing.start)}@${insert} `
     write(before + text.slice(caret).replace(/^ /, ""), before.length)
+  }
+  const bringOne = () => {
+    if (!typing || caret === undefined) return
+    write(text.slice(0, typing.start) + text.slice(caret), typing.start)
+    openSheet({ name: "bring", id: c!.id, q: typing.query })
   }
   const at1 = () => {
     const el = area.current!, from = el.selectionStart, before = text.slice(0, from), gap = /[\w.+-]$/.test(before) ? " @" : "@"
@@ -305,10 +321,10 @@ export function Composer({ s, u, sub, dev, listed }: { s: State; u: Ui; sub: Sub
   const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     // Enter that takes a word from an input method; Safari ends the composing before it says so.
     if (e.nativeEvent.isComposing || e.keyCode === 229) return
-    if (rows.length) {
+    if (n) {
       const step = { ArrowDown: 1, ArrowUp: -1 }[e.key]
-      if (step) return e.preventDefault(), setNav({ of, i: (at + step + rows.length) % rows.length })
-      if ((e.key === "Enter" && !e.shiftKey) || e.key === "Tab") return e.preventDefault(), pick(rows[at].insert)
+      if (step) return e.preventDefault(), setNav({ of, i: (at + step + n) % n })
+      if ((e.key === "Enter" && !e.shiftKey) || e.key === "Tab") return e.preventDefault(), rows[at] ? pick(rows[at].insert) : bringOne()
       if (e.key === "Escape") return e.stopPropagation(), setShut(typing!.start)
     }
     if (e.key === "Escape" && re !== undefined) return e.stopPropagation(), stopReplying(key)
@@ -324,11 +340,11 @@ export function Composer({ s, u, sub, dev, listed }: { s: State; u: Ui; sub: Sub
       value={text}
       placeholder={kind === "g" ? t("Message # {name}", { name: sub.name }) : t("Message {name}", { name: sub.name })}
       enterKeyHint={byTouch() ? "enter" : "send"}
-      role={offered.length ? "combobox" : undefined}
-      aria-expanded={offered.length ? rows.length > 0 : undefined}
-      aria-controls={rows.length ? list : undefined}
-      aria-activedescendant={rows.length ? `${list}-${at}` : undefined}
-      aria-autocomplete={offered.length ? "list" : undefined}
+      role={lists ? "combobox" : undefined}
+      aria-expanded={lists ? n > 0 : undefined}
+      aria-controls={n ? list : undefined}
+      aria-activedescendant={n ? `${list}-${at}` : undefined}
+      aria-autocomplete={lists ? "list" : undefined}
       onChange={(e) => {
         const next = e.target.value, whole = (e.nativeEvent as InputEvent).isComposing ? undefined : deleteWhole(text, next, names)
         setCaret(whole?.caret ?? e.target.selectionStart)
@@ -352,7 +368,7 @@ export function Composer({ s, u, sub, dev, listed }: { s: State; u: Ui; sub: Sub
       <I of={ArrowUp} size={18} w={2.25} />
     </Key>
   )
-  const mention = rows.length > 0 && <MentionList id={list} items={rows} at={at} onPick={(m) => pick(m.insert)} onHover={(i) => (i === at ? undefined : setNav({ of, i }))} />
+  const mention = n > 0 && <MentionList id={list} items={rows} at={at} onPick={(m) => pick(m.insert)} onMore={more ? bringOne : undefined} onHover={(i) => (i === at ? undefined : setNav({ of, i }))} />
   const files1 = (
     <input
       ref={picker}
@@ -392,7 +408,7 @@ export function Composer({ s, u, sub, dev, listed }: { s: State; u: Ui; sub: Sub
           <Ghost label={t("Attach")} onClick={() => picker.current!.click()}>
             <I of={Paperclip} size={17} />
           </Ghost>
-          {offered.length > 0 && (
+          {lists && (
             <Ghost label={t("Mention")} onClick={at1}>
               <I of={AtSign} size={17} />
             </Ghost>

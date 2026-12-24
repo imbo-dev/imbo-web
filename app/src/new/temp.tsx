@@ -45,7 +45,7 @@ export function TempForm({ s, dev, sheet }: SheetOf<"temp">) {
         {late?.status === "error" ? (
           <Failed why={late.error.message} again={() => void Promise.all([retry("agents"), retry("contacts")])} />
         ) : dataOf(s.agents) && dataOf(s.contacts) ? (
-          <Finder groups={choices(s)} picked={made.pick} onPick={(id) => change({ pick: flip(made.pick, id) })} place={t("Search sessions or people")} none={t("No sessions or people to bring in yet.")} />
+          <Finder parts={choices(s)} picked={made.pick} onPick={(id) => change({ pick: flip(made.pick, id) })} place={t("Search sessions or people")} none={t("No sessions or people to bring in yet.")} />
         ) : (
           <Bones kind="list" n={4} />
         )}

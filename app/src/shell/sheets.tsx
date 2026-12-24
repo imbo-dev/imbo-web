@@ -2,8 +2,9 @@ import type { ComponentType } from "react"
 import { SendTo } from "@/chat/composer"
 import { MessageSheet, PartForm } from "@/chat/held"
 import { isHere, subjectOf } from "@/chat/subject"
+import { BringForm, bringTitle } from "@/channel/bring"
 import { ChannelForm, SectionForm } from "@/channel/forms"
-import { Hears, Join, Mate } from "@/channel/hears"
+import { Hears, Mate } from "@/channel/hears"
 import { ChannelMenu } from "@/channel/menu"
 import { conversationOf, conversationTitle, dataOf, nameOf } from "@/data/store"
 import { ForwardForm } from "@/forward/form"
@@ -54,6 +55,7 @@ export const SHEETS: { [N in Name]: Form<N> } = {
   share: { title: ({ s, sheet }) => t("What {name} can see", { name: nameOf(s, sheet.account) ?? "" }), Body: ShareForm },
   email: { title: () => t("Change email"), Body: EmailForm },
   "delete-account": { title: () => t("Delete account"), Body: DeleteForm },
+  bring: { title: bringTitle, Body: BringForm },
   chat: {
     title: (x) => named(x, x.sheet.id),
     Body: ({ s, sheet }) => {
@@ -66,7 +68,6 @@ export const SHEETS: { [N in Name]: Form<N> } = {
   "channel-menu": { title: (x) => named(x, x.sheet.id), Body: ({ sheet, ...x }) => <ChannelMenu {...x} id={sheet.id} /> },
   "session-menu": { title: (x) => titleOf(x, x.sheet.agent), Body: ({ sheet, ...x }) => <SessionMenu {...x} id={sheet.agent} /> },
   hears: { title: (x) => named(x, x.sheet.id), Body: Hears },
-  join: { title: () => t("Who to bring in"), Body: Join },
   mate: { title: (x) => titleOf(x, x.sheet.session), Body: Mate },
   "send-to": {
     title: () => t("To"),

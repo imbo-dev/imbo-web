@@ -2,13 +2,13 @@ import { useMemo, useRef, useState } from "react"
 import { Forward } from "lucide-react"
 import { pickedIn } from "@/chat/pick"
 import { isHere, subjectOf, subOf } from "@/chat/subject"
-import type { Conversation, Forwarded, Message } from "@/data/contract"
+import type { Conversation, Forwarded, Message, MyAgent } from "@/data/contract"
 import { ApiError, messageOf } from "@/data/layer"
 import { addressOf, chatsShown, conversationTitle, dataOf, forwardTo, isBlocked, type State, type ThreadKey } from "@/data/store"
 import { t } from "@/i18n"
 import { Bones, Done, Key, Oops, useTry } from "@/ui/bits"
 import { Avatar, TalkFace, Tile } from "@/ui/faces"
-import { Finder, flip, type Choice, type Choices } from "@/ui/finder"
+import { Finder, flip, folders, type Choice, type Part, type Rows } from "@/ui/finder"
 import { useDirty } from "@/ui/frame"
 import { I } from "@/ui/icons"
 import type { SheetOf } from "@/ui/props"
@@ -24,18 +24,15 @@ const LINGER = 900
 
 type To = { to: string } | { session: string }
 type Spot = Choice & { to: To; at: string }
-/** Everywhere it can go but the chat it is from (prototype/parts/9-share.js): those last used, then all by what they are. */
-function placesIn(s: State, from: ThreadKey): [string, Spot[]][] {
+/** Everywhere it can go but the chat it is from (prototype/parts/9-share.js): those last used, and all in two cells. */
+function placesIn(s: State, from: ThreadKey): Part[] {
   const chats = chatsShown(s), home = chats.find((c) => `c:${c.id}` === from)
   const talk = (c: Conversation, sub: string): Spot => ({ id: `c:${c.id}`, name: conversationTitle(c), sub, face: (size) => <TalkFace s={s} c={c} size={size} />, to: { to: addressOf(s, c) }, at: c.last?.created_at ?? "" })
+  const on = new Set(dataOf(s.agents)?.filter((a) => a.online).map((a) => `a:${a.id}`))
   const inside = (dataOf(s.groups) ?? []).map((g) => [g, dataOf(s.channels[g.id] ?? { status: "loading" })] as const)
+  const session = (a: MyAgent): Spot => ({ id: `a:${a.id}`, name: a.title, sub: a.project?.name ?? a.device_name ?? undefined, face: (size) => <Tile of={a} tool={a.tool} size={size} off={!a.online} />, to: { session: a.id }, at: a.last_message_at ?? "" })
+  const sessions = folders(s, session, () => true) as [string, Spot[], string][]
   const all: [string, Spot[]][] = [
-    [
-      t("Sessions"),
-      (dataOf(s.agents) ?? [])
-        .toSorted((a, b) => Number(b.online) - Number(a.online))
-        .map((a) => ({ id: `a:${a.id}`, name: a.title, sub: a.project?.name ?? a.device_name, face: (size) => <Tile of={a} tool={a.tool} size={size} off={!a.online} />, to: { session: a.id }, at: a.last_message_at ?? "" })),
-    ],
     [
       t("People"),
       (dataOf(s.contacts) ?? [])
@@ -49,9 +46,14 @@ function placesIn(s: State, from: ThreadKey): [string, Spot[]][] {
     ],
   ]
   const here = home?.peer ? `p:${home.peer.id}` : from
-  const can = all.map(([name, l]): [string, Spot[]] => [name, l.filter((x) => x.id !== here)])
-  const late = can.flatMap(([, l]) => l).filter((x) => x.at).sort((a, b) => b.at.localeCompare(a.at)).slice(0, LATE)
-  return [[t("Recent"), late], ...can.map(([name, l]): [string, Spot[]] => [name, l.filter((x) => !late.includes(x))])]
+  const but = <T extends [string, Spot[], ...string[]]>(l: T[]) => l.map(([name, rows, ...at]) => [name, rows.filter((x) => x.id !== here), ...at] as T).filter(([, rows]) => rows.length)
+  const mine = but(sessions).map(([name, l, at]): [string, Spot[], string] => [name, l.toSorted((a, b) => Number(on.has(b.id)) - Number(on.has(a.id))), at]), rest = but(all)
+  const late = [...mine, ...rest].flatMap(([, l]) => l).filter((x) => x.at).sort((a, b) => b.at.localeCompare(a.at)).slice(0, LATE)
+  return [
+    { id: "late", name: t("Recent"), groups: [["", late]] },
+    { id: "sessions", name: t("Sessions"), groups: mine },
+    { id: "rest", name: t("Chats|pick"), groups: rest },
+  ]
 }
 
 /** Why it didn't get to one of them. */
@@ -84,8 +86,8 @@ export function ForwardForm({ s, dev, sheet }: SheetOf<"forward">) {
   const groupsIn = Object.values(s.channels).filter((l) => l?.status === "ready").length
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const places = useMemo(() => placesIn(s, key), [key, s.agents.status, s.contacts.status, s.conversations.status, s.groups.status, groupsIn])
-  const spots = places.flatMap(([, l]) => l), full = picked.length >= PLACES
-  const groups: Choices = full ? places.map(([name, l]) => [name, l.map((x) => (picked.includes(x.id) ? x : { ...x, off: t("Up to {n} at a time", { n: PLACES }) }))]) : places
+  const spots = places.flatMap((p) => p.groups).flatMap(([, l]) => l as Spot[]), full = picked.length >= PLACES
+  const parts = full ? places.map((p) => ({ ...p, groups: p.groups.map(([name, l, at]): Rows => [name, l.map((x) => (picked.includes(x.id) ? x : { ...x, off: t("Up to {n} at a time", { n: PLACES }) })), at]) })) : places
   const messages = isHere(sub) ? pickedIn(s, key, ids, sub.c?.root === undefined ? undefined : s.roots[sub.c.root]) : []
 
   const go = () => {
@@ -114,7 +116,7 @@ export function ForwardForm({ s, dev, sheet }: SheetOf<"forward">) {
       {s.agents.status === "loading" || s.contacts.status === "loading" || s.conversations.status === "loading" ? (
         <Bones kind="list" n={5} />
       ) : (
-        <Finder groups={groups} picked={picked} onPick={(id) => (clear(), setPicked(flip(picked, id)))} place={t("Search sessions, people, channels")} none={t("Nowhere to forward to yet.")} />
+        <Finder parts={parts} picked={picked} onPick={(id) => (clear(), setPicked(flip(picked, id)))} place={t("Search sessions, people, channels")} none={t("Nowhere to forward to yet.")} />
       )}
       {isHere(sub) && messages.length > 0 && <ForwardCard still s={s} m={{ forward: { ...recordOf(s, sub, messages), count: ids.length } } as Message} dev={dev} />}
       <Oops>{error}</Oops>

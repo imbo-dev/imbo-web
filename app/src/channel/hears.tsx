@@ -4,7 +4,7 @@ import { Act } from "@/ui/frame"
 import type { SheetOf } from "@/ui/props"
 import { closeSheet } from "@/ui/state"
 import { Members } from "./members"
-import { Bring, mateActs } from "./topic"
+import { mateActs } from "./topic"
 
 const Gone = () => <p className="mem-none">{t("It isn't there any more.")}</p>
 
@@ -23,9 +23,4 @@ export function Hears({ sheet, ...x }: SheetOf<"hears">) {
 export function Mate({ s, sheet }: SheetOf<"mate">) {
   const c = conversationOf(s, sheet.id)
   return c ? mateActs(c, sheet.session).map(({ key, run, ...a }) => <Act key={key} {...a} onClick={() => (closeSheet(), run())} />) : <Gone />
-}
-/** On a phone: who to bring into a topic or a huddle. */
-export function Join({ s, dev, sheet }: SheetOf<"join">) {
-  const c = conversationOf(s, sheet.id)
-  return c ? <Bring s={s} dev={dev} c={c} /> : <Gone />
 }

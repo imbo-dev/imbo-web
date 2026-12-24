@@ -31,7 +31,7 @@ import { glide } from "@/ui/glide"
 import { NameField, onEnter, Picture, Requests } from "@/people/parts"
 import { B, Bold, Bones, CopyKey, cut, Failed, Fold, Ghost, Key, Oops, Retype, Slot, Swap, Switch, Tabs, useTry } from "@/ui/bits"
 import { Person, Place, Tile } from "@/ui/faces"
-import { choices, Finder, flip, split, type Choice } from "@/ui/finder"
+import { choices, Finder, flip, split, type Choice, type Part as Choices } from "@/ui/finder"
 import { Item, Line, Menu, Split, Sure } from "@/ui/frame"
 import { I } from "@/ui/icons"
 import type { View } from "@/ui/props"
@@ -77,10 +77,10 @@ export const mineTitle = (s: State, g: Group) => {
 function useMine(s: State, g: Group) {
   const [pick, setPick] = useState<string[]>(), { error, busy, run, clear } = useTry()
   const now = g.my_sessions.map((x) => `s:${x.id}`), picked = pick ?? now
-  const [title, live] = choices(s, { only: ["mine"] })[0] ?? ["", []]
+  const [part] = choices(s, { only: "mine" }), live = part.groups.flatMap(([, l]) => l)
   const away = g.my_sessions.filter((x) => !live.some((y) => y.id === `s:${x.id}`)).map((x): Choice => ({ id: `s:${x.id}`, name: x.title, sub: t("Offline"), face: (n) => <Tile of={x} tool={x.tool} size={n} off /> }))
   return {
-    title,
+    parts: (rows: Choice[]): Choices[] => [{ ...part, groups: [["", rows]] }],
     all: [...away, ...live],
     now,
     picked,
@@ -110,7 +110,7 @@ function Mine({ s, g, first }: { s: State; g: Group; first: boolean }) {
       </div>
       <Fold open={open}>
         <div className="g-mine">
-          {s.agents.status === "loading" ? <Bones n={3} kind="list" /> : s.agents.status === "error" ? <Failed why={s.agents.error.message} again={() => retry("agents")} /> : <Finder groups={[[m.title, m.all]]} picked={m.picked} onPick={m.flip} place={t("Search your sessions")} none={t("No sessions are open.")} />}
+          {s.agents.status === "loading" ? <Bones n={3} kind="list" /> : s.agents.status === "error" ? <Failed why={s.agents.error.message} again={() => retry("agents")} /> : <Finder parts={m.parts(m.all)} picked={m.picked} onPick={m.flip} place={t("Search your sessions")} none={t("No sessions are open.")} />}
           <Oops>{m.error}</Oops>
           <div>
             <small>{t("They get what is said there and can reply.")}</small>
@@ -137,7 +137,7 @@ export function MinePage({ s, g }: { s: State; g: Group }): ReactNode {
   if (s.agents.status === "error") return <Failed why={s.agents.error.message} again={() => retry("agents")} />
   return (
     <div className="make">
-      <Finder groups={[[m.title, rows]]} picked={m.picked} chips={false} onPick={m.flip} place={t("Search your sessions")} none={t("No sessions are open.")} />
+      <Finder parts={m.parts(rows)} picked={m.picked} chips={false} onPick={m.flip} place={t("Search your sessions")} none={t("No sessions are open.")} />
       <Oops>{m.error}</Oops>
       <footer>
         <Key look="send" busy={m.busy} disabled={m.same} onClick={() => void m.save().then((ok) => ok && goUp(parentOf(location.pathname)))}>

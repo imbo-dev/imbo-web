@@ -547,6 +547,15 @@ export async function setListening(id: number, sessionId: string, on: boolean) {
   const group = groupIdOf(id)
   if (group) loadChannels(group)
 }
+/** Several of my sessions listen in a channel from now on. The answer: those that were refused, each with why. */
+export async function listenAll(id: number, sessions: string[]) {
+  const no = new Map<string, unknown>()
+  await Promise.all(sessions.map((x) => act(() => api.listen(id, x, true)).catch((e: unknown) => no.set(x, e))))
+  const before = conversationOf(state, id)?.listening, group = groupIdOf(id)
+  if (before) putChat(id, { listening: [...new Set([...before, ...sessions.filter((x) => !no.has(x))])] })
+  if (group) await loadChannels(group)
+  return no
+}
 /** Silences a whole group for me, or lets it ring again. Throws ApiError when refused. */
 export async function muteGroup(id: number, muted: boolean) {
   turn("groups")
@@ -2394,6 +2403,8 @@ export type Mention =
 /** The sessions what is said in a conversation goes to when it names nobody: those listening in a channel, those in the rest. */
 export const heldIn = (s: State, c: Conversation) =>
   c.kind === "channel" ? ((c.group && dataOf(s.channels[c.group] ?? LOADING)?.sessions) || []).filter((x) => c.listening?.includes(x.id)) : (c.sessions ?? [])
+/** Whether anyone can still be brought in: not into a channel that is archived, nor a topic that is wrapped up or whose channel is archived. */
+export const canBring = (s: State, c?: Conversation) => !!c && c.id > 0 && c.kind !== "direct" && c.state !== "closed" && !c.archived && !(c.channel !== undefined && conversationOf(s, c.channel)?.archived)
 /** How many of them are online: those get it at once. */
 export const liveIn = (s: State, c: Conversation) => heldIn(s, c).filter((x) => x.online).length
 /**

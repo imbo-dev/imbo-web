@@ -73,12 +73,12 @@ export const Pair = ({ wide }: { wide?: boolean }) => (
 )
 
 /**
- * One of them alone in a small place, `size` wide and high, a little to the side of what it holds. It is drawn an eighth
+ * One of them alone in a small place, `size` wide and high, a little to the side of what it holds, if anything. It is drawn an eighth
  * further out all round (web-cast.css), which its shadow and what jumps need.
  */
-export function Head({ who, face, size }: { who: "w" | "k"; face: "lost" | "warn"; size: number }) {
-  const out = size / 8
-  const aim: Aim = { [who]: { x: out + size * (who === "w" ? 0.395 : 0.605), y: out + size * (face === "lost" ? 0.48 : 0.6), r: size * 0.36, face } }
+export function Head({ who, face, size }: { who: "w" | "k"; face: "open" | "lost" | "warn"; size: number }) {
+  const out = size / 8, alone = face === "open"
+  const aim: Aim = { [who]: { x: out + size * (alone ? 0.5 : who === "w" ? 0.395 : 0.605), y: out + size * (alone ? 0.5 : face === "lost" ? 0.48 : 0.6), r: size * 0.36, face } }
   return (
     <div className="cast-head" style={{ width: size, height: size }}>
       <Cast aim={() => aim}>
