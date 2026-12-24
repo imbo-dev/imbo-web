@@ -1207,7 +1207,7 @@ await run({
       must(lines.join() === "Reply,Copy,Select text,Select several", `those four, not ${lines}`)
       await rest(300)
       must((await p.sheet().locator(".act .lucide-check").count()) === 0, "the finger that lifts presses none of them")
-      must(await msg(p, words).locator(".bubble").evaluate((el) => [el, ...el.querySelectorAll("*")].every((x) => getComputedStyle(x).userSelect === "none")), "holding it selects no words")
+      must(await msg(p, words).locator(".bubble").evaluate((el) => [el, ...el.querySelectorAll("*")].every((x) => getComputedStyle(x).webkitUserSelect === "none")), "holding it selects no words")
       await p.snap("phone-held")
     })
     // Safari on an iPhone paints what is above and below the page in the colours of these two.

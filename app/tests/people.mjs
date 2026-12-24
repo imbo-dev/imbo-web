@@ -592,6 +592,8 @@ await run({
     const g = group(sam, name, [tess, uma]), hello = `Morning (${once})`
     for (const who of [tess, uma]) stage("say", sam, String(idOf(who)), hello)
     const s = await inside(sam), t = await inside(tess), u = await inside(uma)
+    // A group's channels may be asked for just as they are taken out of it.
+    expects(t, /\/v1\/groups\/\d+\/channels/)
     const row = (v, who) => v.page.getByRole("region", { name: "Chats", exact: true }).locator(".row", { hasText: named(who) })
     const says = (v, words) => v.page.getByRole("log").getByText(words)
     await step("taken out of a group, they are told in the chat with who did it, and it isn't unread", t, async () => {
@@ -870,6 +872,7 @@ await run({
 
   async email() {
     const sam = await person("sam"), next = `sammy${once}`, s = await inside(sam)
+    expects(s, /\/v1\/me\/email/)
     await step("my own address and what is none are refused", s, async () => {
       await s.go("/settings/account")
       await press(s, "Change").click()
