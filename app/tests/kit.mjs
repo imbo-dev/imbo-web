@@ -208,7 +208,11 @@ export async function run(parts) {
     } catch (e) {
       if (e.message !== "stop") failed.push(name), console.log(`FAIL ${name} — ${e.message.slice(0, 400)}`)
     }
-    for (const c of open.splice(0)) await c.close()
+    for (const c of open.splice(0)) {
+      // An answer still held on its way has no page to go to. The part may have closed it itself.
+      for (const x of [c, ...c.pages()]) await x.unrouteAll({ behavior: "ignoreErrors" }).catch(() => {})
+      await c.close()
+    }
     for (const p of kids.splice(0)) p.kill()
   }
   await browser.close()
