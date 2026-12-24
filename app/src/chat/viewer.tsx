@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react"
 import { ChevronLeft, ChevronRight, Download, Play, Share, X } from "lucide-react"
 import type { FileRef } from "@/data/contract"
 import { messageOf } from "@/data/layer"
-import { fetchedFile, fetchFile, fileUrl, mediaOf, PICTURE_SHOWN_BYTES, previewOf, typeOf } from "@/data/store"
+import { fetchedFile, fetchFile, fileUrl, mediaOf, PICTURE_SHOWN_BYTES, pictureTooBig, previewOf, typeOf } from "@/data/store"
 import { t } from "@/i18n"
 import { fileSize } from "@/lib/format"
 import { asWritten } from "@/lib/markdown"
@@ -21,7 +21,9 @@ const shut = () => setUi({ view: null })
 const step = (d: number) => setUi((u) => (u.view && u.view.files[u.view.i + d] ? { view: { ...u.view, i: u.view.i + d } } : {}))
 
 /** What it shows as; none for what only another program opens. */
-const showsAs = (f: FileRef) => mediaOf(f) ?? previewOf(f)
+const showsAs = (f: FileRef) => (mediaOf(f) === "video" && !pictureTooBig(f.cover ?? {}) ? "video" : mediaOf(f) === "image" && !pictureTooBig(f) ? "image" : undefined) ?? previewOf(f)
+/** Said of a picture or a cover that says it has more pixels than there is memory to open them in, which nothing here reads. */
+const tooBig = (f: FileRef) => !!mediaOf(f) && pictureTooBig(mediaOf(f) === "video" ? (f.cover ?? {}) : f)
 
 /** As a file for the phone's own sheet of apps; without its bytes, to see whether that takes such a file. */
 const asFile = (f: FileRef, blob?: Blob) => new File(blob ? [blob] : [], f.name, { type: typeOf(f) })
@@ -146,7 +148,7 @@ function Slide({ f, far, opened }: { f: FileRef; far: { current: boolean }; open
   const save = <span>{t("Save it and open it in another app.")}</span>
   if (!as || broken)
     return (
-      <None f={f} say={t("Can't show this kind of file")}>
+      <None f={f} say={tooBig(f) ? t("Couldn't read the picture") : t("Can't show this kind of file")}>
         {save}
       </None>
     )

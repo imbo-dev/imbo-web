@@ -278,6 +278,7 @@ export const zh = {
   "{n} more characters not shown": "还有 {n} 个字没显示",
   "1 more character not shown": "还有 1 个字没显示",
   // pictures and videos in messages
+  "Couldn't read the picture": "图没读出来",
   "Load image": "加载图片",
   "Play {name}": "播放{name}",
   "Downloading… {percent}%": "正在下载… {percent}%",

@@ -117,7 +117,8 @@ await run({
     await step("a file downloads under its name as it is, which is written out above it", v, async () => {
       const link = v.page.locator(".viewer a[download]")
       await link.waitFor()
-      assert.equal(await link.getAttribute("download"), await store(v, "(s) => Object.values(s.threads).flatMap((x) => x.data?.messages ?? []).flatMap((m) => m.files)[0].name"))
+      const names = await store(v, "(s) => Object.values(s.threads).flatMap((x) => x.data?.messages ?? []).flatMap((m) => m.files).map((f) => f.name)")
+      assert.ok(names.includes(await link.getAttribute("download")))
       assert.match(await link.getAttribute("download"), /\u202E/)
       assert.match(await v.page.locator(".viewer header b").textContent(), MARK)
     })
@@ -180,6 +181,21 @@ await run({
       assert.ok(Math.abs((await of(key)) - y) < 2)
       const no = await of(v.key("Don't allow"))
       assert.ok(no > y && no < 480)
+    })
+  },
+  async pics() {
+    const v = await hostile("main")
+    await v.page.locator(".shot, .filecard").first().waitFor()
+    await step("a picture that says it is 30,000 across is a card, not drawn", v, async () => {
+      const said = await store(v, "(s) => Object.values(s.threads).flatMap((x) => x.data?.messages ?? []).flatMap((m) => m.files).filter((f) => f.width)")
+      assert.ok(said.length > 0 && said.every((f) => f.width === 30_000))
+      assert.equal(await v.page.locator(".shot").count(), 0)
+      assert.ok((await v.page.locator(".filecard").count()) >= said.length)
+    })
+    await step("opened it says the picture couldn't be read, and can be saved", v, async () => {
+      await v.page.locator(".filecard", { hasText: "exe.png" }).first().click()
+      await v.page.locator(".v-none").waitFor()
+      assert.match(await v.page.locator(".v-none").innerText(), /Couldn't read the picture/)
     })
   },
   async words() {

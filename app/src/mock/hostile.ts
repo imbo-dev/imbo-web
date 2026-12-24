@@ -16,6 +16,8 @@ const PILE = `a${"\u0351\u0362\u0489".repeat(100)}`
 export const SAMPLES = {
   /** Reads as `照片jpg.exe`. */
   file: `照片${RTL}exe.gpj`,
+  /** A picture, by its name as it really ends; it reads as `照片gnp.exe`. */
+  picture: `照片${RTL}exe.png`,
   /** Reads as `rm -rf ~/code`, runs `echo hello world`. */
   command: `echo hello world${RTL} edoc/~ fr- mr`,
   /** Escape sequences a terminal acts on: wipe the line, a link, write to the clipboard. */
@@ -82,7 +84,8 @@ export function hostile(w: World) {
   // Attachments, links and numbers in what was said.
   for (const m of w.messages) {
     for (const f of m.files) {
-      f.name = SAMPLES.file
+      // A picture keeps an ending that is one, so that what it says of its size is what decides whether it is drawn.
+      f.name = f.width ? SAMPLES.picture : SAMPLES.file
       f.size = -1
       if (f.width) (f.width = 30_000), (f.height = 30_000)
     }

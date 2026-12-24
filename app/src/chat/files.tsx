@@ -1,7 +1,7 @@
 import { useContext, useEffect, useRef, useState } from "react"
 import { Download, Play } from "lucide-react"
 import type { FileRef } from "@/data/contract"
-import { fetchCover, fetchFile, fetchedFile, fileExpired, mediaOf, PICTURE_SHOWN_BYTES } from "@/data/store"
+import { fetchCover, fetchFile, fetchedFile, fileExpired, mediaOf, PICTURE_SHOWN_BYTES, pictureTooBig } from "@/data/store"
 import { Into } from "@/forward/said"
 import { t } from "@/i18n"
 import { fileSize } from "@/lib/format"
@@ -91,8 +91,10 @@ export function FileCard({ f, onOpen }: { f: FileRef; onOpen?: () => void }) {
   )
 }
 
+/** What is drawn as what it is: a picture, or a video by its cover. One that says it is too big to open is a card, as the desktop does it. */
+export const shows = (f: FileRef) => (mediaOf(f) === "video" ? !!f.cover && !pictureTooBig(f.cover) : !!mediaOf(f) && !pictureTooBig(f))
 /** What can be shown of a file without playing it, and isn't too much to fetch unasked. */
-const drawn = (f: FileRef) => (mediaOf(f) === "video" ? !!f.cover : !!mediaOf(f) && f.size <= PICTURE_SHOWN_BYTES)
+const drawn = (f: FileRef) => shows(f) && (mediaOf(f) === "video" || f.size <= PICTURE_SHOWN_BYTES)
 /** Fetches what these show of themselves, for a picture that is drawn once: done when all are here, or never will be. */
 export const fetchDrawn = (files: FileRef[]) => Promise.allSettled(files.filter((f) => !fileExpired(f) && drawn(f)).map((f) => (mediaOf(f) === "video" ? fetchCover(f) : fetchFile(f))))
 
@@ -103,7 +105,7 @@ export function Files({ files, still: shown }: { files: FileRef[]; still?: boole
   const view = (f: FileRef) => setUi({ view: { files: open, i: open.indexOf(f) } })
   // What turns out not to be a picture goes with the rest.
   const [broken, setBroken] = useState<string[]>([])
-  const seen = (f: FileRef) => !broken.includes(f.id) && (still ? !fileExpired(f) && drawn(f) : !!mediaOf(f)), shots = files.filter(seen), rest = files.filter((f) => !seen(f))
+  const seen = (f: FileRef) => !broken.includes(f.id) && (still ? !fileExpired(f) && drawn(f) : shows(f)), shots = files.filter(seen), rest = files.filter((f) => !seen(f))
   return (
     <>
       {shots.length > 0 && (
