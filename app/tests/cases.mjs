@@ -4448,9 +4448,13 @@ await run({
     const b = await inside("bob"), z = await inside("bob", { ...night, ...zh }), shards = () => api("bob", "GET", "/v1/agents").agents.filter((x) => x.title.startsWith("Shard")).length
     if (shards() < 40) stage("many", "bob", "40")
     const more = b.page.locator(".proj", { has: b.page.locator(".ses", { hasText: "Shard" }) }).getByRole("button", { name: /^\d+ more( idle)?$/ }), shows = b.page.locator(".ses", { hasText: "Shard" }).filter({ visible: true })
-    await step("3, 4: five minutes later those with nothing to do are one line, which opens and closes", b, async () => {
-      await b.page.clock.setSystemTime(Date.now() + 360_000)
+    await step("3, 4: four minutes later they are all listed, six minutes later those with nothing to do are one line, which opens and closes", b, async () => {
+      const at = api("bob", "GET", "/v1/agents").agents.filter((x) => x.title.startsWith("Shard")).map((x) => Date.parse(x.state_at ?? x.last_message_at ?? x.last_online_at))
+      await b.page.clock.setSystemTime(Math.min(...at) + 240_000)
       await b.go("/sessions")
+      await until("all of them show", async () => (await shows.count()) >= 40)
+      await b.page.clock.setSystemTime(Math.max(...at) + 360_000)
+      await b.page.reload()
       await more.waitFor()
       must(Number((await more.innerText()).match(/\d+/)[0]) >= 40, `how many there are: ${await more.innerText()}`)
       must(!(await shows.count()), "none of them shows")
