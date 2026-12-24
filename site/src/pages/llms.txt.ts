@@ -1,5 +1,6 @@
 import { install, links, minMac } from "../config/links";
 import { live, type Tool } from "../config/tools";
+import { download } from "../copy/download";
 import { en } from "../copy/en";
 
 const names = (is: (t: Tool) => unknown) => live.filter(is).map((t) => t.name).join(", ");
@@ -14,6 +15,8 @@ Install the command line. It signs you in with an email code and connects the co
 \`\`\`
 ${install}
 \`\`\`
+
+${download.en.steps.server.map((x, i) => i % 2 ? `\`${x}\`` : x).join("")}
 
 - Works with: ${live.map((t) => t.name).join(", ")}. Both sides can use different tools.
 - On your phone: say yes or no before a session runs a command or changes files (${names((t) => t.asks)}), and start new sessions (${names((t) => t.opens)}; Antigravity CLI also needs Herdr Core on that computer).

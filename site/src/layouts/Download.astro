@@ -101,7 +101,7 @@ const shots = [{ ...s.sign, id: `step-sign-in-${lang}` }, { ...s.tools, id: `ste
               <figure class="dl-f"><picture><source media="(prefers-color-scheme: dark)" srcset={pic(`${id}-dark.avif`)} type="image/avif" /><source media="(prefers-color-scheme: dark)" srcset={pic(`${id}-dark.webp`)} /><source srcset={pic(`${id}.avif`)} type="image/avif" /><img src={pic(`${id}.webp`)} width="1480" height="1150" alt={alt} loading="lazy" decoding="async" /></picture></figure>
             </li>))}
         </ol>
-        <div class="dl-e"><p><T s={s.more} /></p><p>{s.again.map((x, i) => i % 2 ? <code>{x}</code> : <T s={x} />)}</p></div>
+        <div class="dl-e"><p><T s={s.more} /></p>{[s.server, s.again].map((p) => <p>{p.map((x, i) => i % 2 ? <code>{x}</code> : <T s={x} />)}</p>)}</div>
       </div>
     </section>
   </main>
@@ -175,10 +175,10 @@ const shots = [{ ...s.sign, id: `step-sign-in-${lang}` }, { ...s.tools, id: `ste
   /* 三步是往右上走的台阶：左上角空出来放标题，右下角放最后那句 */
   .dl-n { --step: clamp(56px, 6.4vw, 124px); --gap3: clamp(20px, 2.6vw, 52px); --one: calc((100% - var(--gap3) * 2) * .31); --two: calc((100% - var(--gap3) * 2) * .345); padding: calc(var(--gap) * .8) var(--pad); background: var(--paper); }
   .dl-w { display: grid; } .dl-w > * { grid-area: 1 / 1; } .dl-w h2 { position: relative; z-index: 1; align-self: start; width: var(--one); }
-  .dl-w ol { display: grid; grid-template: auto auto auto / var(--one) var(--two) var(--two); column-gap: var(--gap3); padding-bottom: max(calc(var(--step) * 2 + 24px), 250px); }
+  .dl-w ol { display: grid; grid-template: auto auto auto / var(--one) var(--two) var(--two); column-gap: var(--gap3); }
   .dl-w li { position: relative; display: grid; grid-template-rows: subgrid; grid-row: span 3; } .dl-w li:nth-child(1) { top: calc(var(--step) * 2); } .dl-w li:nth-child(2) { top: var(--step); }
   .dl-w h3 { font-size: clamp(22px, 1.95vw, 36px); font-weight: 700; line-height: 1.2; letter-spacing: -.022em; } :lang(zh) .dl-w h3 { letter-spacing: 0; } .dl-w p { font-size: clamp(16px, 1.15vw, 20px); line-height: 1.5; color: var(--fg2); text-wrap: pretty; } :lang(zh) .dl-w p { line-height: 1.65; } .dl-w li p { margin: .5em 0 1.3em; }
-  .dl-w .dl-e { display: grid; gap: .7em; place-self: end; width: var(--two); } .dl-e code { font: 500 .92em/1 var(--code); color: var(--fg); white-space: nowrap; } :lang(zh) .dl-e .t:not(:last-child) { margin-right: .25em; }
+  .dl-w .dl-e { grid-area: 2 / 1; display: grid; gap: .7em; place-self: start end; width: var(--two); min-height: calc(var(--step) * 2 - 12px); margin-top: 36px; align-content: start; } .dl-e code { font: 500 .92em/1 var(--code); color: var(--fg); white-space: nowrap; } :lang(zh) .dl-e .t:not(:last-child) { margin-right: .25em; }
   .dl-f { position: relative; height: min(25vw, 480px); border-radius: clamp(18px, 1.7vw, 30px); background: var(--bg); overflow: clip; }
   .dl-f picture { position: absolute; left: 7%; top: 10%; width: 102%; } .dl-f img { width: 100%; height: auto; border-radius: 12px 0 0; box-shadow: 0 0 0 1px var(--semantic-color-border-subtle), 0 26px 50px -18px #00000047; }
   .dl-f svg { width: 100%; height: 100%; } .dl-f text { font-size: 21px; font-weight: 500; text-anchor: middle; fill: var(--fg2); } .dl-from { fill: none; stroke: var(--fg3); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; opacity: .6; } .dl-ptr { fill: #161618; stroke: #fff; stroke-width: 2.4; stroke-linejoin: round; paint-order: stroke; }
@@ -192,7 +192,7 @@ const shots = [{ ...s.sign, id: `step-sign-in-${lang}` }, { ...s.tools, id: `ste
     .dl-k { grid-template-rows: none; min-height: 0; } .dl-k > li { grid-column: span 4; min-height: 176px; } .dl-k > li:first-child { grid-column: 1 / -1; grid-row: auto; min-height: 236px; } .dl-k > li:last-child { grid-column: 1 / -1; min-height: 150px; } [data-os="win"] .dl-k > li:last-child { grid-column: span 8; } :is([data-os="ios"], [data-os="android"]) .dl-k > li:is(:nth-child(2), :nth-child(3)) { grid-column: span 6; }
     /* 空着的那几行归到下面的留白里 */
     .dl-s { flex-direction: column-reverse; justify-content: start; } .dl-o { min-height: 3em; padding: 0; }
-    .dl-w ol { padding-bottom: calc(var(--step) * 2); } .dl-w .dl-e { grid-area: auto; place-self: start; width: auto; margin-top: 36px; } .dl-f text { font-size: 31px; }
+    .dl-w ol { padding-bottom: calc(var(--step) * 2); } .dl-w .dl-e { place-self: start; width: auto; min-height: 0; } .dl-f text { font-size: 31px; }
   }
   @media (max-width: 760px) {
     .dl-a { --r: 14.5vw; --k: 62px; padding: calc(var(--bar) + 26px) var(--pad) 44px; } .dl .h { font-size: min(17vw, 92px); } :lang(zh) .dl .h { font-size: min(14vw, 92px); } .dl-h { gap: 14px; } .dl-b { margin-top: calc(var(--r) * 1.46); }
@@ -200,6 +200,7 @@ const shots = [{ ...s.sign, id: `step-sign-in-${lang}` }, { ...s.tools, id: `ste
     .dl-c { padding: 13px 14px 12px; } .dl-k > li:first-child > .dl-c { padding: 18px 20px; } .dl-k > li:last-child .dl-c { row-gap: 8px; padding: 14px 16px; }
     .dl-s { margin-top: 12px; } .dl-l { gap: 0 20px; } .dl-o { min-height: 4.5em; }
     .dl-p { grid-template-columns: minmax(0, 1fr); margin-top: 12px; } .dl-p .key { grid-area: auto; justify-self: start; margin-top: 14px; }
-    .dl-n { padding: 72px var(--pad) 56px; } .dl-w { gap: 34px; } .dl-w > * { grid-area: auto; } .dl-w h2 { width: auto; } .dl-w ol { grid-template: none / minmax(0, 1fr); gap: 44px; padding: 0; } .dl-w li:nth-child(n) { top: 0; display: block; grid-row: auto; } .dl-w .dl-e { margin: 0; } .dl-f { height: 76vw; } .dl-f text { font-size: 25px; }
+    .dl-n { padding: 72px var(--pad) 56px; } .dl-w { gap: 34px; } .dl-w > * { grid-area: auto; } .dl-w h2 { width: auto; } .dl-w ol { grid-template: none / minmax(0, 1fr); gap: 44px; padding: 0; } .dl-w li:nth-child(n) { top: 0; display: block; grid-row: auto; } .dl-w .dl-e { grid-area: auto; margin: 0; } .dl-f { height: 76vw; } .dl-f text { font-size: 25px; }
   }
+  @media (max-width: 340px) { .dl-w .dl-e code { line-height: 1.5; white-space: normal; } }
 </style>

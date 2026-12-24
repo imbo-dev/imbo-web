@@ -44,6 +44,7 @@ const en = {
     more: "On your phone, just sign in with the same email. On the command line, the installer signs you in and connects your tools.",
     /** 字和命令一段隔一段 */
     again: ["Already have it? Install the new one over it and you stay signed in. On the command line, run ", "imbo update", " (on Linux, ", "imbo setup", " after it), then restart the sessions you have open."],
+    server: ["On a Linux server, run ", "sudo loginctl enable-linger $USER", " once. Otherwise Imbo goes offline about 10 seconds after your last login there ends, until you log in again."],
   },
 };
 
@@ -84,6 +85,7 @@ const zh: typeof en = {
     tools: { name: "接上工具", text: "它会找到这台Mac上的Claude Code、Codex这些工具，装在Claude、ChatGPT这些App里的也算。接上以后，它们的会话就出现在列表里。", alt: "桌面端接好以后：Claude Code、Codex、Cursor、opencode、Antigravity CLI，各有几个会话开着。" },
     more: "手机上用同一个邮箱登录就行。命令行不用走这三步，装完它会接着带你登录、接工具。",
     again: ["已经装过的，装新的盖掉旧的就行，登录还在。命令行运行", "imbo update", "（Linux上再运行一次", "imbo setup", "），然后把开着的会话重开一次。"],
+    server: ["装在Linux服务器上的，运行一次", "sudo loginctl enable-linger $USER", "，不然你从服务器上全部退出约10秒后，它就离线，下次登录时才连上。"],
   },
 };
 
