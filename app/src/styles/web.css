@@ -221,7 +221,7 @@
 .tab-n { display: inline-grid; } .tab-n::after { content: attr(data-name); height: 0; overflow: hidden; visibility: hidden; font-weight: 600; }
 /* 骨架一行多高，照要来的那种行 */
 .bones.is-list { gap: 0; padding-block: 0; } .wide .bones.is-list > div { height: 40px; } .wide :is(.bones.is-tall, .set-c .bones) > div { height: 56px; } .phone .bones.is-list > div { height: 56px; } .phone .set-c .bones.is-list > div { height: 64px; } .phone .bones.is-tall > div { height: 72px; }
-.wide :is(.list, .people) .bones { padding-inline: calc(var(--col) + var(--in)); } .bones.is-tall i { width: 40px; height: 40px; border-radius: 50%; } .phone .bones.is-tall i { width: 48px; height: 48px; }
+.wide :is(.list, .people) .bones { padding-inline: calc(var(--col) + var(--inset)); } .bones.is-tall i { width: 40px; height: 40px; border-radius: 50%; } .phone .bones.is-tall i { width: 48px; height: 48px; }
 .wide .bones-t { padding: 0 var(--col) 8px; } .wide .bones-t i { height: 28px; } .bones-t + .bones::before { content: ""; width: 96px; height: 12px; margin: 10px 0; border-radius: 6px; background: var(--semantic-color-surface-selected); animation: bone 1.4s ease-in-out infinite; } .phone .bones-t + .bones::before { margin-block: 14px; }
 /* 一眨眼就好的事不闪那一下：等过了三分之一秒才变淡、才转圈 */
 .key.is-busy { transition: opacity .2s .3s; } .well > .spin { animation: fade .2s .3s both; }

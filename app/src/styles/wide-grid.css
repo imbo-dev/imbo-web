@@ -11,7 +11,7 @@
    输入框　列表上方和弹框里 40，整页和登录里 48
    间距　　4 的倍数；图标和字、两行字之间可以用 2
    圆角　　外圆角＝内圆角＋间距：菜单 12 里面 8 隔 4，输入框 16 里面 8 隔 8，快速查找 16 里面 8 隔 8 */
-.wide { --col: 12px; --in: 8px; }
+.wide { --col: 12px; --inset: 8px; }
 .wide :is(.bar, .list, .people, .side) { box-sizing: border-box; } .wide :is(.rail, .list, .people) { border-right: 0; box-shadow: .5px 0 0 var(--semantic-color-border-subtle); } .wide .side { border-left: 0; box-shadow: -.5px 0 0 var(--semantic-color-border-subtle); }
 
 /* 图标键 */
@@ -20,22 +20,22 @@
 .wide .re .ghost { width: 24px; height: 24px; } .wide .re .ghost > svg { width: 16px; height: 16px; }
 
 /* 左栏：搜索、筛选、项目、会话 */
-.wide .search { min-height: 40px; padding-inline: var(--in); } .wide .search > svg { width: 20px; height: 20px; }
+.wide .search { min-height: 40px; padding-inline: var(--inset); } .wide .search > svg { width: 20px; height: 20px; }
 .wide .list .tabs button { padding: 0 8px !important; } .wide .tabs em { margin-left: 4px; }
-.wide .proj { padding: 0 var(--col) 12px; } .wide .proj-t { padding-left: var(--in) !important; } .wide .proj-t > svg { width: 20px; height: 20px; }
-.wide .ses { height: 40px; padding: 0 var(--in) !important; } .wide .ses.has-prev { height: 56px; } .wide .ses-t .prev { line-height: 20px; } .wide .ses.has-prev .ses-t { line-height: 20px; } .wide .ses > .unread { margin-left: -4px; } .wide .proj-t > span:not(.proj-a) { margin-left: -4px; } .wide .proj-t:not([aria-expanded="false"]) > span:not(.proj-a) { margin-right: -8px; }
+.wide .proj { padding: 0 var(--col) 12px; } .wide .proj-t { padding-left: var(--inset) !important; } .wide .proj-t > svg { width: 16px; height: 16px; margin: 0 -3px 0 -6px; } .wide .proj-a { width: 12px; height: 12px; }
+.wide .ses { height: 40px; padding: 0 var(--inset) !important; } .wide .ses.has-prev { height: 56px; } .wide .ses-t .prev { line-height: 20px; } .wide .ses.has-prev .ses-t { line-height: 20px; } .wide .ses > .unread { margin-left: -4px; } .wide .proj-t > span:not(.proj-a) { margin-left: -4px; } .wide .proj-t:not([aria-expanded="false"]) > span:not(.proj-a) { margin-right: -8px; }
 .wide .ses-t .prev { animation: fade .22s .06s both; }
-.wide .fold { gap: 8px; width: 100%; height: 32px; padding: 0 var(--in) !important; } .wide .fold svg { width: 20px; height: 16px; }
+.wide .fold { gap: 12px; width: 100%; height: 32px; padding: 0 var(--inset) !important; } .wide .fold svg { width: 20px; height: 16px; }
 
 /* 左栏：私聊、联系人 */
-.wide .rows { padding: 0 var(--col) 12px; } .wide .rows.is-top { padding-bottom: 0; } .wide .row { height: 56px; padding: 0 var(--in) !important; } .wide .row-main { gap: 0; }
+.wide .rows { padding: 0 var(--col) 12px; } .wide .rows.is-top { padding-bottom: 0; } .wide .row { height: 56px; padding: 0 var(--inset) !important; } .wide .row-main { gap: 0; }
 
 /* 左栏：一个群 */
 .wide .chans { padding: 0 var(--col) 12px; } .wide .chans section { gap: 0; } .wide .chans section + section { margin-top: 8px; } .wide .chans .folds > div { margin-inline: -12px; padding-inline: 12px; }
-.wide .chan { height: 40px; padding: 0 var(--in) !important; } .wide .chan > svg { width: 20px; height: 20px; } .wide .chan > svg:last-child { width: 16px; height: 16px; } .wide .chan.has-dot::before { left: -12px; }
-.wide .g-name { gap: 4px; } .wide .cat { height: 32px; } .wide .cat > button:first-child { height: 32px; padding: 0 var(--in) !important; }
+.wide .chan { height: 40px; padding: 0 var(--inset) !important; } .wide .chan > svg { width: 20px; height: 20px; } .wide .chan > svg:last-child { width: 16px; height: 16px; } .wide .chan.has-dot::before { left: -12px; }
+.wide .g-name { gap: 4px; } .wide .cat { height: 32px; } .wide .cat > button:first-child { height: 32px; padding: 0 var(--inset) !important; }
 .wide .chan.is-topic { height: 32px; margin-left: 28px; } .wide .elbow { left: -10px; top: -9px; width: 13px; height: 25px; } .wide .is-topic + .is-topic .elbow { top: -20px; height: 36px; }
-.wide .knock { height: 40px; margin-bottom: 8px !important; padding: 0 var(--in) !important; } .wide .knock > .avatar { --size: 20px !important; }
+.wide .knock { height: 40px; margin-bottom: 8px !important; padding: 0 var(--inset) !important; } .wide .knock > .avatar { --size: 20px !important; }
 
 /* 右栏 */
 /* 频道右栏三个标签的第一样东西，看得见的上沿都离分隔线 20，和它离左边一样 */

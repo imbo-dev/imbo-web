@@ -272,11 +272,7 @@ export function Directory({ s, u, dev, at }: { s: State; u: Ui; dev: Dev; at?: s
           const shut = view === "all" && s.spots.shut.includes(p.key), n = p.sessions.length + p.openings.length, news = shut ? newsOf(s, p, at) : 0
           const title = (
             <>
-              {view === "all" && (
-                <span className="proj-a">
-                  <I of={ChevronDown} size={14} />
-                </span>
-              )}
+              <span className="proj-a">{view === "all" && <I of={ChevronDown} size={14} />}</span>
               <I of={Folder} size={15} />
               <b title={p.folder}>{p.folder}</b>
               {lost ? (
