@@ -200,19 +200,23 @@
 /* A line thinner than a dot of the screen isn't drawn there either. */
 @media (resolution < 2dppx) { .news::before, .news::after { height: 1px; } }
 /* The thin line round a card, and the one in a box to write in, are shadows, and Firefox draws no straight side inside that is thinner
-   than 1px, nor outside than a dot of the screen. There they are that wide, at half the colour: as much as the others show of them. */
+   than 1px, nor outside than a dot of the screen; Safari draws two of the four where a dot is 1px. There they are that wide, at half
+   the colour: as much as Chrome shows of them. */
 :root, [data-theme] { --hair: .5px var(--semantic-color-border-strong); --hair-in: var(--hair); }
-@supports (-moz-appearance: none) {
-  :root, [data-theme] {
-    --hair-in: 1px color-mix(in srgb, var(--semantic-color-border-strong) 50%, transparent);
-    --well-shadow: inset 0 0 0 1px color-mix(in srgb, var(--semantic-color-border-subtle) 50%, transparent), inset 0 2px 3px var(--semantic-color-key-well);
+@supports (-moz-appearance: none) or (hanging-punctuation: first) {
+  /* The second is so in Firefox alone, on any screen. */
+  @media (resolution < 2dppx), (min--moz-device-pixel-ratio: 0) {
+    :root, [data-theme] {
+      --hair-in: 1px color-mix(in srgb, var(--semantic-color-border-strong) 50%, transparent);
+      --well-shadow: inset 0 0 0 1px color-mix(in srgb, var(--semantic-color-border-subtle) 50%, transparent), inset 0 2px 3px var(--semantic-color-key-well);
+    }
+    .code-long.is-long::after { box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--semantic-color-border-strong) 50%, transparent); }
+    .skin-p { box-shadow: inset 0 0 0 1px #0000001a; } .tile .by { box-shadow: inset 0 0 0 1px #00000010, 0 0 0 1.5px var(--face); }
   }
   @media (resolution < 2dppx) {
     :root, [data-theme] { --hair: var(--hair-in); }
-    .wide .side { box-shadow: -1px 0 0 color-mix(in srgb, var(--semantic-color-border-subtle) 50%, transparent); }
+    .wide :is(.rail, .list, .people, .side) { --edge: 1px; box-shadow: var(--edge) 0 0 color-mix(in srgb, var(--semantic-color-border-subtle) 50%, transparent); } .wide .side { --edge: -1px; }
   }
-  .code-long.is-long::after { box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--semantic-color-border-strong) 50%, transparent); }
-  .skin-p { box-shadow: inset 0 0 0 1px #0000001a; } .tile .by { box-shadow: inset 0 0 0 1px #00000010, 0 0 0 1.5px var(--face); }
 }
 /* One card at a time: a dialog opened from another stands in its place, over the same dimmed page. */
 .scrim:not(.is-leaving):has(~ .scrim:not(.is-leaving)) > .modal { visibility: hidden; } .scrim:not(.is-leaving) ~ .scrim { background: none; }
