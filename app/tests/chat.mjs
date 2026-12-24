@@ -956,7 +956,8 @@ await run({
     const comes = async (what, opens) => {
       await a.page.route(slow, async (r) => (await rest(8000), r.continue().catch(() => {})))
       await opens()
-      await line.getByText("2 new messages").waitFor({ timeout: 15_000 })
+      // One that was asked for before is waited for first, and takes as long.
+      await line.getByText("2 new messages").waitFor({ timeout: 25_000 })
       must(await line.evaluate((el, words) => el.nextElementSibling.textContent.includes(words), `${what} one (${once})`), "the line is over the first of them")
       await a.page.unroute(slow)
       await still(a)

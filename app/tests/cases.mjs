@@ -973,8 +973,11 @@ await run({
         await more.waitFor()
         near((await box_(card)).height, 262, "how much of it shows")
         await plain(m, card)
-        const [k, t] = [await box_(more), await box_(m.locator(".m-foot time"))]
-        must(k.x + k.width < t.x && Math.abs(k.y + k.height / 2 - t.y - t.height / 2) <= 2, "they are on one line")
+        // Both of one moment: it may still be on its way up.
+        await until("they are on one line", async () => {
+          const [k, t] = [await box_(more), await box_(m.locator(".m-foot time"))]
+          return k.x + k.width < t.x && Math.abs(k.y + k.height / 2 - t.y - t.height / 2) <= 2
+        })
         await v.snap(`bare-long-${tag[0]}`)
         await more.click()
         await until("all of it shows", async () => (await box_(card)).height > 400)
