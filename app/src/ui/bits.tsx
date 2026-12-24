@@ -312,12 +312,12 @@ export const BarBones = () => (
     <span />
   </span>
 )
-/** Something couldn't be fetched, where it would have been. */
-export const Failed = ({ why, again }: { why: string; again: () => void }) => (
+/** Something couldn't be fetched or shown, where it would have been. */
+export const Failed = ({ why, again, act = t("Try again") }: { why: string; again: () => void; act?: string }) => (
   <div className="mem-none is-failed" role="alert">
     <p>{why}</p>
     <Key look="plain" sm onClick={again}>
-      {t("Try again")}
+      {act}
     </Key>
   </div>
 )

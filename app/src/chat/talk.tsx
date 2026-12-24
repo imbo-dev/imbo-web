@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, type DragEvent, type ReactNode } from "react"
 import { Archive, Ban, Paperclip, UserX, type LucideIcon } from "lucide-react"
-import { unblock, type State } from "@/data/store"
+import { loadThread, unblock, type State } from "@/data/store"
 import { t } from "@/i18n"
 import { OpeningFoot } from "@/new/opening"
-import { Key, Offline, Slot, Swap, useHeight } from "@/ui/bits"
+import { Failed, Key, Offline, Slot, Swap, useHeight } from "@/ui/bits"
+import { Guard } from "@/ui/guard"
 import { I } from "@/ui/icons"
 import { attempt, setUi, toast, type Dev, type Ui } from "@/ui/state"
 import { addFiles, Composer } from "./composer"
@@ -83,11 +84,26 @@ function emptyOf(s: State, { kind, name, x }: Subject) {
   if (closed(s, x)) return x.wakeable ? t("It's closed. Message it and it opens on that computer.") : t("It's closed. Messages wait until it's open again.")
 }
 
+type Shown = { s: State; u: Ui; sub: Subject; dev: Dev; head?: ReactNode; dock?: { k: string; node: ReactNode }; listed?: boolean; branches?: boolean; slim?: boolean }
+/** One that can't be drawn says so under its own name, and all around it goes on. */
+export const Talk = (x: Shown) => (
+  <Guard
+    lost={(again) => (
+      <div className="t-box">
+        <div className="mem-none is-failed is-mid">
+          <Failed why={t("This page didn't open.")} again={() => (void loadThread(x.sub.key), again())} />
+        </div>
+      </div>
+    )}
+  >
+    <Said {...x} />
+  </Guard>
+)
 /**
  * `head`: over what is said; `dock`: what stands at the foot in place of the box, `k` telling one from another. `listed`:
  * who gets what is said stands beside it. `branches`: topics can be opened from its messages. `slim`: in the narrow column, beside a chat that says it is offline.
  */
-export function Talk({ s, u, sub, dev, head, dock, listed, branches, slim }: { s: State; u: Ui; sub: Subject; dev: Dev; head?: ReactNode; dock?: { k: string; node: ReactNode }; listed?: boolean; branches?: boolean; slim?: boolean }) {
+function Said({ s, u, sub, dev, head, dock, listed, branches, slim }: Shown) {
   const { key, opening } = sub, shut = shutOf(s, sub), phone = dev === "p"
   const picking = u.pick?.key === key && !u.pick.out, seeking = u.seek?.key === key
   const says = !shut && !opening && !(sub.c?.kind === "topic" && sub.c.state === "closed")

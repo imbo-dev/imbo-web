@@ -78,11 +78,20 @@ function titleOf(s: State, path: string) {
   return name ? `${name} · Imbo` : "Imbo"
 }
 
-const Stuck = ({ why, again }: { why: string; again: () => void }) => (
+const Stuck = (x: { why: string; again: () => void; act?: string }) => (
   <div className="mem-none is-failed is-mid is-page">
-    <Failed why={why} again={again} />
+    <Failed {...x} />
   </div>
 )
+/** In place of all of it, when it can't be drawn. */
+export function Broken() {
+  const u = useUi()
+  return (
+    <Ground dev={useDev()} theme={themeOf(u)} size={u.size}>
+      <Stuck why={t("This page didn't open.")} again={() => location.reload()} act={t("Reload")} />
+    </Ground>
+  )
+}
 
 export function App() {
   const s = useStore(), u = useUi(), now = usePath() + location.search, dev = useDev(), { lang } = useLanguage()

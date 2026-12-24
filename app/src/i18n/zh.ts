@@ -4,6 +4,8 @@ export const zh = {
   // states
   "Loading": "正在加载",
   "Try again": "再试一次",
+  "This page didn't open.": "这一页没打开。",
+  "Reload": "重新载入",
   // cards
   "Copied": "已复制",
   "Copy": "复制",

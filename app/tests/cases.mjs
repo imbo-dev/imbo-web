@@ -896,6 +896,78 @@ await run({
   },
 
   // Something the server said that can't be drawn: a time that is none, which this page throws at.
+  async broken() {
+    const { group, channel, topic } = kept(), a = await inside("alice"), p = await inside("alice", { ...small, ...zh }), [words, other] = [`Broken (${once})`, `Whole (${once})`], no = "This page didn't open."
+    stage("say", "carol", "alice", other)
+    stage("say", "bob", "alice", words)
+    for (const v of [a, p]) {
+      expects(v, /no such time/)
+      await v.page.addInitScript(() => {
+        for (const how of ["toLocaleTimeString", "toLocaleDateString"]) {
+          const was = Date.prototype[how]
+          Date.prototype[how] = function (...x) {
+            if (isNaN(this)) throw new Error("no such time")
+            return was.apply(this, x)
+          }
+        }
+      })
+    }
+    const spoils = (v, where, change) =>
+      v.page.route(where, async (r) => {
+        const response = await r.fetch(), json = await response.json()
+        change(json)
+        await r.fulfill({ response, json })
+      })
+    const all = (json) => json.messages?.forEach((m) => (m.created_at = "none")), its = (v) => v.page.getByRole("region", { name: "bob", exact: true })
+    const id = (name) => api("alice", "GET", "/v1/conversations").conversations.find((c) => c.peer?.id === idOf(name)).id, of = (id) => new RegExp(`/v1/conversations/${id}/messages`)
+    await step("1: a chat that can't be drawn says so under its name, and the list goes on", a, async () => {
+      await spoils(a, of(id("bob")), all)
+      await a.go(`/chats/${id("bob")}`)
+      await its(a).getByRole("alert").getByText(no).waitFor()
+      await its(a).getByText("bob", { exact: true }).first().waitFor()
+      await row(a, "carol").click()
+      await msg(a, other).waitFor()
+      await sends(a, `Goes on (${once})`)
+      await none(a.text(no))
+      await row(a, "bob").click()
+      await its(a).getByText(no).last().waitFor()
+    })
+    await step("2: asked again it is there, once it can be drawn", a, async () => {
+      await Promise.all([a.page.waitForResponse(of(id("bob"))), press(a, "Try again").click()])
+      await its(a).getByText(no).last().waitFor()
+      await a.page.unrouteAll({ behavior: "ignoreErrors" })
+      await press(a, "Try again").click()
+      await msg(a, words).waitFor()
+      await sends(a, `And here (${once})`)
+    })
+    await step("3: a topic that can't leaves its channel as it is", a, async () => {
+      await spoils(a, of(topic), all)
+      await a.go(`/groups/${group}/${channel}/${topic}`)
+      await a.page.getByRole("complementary", { name: "Topic" }).getByText(no).waitFor()
+      await sends(a, `Beside it (${once})`)
+      await a.page.unrouteAll({ behavior: "ignoreErrors" })
+    })
+    await step("4: on a phone, in Chinese, the way back is there", p, async () => {
+      await spoils(p, of(id("bob")), all)
+      await p.go(`/chats/${id("bob")}`)
+      await p.text("这一页没打开。").waitFor()
+      await press(p, "再试一次").waitFor()
+      await p.key("返回").click()
+      await p.page.getByText("carol", { exact: true }).first().click()
+      await msg(p, other).waitFor()
+      await p.page.unrouteAll({ behavior: "ignoreErrors" })
+    })
+    await step("5: when nothing can be drawn there is a page that can be loaded again", a, async () => {
+      await spoils(a, /\/v1\/conversations(\?|$)/, (json) => json.conversations.forEach((c) => c.last && (c.last.created_at = "none")))
+      await a.go(`/chats/${id("carol")}`)
+      await a.text(no).waitFor()
+      await a.snap("broken")
+      await a.page.unrouteAll({ behavior: "ignoreErrors" })
+      await press(a, "Reload").click()
+      await msg(a, other).waitFor()
+    })
+  },
+
   async tc431() {
     const a = await inside("alice"), { group, main, first } = kept(), theirs = `T431 today (${once})`, mine = `T431 (${once}) ${"a".repeat(2100 - 12 - once.length + 4)}`, card = a.sheet().locator(".shotcard"), of = (words) => card.locator(".m", { hasText: words }).first()
     const day = (back) => new Date(Date.now() - back * 86_400_000)
