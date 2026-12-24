@@ -1,81 +1,129 @@
 import { useSyncExternalStore } from "react"
-import type { Accepted, Account, Area, Billing, Block, Contact, ContactShare, Conversation, ConversationPrefs, Device, FileRef, Group, Message, MyAgent, Request, SentRequest, ShareLevel, Uploaded } from "./contract"
-import { ApiError, noAnswer, type DataLayer, type Page, type Plan, type ReportReason } from "./layer"
-import { online } from "./online"
+import { kindOf } from "@/lib/file-kind"
+import { partOf } from "@/lib/part"
+import { videoCover } from "@/lib/picture"
+import type { Accepted, Account, AccountRef, Activity, AgentRef, Ask, Block, Change, Channels, Contact, ContactShare, Conversation, ConversationPrefs, Device, FileRef, Group, GroupHit, InReplyTo, Message, MyAgent, Program, Receipt, ReportReason, Request, SentRequest, ShareLevel, Spawn, Uploaded, TopicDraft } from "./contract"
+import { ApiError, messageOf, noAnswer, type DataLayer, type Named, type Page, type Picked, type Start } from "./layer"
+import { onHeard, online } from "./online"
 import { t } from "@/i18n"
-import { shrinkPicture, videoCover } from "@/lib/picture"
-import { navigate } from "@/lib/router"
 
-// The only module components read data from. It loads what the pages show through the data layer, keeps it in one
-// state object, and refreshes the chat and session lists and an open chat every 10 s, an open session with the session
-// list every 3 s, while the tab is visible (docs/DESIGN.md「网页的界面状态」). A 401 anywhere signs the page out.
+// The only module components read data from. It loads what the page shows from the server, keeps it in one state object,
+// and while the page is visible fetches again what the server says changed (FLOW-LIVE); it also refreshes the lists and an
+// open chat every 10 s, an open session with the session list every 3 s; a page shown again catches up at once
+// (docs/DESIGN.md「网页的界面状态」), but a group's channels only once it is opened. A 401 anywhere goes back to sign-in.
 
-/**
- * The demo fixtures and their panel (src/mock), only in a `VITE_USE_MOCK=1` build. This is the one place the switch is
- * read, and it has to sit right at the import: a normal build then leaves the demo files out of dist entirely.
- */
+/** The mock build shows made-up data and has its own controls (src/mock). */
 export const demo = import.meta.env.VITE_USE_MOCK === "1" ? import("@/mock") : undefined
-const layer: Promise<DataLayer> = demo ? demo.then((m) => m.mock) : Promise.resolve(online)
-/** Set before anything signed-in renders: the first /v1/me waits for it. */
-let api: DataLayer
+let api: DataLayer = online
 
 export type Load<T> = { status: "loading" } | { status: "error"; error: ApiError } | { status: "ready"; data: T }
 export type Thread = { messages: Message[]; hasMore: boolean; older: "idle" | "loading" | "error" }
 /**
- * `c:<conversation ID>` for a chat, `a:<agent ID>` for everything one of my sessions sent and received, `n:<account ID>`
- * for a chat with a contact that starts with the message being written (FLOW-WEB-CHAT S1).
+ * `c:<conversation ID>` for a chat, a channel, a topic or a huddle; `a:<agent ID>` for everything one of my sessions sent
+ * and received; `p:<account ID>` for a chat with a contact before its first message, and `t:<message ID>` for a topic before
+ * the first thing said in it: nothing to fetch, and sending moves it to the conversation it starts.
  */
-export type ThreadKey = `c:${number}` | `a:${string}` | `n:${number}`
+export type ThreadKey = `c:${number}` | `a:${string}` | `p:${number}` | `t:${number}`
+/** Nothing of it is on the server yet. */
+const unborn = (key: ThreadKey) => key.startsWith("p:") || key.startsWith("t:")
 /**
- * A message this page is sending or couldn't send. Retrying reuses `cid` (`client_msg_id`), so the server stores it
+ * A message this App is sending or couldn't send. Retrying reuses `cid` (`client_msg_id`), so the server stores it
  * once. `id` is the server's message number once stored; the entry goes away when that message is in the thread.
+ * `inReplyTo`: the message it replies to; a retry still replies to it.
  */
-export type Outgoing = { cid: string; to: string; body: string; files: FileRef[]; status: "sending" | "failed"; error?: ApiError; id?: number; reply?: Quote }
-/** What a reply shows of the message it answers (FLOW-REPLY); only `id` when I can't see that one. */
-export type Quote = NonNullable<Message["quote"]>
-/** A file for the next message in a thread: uploading, uploaded (`ref`), or not sendable (`error`, said for people). */
-export type Attachment = { key: string; file: File; ref?: FileRef; error?: string }
+export type Outgoing = {
+  cid: string
+  to: string
+  body: string
+  files: FileRef[]
+  status: "sending" | "failed"
+  /** When it was sent from this App, the time on its route line until the server's copy takes its place. */
+  at: string
+  error?: ApiError
+  id?: number
+  inReplyTo?: InReplyTo
+  /** Whom it names, by ID. */
+  mentions?: Named[]
+  /** A topic's or a huddle's first message: who is in it from the start. */
+  opens?: { sessions: string[]; accounts: number[]; title?: string }
+}
+/** A file for the next message in a thread: uploading, uploaded (`file`), or not uploaded (`error`, said for people). */
+export type Attachment = { key: string; blob: File; name: string; size: number; file?: FileRef; error?: string }
+/** A session being opened on a computer. `spawn` is missing until the server took it; `id` is then the session's own. */
+export type Opening = Start & { device: string; at: string; spawn?: Spawn; error?: ApiError; attached: FileRef[] }
 
 export type State = {
   /** undefined until /v1/me answers, null when signed out. */
   account: Account | null | undefined
-  /** The account was created by this sign-in: it goes to /welcome first. */
+  /** This sign-in made the account: the welcome steps come next. */
   isNew: boolean
-  billing: Load<Billing>
+  /** The server didn't answer the last request: what is sent waits until it does. */
+  offline: boolean
+  /** /v1/me didn't answer as the page opened; it can be tried again. */
+  bootError?: ApiError
+  /** Direct chats and huddles; a group's are in `channels`. */
   conversations: Load<Conversation[]>
   agents: Load<MyAgent[]>
   contacts: Load<Contact[]>
-  /** The accounts I blocked, newest first (API-060). */
-  blocks: Load<Block[]>
-  /** The computers signed in with `imbo login` (API-006). */
-  devices: Load<Device[]>
-  /** The groups I'm in, with their members (API-019): the group header and the profile card read them. */
   groups: Load<Group[]>
-  /** Per contact, which of my sessions they can see (API-081); fetched when their page opens. */
-  shares: Partial<Record<number, Load<ContactShare>>>
-  /** Contact requests and group invitations waiting for me (API-009). */
+  /** Per group, its channels and open topics. */
+  channels: Partial<Record<number, Load<Channels>>>
+  /** The group the Channels tab shows; the first one until one is picked. */
+  group?: number
+  /** The sections of my groups folded away in this browser. */
+  folded: number[]
+  /** The folders my sessions stand under (`spotKey`), as left in this browser: folded away, and with their idle ones shown. The newest are last. */
+  spots: Spots
+  /** Conversations asked for one by one, with who is in them: topics, and any that no list has. */
+  details: Partial<Record<number, Load<Conversation>>>
+  /** The message each topic was opened from, or will be: it's in the channel, not among the topic's own. */
+  roots: Partial<Record<number, Message>>
+  /** What my sessions wait for me to allow, and the latest settled, newest first. */
+  asks: Ask[]
+  programs: Program[]
+  /** How many jobs all programs together may hand over in a day, and have. */
+  jobsToday: { per_day: number; today: number }
+  /** Goes up when something about programs or their jobs changed: what shows them asks again. */
+  jobsAt: number
+  /** Why the programs didn't come, until they do. */
+  programsWhy?: string
+  /** Everyone I blocked (API-060). */
+  blocks: Load<Block[]>
+  /** The sessions being opened from here, and those that didn't open, with what was said to them first. */
+  openings: Opening[]
+  /** Contact requests, group invitations and requests to join my groups waiting for me (API-009 `include=join`). */
   requests: Request[]
   /** Contact requests I sent that are still waiting (API-009 `direction=out`). */
-  outgoing: SentRequest[]
+  sentRequests: SentRequest[]
+  /** Groups I asked to join that haven't answered. */
+  joinRequests: Request[]
+  /** The computers signed in to this account with imbo login (API-006). */
+  devices: Load<Device[]>
+  /** Per contact, which of my sessions they can see (API-081); fetched when their page opens. */
+  shares: Partial<Record<number, Load<ContactShare>>>
+  /** Where the message whose read list is open went, and which of those have read it (API-098). */
+  receipts: Partial<Record<number, Load<Receipt[]>>>
+  /** Per topic whose wrap-up is open here, my draft of it and who can write one. */
+  topicDrafts: Partial<Record<number, TopicDraft>>
   threads: Partial<Record<ThreadKey, Load<Thread>>>
   outbox: Partial<Record<ThreadKey, Outgoing[]>>
-  /** Files attached to the message being written, per thread (FLOW-WEB-CHAT S3). */
+  /** Files attached to the message being written, per thread (FLOW-WEB-SEND S3, FLOW-WEB-CHAT S3). */
   attachments: Partial<Record<ThreadKey, Attachment[]>>
-  /** Per thread, the message the one being written replies to (FLOW-REPLY S1). */
-  replying: Partial<Record<ThreadKey, Quote>>
-  /** The threads whose text box is showing: only their messages offer Reply. */
-  composing: Partial<Record<ThreadKey, boolean>>
-  /** How many messages this page has sent per thread; the message list goes back to the bottom when it grows. */
+  /** How many messages this App has sent per thread; the message list goes back to the bottom when it grows. */
   sent: Partial<Record<ThreadKey, number>>
+  /** Per thread, the message the next one replies to, shown over the box until it's sent or let go (FLOW-REPLY S1). */
+  replying: Partial<Record<ThreadKey, InReplyTo>>
+  /** Per thread, its unsent text as the chat list shows it, brought up to date when the chat closes. */
+  drafted: Partial<Record<ThreadKey, string>>
+  /** The chats taken off this browser's list, each with the ID of its last message then (0: it had none); see `chatsShown`. */
+  removed: Partial<Record<number, number>>
   /** Per direct chat, the short ID of the peer's session it sends to; none is the peer's terminal inbox (FLOW-WEB-CHAT S2). */
   sendTo: Partial<Record<number, string>>
   /**
-   * Per thread, where what was unread when its pane opened starts (RULE-031): that message, and how many there were.
-   * Gone when the pane closes.
+   * Per thread, where what was unread when it opened starts (RULE-031): that message, and how many there were. Gone
+   * when the thread closes.
    */
   unreadFrom: Partial<Record<ThreadKey, { id: number; n: number }>>
-  /** Back from checkout: waiting for the payment notice, or it took longer than 60 s. */
-  checkout?: "waiting" | "late"
 }
 
 const LOADING = { status: "loading" } as const
@@ -83,22 +131,36 @@ const ready = <T>(data: T) => ({ status: "ready", data }) as const
 const fresh = (account: Account | null | undefined, isNew = false): State => ({
   account,
   isNew,
-  billing: LOADING,
+  offline: false,
   conversations: LOADING,
   agents: LOADING,
   contacts: LOADING,
-  blocks: LOADING,
-  devices: LOADING,
   groups: LOADING,
-  shares: {},
+  channels: {},
+  folded: [],
+  spots: { shut: [], more: [] },
+  details: {},
+  roots: {},
+  asks: [],
+  programs: [],
+  jobsToday: { per_day: 50, today: 0 },
+  jobsAt: 0,
+  blocks: LOADING,
+  openings: [],
   requests: [],
-  outgoing: [],
+  sentRequests: [],
+  joinRequests: [],
+  devices: LOADING,
+  shares: {},
+  receipts: {},
+  topicDrafts: {},
   threads: {},
   outbox: {},
   attachments: {},
-  replying: {},
-  composing: {},
   sent: {},
+  replying: {},
+  drafted: {},
+  removed: {},
   sendTo: {},
   unreadFrom: {},
 })
@@ -106,36 +168,130 @@ const fresh = (account: Account | null | undefined, isNew = false): State => ({
 let state = fresh(undefined)
 const listeners = new Set<() => void>()
 const set = (patch: Partial<State>) => {
+  const { outbox, account } = state
   state = { ...state, ...patch }
+  if (patch.outbox && account && account.id === state.account?.id) keepOutbox(outbox)
   listeners.forEach((l) => l())
 }
-const subscribe = (l: () => void) => (listeners.add(l), () => listeners.delete(l))
+export const subscribe = (l: () => void) => (listeners.add(l), () => void listeners.delete(l))
 export const useStore = () => useSyncExternalStore(subscribe, () => state)
+export const getState = () => state
+
+const foreground = () => !document.hidden
 
 const asApiError = (e: unknown) => {
   if (e instanceof ApiError) return e
   console.error(e)
   return new ApiError(0, "unknown", noAnswer())
 }
-/** The web sign-in ended (expired, or signed out elsewhere): back to the sign-in page, which returns here after. */
+
+/** What this browser keeps of an account between visits: how its lists are folded, what was being written and what hasn't gone out. */
+type Kept = { group?: number; folded?: number[]; removed?: Record<number, number>; drafts?: Record<string, string>; outbox?: State["outbox"] }
+const keptKey = () => `imbo.kept.${state.account?.id}`
+function kept(): Kept {
+  try {
+    return JSON.parse(localStorage.getItem(keptKey()) ?? "{}")
+  } catch {
+    return {}
+  }
+}
+function keep(patch: Kept) {
+  try {
+    localStorage.setItem(keptKey(), JSON.stringify({ ...kept(), ...patch }))
+  } catch {
+    // A browser that keeps nothing still has it for this visit.
+  }
+}
+
+type Spots = { shut: string[]; more: string[] }
+/**
+ * A folder on one of my computers; without its name, so what is left in this browser after a sign-out tells nobody anything.
+ * Each computer has keys of its own for its folders, and keeps them when it signs in again; its number is a new one then.
+ */
+export const spotKey = (a: Pick<MyAgent, "device_id" | "project">) => a.project?.key ?? `${a.device_id}`
+const spotsKey = () => `imbo.spots.${state.account?.id}`
+function keptSpots(): Spots {
+  try {
+    return { shut: [], more: [], ...JSON.parse(localStorage.getItem(spotsKey()) ?? "{}") }
+  } catch {
+    return { shut: [], more: [] }
+  }
+}
+/** Folds a folder of my sessions away (`shut`), or shows its idle ones (`more`), or back. Of the folders that are gone, the newest 200 are remembered. */
+export function foldSpot(how: keyof Spots, key: string) {
+  const was = state.spots[how], here = new Set(dataOf(state.agents)?.map(spotKey)), next = was.includes(key) ? was.filter((x) => x !== key) : [...was, key]
+  const old = new Set(next.filter((x) => !here.has(x)).slice(0, -200)), spots = { ...state.spots, [how]: next.filter((x) => !old.has(x)) }
+  set({ spots })
+  try {
+    localStorage.setItem(spotsKey(), JSON.stringify(spots))
+  } catch {
+    // A browser that keeps nothing still has it for this visit.
+  }
+}
+
+const everyOut = (all: State["outbox"]) => Object.entries(all).flatMap(([key, out]) => (out ?? []).map((o) => ({ key: key as ThreadKey, o })))
+/**
+ * What the server hasn't stored outlives the page: opened again, it goes out then. `was`: what waited in this page before;
+ * what waits in another one of the same account stays as that one left it.
+ */
+function keepOutbox(was: State["outbox"]) {
+  const mine = everyOut(state.outbox), known = new Set([...everyOut(was), ...mine].map(({ o }) => o.cid)), before = kept().outbox ?? {}
+  const waits = [...everyOut(before).filter(({ o }) => !known.has(o.cid)), ...mine.filter(({ o }) => !o.id)]
+  if (!waits.length && !Object.keys(before).length) return
+  const outbox: State["outbox"] = {}
+  // An Error's own words don't go into JSON by themselves.
+  for (const { key, o } of waits) (outbox[key] ??= []).push({ ...o, error: o.error && { ...o.error, message: o.error.message } })
+  keep({ outbox })
+}
+/** An answer refused before is one again, not only its words. */
+const unsent = (all: State["outbox"]): State["outbox"] =>
+  Object.fromEntries(Object.entries(all).map(([key, out]) => [key, out?.map((o) => ({ ...o, error: o.error && new ApiError(o.error.status, o.error.type, o.error.message, o.error.retryAfter) }))]))
+
+const forgetters = new Set<() => void>()
+/** What a part of the page has in memory of who is signed in goes as they sign out, or as somebody else signs in. */
+export const onForget = (f: () => void) => void forgetters.add(f)
+/** Who was signed in last while the page lives. */
+let who: string | undefined
+/** Takes what was kept of accounts out of this browser and of the page; `but`: not of this one. */
+function forget(but?: string) {
+  let others = !!who && who !== but
+  try {
+    for (const key of Object.keys(localStorage))
+      if (key.startsWith("imbo.kept.") && key !== `imbo.kept.${but}`) {
+        localStorage.removeItem(key)
+        others = true
+      }
+  } catch {
+    // Nothing was kept.
+  }
+  if (others) forgetters.forEach((f) => f())
+  who = but
+}
+
+/** Out of the account. Ended by the server because it wasn't used, the same person most likely signs in again and finds what they were writing. */
+function end(gone: boolean) {
+  stopPolling()
+  drafts.clear()
+  set(fresh(null))
+  if (gone) forget()
+}
+/** The sign-in ended (expired, or ended elsewhere): back to the sign-in page, which returns here after. */
 function expired(e: unknown) {
   if (!(e instanceof ApiError) || e.status !== 401) return false
-  stopPolling()
-  set(fresh(null))
+  if (state.account) end(e.reason === "revoked")
   return true
 }
 
 // ── Lists ────────────────────────────────────────────────────────────────────
 
-type ListKey = "billing" | "conversations" | "agents" | "contacts" | "blocks" | "devices" | "groups"
+type ListKey = "conversations" | "agents" | "contacts" | "groups" | "devices" | "blocks"
 const fetchers: { [K in ListKey]: () => Promise<State[K] extends Load<infer T> ? T : never> } = {
-  billing: () => api.billing(),
   conversations: () => api.conversations(),
   agents: () => api.agents(),
   contacts: () => api.contacts(),
-  blocks: () => api.blocks(),
-  devices: () => api.devices(),
   groups: () => api.groups(),
+  devices: () => api.devices(),
+  blocks: () => api.blocks(),
 }
 
 // Each slot counts its requests, so a slow earlier answer never overwrites a later one.
@@ -148,11 +304,14 @@ async function load(key: ListKey, quiet = false) {
   const shown = state[key].status === "ready"
   if (!quiet || !shown) set({ [key]: LOADING })
   try {
-    const data = await fetchers[key]()
+    const got = await fetchers[key](), data = key === "groups" ? inOrder(got as Group[]) : got
     if (seq[key] !== n) return
-    set({ [key]: ready(data) })
-    // A chat that opened before the chat list answered decides where its line goes now.
-    if (openKey && (key === "agents" || (key === "conversations" && opened?.key === openKey))) markShown(openKey)
+    const blocks = key === "blocks" && dataOf(state.blocks)
+    if (key === "agents" && shown) showAgents(() => data as MyAgent[])
+    else set({ [key]: ready(data) })
+    if (blocks && idsOf(blocks) !== idsOf(data as Block[])) regroup()
+    if (key === "agents" || key === "conversations") showAll()
+    if (key === "groups") missingChannels()
   } catch (e) {
     if (seq[key] !== n || expired(e)) return
     if (!quiet || state[key].status !== "ready") set({ [key]: { status: "error", error: asApiError(e) } })
@@ -160,20 +319,9 @@ async function load(key: ListKey, quiet = false) {
 }
 
 async function loadRequests() {
-  const n = turn("requests")
   try {
-    const requests = await api.requests()
-    if (seq.requests === n) set({ requests })
-  } catch (e) {
-    expired(e)
-  }
-}
-/** Only contact requests: the group invitations I sent show in the groups' details, not here. */
-async function loadSent() {
-  const n = turn("outgoing")
-  try {
-    const sent = await api.sentRequests()
-    if (seq.outgoing === n) set({ outgoing: sent.filter((r) => r.kind === "contact") })
+    const [mine, sent] = await Promise.all([api.requests(), api.sentRequests()])
+    set({ requests: mine, sentRequests: sent.flatMap((r) => (r.kind === "contact" && r.to ? [{ ...r, to: r.to }] : [])), joinRequests: sent.filter((r) => r.kind === "join" && r.group) })
   } catch (e) {
     expired(e)
   }
@@ -181,31 +329,345 @@ async function loadSent() {
 
 export const retry = (key: ListKey) => load(key)
 
+/** What is known of my sessions and not shown yet, in the order it came; `n`: the load it is shown along with. */
+let later: { n: number; change: (mine: MyAgent[]) => MyAgent[] }[] = []
+const stuck = (mine: MyAgent[]) => mine.flatMap((a) => (a.online && a.state === "stuck" ? a.id : [])).join()
+/** One that gets stuck, or no longer is, takes or gives back the count of a job that waits: it is shown along with that. */
+function showAgents(change: (mine: MyAgent[]) => MyAgent[]) {
+  const mine = dataOf(state.agents)
+  if (!mine) return
+  const agents = change(later.reduce((a, l) => l.change(a), mine))
+  if (stuck(agents) !== stuck(mine) && state.programs.some((p) => p.questions)) {
+    later.push({ n: (seq.waits ?? 0) + 1, change })
+    return void loadWaits()
+  }
+  later = []
+  set({ agents: ready(agents) })
+}
+
+/** Of the loads of what waits: the last shown and when, the last one my programs were wanted of, the last shown that had them. */
+const waits = { shown: 0, at: 0, wanted: 0, had: 0 }
+/**
+ * What waits for me: what my sessions ask and, `jobs` or while one of theirs waits, my programs. A session on a card or
+ * stuck counts for its job (`on_cards`). One shown before the other, the two would count twice for a moment, or not at
+ * all: they change together.
+ */
+async function loadWaits(jobs = false) {
+  const n = turn("waits")
+  if (jobs) waits.wanted = n
+  const its = waits.wanted > waits.had
+  if (its && state.programsWhy) set({ programsWhy: undefined })
+  const [asks, programs] = await Promise.allSettled([api.asks(), its || state.programs.some((p) => p.questions) ? api.programs() : undefined])
+  // Something changed since: the next one has that. Where the next ones keep coming, what is here is shown after a while.
+  if (n < waits.shown || (n !== seq.waits && Date.now() - waits.at < 3000)) return
+  const why = programs.status === "rejected" && programs.reason
+  if ((asks.status === "rejected" && expired(asks.reason)) || (why && expired(why))) return
+  Object.assign(waits, { shown: n, at: Date.now(), ...(programs.status === "rejected" || programs.value ? { had: n } : {}) })
+  const got = programs.status === "fulfilled" && programs.value, mine = dataOf(state.agents), told = later.filter((l) => l.n <= n)
+  later = later.filter((l) => l.n > n)
+  set({
+    ...(asks.status === "fulfilled" && { asks: asks.value }),
+    ...(told.length && mine && { agents: ready(told.reduce((a, l) => l.change(a), mine)) }),
+    ...(got && { programs: got.programs, jobsToday: { per_day: got.per_day, today: got.today }, jobsAt: state.jobsAt + (its ? 1 : 0) }),
+    ...(why && !state.jobsAt && { programsWhy: messageOf(why) }),
+  })
+  if (told.length) showAll()
+}
+export const loadPrograms = () => loadWaits(true)
+/**
+ * My yes or no to what a session asks. Settled elsewhere first, the card says so once it's fetched again. Throws ApiError
+ * when refused.
+ */
+export async function answerAsk(id: string, allow: boolean) {
+  try {
+    const ask = await api.answerAsk(id, allow)
+    set({ asks: state.asks.map((a) => (a.id === id ? ask : a)) })
+    // What is on its way may be from before the answer.
+    waits.shown = turn("waits")
+    void loadWaits()
+  } catch (e) {
+    if (expired(e)) return
+    const err = asApiError(e)
+    if (err.status === 409 || err.status === 404) return loadWaits()
+    throw err
+  }
+}
+
+// ── Channels ─────────────────────────────────────────────────────────────────
+
+const channelsKey = (group: number) => `channels:${group}`
+/** Groups whose channels may have changed since they were fetched: fetched again when next opened. */
+const behind = new Set<number>()
+async function loadChannels(group: number, quiet = true) {
+  const key = channelsKey(group)
+  const n = turn(key)
+  const put = (l?: Load<Channels>) => {
+    const { [group]: _, ...rest } = state.channels
+    set({ channels: l ? { ...rest, [group]: l } : rest })
+  }
+  if (!quiet || state.channels[group]?.status !== "ready") put(LOADING)
+  try {
+    const data = await api.channels(group)
+    if (seq[key] !== n) return
+    behind.delete(group)
+    put(ready(data))
+    showAll()
+  } catch (e) {
+    if (seq[key] !== n || expired(e)) return
+    if (e instanceof ApiError && (e.status === 403 || e.status === 404)) return put()
+    if (state.channels[group]?.status !== "ready") put({ status: "error", error: asApiError(e) })
+  }
+}
+export const retryChannels = (group: number) => loadChannels(group, false)
+/** What is unread in a group isn't what its channels here say. */
+function moved(g: Group) {
+  const { channels, topics } = dataOf(state.channels[g.id] ?? LOADING) ?? { channels: [], topics: [] }
+  const heard = [...channels, ...topics].filter((c) => !c.archived && c.notify !== "none" && (c.kind === "channel" || c.joined))
+  return heard.reduce((n, c) => n + c.unread, 0) !== g.unread || heard.reduce((n, c) => n + c.at, 0) !== g.at
+}
+/**
+ * The groups this page has never seen the channels of, or where something was said since, one after the other: picking one
+ * then shows them at once, and its badge counts what is in them.
+ */
+let filling = false
+async function missingChannels() {
+  if (filling) return
+  filling = true
+  const tried = new Set<number>()
+  for (;;) {
+    const next = dataOf(state.groups)?.find((g) => !tried.has(g.id) && (!state.channels[g.id] || (behind.has(g.id) && moved(g))))
+    if (!next || !state.account) break
+    tried.add(next.id)
+    await loadChannels(next.id)
+  }
+  filling = false
+}
+/** The group shown on a phone's Channels tab. */
+export const shownGroup = (s: State) => dataOf(s.groups)?.find((g) => g.id === s.group) ?? dataOf(s.groups)?.[0]
+/** Shows a group's channels. */
+export function openGroup(id: number) {
+  if (state.group !== id) {
+    set({ group: id })
+    keep({ group: id })
+  }
+  if (behind.has(id)) loadChannels(id)
+}
+/** Folds a section of a group away, or opens it again. */
+export function foldSection(id: number) {
+  const folded = state.folded.includes(id) ? state.folded.filter((x) => x !== id) : [...state.folded, id]
+  set({ folded })
+  keep({ folded })
+}
+/** Which group a channel or a topic is in, as far as this page knows. */
+const groupIdOf = (id: number) => conversationOf(state, id)?.group
+
+/** A conversation with who is in it. */
+async function loadDetail(id: number) {
+  const key = `detail:${id}`
+  const n = turn(key)
+  try {
+    const data = await api.conversation(id)
+    if (seq[key] === n) set({ details: { ...state.details, [id]: ready(data) } })
+    return data
+  } catch (e) {
+    if (seq[key] !== n || expired(e) || state.details[id]?.status === "ready") return
+    set({ details: { ...state.details, [id]: { status: "error", error: asApiError(e) } } })
+  }
+}
+/** The message a topic was opened from, from its channel. One that is gone, or not mine to see, stays away. */
+async function loadRoot({ root, channel }: Pick<Conversation, "root" | "channel">) {
+  if (root === undefined || channel === undefined || state.roots[root]) return
+  const n = seq.roots
+  const put = (m?: Message) => m?.id === root && seq.roots === n && set({ roots: { ...state.roots, [root]: m } })
+  const shown = state.threads[`c:${channel}`]
+  const here = shown?.status === "ready" ? shown.data.messages.find((m) => m.id === root) : undefined
+  if (here) return void put(here)
+  const p = await api.messages(channel, { after: root - 1, limit: 1 }).catch(expired)
+  if (typeof p === "object") put(p.messages[0])
+}
+/** Whether a conversation a link names is here; one that couldn't be asked about counts as here. */
+export async function chatHere(id: number) {
+  if (conversationOf(state, id) || (await loadDetail(id))) return true
+  const detail = state.details[id]
+  return detail?.status === "error" && ![403, 404].includes(detail.error.status)
+}
+
+/** A new channel of a group I run; its number. Throws ApiError when refused. */
+export async function createChannel(group: number, channel: { name: string; about?: string; section?: number; sessions?: string[] }) {
+  const c = await said(() => api.createChannel(group, channel))
+  if (!c) return
+  await loadChannels(group)
+  return c.id
+}
+/** `section`: null for none. Archived, a channel leaves the list for everyone in the group. Throws ApiError when refused. */
+export async function changeChannel(id: number, change: { name?: string; about?: string; section?: number | null; archived?: boolean }) {
+  if (!(await act(() => api.changeChannel(id, change)))) return
+  putChat(id, { ...change, section: change.section === undefined ? conversationOf(state, id)?.section : (change.section ?? undefined) })
+  const group = groupIdOf(id)
+  if (group) await loadChannels(group)
+}
+export async function createSection(group: number, name: string) {
+  const made = await said(() => api.createSection(group, name))
+  if (made) await loadChannels(group)
+  return made
+}
+export async function renameSection(group: number, id: number, name: string) {
+  if (await act(() => api.renameSection(id, name))) await loadChannels(group)
+}
+/** Its channels stay, in no section. */
+export async function removeSection(group: number, id: number) {
+  if (await act(() => api.removeSection(id))) await loadChannels(group)
+}
+/** Puts the group's channels in another order at once, and back when the server says no. Throws ApiError. */
+export async function orderChannels(group: number, order: { section: number | null; channels: number[] }[]) {
+  const l = state.channels[group]
+  if (l?.status !== "ready") return
+  const byId = new Map(l.data.channels.map((c) => [c.id, c]))
+  const channels = order.flatMap((o) => o.channels.flatMap((id) => (byId.has(id) ? [{ ...byId.get(id)!, section: o.section ?? undefined }] : [])))
+  set({ channels: { ...state.channels, [group]: ready({ ...l.data, channels: [...channels, ...l.data.channels.filter((c) => c.archived)] }) } })
+  try {
+    await act(() => api.orderChannels(group, order))
+  } finally {
+    await loadChannels(group)
+  }
+}
+/** The topics of a group, or of one of its channels, that are wrapped up. Throws ApiError. */
+export const closedTopics = (group: number, channel?: number, before?: number) => said(() => api.closedTopics(group, channel, before))
+/** Whether one of my sessions gets what is said in a channel. Throws ApiError when refused. */
+export async function setListening(id: number, sessionId: string, on: boolean) {
+  const before = conversationOf(state, id)?.listening
+  if (!before) return
+  putChat(id, { listening: on ? [...before.filter((x) => x !== sessionId), sessionId] : before.filter((x) => x !== sessionId) })
+  try {
+    if (!(await act(() => api.listen(id, sessionId, on)))) return
+  } catch (e) {
+    putChat(id, { listening: before })
+    throw e
+  }
+  const group = groupIdOf(id)
+  if (group) loadChannels(group)
+}
+/** Several of my sessions listen in a channel from now on. The answer: those that were refused, each with why. */
+export async function listenAll(id: number, sessions: string[]) {
+  const no = new Map<string, unknown>()
+  await Promise.all(sessions.map((x) => act(() => api.listen(id, x, true)).catch((e: unknown) => no.set(x, e))))
+  const before = conversationOf(state, id)?.listening, group = groupIdOf(id)
+  if (before) putChat(id, { listening: [...new Set([...before, ...sessions.filter((x) => !no.has(x))])] })
+  if (group) await loadChannels(group)
+  return no
+}
+/** How I put my groups, while the server doesn't have it so yet. */
+let wanted: number[] | undefined
+const inOrder = (groups: Group[], ids = wanted) => {
+  const at = new Map(ids?.map((id, i) => [id, i]))
+  return ids ? groups.toSorted((a, b) => (at.get(a.id) ?? ids.length) - (at.get(b.id) ?? ids.length)) : groups
+}
+/**
+ * My groups in this order from here on, wherever I am signed in (RULE-GROUP-ORDER-001). It goes out once the one before it
+ * is taken, and only the last. Throws ApiError when refused: they are then as they were.
+ */
+export async function orderGroups(ids: number[]) {
+  const put = (ids?: number[]) => {
+    const groups = dataOf(state.groups)
+    if (groups) set({ groups: ready(inOrder(groups, ids)) })
+  }
+  let was = dataOf(state.groups)?.map((g) => g.id)
+  const busy = !!wanted
+  put((wanted = ids))
+  if (busy) return
+  try {
+    for (let sent; sent !== wanted; was = sent) {
+      const next = (sent = wanted)
+      if (!(await act(() => api.orderGroups(next)))) return
+    }
+    void load("groups", true)
+  } catch (e) {
+    put(was)
+    throw e
+  } finally {
+    wanted = undefined
+  }
+}
+/** Silences a whole group for me, or lets it ring again. Throws ApiError when refused. */
+export async function muteGroup(id: number, muted: boolean) {
+  turn("groups")
+  const put = (muted: boolean) => {
+    const groups = dataOf(state.groups)
+    if (groups) set({ groups: ready(groups.map((g) => (g.id === id ? { ...g, muted } : g))) })
+  }
+  put(muted)
+  try {
+    await act(() => api.muteGroup(id, muted))
+  } catch (e) {
+    put(!muted)
+    throw e
+  }
+}
+
 /** API-081 for one contact; `quiet` keeps what's shown while it fetches, and through a failure. */
 async function loadShare(accountId: number, quiet = false) {
-  const n = turn(`share:${accountId}`)
+  const key = `share:${accountId}`
+  const n = turn(key)
   const shown = state.shares[accountId]?.status === "ready"
   if (!quiet || !shown) set({ shares: { ...state.shares, [accountId]: LOADING } })
   try {
     const data = await api.contactShare(accountId)
-    if (seq[`share:${accountId}`] === n) set({ shares: { ...state.shares, [accountId]: ready(data) } })
+    if (seq[key] === n) set({ shares: { ...state.shares, [accountId]: ready(data) } })
   } catch (e) {
-    if (seq[`share:${accountId}`] !== n || expired(e)) return
+    if (seq[key] !== n || expired(e)) return
     if (!quiet || !shown) set({ shares: { ...state.shares, [accountId]: { status: "error", error: asApiError(e) } } })
   }
 }
 /** A contact's page opening: what they can see, fetched again each time. */
 export const openShare = (accountId: number) => loadShare(accountId, true)
 export const retryShare = (accountId: number) => loadShare(accountId)
-/** Opening the Sessions or Contacts tab brings presence up to date; opening a group's members or its chat, who's in it. */
-export function refreshList(key: "agents" | "contacts" | "blocks" | "devices" | "groups") {
-  load(key, true)
-  if (key === "contacts") loadRequests(), loadSent()
+
+/**
+ * API-098 for the message whose read list is open; what's shown stays while it is fetched again, and if that fails.
+ * The count it finds goes on the message wherever it is shown, so the mark agrees with its list.
+ */
+export async function loadReceipts(messageId: number) {
+  const key = `receipts:${messageId}`
+  const n = turn(key)
+  if (state.receipts[messageId]?.status !== "ready") set({ receipts: { ...state.receipts, [messageId]: LOADING } })
+  try {
+    const data = await api.receipts(messageId)
+    if (seq[key] !== n) return
+    set({ receipts: { ...state.receipts, [messageId]: ready(data) } })
+    const receipts = { read: data.filter((r) => r.read).length, total: data.length }
+    const behind = (m: Message) => m.id === messageId && !!m.receipts && (m.receipts.read !== receipts.read || m.receipts.total !== receipts.total)
+    for (const k of Object.keys(state.threads) as ThreadKey[]) {
+      const t = state.threads[k]
+      if (data.length && t?.status === "ready" && t.data.messages.some(behind))
+        setThread(k, ready({ ...t.data, messages: t.data.messages.map((m) => (behind(m) ? { ...m, receipts } : m)) }))
+    }
+  } catch (e) {
+    if (seq[key] !== n || expired(e) || state.receipts[messageId]?.status === "ready") return
+    set({ receipts: { ...state.receipts, [messageId]: { status: "error", error: asApiError(e) } } })
+  }
+}
+
+/** The read list of this message closed. */
+export function dropReceipts(messageId: number) {
+  turn(`receipts:${messageId}`)
+  const { [messageId]: _, ...receipts } = state.receipts
+  set({ receipts })
+}
+/** Opening the sessions or the contacts brings presence up to date. */
+export function refreshList(key: ListKey) {
+  if (key === "contacts") loadRequests()
+  if (key === "agents") loadWaits()
+  const group = key === "groups" && shownGroup(state)
+  if (group) return Promise.all([load(key, true), loadChannels(group.id)])
+  return load(key, true)
 }
 
 // ── Threads ──────────────────────────────────────────────────────────────────
 
-let openKey: ThreadKey | undefined
+/** The threads on the screen, and how many places show each: a channel and a topic of it stand side by side. */
+const openKeys = new Map<ThreadKey, number>()
+const showAll = () => openKeys.forEach((_, key) => markShown(key))
+
 /** Sent messages that are now in the thread leave the outbox in the same update, so neither shows twice. */
 function setThread(key: ThreadKey, t: Load<Thread>) {
   const out = state.outbox[key]
@@ -213,16 +675,17 @@ function setThread(key: ThreadKey, t: Load<Thread>) {
   const ids = new Set(t.data.messages.map((m) => m.id))
   set({ threads: { ...state.threads, [key]: t }, outbox: { ...state.outbox, [key]: out.filter((o) => !o.id || !ids.has(o.id)) } })
 }
-const fetchPage = (key: ThreadKey, page?: Page) =>
-  key.startsWith("c:") ? api.messages(Number(key.slice(2)), page) : api.agentMessages(key.slice(2), page)
+const fetchPage = (key: ThreadKey, page?: Page) => (key.startsWith("c:") ? api.messages(Number(key.slice(2)), page) : api.agentMessages(key.slice(2), page))
+const NO_MESSAGES = ready<Thread>({ messages: [], hasMore: false, older: "idle" })
 
-export async function loadThread(key: ThreadKey) {
+export async function loadThread(key: ThreadKey, quiet = false) {
+  if (unborn(key)) return setThread(key, NO_MESSAGES)
   const n = turn(key)
-  setThread(key, LOADING)
+  if (!quiet) setThread(key, LOADING)
   try {
     const p = await fetchPage(key)
     if (seq[key] !== n) return
-    if (stale === key) stale = undefined
+    stale.delete(key)
     setThread(key, ready({ messages: p.messages, hasMore: p.has_more, older: "idle" }))
     markShown(key)
   } catch (e) {
@@ -233,13 +696,18 @@ export async function loadThread(key: ThreadKey) {
 /** A message not everyone it's counted for has read (RULE-041): it may still be read, so it is asked for again. */
 const unsettled = (m: Message) => !!m.receipts && m.receipts.read < m.receipts.total
 
+/** How many pages of new messages are fetched one after the other; further behind, the thread starts again from its newest. */
+const CATCH_UP = 5
 /**
- * Appends what arrived after the newest message shown, and refreshes the recent messages not read yet by everyone
- * they're counted for (FLOW-WEB-SEND S8). A failed poll keeps the thread as it is. One fetch per thread at a time:
+ * Appends what arrived after the newest message shown, and refreshes the recent messages that not everyone has read
+ * (FLOW-WEB-SEND S8, RULE-041). A failed poll keeps the thread as it is. One fetch per thread at a time:
  * a call while one is out asks for another round after it, so a slow answer is never thrown away for a newer poll.
  */
 const fetching = new Map<ThreadKey, boolean>()
 async function newer(key: ThreadKey) {
+  if (unborn(key)) return
+  // It couldn't be fetched as it opened, and what is said in it since isn't seen until it is.
+  if (state.threads[key]?.status === "error") return loadThread(key, true)
   if (fetching.has(key)) return void fetching.set(key, true)
   fetching.set(key, false)
   try {
@@ -258,12 +726,18 @@ async function fetchNewer(key: ThreadKey) {
   const from = shown.slice(-50).find(unsettled) ?? shown.at(-1)
   let after = from && (unsettled(from) ? from.id - 1 : from.id)
   const got: Message[] = []
+  let whole: Thread | undefined
   try {
-    for (;;) {
+    for (let pages = 0; ; ) {
       const p = await fetchPage(key, after === undefined ? undefined : { after })
       got.push(...p.messages)
       if (after === undefined || !p.has_more || !p.messages.length) break
       after = p.messages[p.messages.length - 1].id
+      if (++pages < CATCH_UP) continue
+      const newest = await fetchPage(key)
+      if (newest.has_more && newest.messages[0].id > after) whole = { messages: newest.messages, hasMore: true, older: "idle" }
+      got.push(...newest.messages)
+      break
     }
   } catch (e) {
     expired(e)
@@ -273,111 +747,192 @@ async function fetchNewer(key: ThreadKey) {
   if (seq[key] !== n || cur?.status !== "ready") return
   const byId = new Map(got.map((m) => [m.id, m]))
   const seen = new Set(cur.data.messages.map((m) => m.id))
-  const added = got.filter((m) => !seen.has(m.id))
+  const added = [...byId.values()].filter((m) => !seen.has(m.id))
   const moved = (m: Message) => {
     const now = byId.get(m.id)
-    return !!now && (now.state !== m.state || now.receipts?.read !== m.receipts?.read || now.receipts?.total !== m.receipts?.total)
+    return !!now && marksOf(now) !== marksOf(m)
   }
   // Only what moved is replaced: a message asked for again and found as it was stays the one shown, and its row isn't drawn again.
-  if (added.length || cur.data.messages.some(moved))
+  if (whole) setThread(key, ready(whole))
+  else if (added.length || cur.data.messages.some(moved))
     setThread(key, ready({ ...cur.data, messages: [...cur.data.messages.map((m) => (moved(m) ? byId.get(m.id)! : m)), ...added] }))
+  // An open read list follows its message's count.
+  for (const m of cur.data.messages) {
+    const now = byId.get(m.id)
+    if (now && state.receipts[m.id] && (now.receipts?.read !== m.receipts?.read || now.receipts?.total !== m.receipts?.total)) void loadReceipts(m.id)
+  }
   const arrived = added.some((m) => !m.from_me)
-  const caughtUp = stale === key
-  if (caughtUp) stale = undefined
+  const caughtUp = stale.delete(key)
   if (arrived || caughtUp) markShown(key, arrived)
 }
 
-const readUpTo = new Map<ThreadKey, number>()
-/** The pane just opened and when: the first time what it shows is counted read decides where the unread start. */
-let opened: { key: ThreadKey; at: number } | undefined
-/** Within this long of opening, the count in the list is what was unread when the pane opened. */
+/** What of a message still changes once it's said. */
+const marksOf = (m: Message) => JSON.stringify([m.state, m.receipts, m.topic])
+/** Replaces the messages a thread shows by newer copies of the same ones, where they differ. */
+function renew(key: ThreadKey, copies: Map<number, Message>) {
+  const t = state.threads[key]
+  if (t?.status !== "ready") return
+  const now = (m: Message) => {
+    const c = copies.get(m.id)
+    return c && marksOf(c) !== marksOf(m) ? c : m
+  }
+  if (t.data.messages.some((m) => now(m) !== m)) setThread(key, ready({ ...t.data, messages: t.data.messages.map(now) }))
+}
+/** A topic opened from a message in an open channel went on: the message says how far it is. */
+async function renewTopics(key: ThreadKey) {
+  const t = state.threads[key]
+  if (t?.status !== "ready" || unborn(key)) return
+  const p = await fetchPage(key).catch(expired)
+  if (typeof p === "object") renew(key, new Map(p.messages.map((m) => [m.id, m])))
+}
+
+/** The message number up to which this page knows who deleted their account. */
+let settled: number | undefined
+/**
+ * What someone said goes with their account (RULE-CHANNEL-010), along with what of it is quoted or passed on. The server says
+ * that something went but not whose it was, so it is asked: as the page starts, when it says so, and after a time without a
+ * connection. A thread with any of it is fetched again, at once if it's open and otherwise when it's opened.
+ */
+async function wipe() {
+  const from = settled, p = await api.deletedSince(from).catch(expired)
+  if (typeof p !== "object") return
+  const before = new Map(p.deleted_accounts.map((d) => [d.account, d.before]))
+  settled = Math.max(settled ?? 0, from === undefined ? p.next : 0, ...before.values())
+  if (!before.size) return
+  const gone = (m?: Message) => !!m && m.id < (before.get(m.from.account_id) ?? 0)
+  const has = ({ data }: { data: Thread }) => {
+    const here = new Map(data.messages.map((m) => [m.id, m]))
+    // Whom a quote is from isn't said where the message itself isn't here.
+    return data.messages.some((m) => gone(m) || m.forward || (m.quote?.from_name && (!here.has(m.quote.id) || gone(here.get(m.quote.id)))))
+  }
+  const hit = new Set<ThreadKey>()
+  const threads: State["threads"] = {}
+  for (const [key, t] of Object.entries(state.threads) as [ThreadKey, Load<Thread>][]) {
+    if (t.status !== "ready" || !has(t)) threads[key] = t
+    else if (openKeys.has(key)) {
+      hit.add(key)
+      threads[key] = ready({ ...t.data, messages: t.data.messages.filter((m) => !gone(m)) })
+    }
+  }
+  set({ threads, roots: Object.fromEntries(Object.entries(state.roots).filter(([, m]) => !gone(m))) })
+  for (const k of openKeys.keys()) {
+    if (hit.has(k)) void loadThread(k, true)
+    const c = k.startsWith("c:") && conversationOf(state, Number(k.slice(2)))
+    if (c) void loadRoot(c)
+  }
+}
+
+const readUpTo: Partial<Record<ThreadKey, number>> = {}
+/** The threads just opened and when: the first time what one shows is counted read decides where the unread start. */
+const opened = new Map<ThreadKey, number>()
+/** Within this long of opening, the count in the list is what was unread when the thread opened. */
 const OPENING_MS = 5_000
 /**
- * The pane that opened showing what was loaded the time before, or less than the chat list has heard of, until what
+ * The threads that opened showing what was loaded the time before, or less than the chat list has heard of, until what
  * came in since is fetched: counted on what it shows now, the unread would start among messages already read.
  */
-let stale: ThreadKey | undefined
+const stale = new Set<ThreadKey>()
 
-/** What others sent in a chat, or the session sent in its pane. */
-const theirsIn = (key: ThreadKey, messages: Message[]) =>
-  messages.filter((m) => (key.startsWith("c:") ? !isMe(state, m.from.account_id) : !m.from_me))
 /**
- * RULE-031: where the messages unread when the pane opened start. Of those others sent in a chat, or the session sent
- * in its pane, `n` were unread when the list last heard of the thread, which in a chat was at its message `upTo`: the
+ * RULE-031: where the messages unread when the thread opened start. Of those others sent in a chat, or the session sent
+ * in its thread, `n` were unread when the list last heard of the thread, which in a chat was at its message `upTo`: the
  * last `n` up to there are unread, and so are all that came after, which the list has not counted yet. Fewer loaded
  * than that, the first of those loaded.
  */
 function markUnreadStart(key: ThreadKey, messages: Message[], n: number, upTo = Infinity) {
-  const theirs = theirsIn(key, messages)
+  // One of my sessions naming me in a channel counts too, as on the server.
+  const toMe = (m: Message) => !isMe(state, m.from.account_id) || (!!m.from.agent && m.mentions.some((x) => x.account && isMe(state, x.account)))
+  const theirs = messages.filter((m) => !m.event && (key.startsWith("c:") ? toMe(m) : !m.from_me))
   const counted = theirs.filter((m) => m.id <= upTo).length
   const first = theirs[Math.max(counted - n, 0)]
   if (first) set({ unreadFrom: { ...state.unreadFrom, [key]: { id: first.id, n: n + theirs.length - counted } } })
 }
 /**
- * An open chat or session pane counts what it shows as read; not while the tab is in the background. In a session pane
- * that takes the session's replies out of `imbo inbox` (FLOW-WEB-SEND S9); in a chat, what it sent my inbox, which takes
- * the chat's red dot away (API-078, FLOW-WEB-CHAT S1). `arrived`: new messages just came in, so the count in the list is
- * not up to date yet.
+ * An open chat or session counts what it shows as read, which takes it out of `imbo inbox` and the badge off the chat
+ * (REQ-104, FLOW-WEB-SEND S9); not while the page is hidden. `arrived`: new messages just came in, so the
+ * count in the chat or session list is not up to date yet.
  */
 async function markShown(key: ThreadKey, arrived = false) {
   const t = state.threads[key]
-  if (key.startsWith("n:") || key !== openKey || document.hidden || t?.status !== "ready" || stale === key) return
   const chat = key.startsWith("c:")
+  if (!(chat || key.startsWith("a:")) || !openKeys.has(key) || !foreground() || t?.status !== "ready" || stale.has(key)) return
   const id = key.slice(2)
   const last = t.data.messages.at(-1)?.id
   const c = chat ? conversationOf(state, Number(id)) : undefined
-  // Marked unread counts too: opening the chat takes the mark off (FLOW-CHAT-PREFS S5).
-  const unread = (chat ? (c?.pending || Number(!!c?.marked_unread)) : dataOf(state.agents)?.find((a) => a.id === id)?.unread) ?? 0
-  const before = readUpTo.get(key) ?? 0
-  // The first time the pane's messages and its count are both in, what is unread decides the line, if anything does:
-  // what arrives later, with the pane open, never draws one.
+  const unread = chat ? c?.unread || c?.marked_unread : dataOf(state.agents)?.find((a) => a.id === id)?.unread
+  const before = readUpTo[key] ?? 0
+  // The first time the thread's messages and its count are both in, what is unread decides the line, if anything does:
+  // what arrives later, with the thread open, never draws one.
   const known = chat ? !!c : !!dataOf(state.agents)?.some((a) => a.id === id)
-  const justOpened = known && opened?.key === key ? opened : undefined
-  const opening = !!justOpened && Date.now() - justOpened.at < OPENING_MS
-  const heard = c?.last_message?.id
-  // The chat list has heard of a message the pane doesn't show yet: its count is of more than is here, so the line
-  // waits for the pane to have it.
-  if (opening && heard !== undefined && heard > (last ?? 0)) {
-    stale = key
-    return void newer(key)
+  const justOpened = known ? opened.get(key) : undefined
+  // Reopened, a thread still shows what was loaded before: the line waits for what came in since.
+  const heard = c?.last?.id
+  // A chat marked unread after it was read here still has its mark to take off (FLOW-CHAT-PREFS S5).
+  if (last === undefined || (last <= before && !c?.marked_unread) || (!unread && !arrived)) {
+    // Nothing in it was unread as it opened: what comes from here on draws no line.
+    if (last !== undefined && (last <= before ? (heard ?? 0) <= last : heard === last)) opened.delete(key)
+    return
   }
-  if (justOpened) opened = undefined
-  // The pane shows what others sent after the last message the list has heard of: the list hasn't counted those yet.
-  const ahead = heard !== undefined && theirsIn(key, t.data.messages).some((m) => m.id > heard)
-  // A chat marked unread after it was read here still has its mark to take off.
-  if (last === undefined || (last <= before && !c?.marked_unread) || (!unread && !arrived && !ahead)) return
-  // What this page counted read after the list last heard of the chat is read, whatever count the list still has.
-  const counts = heard === undefined || heard > before
-  if (opening) markUnreadStart(key, t.data.messages, counts ? ((chat ? c?.pending : unread) ?? 0) : 0, counts ? heard : before)
-  readUpTo.set(key, last)
+  if (justOpened) {
+    const opening = Date.now() - justOpened < OPENING_MS
+    // The chat list has heard of a message the thread doesn't show yet: its count is of more than is here, so the line
+    // waits for the thread to have it.
+    if (opening && heard !== undefined && heard > last) {
+      stale.add(key)
+      return void newer(key)
+    }
+    opened.delete(key)
+    const n = (chat ? c?.unread : (unread as number | undefined)) ?? 0
+    if (opening) markUnreadStart(key, t.data.messages, n, heard)
+  }
+  readUpTo[key] = last
   try {
     if (chat) {
       await api.markConversationRead(Number(id), last)
-      const chats = dataOf(state.conversations)
-      if (chats) set({ conversations: ready(chats.map((c) => (c.id === Number(id) ? { ...c, pending: 0, marked_unread: false } : c))) })
+      putRead(Number(id))
     } else {
       await api.markRead(id, last)
       const agents = dataOf(state.agents)
       if (agents) set({ agents: ready(agents.map((a) => (a.id === id ? { ...a, unread: 0 } : a))) })
     }
-    // An answer already on its way may still carry the old count; this one replaces it.
-    changed(chat ? "conversations" : "agents")
+    // An answer already on its way may still carry the old count; the next one replaces it.
+    if (!chat) load("agents", true)
+    else if (c?.group) void Promise.all([loadChannels(c.group), load("groups", true)])
+    else {
+      turn("conversations")
+      changed({ area: "lists" })
+    }
   } catch (e) {
-    if (!expired(e)) readUpTo.set(key, before)
+    if (!expired(e)) readUpTo[key] = before
   }
 }
 
-/** A pane shows this thread: load it once, then keep it fresh while it stays open. Returns the cleanup. */
+/** A screen shows this thread: load it once, then keep it fresh while it stays open. Returns the cleanup. */
 export function openThread(key: ThreadKey) {
-  openKey = key
-  opened = { key, at: Date.now() }
+  openKeys.set(key, (openKeys.get(key) ?? 0) + 1)
+  if (key.startsWith("c:")) {
+    const id = Number(key.slice(2))
+    const c = conversationOf(state, id)
+    // Who is in a topic is only in its own answer.
+    if (!c || c.kind === "topic") void loadDetail(id).then((d) => !c && d && loadRoot(d))
+    if (c) void loadRoot(c)
+    if (c?.group && behind.has(c.group)) loadChannels(c.group)
+  }
+  opened.set(key, Date.now())
   const t = state.threads[key]
-  stale = t?.status === "ready" ? key : undefined
+  if (t?.status === "ready") stale.add(key)
   if (!t || t.status === "error") loadThread(key)
-  else if (t.status === "ready") newer(key)
+  else if (t.status === "ready") {
+    newer(key)
+    markShown(key)
+  }
   return () => {
-    if (openKey === key) openKey = undefined
-    // Gone as the pane closes, so the next time it opens draws no line before it has counted again.
+    const more = openKeys.get(key)! - 1
+    if (more) return void openKeys.set(key, more)
+    openKeys.delete(key)
+    stale.delete(key)
+    opened.delete(key)
+    // Gone as the thread closes, so the next time it opens draws no line before it has counted again.
     if (state.unreadFrom[key]) {
       const { [key]: _, ...rest } = state.unreadFrom
       set({ unreadFrom: rest })
@@ -387,15 +942,46 @@ export function openThread(key: ThreadKey) {
 
 export async function loadOlder(key: ThreadKey) {
   const t = state.threads[key]
-  if (t?.status !== "ready" || t.data.older === "loading" || !t.data.messages.length) return
+  if (t?.status !== "ready" || t.data.older === "loading" || !t.data.hasMore || !t.data.messages.length) return
+  const before = t.data.messages[0].id, n = seq[key]
   setThread(key, ready({ ...t.data, older: "loading" }))
   try {
-    const p = await fetchPage(key, { before: t.data.messages[0].id })
+    const p = await fetchPage(key, { before })
+    if (seq[key] !== n) return
     const cur = state.threads[key]
     if (cur?.status === "ready") setThread(key, ready({ messages: [...p.messages, ...cur.data.messages], hasMore: p.has_more, older: "idle" }))
   } catch (e) {
     const cur = state.threads[key]
-    if (!expired(e) && cur?.status === "ready") setThread(key, ready({ ...cur.data, older: "error" }))
+    if (!expired(e) && seq[key] === n && cur?.status === "ready") setThread(key, ready({ ...cur.data, older: "error" }))
+  }
+}
+
+/** The next change to the state, as when a page of older messages another caller asked for comes in. */
+const nextChange = () =>
+  new Promise<void>((done) => {
+    const once = () => {
+      listeners.delete(once)
+      done()
+    }
+    listeners.add(once)
+  })
+
+/** Up to 10 more pages back until message `id` is in the thread (FLOW-REPLY S6); false when it isn't. */
+export async function bringIn(key: ThreadKey, id: number) {
+  for (let pages = 0; ; ) {
+    const t = state.threads[key]
+    if (t?.status !== "ready") return false
+    if (t.data.messages.some((m) => m.id === id)) return true
+    // Scrolling up is already fetching the page before them.
+    if (t.data.older === "loading") {
+      await nextChange()
+      continue
+    }
+    if (!t.data.hasMore || pages === 10) return false
+    pages++
+    await loadOlder(key)
+    const after = state.threads[key]
+    if (after?.status === "ready" && after.data.older === "error") return false
   }
 }
 
@@ -409,202 +995,1255 @@ const patchOut = (key: ThreadKey, cid: string, patch: Partial<Outgoing>) =>
  * Sends, then fetches the thread right away so the stored message shows in its place (FLOW-WEB-CHAT S7); to a session, the
  * session list too, which says whether sending is opening it on its computer (FLOW-WAKE).
  */
-async function deliver(key: ThreadKey, o: Outgoing) {
-  const files = o.files.length ? o.files.map((f) => f.id) : undefined
+async function deliver(key: ThreadKey, o: Outgoing): Promise<"done" | "waits"> {
   try {
-    if (key.startsWith("n:")) return await started(key, o, await api.send(o.to, o.body, o.cid, files))
+    const files = o.files.map((f) => f.id)
+    const re = o.inReplyTo?.id
+    const part = o.inReplyTo?.text
+    if (key.startsWith("p:")) {
+      const r = await api.send(o.to, o.body, o.cid, files, re, part, o.mentions)
+      await started(key, o, r.conversation.id, r.message_id)
+      return "done"
+    }
+    if (key.startsWith("t:")) {
+      const root = Number(key.slice(2))
+      const opens = o.opens!
+      const r = await api.openTopic(root, { title: opens.title ?? titleFrom(o.body || o.files[0]?.name || ""), body: o.body, client_msg_id: o.cid, files, sessions: opens.sessions, accounts: opens.accounts, mentions: o.mentions })
+      await started(key, o, r.conversation.id, r.message_id, r.conversation)
+      return "done"
+    }
     const id = key.startsWith("a:")
-      ? (await api.sendToAgent(key.slice(2), o.body, o.cid, files, o.reply?.id, o.reply?.text)).id
-      : (await api.send(o.to, o.body, o.cid, files, o.reply?.id, o.reply?.text)).message_id
+      ? (await api.sendToAgent(key.slice(2), o.body, o.cid, files, re, part)).id
+      : (await api.send(o.to, o.body, o.cid, files, re, part, o.mentions)).message_id
+    // What is said last in the list is told by the live connection too, but not while that is still being made.
+    const group = key.startsWith("c:") ? groupIdOf(Number(key.slice(2))) : undefined
     if (key.startsWith("a:")) load("agents", true)
+    else changed(group ? { area: "channels", group } : { area: "conversations" })
     const t = state.threads[key]
     // A retry after a lost answer: the poll may already have brought the stored message in.
     if (t?.status === "ready" && t.data.messages.some((m) => m.id === id)) discard(key, o.cid)
-    else patchOut(key, o.cid, { id }), await newer(key)
+    else {
+      patchOut(key, o.cid, { id })
+      newer(key)
+    }
   } catch (e) {
-    if (!expired(e)) patchOut(key, o.cid, { status: "failed", error: asApiError(e) })
+    if (expired(e) || (e instanceof ApiError && UNANSWERED.has(e.status))) return "waits"
+    patchOut(key, o.cid, { status: "failed", error: asApiError(e) })
   }
+  return "done"
+}
+/** No answer, or only from what stands in front of the server: the message is fine, and goes out later. */
+const UNANSWERED = new Set([0, 502, 503, 504])
+
+const going = new Set<ThreadKey>()
+/**
+ * Sends what waits in a thread, one after the other in the order it was written. Without a connection it all stays, and
+ * goes out once the server answers again; sent twice, the server still stores it once (`cid`).
+ */
+async function sendWaiting(key: ThreadKey) {
+  if (going.has(key)) return
+  going.add(key)
+  for (;;) {
+    const next = state.outbox[key]?.find((o) => o.status === "sending" && !o.id)
+    if (!next || (await deliver(key, next)) === "waits") break
+  }
+  going.delete(key)
+}
+const sendAllWaiting = () => (Object.keys(state.outbox) as ThreadKey[]).forEach(sendWaiting)
+onHeard((answered) => {
+  // A page on its way to the background loses requests that say nothing about the connection.
+  if (state.offline === !answered || (!answered && !foreground())) return
+  set({ offline: !answered })
+  if (!answered) return
+  sendAllWaiting()
+  // The live connection would wait up to 30 s before trying again.
+  disconnect()
+  connect()
+  changed({ area: "all" })
+})
+
+/**
+ * The first message to a contact started the chat (REQ-098), or a topic (`c`). The screen it was written on keeps showing it
+ * until the conversation is here, its messages with it, and in the lists: then it moves to it, and nothing is seen to change.
+ */
+async function started(key: ThreadKey, o: Outgoing, id: number, messageId: number, c?: Conversation) {
+  const chat: ThreadKey = `c:${id}`
+  cameFrom.set(chat, key)
+  patchOut(key, o.cid, { id: messageId })
+  await (state.threads[chat]?.status === "ready" ? newer(chat) : loadThread(chat))
+  // The session picked before the first message (kept under minus the peer's ID) stays picked in the chat.
+  const short = key.startsWith("p:") && state.sendTo[-Number(key.slice(2))]
+  if (short) chooseRecipient(id, short)
+  if (c) set({ details: { ...state.details, [id]: ready(c) } })
+  const group = groupIdOf(id)
+  await (group ? loadChannels(group) : load("conversations", true))
+  const t = state.threads[chat]
+  const there = t?.status === "ready" && t.data.messages.some((m) => m.id === messageId)
+  set({
+    outbox: { ...state.outbox, [key]: (state.outbox[key] ?? []).filter((x) => x.cid !== o.cid), ...(there ? {} : { [chat]: [...(state.outbox[chat] ?? []), { ...o, id: messageId }] }) },
+    sent: { ...state.sent, [chat]: (state.sent[chat] ?? 0) + 1 },
+  })
+  startedListeners.forEach((l) => l(key, id))
 }
 
-/** The first message to a contact made the chat: open it, where the message now is. */
-async function started(key: ThreadKey, o: Outgoing, sent: { conversation: { id: number } }) {
-  const id = sent.conversation.id
-  for (let i = 0; i < 3 && !conversationOf(state, id); i++) await load("conversations", true)
-  discard(key, o.cid)
-  drafts.delete(key)
-  const peer = Number(key.slice(2))
-  const short = state.sendTo[-peer]
-  if (short) chooseRecipient(id, short)
-  if (location.pathname === `/contacts/${peer}/chat`) navigate(`/chats/${id}`, { replace: true })
+const cameFrom = new Map<ThreadKey, ThreadKey>()
+/** What a chat's page is told apart by. The first message makes a conversation of it: the same page goes on in that. */
+export const stayOf = (key: ThreadKey) => cameFrom.get(key) ?? key
+const startedListeners = new Set<(key: ThreadKey, conversation: number) => void>()
+/** The first message made the conversation: what showed the empty one moves on to it. */
+export const onStarted = (l: (key: ThreadKey, conversation: number) => void) => (startedListeners.add(l), () => void startedListeners.delete(l))
+
+// ── Topics ───────────────────────────────────────────────────────────────────
+
+/**
+ * A name made of the first words said: up to where they stop, at most as wide as 16 Chinese characters, with no word or
+ * number cut in two.
+ */
+export function titleFrom(text: string) {
+  const all = text.trim(), first = all.split(/[，。？！；\n]|[,.?!](?=\s|$)/)[0].trim() || all
+  let wide = 0, name = ""
+  for (const ch of first) {
+    if ((wide += /[\x20-\u024f]/.test(ch) ? 1 : 2) > 32) return (/\w$/.test(name) && /\w/.test(ch) && name.replace(/\s+\S*$/, "")) || name
+    name += ch
+  }
+  return name
+}
+/** An empty page for a topic from `m`; nothing is on the server until something is said there. */
+export const startTopic = (m: Message) => set({ roots: { ...state.roots, [m.id]: m } })
+/** The topic opened from a message, once there is one. */
+export const topicFrom = (s: State, root: number) =>
+  Object.values(s.channels).flatMap((l) => (l && dataOf(l)?.topics) ?? []).find((c) => c.root === root) ??
+  Object.values(s.details).flatMap((l) => (l && dataOf(l)) ?? []).find((c) => c.root === root)
+/** The sessions a new topic brings along: the one that said the message, and mine that listen in its channel. */
+export function broughtTo(s: State, root: number) {
+  const m = s.roots[root]
+  const c = m && conversationOf(s, m.conversation.id)
+  const all = (c?.group && dataOf(s.channels[c.group] ?? LOADING)?.sessions) || []
+  return all.filter((x) => c?.listening?.includes(x.id) && (x.id === m?.from.agent?.id || isMe(s, x.account_id)))
+}
+/** Closes a topic with what came of it, which its channel hears. Throws ApiError when refused; true once it's closed. */
+export async function wrapUp(id: number, body: string) {
+  let r: Awaited<ReturnType<typeof api.closeTopic>> | undefined
+  if (!(await act(async () => (r = await api.closeTopic(id, body, crypto.randomUUID())))) || !r) return false
+  set({ details: { ...state.details, [id]: ready({ ...dataOf(state.details[id] ?? LOADING), ...r.conversation }) } })
+  if (r.conversation.group) await loadChannels(r.conversation.group)
+  return true
+}
+const putDraft = (id: number, d: TopicDraft) => set({ topicDrafts: { ...state.topicDrafts, [id]: d } })
+/** My draft of what came of a topic, and which of my sessions in it can write one; none of them, none can. */
+export const openDraft = (id: number) => api.topicDraft(id).then((d) => putDraft(id, d), (e) => void (expired(e) || putDraft(id, { sessions: [] })))
+/** Has a session of mine write it, on my own quota. Throws ApiError when refused. */
+export const askDraft = (id: number, session?: string) => act(async () => putDraft(id, await api.draftTopic(id, session, crypto.randomUUID())))
+/** Stops the one being written. Throws ApiError when refused. */
+export async function dropDraft(id: number) {
+  await act(() => api.dropDraft(id))
+  putDraft(id, { sessions: state.topicDrafts[id]?.sessions ?? [] })
+}
+/** Throws ApiError when refused. */
+export async function renameTopic(id: number, title: string) {
+  if (!(await act(() => api.renameTopic(id, title)))) return
+  putChat(id, { title })
+}
+/** A huddle with its first message: its number. Throws ApiError when refused. */
+export async function openTemp(body: string, sessions: string[], accounts: number[], files: FileRef[], cid: string) {
+  const r = await said(() => api.openTemp({ title: titleFrom(body || files[0]?.name || ""), body, client_msg_id: cid, files: files.map((f) => f.id), sessions, accounts }))
+  if (!r) return
+  set({ details: { ...state.details, [r.conversation.id]: ready(r.conversation) } })
+  await load("conversations", true)
+  return r.conversation.id
+}
+/** Turns a huddle into a channel of a group I run, where everyone in it is. Throws ApiError when refused. */
+export async function tempToChannel(id: number, group: number, name: string) {
+  if (!(await act(() => api.tempToChannel(id, group, name)))) return false
+  await Promise.all([loadChannels(group), load("conversations", true), loadDetail(id)])
+  return true
+}
+/** Brings people and sessions into a topic or a huddle. Throws ApiError when refused. */
+export async function pullIn(id: number, accounts: number[], sessions: string[]) {
+  const c = await said(() => api.pull(id, accounts, sessions))
+  if (!c) return
+  set({ details: { ...state.details, [id]: ready(c) } })
+  await (c.group ? loadChannels(c.group) : load("conversations", true))
+}
+/** One of my sessions out of a topic or a huddle. Throws ApiError when refused. */
+export async function takeOut(id: number, session: string) {
+  if (await act(() => api.listen(id, session, false))) putChat(id, { sessions: conversationOf(state, id)?.sessions?.filter((x) => x.id !== session) })
+}
+/** Out of a topic or a huddle, with my sessions. Throws ApiError when refused; true once I'm out. */
+export async function leaveConversation(id: number) {
+  const group = groupIdOf(id)
+  if (!(await act(() => api.leaveConversation(id)))) return false
+  const { [id]: _, ...details } = state.details
+  set({ details })
+  dropDrafts([id])
+  await (group ? loadChannels(group) : load("conversations", true))
+  return true
+}
+/** Throws ApiError when refused. */
+export async function reopen(id: number) {
+  let c: Conversation | undefined
+  if (!(await act(async () => (c = await api.reopenTopic(id)))) || !c) return
+  set({ details: { ...state.details, [id]: ready({ ...dataOf(state.details[id] ?? LOADING), ...c, closed: undefined }) } })
+  if (c.group) loadChannels(c.group)
 }
 
 /**
- * `to` is the API-015 address in a chat; a session pane sends to its own session and ignores it. Without `given`, the
- * uploaded attachments and the message being replied to go with it and leave the box; a failed message sent again
- * brings its own and leaves the box as it is.
+ * `to` is the API-015 address in a chat; a session screen sends to its own session and ignores it. The thread's
+ * uploaded attachments go with it (`files`, by default) and leave the composer, and so does the message it replies to.
  */
-export function send(key: ThreadKey, to: string, body: string, given?: FileRef[], reply?: Quote) {
-  const o: Outgoing = { cid: crypto.randomUUID(), to, body, files: given ?? attachedFiles(key), status: "sending", reply: given ? reply : state.replying[key] }
-  set({
-    outbox: { ...state.outbox, [key]: [...(state.outbox[key] ?? []), o] },
-    sent: { ...state.sent, [key]: (state.sent[key] ?? 0) + 1 },
-    ...(!given && { attachments: { ...state.attachments, [key]: [] }, replying: { ...state.replying, [key]: undefined } }),
-  })
-  deliver(key, o)
+export function send(key: ThreadKey, to: string, body: string, { files = attachedFiles(key), inReplyTo = state.replying[key], mentions, opens }: Partial<Pick<Outgoing, "files" | "inReplyTo" | "mentions" | "opens">> = {}) {
+  // Who comes into a new topic is settled now: it may go out from a page opened later, which hasn't loaded them.
+  if (key.startsWith("t:")) opens ??= { sessions: broughtTo(state, Number(key.slice(2))).map((x) => x.id), accounts: [] }
+  set({ attachments: { ...state.attachments, [key]: [] }, replying: { ...state.replying, [key]: undefined } })
+  put(key, { to, body, files, inReplyTo, mentions, opens })
 }
+/** Takes nothing from the composer. */
+function put(key: ThreadKey, m: Pick<Outgoing, "to" | "body" | "files" | "inReplyTo" | "mentions" | "opens">) {
+  const o: Outgoing = { ...m, cid: crypto.randomUUID(), status: "sending", at: new Date().toISOString() }
+  set({ outbox: { ...state.outbox, [key]: [...(state.outbox[key] ?? []), o] }, sent: { ...state.sent, [key]: (state.sent[key] ?? 0) + 1 } })
+  sendWaiting(key)
+}
+/**
+ * Passes messages of one chat on, as a record with `body` under it. Every place has an ID of its own, kept for another try,
+ * so none gets it twice; what comes back says of each whether it went.
+ */
+export async function forwardTo(messages: number[], body: string, to: ({ to: string } | { session: string })[], cids: string[]) {
+  const done = await said(() => api.forward(messages, body, to, cids))
+  void tick()
+  return done
+}
+/** All of a record; `at`: of the one in its 3rd message, "3". */
+export const openForward = (message: number, at?: string) => said(() => api.forwardOf(message, at))
+
 export function resend(key: ThreadKey, cid: string) {
   const o = state.outbox[key]?.find((x) => x.cid === cid)
   if (!o || o.status === "sending") return
   patchOut(key, cid, { status: "sending", error: undefined })
-  deliver(key, { ...o, status: "sending" })
+  sendWaiting(key)
 }
-/** Sends a failed message again to another address, as a new message. */
+/** Sends a failed message again to another address, as a new message. What is being written meanwhile stays. */
 export function resendTo(key: ThreadKey, cid: string, to: string) {
   const o = state.outbox[key]?.find((x) => x.cid === cid)
   if (!o || o.status === "sending") return
   discard(key, cid)
-  send(key, to, o.body, o.files, o.reply)
+  put(key, { to, body: o.body, files: o.files, inReplyTo: o.inReplyTo, mentions: o.mentions })
 }
 export const discard = (key: ThreadKey, cid: string) => setOutbox(key, (state.outbox[key] ?? []).filter((o) => o.cid !== cid))
 
-export const chooseRecipient = (conversationId: number, shortId?: string) => set({ sendTo: { ...state.sendTo, [conversationId]: shortId } })
-
-/**
- * As a reply shows the message it answers: its first 80 characters, line breaks as spaces, or its first file's name;
- * `text`, the passage of it picked to reply to.
- */
-export const quoteOf = (m: Message, text?: string): Quote => ({
+/** Who said it, by the name it goes by here: a session's own, mine "You". */
+export const whoOf = (s: State, m: Message) => m.from.agent?.title ?? (isMe(s, m.from.account_id) ? t("You") : m.from.name)
+/** What a reply shows of a message until the server's own comes: its first 80 characters with newlines as spaces, or its first file's name. */
+const quoteOf = (m: Message): InReplyTo => ({
   id: m.id,
-  from_name: m.from.name,
-  preview: m.body ? [...m.body.replace(/\r\n?|\n/g, " ")].slice(0, 80).join("") : (m.files[0]?.name ?? ""),
-  text,
+  from_name: whoOf(state, m),
+  preview: m.body ? Array.from(m.body.replace(/\n/g, " ")).slice(0, 80).join("") : m.files[0]?.name,
 })
-export const replyTo = (key: ThreadKey, m: Message, text?: string) => set({ replying: { ...state.replying, [key]: quoteOf(m, text) } })
+/** The next message in the thread replies to `m`, or to the part of it that was selected (FLOW-REPLY S1). */
+export const replyTo = (key: ThreadKey, m: Message, selected?: string) =>
+  set({ replying: { ...state.replying, [key]: { ...quoteOf(m), text: partOf(m.body, selected) } } })
+/** It doesn't any more; what's written stays. */
 export const stopReplying = (key: ThreadKey) => set({ replying: { ...state.replying, [key]: undefined } })
-export const showingComposer = (key: ThreadKey, on: boolean) => set({ composing: { ...state.composing, [key]: on } })
 
-/** Up to 10 more pages back until message `id` is in the thread (FLOW-REPLY S6); false when it isn't. */
-export async function bringIn(key: ThreadKey, id: number) {
-  for (let pages = 0; ; pages++) {
-    const t = state.threads[key]
-    if (t?.status !== "ready") return false
-    if (t.data.messages.some((m) => m.id === id)) return true
-    if (!t.data.hasMore || pages === 10) return false
-    await loadOlder(key)
-    const after = state.threads[key]
-    if (after?.status === "ready" && after.data.older === "error") return false
-  }
-}
+export const chooseRecipient = (conversationId: number, shortId?: string) => set({ sendTo: { ...state.sendTo, [conversationId]: shortId } })
 
 // ── Attachments ──────────────────────────────────────────────────────────────
 
 /** What one message can carry (API-015): 20 files, 100 MB together. */
-const MAX_FILES = 20
-const MAX_FILES_BYTES = 104_857_600
+export const MAX_FILES = 20
+export const MAX_FILES_BYTES = 104_857_600
 const quotaUsed = () => t("Today's 2 GB upload limit is used up. It resets at midnight Beijing time.")
 
 /** The day's upload use from the last upload. A refused upload can come back without its answer, so this decides first. */
 let quota: Uploaded["quota"] | undefined
-const attachedFiles = (key: ThreadKey) => (state.attachments[key] ?? []).flatMap((a) => (a.ref ? [a.ref] : []))
+const attachedFiles = (key: ThreadKey) => (state.attachments[key] ?? []).flatMap((a) => (a.file ? [a.file] : []))
 const setAttachments = (key: ThreadKey, list: Attachment[]) => set({ attachments: { ...state.attachments, [key]: list } })
 const patchAttachment = (key: ThreadKey, k: string, patch: Partial<Attachment>) =>
   setAttachments(key, (state.attachments[key] ?? []).map((a) => (a.key === k ? { ...a, ...patch } : a)))
 
 /**
- * Attaches picked files to the next message in `key` and uploads them one after another. One past 20 files, over
- * 100 MB, or past 100 MB together stays in the box with why, and isn't uploaded.
+ * Attaches picked files to the next message in `key` and uploads them one after another. Files past 20, over 100 MB,
+ * or past 100 MB together are left out; the answer says why, for a toast.
  */
-export function attach(key: ThreadKey, picked: File[]) {
+export function attach(key: ThreadKey, picked: File[]): string | undefined {
   const list = [...(state.attachments[key] ?? [])]
-  let n = list.filter((a) => !a.error).length
-  let total = list.reduce((sum, a) => sum + (a.error ? 0 : a.file.size), 0)
-  for (const file of picked) {
-    const error =
-      n >= MAX_FILES
-        ? t("Over {n} files. A message can carry {n}.", { n: MAX_FILES })
-        : file.size > MAX_FILES_BYTES
-          ? t("Over 100 MB. Files in one message can add up to 100 MB.")
-          : total + file.size > MAX_FILES_BYTES
-            ? t("Over the 100 MB the files in one message can add up to.")
-            : undefined
-    list.push({ key: crypto.randomUUID(), file, error })
-    if (!error) (n++, (total += file.size))
+  let total = list.reduce((n, a) => n + a.size, 0)
+  let why: string | undefined
+  for (const p of picked) {
+    if (list.length >= MAX_FILES) why = t("A message can carry at most {n} files.", { n: MAX_FILES })
+    else if (total + p.size > MAX_FILES_BYTES) why = p.size > MAX_FILES_BYTES ? t("{name} is over 100 MB.", { name: p.name }) : t("The files of one message can be at most 100 MB together.")
+    else {
+      list.push({ key: crypto.randomUUID(), blob: p, name: p.name, size: p.size })
+      total += p.size
+    }
   }
   setAttachments(key, list)
   uploadAll(key)
+  return why
 }
 export const detach = (key: ThreadKey, k: string) => setAttachments(key, (state.attachments[key] ?? []).filter((a) => a.key !== k))
-
+/** Tries a file that didn't upload again. */
+export function reupload(key: ThreadKey, k: string) {
+  patchAttachment(key, k, { error: undefined })
+  uploadAll(key)
+}
 const uploading = new Set<ThreadKey>()
 async function uploadAll(key: ThreadKey) {
   if (uploading.has(key)) return
   uploading.add(key)
   try {
-    for (let a; (a = state.attachments[key]?.find((x) => !x.ref && !x.error)); ) patchAttachment(key, a.key, await uploadOne(a))
+    for (let a; (a = state.attachments[key]?.find((x) => !x.file && !x.error)); ) patchAttachment(key, a.key, await uploadOne(a))
   } finally {
     uploading.delete(key)
   }
 }
 const hex = (b: ArrayBuffer) => Array.from(new Uint8Array(b), (x) => x.toString(16).padStart(2, "0")).join("")
 async function uploadOne(a: Attachment): Promise<Partial<Attachment>> {
-  if (quota && Date.parse(quota.resets_at) > Date.now() && quota.used + a.file.size > quota.limit) return { error: quotaUsed() }
-  let sha256: string
+  if (quota && Date.parse(quota.resets_at) > Date.now() && quota.used + a.size > quota.limit) return { error: quotaUsed() }
+  let hash: string
   try {
-    sha256 = hex(await crypto.subtle.digest("SHA-256", await a.file.arrayBuffer()))
+    // A file moved, deleted or not yet downloaded from the cloud can't be read here.
+    hash = hex(await crypto.subtle.digest("SHA-256", await a.blob.arrayBuffer()))
   } catch {
-    return { error: t("Imbo couldn't read {name}.", { name: a.file.name }) }
+    return { error: t("Imbo couldn't read {name}.", { name: a.name }) }
   }
   try {
-    const r = await api.upload(a.file, sha256)
+    const r = await api.upload(a.blob, hash)
     quota = r.quota
-    if (typeOf(r.file)?.startsWith("video/")) await uploadCover(a.file, r.file.id)
-    return { ref: r.file }
+    return { file: mediaKind(r.file.name) === "video" ? { ...r.file, cover: await uploadCover(a.blob, r.file.id) } : r.file }
   } catch (e) {
     expired(e)
     const err = asApiError(e)
-    return { error: err.type === "/errors/upload-quota-exceeded" ? quotaUsed() : err.message }
+    return { error: err.type === "/errors/upload-quota-exceeded" ? quotaUsed() : messageOf(err) }
   }
 }
 
 /**
- * RULE-021: a cover for a video just uploaded, before the message goes. A video the browser can't play, a cover the
- * server refuses and a server without API-094 (404) all leave the video without one; the message goes all the same.
+ * RULE-021: a cover for a video just uploaded, before the message goes. A video with no frame to take, a cover the server
+ * refuses and a server without API-094 (404) all leave the video without one; the message goes all the same.
  */
 async function uploadCover(video: File, id: string) {
   try {
-    await api.uploadCover(id, await videoCover(video))
+    return await api.uploadCover(id, await videoCover(video))
   } catch {
     // Without a cover the video shows as a card with a play button.
+    return undefined
   }
 }
 
-/** Unsent text per thread, kept while the page is open; switching chats doesn't lose it, sending clears it. */
+/** Unsent text per thread, kept in this browser; leaving a chat doesn't lose it, sending clears it. */
 const drafts = new Map<ThreadKey, string>()
 export const draftOf = (key: ThreadKey) => drafts.get(key) ?? ""
-export const keepDraft = (key: ThreadKey, text: string) => void (text ? drafts.set(key, text) : drafts.delete(key))
+export function keepDraft(key: ThreadKey, text: string) {
+  if (text) drafts.set(key, text)
+  else drafts.delete(key)
+  keep({ drafts: Object.fromEntries(drafts) })
+}
+/** What was being written in chats I am out of. */
+const dropDrafts = (ids: number[]) => ids.forEach((id) => drafts.has(`c:${id}`) && (keepDraft(`c:${id}`, ""), showDraft(`c:${id}`)))
+/** Hands the chat list a thread's draft as its box goes away; spaces alone aren't a draft. */
+export function showDraft(key: ThreadKey) {
+  const text = drafts.get(key)?.trim() ? drafts.get(key) : undefined
+  if (state.drafted[key] !== text) set({ drafted: { ...state.drafted, [key]: text } })
+}
+
+// ── Keeping up ───────────────────────────────────────────────────────────────
+
+/** `lists`: where a message moves the chats, the groups and the sessions, and what is unread there. */
+type Moved = Omit<Change, "area"> & { area: Change["area"] | "lists" }
+/** Fetches what changed again; the open thread along with what it shows of it (FLOW-LIVE S6). */
+function refetch({ area, conversation, group }: Moved) {
+  const open = [...openKeys.keys()].filter((k) => !unborn(k))
+  /** Of my own chat with my sessions, or of an open one: a session's thread doesn't say which conversation it is. */
+  const here = open.filter((k) => k.startsWith("a:") || conversation === undefined || k === `c:${conversation}`)
+  const chats = open.flatMap((k) => (k.startsWith("c:") ? Number(k.slice(2)) : []))
+  switch (area) {
+    case "all": {
+      for (const g of dataOf(state.groups) ?? []) behind.add(g.id)
+      for (const area of ["conversations", "agents", "contacts", "requests", "groups", "asks", "programs", "devices", "messages"] as const) refetch({ area })
+      for (const g of new Set([shownGroup(state)?.id, ...chats.map(groupIdOf)])) if (g) loadChannels(g)
+      return
+    }
+    case "requests":
+      return void loadRequests()
+    case "asks":
+      return void loadWaits()
+    case "programs":
+      return void loadPrograms()
+    case "messages": {
+      here.forEach(newer)
+      // Said of no chat, it's that someone's messages went with their account.
+      if (conversation === undefined) void wipe()
+      // The server says no more than where something was said. Once a second, however many conversations are busy: it takes
+      // 600 requests a minute from a sign-in.
+      const its = conversation === undefined ? undefined : conversationOf(state, conversation)
+      for (const g of its ? [its.group] : (dataOf(state.groups) ?? []).map((g) => g.id)) if (g) behind.add(g)
+      changed({ area: "lists" })
+      return
+    }
+    case "lists":
+      load("conversations", true)
+      load("groups", true)
+      load("agents", true)
+      return
+    case "receipts":
+      here.forEach(newer)
+      return
+    case "drafts":
+      if (conversation && state.topicDrafts[conversation]) void openDraft(conversation)
+      return
+    case "channels": {
+      if (!group) return
+      const its = chats.flatMap((id) => conversationOf(state, id) ?? []).filter((c) => c.group === group)
+      if (group === shownGroup(state)?.id || its.length) loadChannels(group)
+      else behind.add(group)
+      for (const c of its) void (c.kind === "topic" ? loadDetail(c.id) : renewTopics(`c:${c.id}`))
+      return
+    }
+  }
+  // What is unread in groups is told as the direct chats' is; and a chat that is read as it goes on says so all the time.
+  if (area === "conversations") {
+    changed({ area: "lists" })
+    open.forEach(newer)
+    return
+  }
+  const loaded = load(area, true)
+  // What a contact can see changed here or elsewhere, or one of my sessions messaged them (RULE-019). Not for someone
+  // no longer a contact: the server refuses.
+  if (area === "contacts") {
+    // Changed on another device, both are told as this, too: whom I block, and my own name and photo.
+    load("blocks", true)
+    void loadMe()
+    void loaded.then(() => {
+      const contacts = dataOf(state.contacts)
+      for (const id of Object.keys(state.shares).map(Number)) if (!contacts || contacts.some((p) => p.id === id)) loadShare(id, true)
+    })
+  }
+  if (area === "agents") open.filter((k) => k.startsWith("a:")).forEach(newer)
+}
+// What was fetched in the last second, and whether it changed again since.
+const settling = new Map<string, boolean>()
+/** What changed while the page was hidden: fetched when it is shown again. */
+const missed = new Map<string, Moved>()
+/**
+ * Something in an area changed (API-079, or the page shown again): fetch it again at once, then at most once a
+ * second; changes within that second make one more fetch after it.
+ */
+function changed(change: Moved) {
+  if (!state.account) return
+  const what = [change.area, change.conversation, change.group].join()
+  if (!foreground()) return void missed.set(what, change)
+  if (settling.has(what)) return void settling.set(what, true)
+  settling.set(what, false)
+  refetch(change)
+  setTimeout(() => {
+    const again = settling.get(what)
+    settling.delete(what)
+    if (again) changed(change)
+  }, 1000)
+}
+/** What a session is doing now, as told; it isn't asked for again. */
+function doing({ agent_id, ...now }: Activity) {
+  if (dataOf(state.agents)?.some((a) => a.id === agent_id))
+    showAgents((mine) => mine.map((a) => (a.id === agent_id ? { ...a, state: now.state, doing: now.doing, stuck_on: now.stuck_on, state_at: now.state_at } : a)))
+}
+
+// The server says what changed as it happens; the polls below stay as a fallback.
+let live: (() => void) | undefined
+/** What the page began with is here, or didn't come. */
+let begun: Promise<unknown> = Promise.resolve()
+function connect() {
+  // All of it is asked for again when the first answers are here: asked twice at once, the first would count for nothing.
+  if (!live && state.account) live = api.events((change) => (change.area === "all" ? void begun.then(() => changed(change)) : changed(change)), doing)
+}
+function disconnect() {
+  live?.()
+  live = undefined
+}
+
+let timer: ReturnType<typeof setInterval> | undefined
+let fastTimer: ReturnType<typeof setInterval> | undefined
+function tick() {
+  if (!foreground() || !state.account) return
+  load("conversations", true)
+  load("groups", true)
+  load("agents", true)
+  loadWaits()
+  for (const k of openKeys.keys()) if (k.startsWith("c:")) newer(k)
+  sendAllWaiting()
+}
+/**
+ * An open session shows replies and delivery states within 3 s (FLOW-WEB-SEND S8), and whether sending is opening it on
+ * its computer (FLOW-WAKE).
+ */
+function fast() {
+  if (!foreground() || !state.account) return
+  const open = [...openKeys.keys()].filter((k) => k.startsWith("a:"))
+  if (!open.length) return
+  open.forEach(newer)
+  load("agents", true)
+}
+function startPolling() {
+  stopPolling()
+  connect()
+  timer = setInterval(tick, 10_000)
+  fastTimer = setInterval(fast, 3_000)
+}
+function stopPolling() {
+  disconnect()
+  clearInterval(timer)
+  clearInterval(fastTimer)
+  timer = fastTimer = undefined
+}
+// A hidden page stops asking and keeps the connection; shown again it catches up on what it was told meanwhile.
+document.addEventListener("visibilitychange", () => {
+  if (!foreground() || !state.account) return
+  const all = [...missed.values()]
+  missed.clear()
+  tick()
+  fast()
+  all.forEach(changed)
+  showAll()
+})
+
+// ── Session ──────────────────────────────────────────────────────────────────
+
+/** Signed in: loads everything the page shows. */
+function begin(account: Account, isNew = false) {
+  forget(String(account.id))
+  set(fresh(account, isNew))
+  later = []
+  // Its mark, so that whoever signs in after it is known to be somebody else.
+  keep({})
+  const { group, folded = [], removed = {}, drafts: written = {}, outbox = {} } = kept()
+  drafts.clear()
+  for (const [key, text] of Object.entries(written)) drafts.set(key as ThreadKey, text)
+  set({ group, folded, spots: keptSpots(), removed, outbox: unsent(outbox), drafted: Object.fromEntries([...drafts].filter(([, text]) => text.trim())) })
+  begun = Promise.all([...(Object.keys(fetchers) as ListKey[]).map((key) => load(key)), loadRequests(), loadPrograms()])
+  settled = undefined
+  void wipe()
+  startPolling()
+  sendAllWaiting()
+}
+
+/** Loads everything again, as after signing in. */
+export const reload = () => state.account && begin(state.account, state.isNew)
+/** One poll, now. */
+export const refresh = tick
+/** The welcome steps are done. */
+export const welcomed = () => set({ isNew: false })
+
+/** Gaps before asking /v1/me again as the page opens when it got no answer: a slow network loses the first try now and then. */
+const BOOT_RETRIES_MS = [1000, 2000]
+/** The page opening: /v1/me says whether this browser is signed in, and as whom. */
+export async function boot() {
+  set({ bootError: undefined })
+  if (demo) api = (await demo).mock
+  for (let n = 0; ; n++) {
+    try {
+      return begin((await api.me()).account)
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 401) return set(fresh(null))
+      const unanswered = e instanceof ApiError && e.status === 0
+      if (!unanswered || n >= BOOT_RETRIES_MS.length) return set({ bootError: asApiError(e) })
+      await new Promise((r) => setTimeout(r, BOOT_RETRIES_MS[n]))
+    }
+  }
+}
+
+export const requestCode = (email: string) => api.requestCode(email)
+
+/** API-028. Throws ApiError, `/errors/name-required` for a new email without a name. `before`: waited for before the App opens. */
+export async function verify(email: string, code: string, name?: string, before?: () => Promise<void>) {
+  const r = await api.signIn(email, code, name)
+  await before?.()
+  begin(r.account, r.new_account)
+}
+export const link = (code: string) => api.link(code)
+export const mailDownloadLink = () => act(() => api.mailDownloadLink())
+/** Into the group an invite link is for: its first channel. Throws ApiError when the link is over. */
+export async function joinLink(code: string) {
+  const g = await said(() => api.joinLink(code))
+  if (!g) return
+  await load("groups", true)
+  openGroup(g.id)
+  return groupOf(state, g.id)?.main
+}
+
+/** API-075: a code to the new email. Throws ApiError when refused, as for an email already used by another account. */
+export async function requestEmailChange(email: string) {
+  try {
+    return await api.requestEmailChange(email)
+  } catch (e) {
+    if (expired(e)) return
+    throw asApiError(e)
+  }
+}
+
+/** API-076: the account page shows the new email at once; every sign-in stays. Throws ApiError when refused. */
+export async function changeEmail(email: string, code: string) {
+  let a: Account
+  try {
+    a = await api.changeEmail(email, code)
+  } catch (e) {
+    if (expired(e)) return
+    throw asApiError(e)
+  }
+  set({ account: a })
+  return a
+}
+
+async function loadMe() {
+  try {
+    const { account } = await api.me()
+    if (state.account?.id === account.id) set({ account })
+  } catch (e) {
+    expired(e)
+  }
+}
+
+/** API-005: the account page shows the new name at once; contacts see it next time they look. Throws ApiError when refused. */
+export async function renameMe(name: string) {
+  let a: Account
+  try {
+    a = await api.renameMe(name)
+  } catch (e) {
+    if (expired(e)) return
+    throw asApiError(e)
+  }
+  set({ account: a })
+  return a
+}
+
+/** API-007: that computer leaves the list. One already signed out elsewhere counts as signed out. True when it's done. */
+export async function signOutComputer(id: string) {
+  try {
+    await api.revokeDevice(id)
+  } catch (e) {
+    if (expired(e)) return
+    if (!(e instanceof ApiError && e.type === "/errors/not-found")) throw asApiError(e)
+  }
+  const list = dataOf(state.devices)
+  if (list) set({ devices: ready(list.filter((d) => d.id !== id)) })
+  load("agents", true)
+  return true
+}
+
+/** API-029. Throws ApiError when the server didn't end the sign-in; already signed out (401) counts as done. */
+export async function signOut() {
+  try {
+    await api.signOut()
+  } catch (e) {
+    if (!(e instanceof ApiError && e.status === 401)) throw e
+  }
+  end(true)
+}
+
+/** API-052. Throws ApiError when nothing was deleted (FLOW-APP-DELETE S2, S3). */
+export async function deleteAccount() {
+  try {
+    await api.deleteAccount()
+  } catch (e) {
+    if (!expired(e)) throw e
+    return
+  }
+  end(true)
+}
+
+/** API-082: replaces what this contact can see; the page shows the server's answer. Throws ApiError when refused. */
+export async function setShare(accountId: number, share: ShareLevel, picked: Picked = { devices: [], sessions: [], projects: [] }) {
+  turn(`share:${accountId}`)
+  let data: ContactShare
+  try {
+    data = await api.setContactShare(accountId, share, picked)
+  } catch (e) {
+    if (expired(e)) return
+    throw asApiError(e)
+  }
+  set({ shares: { ...state.shares, [accountId]: ready(data) } })
+}
+
+/** Pinned first, then the newest last message, as API-030 orders them. */
+const byPin = (a: Conversation, b: Conversation) => Number(!!b.pinned) - Number(!!a.pinned) || (b.last?.id ?? 0) - (a.last?.id ?? 0)
+/** Changes a conversation wherever this page has it. */
+function putChat(id: number, change: Partial<Conversation>) {
+  const has = (list?: Conversation[]) => !!list?.some((c) => c.id === id)
+  const put = (list: Conversation[]) => (has(list) ? list.map((c) => (c.id === id ? { ...c, ...change } : c)) : list)
+  const chats = dataOf(state.conversations)
+  if (chats && has(chats)) set({ conversations: ready(put(chats).sort(byPin)) })
+  for (const [group, l] of Object.entries(state.channels)) {
+    const d = l && dataOf(l)
+    if (d && (has(d.channels) || has(d.topics))) set({ channels: { ...state.channels, [group]: ready({ ...d, channels: put(d.channels), topics: put(d.topics) }) } })
+  }
+  const one = state.details[id]
+  if (one?.status === "ready") set({ details: { ...state.details, [id]: ready({ ...one.data, ...change }) } })
+}
+/** All of it is read: its group counts that much less. */
+function putRead(id: number) {
+  const c = conversationOf(state, id)
+  const groups = dataOf(state.groups)
+  if (c?.group && groups && c.notify !== "none")
+    set({ groups: ready(groups.map((g) => (g.id === c.group ? { ...g, unread: Math.max(0, g.unread - c.unread), at: Math.max(0, g.at - c.at) } : g))) })
+  putChat(id, { unread: 0, at: 0, marked_unread: false })
+}
+/**
+ * API-085: pins a chat, marks it unread or sets when it rings, mine only. The list changes at once and goes back when the
+ * server says no. Throws ApiError.
+ */
+export async function setChatPrefs(id: number, change: Partial<ConversationPrefs>) {
+  const before = conversationOf(state, id)
+  if (!before) return
+  turn("conversations")
+  putChat(id, change)
+  try {
+    putChat(id, await api.setConversationPrefs(id, change))
+    // What is unread in a channel is counted by when it rings.
+    if (change.notify && before.group) void Promise.all([loadChannels(before.group), load("groups", true)])
+  } catch (e) {
+    putChat(id, { pinned: before.pinned, marked_unread: before.marked_unread, notify: before.notify })
+    if (!expired(e)) throw asApiError(e)
+  }
+}
+/** API-078 from the list: everything up to its last message, and the unread mark goes. Throws ApiError. */
+export async function markChatRead(id: number) {
+  const c = conversationOf(state, id)
+  if (!c?.last) return
+  turn("conversations")
+  if (await act(() => api.markConversationRead(id, c.last!.id))) putRead(id)
+}
+
+/** The same for a session of mine that isn't open: what it said last is only in its own thread. Throws ApiError. */
+export async function markSessionRead(id: string) {
+  await act(async () => {
+    const last = (await fetchPage(`a:${id}`, {})).messages.at(-1)
+    if (last) await api.markRead(id, last.id)
+    const agents = dataOf(state.agents)
+    if (agents) set({ agents: ready(agents.map((a) => (a.id === id ? { ...a, unread: 0 } : a))) })
+    load("agents", true)
+  })
+}
+
+// A chat taken off the list (FLOW-CHAT-PREFS) is kept in this browser alone, per account: the server and the account's
+// phones still list it.
+/** Takes a chat off this browser's list, or puts it back (`off` false). Nothing of the chat is deleted. */
+export function removeChat(id: number, off = true) {
+  const c = conversationOf(state, id)
+  if (!c || !state.account) return
+  const { [id]: _, ...rest } = state.removed as Record<number, number>
+  const removed = off ? { ...rest, [id]: c.last?.id ?? 0 } : rest
+  set({ removed })
+  keep({ removed })
+}
+
+/** API-086: up to 50 of the chat's messages whose text has `q`, newest first. Throws ApiError. */
+export const searchChat = (id: number, q: string) => said(() => api.searchConversation(id, q))
+
+/** API-013. Someone who already removed me counts as removed. */
+export async function removeContact(accountId: number) {
+  try {
+    await api.removeContact(accountId)
+  } catch (e) {
+    if (expired(e)) return
+    if (!(e instanceof ApiError && e.type === "/errors/not-contact")) throw e
+  }
+  const contacts = dataOf(state.contacts)
+  if (contacts) set({ contacts: ready(contacts.filter((c) => c.id !== accountId)) })
+  load("contacts", true)
+  load("conversations", true)
+}
+
+// ── Requests ─────────────────────────────────────────────────────────────────
+
+/** A request answered here or elsewhere leaves the list, and the lists it changes load again. */
+function answered(id: number) {
+  set({ requests: state.requests.filter((r) => r.id !== id) })
+  return Promise.all([load("contacts", true), load("groups", true), load("conversations", true)])
+}
+
+/**
+ * API-010 or API-011. Resolves to what was accepted (nothing for a decline), or undefined when signed out. A request
+ * already answered elsewhere leaves the list too, then throws so the person sees why.
+ */
+async function answer(r: Request, call: () => Promise<Accepted | void>) {
+  let done: Accepted | void
+  try {
+    done = await call()
+  } catch (e) {
+    if (expired(e)) return
+    const err = asApiError(e)
+    if (err.type === "/errors/request-closed" || err.type === "/errors/not-found") await answered(r.id)
+    throw err
+  }
+  await answered(r.id)
+  return done ?? {}
+}
+
+/** What was typed in Add a contact: an 8-digit account ID, else an email address; undefined when it's neither. */
+export function contactTarget(typed: string): { account_id: number } | { email: string } | undefined {
+  const t = typed.trim()
+  const digits = t.replace(/\s/g, "")
+  if (/^\d{8}$/.test(digits)) return { account_id: Number(digits) }
+  if (/^[^\s@]+@[^\s@]+$/.test(t)) return { email: t }
+}
+
+export const findAccount = (q: string) => api.findAccount(q)
+/**
+ * API-008. `sent`: the request is out and waits in Sent; `contact`: they had asked me first, so we're contacts now.
+ * Undefined when signed out. Throws ApiError when refused.
+ */
+export async function requestContact(to: { account_id: number } | { email: string }, note?: string): Promise<{ sent: AccountRef } | { contact: AccountRef } | undefined> {
+  let r: Awaited<ReturnType<typeof api.requestContact>>
+  try {
+    r = await api.requestContact(to, note)
+  } catch (e) {
+    if (expired(e)) return
+    throw asApiError(e)
+  }
+  if ("contact" in r) {
+    await Promise.all([load("contacts", true), loadRequests(), load("conversations", true)])
+    return { contact: r.contact }
+  }
+  set({ sentRequests: [r.request, ...state.sentRequests.filter((x) => x.id !== r.request.id)] })
+  return { sent: r.request.to }
+}
+
+export const acceptRequest = (r: Request) => answer(r, () => api.accept(r.id))
+export const declineRequest = (r: Request) => answer(r, () => api.decline(r.id))
+
+// ── Session names and groups ─────────────────────────────────────────────────
+
+/**
+ * API-073: the new name shows at once wherever this page shows the session, messages already loaded included; an empty
+ * one brings back the tool's title. Throws ApiError when refused.
+ */
+export async function renameSession(id: string, title: string) {
+  let a: MyAgent
+  try {
+    a = await api.renameAgent(id, title)
+  } catch (e) {
+    if (expired(e)) return
+    throw asApiError(e)
+  }
+  const named = <R extends AgentRef | undefined>(r: R): R => (r?.id === id ? { ...r, title: a.title } : r)
+  const threads = Object.fromEntries(
+    Object.entries(state.threads).map(([k, t]) => [
+      k,
+      t?.status === "ready"
+        ? ready({ ...t.data, messages: t.data.messages.map((m) => ({ ...m, to: named(m.to), from: { ...m.from, agent: named(m.from.agent) } })) })
+        : t,
+    ])
+  )
+  const agents = dataOf(state.agents)
+  set(agents ? { threads, agents: ready(agents.map((x) => (x.id === id ? a : x))) } : { threads })
+  load("groups", true)
+  for (const g of dataOf(state.groups) ?? []) behind.add(g.id)
+  const group = shownGroup(state)
+  if (group) loadChannels(group.id)
+}
+
+/** Gives a session of mine one of the 160 pictures. Throws ApiError when refused. */
+export async function setFace(id: string, avatar: string) {
+  if (!(await act(() => api.setAgentAvatar(id, avatar)))) return
+  const put = <R extends AgentRef | undefined>(r: R): R => (r?.id === id ? { ...r, avatar } : r)
+  const threads = Object.fromEntries(
+    Object.entries(state.threads).map(([k, t]) => [
+      k,
+      t?.status === "ready" ? ready({ ...t.data, messages: t.data.messages.map((m) => ({ ...m, to: put(m.to), from: { ...m.from, agent: put(m.from.agent) } })) }) : t,
+    ]),
+  )
+  const agents = dataOf(state.agents)
+  set({ threads, ...(agents && { agents: ready(agents.map(put)) }) })
+  for (const g of dataOf(state.groups) ?? []) behind.add(g.id)
+  const group = shownGroup(state)
+  if (group) loadChannels(group.id)
+}
+/** Ends a session on its computer; what was said stays. Undefined when signed out. Throws ApiError when refused. */
+export async function endSession(id: string) {
+  const r = await said(() => api.endAgent(id))
+  if (r) load("agents", true)
+  return r
+}
+
+// ── Opening sessions ─────────────────────────────────────────────────────────
+
+/** The folders on a computer of mine. Throws ApiError. */
+export const foldersOn = (device: string, at: { path?: string; find?: string }) => said(() => api.folders(device, at))
+const putOpening = (cid: string, patch: Partial<Opening>) => set({ openings: state.openings.map((o) => (o.client_msg_id === cid ? { ...o, ...patch } : o)) })
+/**
+ * Opens a session on a computer with the first thing said to it. The page follows it by `spawn`; one that doesn't open
+ * stays in `openings` with what was said, which is nowhere else. Throws ApiError when the server didn't take it.
+ */
+export async function openSession(device: string, s: Omit<Start, "client_msg_id" | "files">, attached: FileRef[]) {
+  const o: Opening = { ...s, files: attached.map((f) => f.id), attached, client_msg_id: crypto.randomUUID(), device, at: new Date().toISOString() }
+  const spawn = await said(() => api.openSession(device, { tool: o.tool, folder: o.folder, project: o.project, body: o.body, files: o.files, client_msg_id: o.client_msg_id }))
+  if (!spawn) return
+  set({ openings: [...state.openings.filter((x) => x.spawn?.state !== "started"), { ...o, spawn }] })
+  follow(spawn.id)
+  return spawn.id
+}
+/** Asks how it is going until it's open or it didn't open; the live connection asks in between. */
+async function follow(id: string) {
+  for (;;) {
+    await new Promise((r) => setTimeout(r, 2000))
+    const o = openingOf(state, id)
+    if (!o || !state.account || o.spawn!.state === "started" || o.spawn!.state === "failed") return
+    if (foreground()) await checkSpawn(id)
+  }
+}
+async function checkSpawn(id: string) {
+  const o = openingOf(state, id)
+  if (!o) return
+  try {
+    const spawn = await api.spawn(id)
+    putOpening(o.client_msg_id, { spawn })
+    if (spawn.state === "started") load("agents", true)
+  } catch (e) {
+    // The server forgot it as it restarted.
+    if (!expired(e) && e instanceof ApiError && e.status === 404) putOpening(o.client_msg_id, { spawn: { ...o.spawn!, state: "failed", reason: "lost" } })
+  }
+}
+export const openingOf = (s: State, id: string) => s.openings.find((o) => o.spawn?.id === id)
+/** Those that aren't among my sessions yet, or didn't open. */
+export const openingsShown = (s: State) => s.openings.filter((o) => o.spawn && !dataOf(s.agents)?.some((a) => a.id === o.spawn!.id))
+/** The name of the folder one opens in. */
+export const folderOf = (s: State, o: Opening) =>
+  o.project ? dataOf(s.agents)?.find((a) => a.device_id === o.device && a.project?.key === o.project)?.project?.name : o.folder?.split(/[\\/]/).filter(Boolean).at(-1)
+/** Takes back one still waiting for its computer's OK. Throws ApiError. */
+export async function cancelOpening(id: string) {
+  const spawn = await said(() => api.cancelSpawn(id))
+  const o = openingOf(state, id)
+  if (spawn && o) putOpening(o.client_msg_id, { spawn })
+}
+export const dropOpening = (id: string) => set({ openings: state.openings.filter((o) => o.spawn?.id !== id) })
+
+// ── Programs ─────────────────────────────────────────────────────────────────
+
+const putProgram = (p: Program) => set({ programs: state.programs.map((x) => (x.id === p.id ? { ...x, ...p } : x)), jobsAt: state.jobsAt + 1 })
+export const programPage = (id: string) => said(() => api.program(id))
+/** Throws ApiError when refused. */
+export async function changeProgram(id: string, change: Parameters<DataLayer["changeProgram"]>[1]) {
+  const r = await said(() => api.changeProgram(id, change))
+  if (r) putProgram(r.program)
+  return r
+}
+export async function stopPrograms() {
+  if (await act(() => api.stopPrograms())) await loadPrograms()
+}
+export async function removeProgram(id: string) {
+  if (!(await act(() => api.removeProgram(id)))) return false
+  set({ programs: state.programs.filter((p) => p.id !== id) })
+  return true
+}
+export async function setProgramAvatar(id: string, picture?: Blob) {
+  const url = picture ? await said(async () => api.setProgramAvatar(id, picture)) : void (await act(() => api.removeProgramAvatar(id)))
+  const p = state.programs.find((x) => x.id === id)
+  if (p) putProgram({ ...p, avatar_url: url })
+}
+export async function setAtOnce(device: string, n: number) {
+  if (await act(() => api.setAtOnce(device, n))) await loadPrograms()
+}
+export const jobsOf = (of: Parameters<DataLayer["jobs"]>[0]) => said(() => api.jobs(of))
+export const jobPage = (id: string) => said(() => api.job(id))
+/** Throws ApiError when refused, as for one answered elsewhere first. */
+export async function answerJob(id: string, n: number, allow: boolean, answer?: string) {
+  const j = await said(() => api.answerJob(id, n, allow, answer))
+  loadPrograms()
+  return j
+}
+export async function cancelJob(id: string) {
+  const j = await said(() => api.cancelJob(id))
+  loadPrograms()
+  return j
+}
+
+/** Why an invitation was refused (API-020), in the words of FLOW-GROUP-CREATE; anything else in the server's own. */
+function inviteRefusal(e: ApiError, name: string) {
+  switch (e.type) {
+    case "/errors/already-member":
+      return t("{name} is already in this group.", { name })
+    case "/errors/request-pending":
+      return t("{name} already has an invitation to this group.", { name })
+    case "/errors/removed-from-group":
+      return t("{name} was removed from this group; only its owner and admins can invite them back.", { name })
+    case "/errors/blocked":
+      return t("{name} doesn't accept your invitations.", { name })
+    case "/errors/unblock-first":
+      return t("You blocked {name}. Unblock them to invite them.", { name })
+    case "/errors/recipient-inactive":
+      return t("{name}'s account is inactive.", { name })
+  }
+  return `${name}: ${messageOf(e)}`
+}
+
+/** API-020 for each contact, one after another. Returns why the refused ones weren't invited. */
+export async function invite(groupId: number, people: { id: number; name: string }[]) {
+  const refused: string[] = []
+  for (const p of people)
+    try {
+      await api.invite(groupId, p.id)
+    } catch (e) {
+      if (expired(e)) return refused
+      refused.push(inviteRefusal(asApiError(e), p.name))
+    }
+  return refused
+}
+
+/**
+ * API-018, then invitations to `people`. Returns the new group's first channel, to open, and why invitations were refused.
+ * Throws ApiError when the group wasn't made.
+ */
+export async function createGroup(name: string, sessions: string[], people: { id: number; name: string }[]) {
+  let g: Group
+  try {
+    g = await api.createGroup(name, sessions)
+  } catch (e) {
+    if (expired(e)) return
+    throw asApiError(e)
+  }
+  const refused = await invite(g.id, people)
+  await load("groups", true)
+  openGroup(g.id)
+  return { chat: g.main, refused }
+}
+
+/** API-021: which of my sessions get this group's messages from now on. Throws ApiError when refused. */
+export async function setGroupSessions(groupId: number, sessions: string[]) {
+  let mine: AgentRef[]
+  try {
+    mine = await api.setGroupSessions(groupId, sessions)
+  } catch (e) {
+    if (expired(e)) return
+    throw asApiError(e)
+  }
+  turn("groups")
+  const groups = dataOf(state.groups)
+  if (groups) set({ groups: ready(groups.map((g) => (g.id === groupId ? { ...g, my_sessions: mine } : g))) })
+}
+
+/** The group as API-077 or API-038 gave it back, in the group list now. */
+function groupChanged(g: Group) {
+  turn("groups")
+  const groups = dataOf(state.groups)
+  if (groups) set({ groups: ready(groups.map((x) => (x.id === g.id ? { ...x, ...g } : x))) })
+}
+const patchGroup = (id: number, patch: Partial<Group>) => {
+  const g = groupOf(state, id)
+  if (g) groupChanged({ ...g, ...patch })
+}
+
+/** API-077, the owner only. Throws ApiError when refused. */
+export async function renameGroup(id: number, name: string) {
+  let g: Group
+  try {
+    g = await api.renameGroup(id, name)
+  } catch (e) {
+    if (expired(e)) return
+    throw asApiError(e)
+  }
+  groupChanged(g)
+  return g
+}
+
+/** API-056, the owner only. Throws ApiError when refused. */
+export async function setGroupAvatar(id: number, picture: Blob) {
+  let url: string
+  try {
+    url = await api.setGroupAvatar(id, picture)
+  } catch (e) {
+    if (expired(e)) return
+    throw asApiError(e)
+  }
+  patchGroup(id, { avatar_url: url })
+}
+/** API-057 */
+export async function removeGroupAvatar(id: number) {
+  if (await act(() => api.removeGroupAvatar(id))) patchGroup(id, { avatar_url: undefined })
+}
+
+/** The group is gone for me (left or dissolved): it leaves the group list. */
+async function groupGone(id: number) {
+  const { [id]: was, ...channels } = state.channels
+  const groups = dataOf(state.groups), { channels: left = [], topics = [] } = (was && dataOf(was)) ?? {}
+  dropDrafts([...left, ...topics].map((c) => c.id))
+  set({ channels, ...(groups && { groups: ready(groups.filter((g) => g.id !== id)) }) })
+  await load("groups", true)
+}
+
+/** API-022: not for the owner. Throws ApiError when refused; true once I'm out. */
+export async function leaveGroup(id: number) {
+  if (!(await act(() => api.leaveGroup(id)))) return false
+  await groupGone(id)
+  return true
+}
+
+/** API-039, the owner only: everyone leaves. Throws ApiError when refused; true once it's gone. */
+export async function dissolveGroup(id: number) {
+  if (!(await act(() => api.dissolveGroup(id)))) return false
+  await groupGone(id)
+  return true
+}
+
+/** API-037: the owner, or an admin removing an ordinary member. Throws ApiError when refused; true once they're out. */
+export async function removeMember(id: number, accountId: number) {
+  if (!(await act(() => api.removeMember(id, accountId)))) return false
+  const g = groupOf(state, id)
+  if (g) groupChanged({ ...g, members: g.members.filter((m) => m.id !== accountId) })
+  load("groups", true)
+  return true
+}
+
+/** API-038, the owner only: they own it now, and I stay in it as a member. Throws ApiError when refused. */
+export async function makeOwner(id: number, accountId: number) {
+  let g: Group
+  try {
+    g = await api.transferGroup(id, accountId)
+  } catch (e) {
+    if (expired(e)) return false
+    throw asApiError(e)
+  }
+  groupChanged(g)
+  return true
+}
+
+/** API-077 `discoverable`, the owner only. Throws ApiError when refused; true once the server has it. */
+export async function setDiscoverable(id: number, on: boolean) {
+  let g: Group
+  try {
+    g = await api.setDiscoverable(id, on)
+  } catch (e) {
+    if (expired(e)) return false
+    throw asApiError(e)
+  }
+  groupChanged(g)
+  return true
+}
+
+/** API-089 or API-090, the owner only. Throws ApiError when refused; true once they are, or aren't, an admin. */
+export async function setGroupAdmin(id: number, accountId: number, on: boolean) {
+  let g: Group
+  try {
+    g = await api.setGroupAdmin(id, accountId, on)
+  } catch (e) {
+    if (expired(e)) return false
+    throw asApiError(e)
+  }
+  groupChanged(g)
+  return true
+}
+
+/** API-087: undefined when signed out. Throws ApiError when refused. */
+export async function searchGroups(q: string): Promise<GroupHit[] | undefined> {
+  try {
+    return await api.searchGroups(q)
+  } catch (e) {
+    if (expired(e)) return
+    throw asApiError(e)
+  }
+}
+
+/** Throws ApiError. */
+export const groupLinks = (id: number) => said(() => api.groupLinks(id))
+export const createGroupLink = (id: number, note?: string) => said(() => api.createGroupLink(id, note))
+export const revokeGroupLink = (id: number, link: number) => act(() => api.revokeGroupLink(id, link))
+/** API-088. Throws ApiError when refused; true once the request is out. */
+export const applyToGroup = async (id: number, note?: string) => (await act(() => api.applyToGroup(id, note))) && (await loadRequests(), true)
+
+// ── Picture, blocks and reports ──────────────────────────────────────────────
+
+/** Runs a call; a 401 signs out and resolves to false, any other refusal throws. */
+async function act(call: () => Promise<unknown>) {
+  try {
+    await call()
+    return true
+  } catch (e) {
+    if (expired(e)) return false
+    throw asApiError(e)
+  }
+}
+
+/** The same for a call with an answer: undefined when signed out. */
+async function said<T>(call: () => Promise<T>): Promise<T | undefined> {
+  try {
+    return await call()
+  } catch (e) {
+    if (expired(e)) return
+    throw asApiError(e)
+  }
+}
+
+/** API-045 */
+export async function setAvatar(picture: Blob) {
+  let url: string
+  try {
+    url = await api.setAvatar(picture)
+  } catch (e) {
+    if (expired(e)) return
+    throw asApiError(e)
+  }
+  if (state.account) set({ account: { ...state.account, avatar_url: url } })
+}
+/** API-046 */
+export async function removeAvatar() {
+  if ((await act(api.removeAvatar)) && state.account) set({ account: { ...state.account, avatar_url: undefined } })
+}
+
+const idsOf = (l: Block[]) => l.map((b) => b.account.id).sort().join()
+/**
+ * Whom I block changed: the server leaves out what they say in groups (RULE-013), so what's here of any chat goes, and so
+ * does what is still on its way, asked for before; those that are open are fetched again.
+ */
+function regroup() {
+  const chats = [...openKeys.keys()].filter((k) => k.startsWith("c:"))
+  for (const k of ["roots", ...Object.keys(seq).filter((k) => k.startsWith("c:"))]) turn(k)
+  const blocked = new Set(dataOf(state.blocks)?.map((b) => b.account.id))
+  set({
+    threads: Object.fromEntries(Object.entries(state.threads).filter(([k]) => !k.startsWith("c:"))),
+    roots: Object.fromEntries(Object.entries(state.roots).filter(([, m]) => m && !blocked.has(m.from.account_id))),
+  })
+  for (const k of chats) {
+    void loadThread(k)
+    const c = conversationOf(state, Number(k.slice(2)))
+    if (c) void loadRoot(c)
+  }
+  refetch({ area: "conversations" })
+  for (const g of dataOf(state.groups) ?? []) behind.add(g.id)
+  const shown = shownGroup(state)
+  if (shown) loadChannels(shown.id)
+}
+function markBlocked(who: AccountRef, blocked: boolean) {
+  const contacts = dataOf(state.contacts)
+  const blocks = dataOf(state.blocks) ?? []
+  set({
+    blocks: ready(blocked ? [{ account: who, created_at: new Date().toISOString() }, ...blocks.filter((b) => b.account.id !== who.id)] : blocks.filter((b) => b.account.id !== who.id)),
+    ...(contacts && { contacts: ready(contacts.map((c) => (c.id === who.id ? { ...c, blocked } : c))) }),
+  })
+  regroup()
+}
+/** API-058. Blocking someone already blocked counts as done (FLOW-BLOCK S2). */
+export async function block(accountId: number) {
+  if (!(await act(() => api.block(accountId)))) return
+  markBlocked({ id: accountId, name: nameOf(state, accountId) ?? String(accountId), avatar_url: photoOf(state, accountId) }, true)
+  load("contacts", true)
+  load("blocks", true)
+}
+/** API-059. Someone no longer blocked counts as unblocked. */
+export async function unblock(accountId: number) {
+  try {
+    await api.unblock(accountId)
+  } catch (e) {
+    if (expired(e)) return
+    if (!(e instanceof ApiError && e.type === "/errors/not-found")) throw asApiError(e)
+  }
+  markBlocked({ id: accountId, name: "" }, false)
+  load("contacts", true)
+  load("blocks", true)
+}
+/** API-061 */
+export const report = (accountId: number, reason: ReportReason, note?: string, groupId?: number) => act(() => api.report(accountId, reason, note, groupId))
 
 // ── Pictures and videos in messages (RULE-020, RULE-021) ─────────────────────
 
-/** Extensions the page shows itself, with the type their bytes get: API-027 sends every file as octet-stream. */
-const MEDIA = new Map([
-  ["png", "image/png"],
-  ["jpg", "image/jpeg"],
-  ["jpeg", "image/jpeg"],
-  ["gif", "image/gif"],
-  ["webp", "image/webp"],
-  ["mp4", "video/mp4"],
-  ["mov", "video/quicktime"],
-  ["m4v", "video/x-m4v"],
-  ["webm", "video/webm"],
-])
-const typeOf = (f: FileRef) => MEDIA.get(/\.([^.]+)$/.exec(f.name)?.[1].toLowerCase() ?? "")
-/** A file the message will show as a picture, by its name (the composer's thumbnails, RULE-020). */
-export const pictureName = (name: string) => typeOf({ name } as FileRef)?.startsWith("image/") ?? false
-/** A picture the page shows or a video it plays, by the file's extension; an expired file is neither. */
-export const mediaOf = (f: FileRef) => (fileExpired(f) ? undefined : (typeOf(f)?.split("/")[0] as "image" | "video" | undefined))
-/** Pictures up to 10 MB show in the message by themselves; bigger ones when asked. */
-export const PICTURE_SHOWN_BYTES = 10 * 1024 * 1024
-
+/** Where a file downloads from, as a link opens it. */
+export const fileUrl = (f: FileRef) => api.fileUrl(f)
 /** Bytes fetched while the page lives, by file ID, so the thread refreshing doesn't fetch them again. */
 const fetched = new Map<string, Blob>()
 /** Fetches without a signal share one request. */
@@ -620,7 +2259,7 @@ export function fetchFile(f: FileRef, signal?: AbortSignal, progress?: (share: n
   const shared = !signal && inFlight.get(f.id)
   if (shared) return shared
   const p = api.fileBytes(f, signal, progress).then((b) => {
-    const typed = b.slice(0, b.size, typeOf(f))
+    const typed = b.slice(0, b.size, typeOf(f) ?? b.type)
     fetched.set(f.id, typed)
     return typed
   })
@@ -644,534 +2283,26 @@ export function fetchCover(f: FileRef): Promise<Blob> {
   return p
 }
 
-// ── Picture, blocks and reports ──────────────────────────────────────────────
+onForget(() => [fetched, inFlight, covers].forEach((m) => m.clear()))
 
-/** Something the page waits on: a 401 signs out; anything else comes back as an ApiError for the page to show. */
-async function act<T>(f: () => Promise<T>): Promise<T> {
+/** API-062 to API-070, for the admin pages: what they show stays in the pages. A 401 signs out here too. */
+async function asked<T>(call: () => Promise<T>) {
   try {
-    return await f()
+    return await call()
   } catch (e) {
     expired(e)
     throw asApiError(e)
   }
 }
-
-export const PICTURE_TYPES = ["image/jpeg", "image/png"]
-const unreadable = () => t("Imbo can't read that image. Pick a JPEG or PNG.")
-
-/** A file the browser can't read as a JPEG or PNG fails here like the server would. */
-async function readPicture(file: Blob) {
-  try {
-    if (!PICTURE_TYPES.includes(file.type)) throw new Error(file.type)
-    return await shrinkPicture(file)
-  } catch {
-    throw new ApiError(422, "/errors/image-invalid", unreadable())
-  }
-}
-/** API-045. Throws ApiError. */
-export async function uploadPicture(file: Blob) {
-  const picture = await readPicture(file)
-  const avatar_url = await act(() => api.setAvatar(picture))
-  if (state.account) set({ account: { ...state.account, avatar_url } })
-}
-/** API-046 */
-export async function removePicture() {
-  await act(() => api.removeAvatar())
-  if (state.account) set({ account: { ...state.account, avatar_url: undefined } })
-}
-/** An `avatar_url` as an `<img>` can load it. */
-export const pictureSrc = (url?: string) => (url ? api.avatarUrl(url) : undefined)
-
-/**
- * Blocking takes back what hadn't arrived and hides their group messages (FLOW-BLOCK S3, S5), unblocking shows those
- * again: the lists that mark the block load again, and so do the chats already loaded.
- */
-function afterBlock() {
-  load("blocks", true)
-  load("contacts", true)
-  load("conversations", true)
-  const threads = { ...state.threads }
-  for (const key of Object.keys(threads) as ThreadKey[]) if (key.startsWith("c:") && key !== openKey) delete threads[key]
-  set({ threads })
-  if (openKey?.startsWith("c:")) reloadQuietly(openKey)
-}
-/** The newest page again, in place of what's shown, without a skeleton in between. */
-async function reloadQuietly(key: ThreadKey) {
-  const n = turn(key)
-  try {
-    const p = await fetchPage(key)
-    if (seq[key] === n) setThread(key, ready({ messages: p.messages, hasMore: p.has_more, older: "idle" }))
-  } catch (e) {
-    expired(e)
-  }
-}
-/** API-058. Throws ApiError. */
-export async function block(accountId: number) {
-  await act(() => api.block(accountId))
-  afterBlock()
-}
-/** API-059. Throws ApiError; someone no longer on the list (unblocked elsewhere) counts as done. */
-export async function unblock(accountId: number) {
-  try {
-    await act(() => api.unblock(accountId))
-  } catch (e) {
-    if (!(e instanceof ApiError && e.status === 404)) throw e
-  }
-  afterBlock()
-}
-export const isBlocked = (s: State, accountId: number) => !!dataOf(s.blocks)?.some((b) => b.account.id === accountId)
-
-// ── Requests, groups and email ───────────────────────────────────────────────
-
-/** The request leaves the list at once, and the lists it changes load again. A poll already out would bring it back. */
-function answered(id: number) {
-  turn("requests")
-  set({ requests: state.requests.filter((r) => r.id !== id) })
-  return Promise.all([load("contacts", true), load("groups", true), load("conversations", true)])
-}
-/** API-010 or API-011. Throws ApiError; a request already answered elsewhere leaves the list too. */
-async function answer(r: Request, call: () => Promise<Accepted | void>) {
-  let done: Accepted | void
-  try {
-    done = await act(call)
-  } catch (e) {
-    if (e instanceof ApiError && (e.type === "/errors/request-closed" || e.type === "/errors/not-found")) await answered(r.id)
-    throw e
-  }
-  await answered(r.id)
-  return done ?? {}
-}
-/** A joined group comes with its chat, to open. */
-export async function acceptRequest(r: Request) {
-  const done = await answer(r, () => api.accept(r.id))
-  return { ...done, chat: done.group && (await chatOf(done.group.id)) }
-}
-export const declineRequest = (r: Request) => answer(r, () => api.decline(r.id))
-
-/** Why an invitation was refused, in the App's words. */
-function inviteRefusal(e: ApiError, name: string) {
-  switch (e.type) {
-    case "/errors/already-member":
-      return t("{name} is already in this group.", { name })
-    case "/errors/request-pending":
-      return t("{name} already has an invitation to this group.", { name })
-    case "/errors/removed-from-group":
-      return t("{name} was removed from this group; only its owner and admins can invite them back.", { name })
-    case "/errors/blocked":
-      return t("{name} doesn't accept your invitations.", { name })
-    case "/errors/unblock-first":
-      return t("You blocked {name}. Unblock them to invite them.", { name })
-    case "/errors/recipient-inactive":
-      return t("{name}'s account is inactive.", { name })
-  }
-  return `${name}: ${e.message}`
-}
-/** API-020 for each person, one after another. Resolves to why some were refused. */
-export async function invite(groupId: number, people: { id: number; name: string }[]) {
-  const refused: string[] = []
-  for (const p of people)
-    try {
-      await act(() => api.invite(groupId, p.id))
-    } catch (e) {
-      if (e instanceof ApiError && e.status === 401) break
-      refused.push(inviteRefusal(asApiError(e), p.name))
-    }
-  return refused
-}
-/**
- * API-018, then invitations to `people`. Resolves to the new group's chat, to open, and why invitations were refused;
- * throws ApiError when the group wasn't made.
- */
-export async function createGroup(name: string, sessions: string[], people: { id: number; name: string }[]) {
-  const g = await act(() => api.createGroup(name, sessions))
-  const refused = await invite(g.id, people)
-  const [chat] = await Promise.all([chatOf(g.id), load("groups", true)])
-  return { chat, refused }
-}
-/** The group's chat once the chats list has it: a poll can overtake a reload and leave the list as it was. */
-async function chatOf(groupId: number) {
-  const find = () => dataOf(state.conversations)?.find((c) => c.group?.id === groupId)?.id
-  for (let i = 0; i < 3 && !find(); i++) await load("conversations", true)
-  return find()
-}
-/** API-021: which of my sessions get this group's messages from now on. Throws ApiError. */
-export async function setGroupSessions(groupId: number, sessions: string[]) {
-  const mine = await act(() => api.setGroupSessions(groupId, sessions))
-  const groups = dataOf(state.groups)
-  if (groups) set({ groups: ready(groups.map((g) => (g.id === groupId ? { ...g, my_sessions: mine } : g))) })
-  return mine
-}
-
-/** The group as the server sent it back, in place of the one shown. */
-function putGroup(g: Group) {
-  const groups = dataOf(state.groups)
-  if (groups) set({ groups: ready(groups.map((x) => (x.id === g.id ? g : x))) })
-}
-/** API-077: the chats list shows the new name too. Throws ApiError. */
-export async function renameGroup(groupId: number, name: string) {
-  putGroup(await act(() => api.renameGroup(groupId, name)))
-  await load("conversations", true)
-}
-/** API-056, API-057: the group's picture in its details and in the chats list. Throw ApiError. */
-export async function uploadGroupPicture(groupId: number, file: Blob) {
-  const picture = await readPicture(file)
-  await act(() => api.setGroupAvatar(groupId, picture))
-  await Promise.all([load("groups", true), load("conversations", true)])
-}
-export async function removeGroupPicture(groupId: number) {
-  await act(() => api.removeGroupAvatar(groupId))
-  await Promise.all([load("groups", true), load("conversations", true)])
-}
-/** API-037. Throws ApiError. */
-export async function removeMember(groupId: number, accountId: number) {
-  await act(() => api.removeMember(groupId, accountId))
-  const g = groupOf(state, groupId)
-  if (g) putGroup({ ...g, members: g.members.filter((m) => m.id !== accountId) })
-  load("groups", true)
-}
-/** API-038: I stay in the group as a member. Throws ApiError. */
-export const transferGroup = async (groupId: number, accountId: number) => putGroup(await act(() => api.transferGroup(groupId, accountId)))
-/** API-077 `discoverable`. Throws ApiError. */
-export const setDiscoverable = async (groupId: number, on: boolean) => putGroup(await act(() => api.setDiscoverable(groupId, on)))
-/** API-089, API-090. Throws ApiError. */
-export const setGroupAdmin = async (groupId: number, accountId: number, on: boolean) => putGroup(await act(() => api.setGroupAdmin(groupId, accountId, on)))
-/** API-087. Throws ApiError. */
-export const searchGroups = (q: string) => act(() => api.searchGroups(q))
-/** API-088. Throws ApiError. */
-export const applyToGroup = (groupId: number, note?: string) => act(() => api.applyToGroup(groupId, note))
-/** API-039 or API-022: the group and its chat leave the lists. Throws ApiError. */
-async function gone(groupId: number, call: () => Promise<void>) {
-  await act(call)
-  const chat = dataOf(state.conversations)?.find((c) => c.group?.id === groupId)?.id
-  const groups = dataOf(state.groups)
-  const conversations = dataOf(state.conversations)
-  set({
-    ...(groups && { groups: ready(groups.filter((g) => g.id !== groupId)) }),
-    ...(conversations && { conversations: ready(conversations.filter((c) => c.id !== chat)) }),
-  })
-  load("groups", true)
-  load("conversations", true)
-}
-export const dissolveGroup = (groupId: number) => gone(groupId, () => api.dissolveGroup(groupId))
-export const leaveGroup = (groupId: number) => gone(groupId, () => api.leaveGroup(groupId))
-
-// ── Contacts and my account ──────────────────────────────────────────────────
-
-/**
- * API-008. Resolves to the request, or to the contact when they had asked me already (their request is accepted, so
- * they're a contact at once). Throws ApiError.
- */
-export async function askContact(to: { account_id: number } | { email: string }, note?: string) {
-  const r = await act(() => api.askContact(to, note))
-  if ("contact" in r) await Promise.all([load("contacts", true), loadRequests()])
-  else await loadSent()
-  return r
-}
-/** Pinned first, then the newest last message, as API-030 orders them. */
-const byPin = (a: Conversation, b: Conversation) => Number(!!b.pinned) - Number(!!a.pinned) || (b.last_message?.id ?? 0) - (a.last_message?.id ?? 0)
-function putChat(id: number, change: Partial<Conversation>) {
-  const chats = dataOf(state.conversations)
-  if (chats) set({ conversations: ready(chats.map((c) => (c.id === id ? { ...c, ...change } : c)).sort(byPin)) })
-}
-/**
- * API-085: pin, mark unread or mute a chat, mine only. The list changes at once and goes back when the server says no.
- * Throws ApiError.
- */
-export async function setChatPrefs(id: number, change: Partial<ConversationPrefs>) {
-  const before = conversationOf(state, id)
-  if (!before) return
-  turn("conversations")
-  putChat(id, change)
-  try {
-    putChat(id, await act(() => api.setConversationPrefs(id, change)))
-  } catch (e) {
-    // Only what this change set goes back; another change that went through meanwhile stays.
-    putChat(id, Object.fromEntries(Object.keys(change).map((k) => [k, before[k as keyof ConversationPrefs]])))
-    throw e
-  }
-}
-/** API-078 from the list: everything up to its last message, and the unread mark goes. Throws ApiError. */
-export async function markChatRead(id: number) {
-  const c = conversationOf(state, id)
-  if (!c?.last_message) return
-  turn("conversations")
-  await act(() => api.markConversationRead(id, c.last_message!.id))
-  putChat(id, { pending: 0, marked_unread: false })
-}
-/** API-086: up to 50 of the chat's messages whose text has `q`, oldest first. Throws ApiError. */
-export const searchChat = (id: number, q: string) => act(() => api.searchConversation(id, q))
-/**
- * API-098: who a message went to and which of them have read it. The message's own count follows the list: one further
- * back than the polls look hasn't had it brought up to date. Throws ApiError.
- */
-export async function receiptsOf(id: number) {
-  const rows = await act(() => api.receipts(id))
-  const receipts = { read: rows.filter((r) => r.read).length, total: rows.length }
-  const stale = (m: Message) => m.id === id && !!m.receipts && (m.receipts.read !== receipts.read || m.receipts.total !== receipts.total)
-  for (const key of Object.keys(state.threads) as ThreadKey[]) {
-    const t = state.threads[key]
-    if (rows.length && t?.status === "ready" && t.data.messages.some(stale))
-      setThread(key, ready({ ...t.data, messages: t.data.messages.map((m) => (stale(m) ? { ...m, receipts } : m)) }))
-  }
-  return rows
-}
-/** API-013: the chat stays, and says they're no longer a contact. Throws ApiError. */
-export async function removeContact(accountId: number) {
-  await act(() => api.removeContact(accountId))
-  const contacts = dataOf(state.contacts)
-  if (contacts) set({ contacts: ready(contacts.filter((p) => p.id !== accountId)) })
-  load("contacts", true)
-  load("conversations", true)
-}
-/** API-082: replaces what this contact can see; the page shows the server's answer. Throws ApiError. */
-export async function setShare(accountId: number, share: ShareLevel, devices: string[] = [], sessions: string[] = []) {
-  turn(`share:${accountId}`)
-  const data = await act(() => api.setContactShare(accountId, share, devices, sessions))
-  set({ shares: { ...state.shares, [accountId]: ready(data) } })
-  return data
-}
-/** API-005: the page shows the new name at once. Throws ApiError. */
-export async function renameMe(name: string) {
-  const a = await act(() => api.renameMe(name))
-  if (state.account) set({ account: { ...state.account, name: a.name } })
-}
-/** API-073: an empty title goes back to the tool's. Throws ApiError. */
-export async function renameAgent(agentId: string, title: string) {
-  const x = await act(() => api.renameAgent(agentId, title))
-  const agents = dataOf(state.agents)
-  if (agents) set({ agents: ready(agents.map((a) => (a.id === agentId ? { ...a, title: x.title } : a))) })
-  // An answer already on its way may still carry the old title; this one replaces it.
-  load("agents", true)
-}
-/** API-007: its sessions go offline with it. Throws ApiError. */
-export async function revokeDevice(id: string) {
-  await act(() => api.revokeDevice(id))
-  const devices = dataOf(state.devices)
-  if (devices) set({ devices: ready(devices.filter((d) => d.id !== id)) })
-  load("agents", true)
-}
-/** API-052: then this page is signed out too. Throws ApiError. */
-export async function deleteAccount() {
-  await act(() => api.deleteAccount())
-  stopPolling()
-  navigate("/login", { replace: true })
-  set(fresh(null))
-}
-
-/** API-075: a code to the new email. Throws ApiError. */
-export const requestEmailChange = (email: string) => act(() => api.requestEmailChange(email))
-/** API-076: the account shows the new email at once. Throws ApiError. */
-export async function changeEmail(email: string, code: string) {
-  const a = await act(() => api.changeEmail(email, code))
-  if (state.account) set({ account: { ...state.account, email: a.email } })
-  return a
-}
-
-/** API-061. Resolves to the report's number; throws ApiError (409 `/errors/already-reported` among them). */
-export const report = (accountId: number, reason: ReportReason, note?: string, groupId?: number) =>
-  act(() => api.report(accountId, reason, note, groupId))
-
-/** API-062 to API-070, for the admin pages: what they show stays in the pages. A 401 signs out here too. */
 export const admin: DataLayer["admin"] = {
-  reports: (status, page) => act(() => api.admin.reports(status, page)),
-  report: (id) => act(() => api.admin.report(id)),
-  resolve: (id, action) => act(() => api.admin.resolve(id, action)),
-  accounts: (q, page) => act(() => api.admin.accounts(q, page)),
-  ban: (id) => act(() => api.admin.ban(id)),
-  unban: (id) => act(() => api.admin.unban(id)),
-  deleteAccount: (id) => act(() => api.admin.deleteAccount(id)),
-  stats: () => act(() => api.admin.stats()),
-}
-
-// ── Keeping up ───────────────────────────────────────────────────────────────
-
-/**
- * Fetches an area again: conversations take the open chat or session pane's messages along; groups, any open details.
- */
-function refetch(area: Area) {
-  if (area === "all") return void (["conversations", "agents", "contacts", "requests", "groups"] as const).forEach(refetch)
-  if (area === "requests") return void (loadRequests(), loadSent())
-  // The server still names `likes` as an area; the web no longer shows them, so ignore it.
-  if (area === "likes") return
-  const loaded = load(area, true)
-  // What a contact can see changed here or in another tab, or one of my sessions messaged them (RULE-019). Not for someone
-  // no longer a contact: the server refuses.
-  if (area === "contacts")
-    void loaded.then(() => {
-      const contacts = dataOf(state.contacts)
-      for (const id of Object.keys(state.shares).map(Number)) if (!contacts || contacts.some((p) => p.id === id)) loadShare(id, true)
-    })
-  if (area === "conversations" && openKey && !openKey.startsWith("n:")) newer(openKey)
-}
-// Areas fetched in the last second, and whether they changed again since.
-const settling = new Map<Area, boolean>()
-// Areas that changed while the tab was in the background, fetched once it's back.
-const missed = new Set<Area>()
-/**
- * Something in an area changed (API-079, or a poll asks): fetch it again at once, then at most once a second; changes
- * within that second make one more fetch after it. A tab in the background only notes the area.
- */
-function changed(area: Area) {
-  if (!state.account) return
-  if (document.hidden) return void missed.add(area)
-  if (settling.has(area)) return void settling.set(area, true)
-  settling.set(area, false)
-  refetch(area)
-  setTimeout(() => {
-    const again = settling.get(area)
-    settling.delete(area)
-    if (again) changed(area)
-  }, 1000)
-}
-
-// The server says what changed as it happens (FLOW-LIVE); the polls below stay as a fallback while it's not connected.
-let live: (() => void) | undefined
-let timer: ReturnType<typeof setInterval> | undefined
-let fastTimer: ReturnType<typeof setInterval> | undefined
-function tick() {
-  if (document.hidden || !state.account) return
-  changed("conversations")
-  load("agents", true)
-  loadRequests()
-}
-/**
- * An open session pane shows replies and what was read within 3 s (FLOW-WEB-SEND S8), and whether sending is opening it
- * on its computer (FLOW-WAKE).
- */
-function fast() {
-  if (document.hidden || !state.account) return
-  if (!openKey?.startsWith("a:")) return
-  newer(openKey)
-  load("agents", true)
-}
-function startPolling() {
-  stopPolling()
-  live = api.events(changed)
-  timer = setInterval(tick, 10_000)
-  fastTimer = setInterval(fast, 3_000)
-}
-function stopPolling() {
-  live?.()
-  clearInterval(timer)
-  clearInterval(fastTimer)
-  live = timer = fastTimer = undefined
-}
-// Paused in a background tab; catches up as soon as it's visible again, and counts what the open pane shows as read.
-document.addEventListener("visibilitychange", () => {
-  tick(), fast(), openKey && markShown(openKey)
-  // A fetch that's just started covers what changed before it.
-  if (!document.hidden) missed.forEach((area) => settling.has(area) || changed(area)), missed.clear()
-})
-
-// ── Session ──────────────────────────────────────────────────────────────────
-
-/** Signed in: load everything the tabs and the top bar show. */
-export function begin(account: Account, isNew = false) {
-  drafts.clear()
-  readUpTo.clear()
-  quota = undefined
-  set(fresh(account, isNew))
-  for (const key of Object.keys(fetchers) as ListKey[]) load(key)
-  loadRequests()
-  loadSent()
-  if (openKey) loadThread(openKey)
-  startPolling()
-}
-
-/** Loads everything again, as after signing in. */
-export const reload = () => state.account && begin(state.account, state.isNew)
-/** One poll, now. */
-export const refresh = tick
-
-async function boot() {
-  api = await layer
-  try {
-    begin((await api.me()).account)
-  } catch {
-    // 401, or no answer: either way the sign-in page is where to start
-    set(fresh(null))
-  }
-}
-boot()
-
-export const requestCode = (email: string) => api.requestCode(email)
-
-/** API-028. Throws ApiError, `/errors/name-required` for a new email without a name. */
-export async function verify(email: string, code: string, name?: string) {
-  const r = await api.signIn(email, code, name)
-  begin(r.account, r.new_account)
-}
-
-/** Throws ApiError when the server didn't end the sign-in; already signed out (401) counts as done. */
-export async function signOut() {
-  try {
-    await api.signOut()
-  } catch (e) {
-    if (!(e instanceof ApiError && e.status === 401)) throw e
-  }
-  stopPolling()
-  // Same tick as clearing the account, so the router never sees the sign-in page while still signed in.
-  navigate("/login", { replace: true })
-  set(fresh(null))
-}
-
-// ── Billing ──────────────────────────────────────────────────────────────────
-
-export const PRICES = { monthly: "$2", yearly: "$20" } as const
-/** API-080: what an Alipay time pack costs. */
-export const ALIPAY_PRICES = { monthly: "¥15", yearly: "¥150" } as const
-
-const pause = (ms: number) => new Promise((r) => setTimeout(r, ms))
-
-/** Back from Waffo: the payment notice can lag behind, so ask every 3 s for up to 60 s (FLOW-SUBSCRIBE S6). */
-export async function watchCheckout() {
-  set({ checkout: "waiting" })
-  const until = Date.now() + 60_000
-  while (Date.now() < until && state.account) {
-    try {
-      const b = await api.billing()
-      set({ billing: ready(b) })
-      if (b.access.state === "paid") return set({ checkout: undefined })
-    } catch (e) {
-      if (expired(e)) return
-    }
-    await pause(3000)
-  }
-  if (state.account) set({ checkout: "late" })
-}
-
-/**
- * Throws ApiError when the server refuses. Resolves true when the page is leaving for Waffo; a path instead of a
- * payment page means there is none to go to (the demo), so it waits for the payment notice right here.
- */
-export async function checkout(plan: Plan) {
-  const url = await api.checkout(plan)
-  if (!url.startsWith("/")) return location.assign(url), true
-  watchCheckout()
-  return false
-}
-export const portalUrl = () => api.portal()
-
-/** API-080: leaves for Alipay's cashier. Throws ApiError when the server refuses. */
-export async function alipayPack(plan: Plan) {
-  location.assign(await api.alipayPack(plan))
-}
-
-/**
- * Back from Alipay's cashier with the order number: the server looks the order up (API-084). Not recorded yet, or
- * Alipay not answering, it waits for the payment notice as after Waffo (FLOW-ALIPAY-PACK S6).
- */
-export async function watchAlipay(outTradeNo: string) {
-  set({ checkout: "waiting" })
-  try {
-    if ((await api.alipayCheck(outTradeNo)).status === "granted") {
-      set({ billing: ready(await api.billing()), checkout: undefined })
-      return
-    }
-  } catch (e) {
-    if (expired(e)) return
-  }
-  watchCheckout()
+  reports: (status, page) => asked(() => api.admin.reports(status, page)),
+  report: (id) => asked(() => api.admin.report(id)),
+  resolve: (id, action) => asked(() => api.admin.resolve(id, action)),
+  accounts: (q, page) => asked(() => api.admin.accounts(q, page)),
+  ban: (id) => asked(() => api.admin.ban(id)),
+  unban: (id) => asked(() => api.admin.unban(id)),
+  deleteAccount: (id) => asked(() => api.admin.deleteAccount(id)),
+  stats: () => asked(() => api.admin.stats()),
 }
 
 // ── Reading the state ────────────────────────────────────────────────────────
@@ -1179,44 +2310,181 @@ export async function watchAlipay(outTradeNo: string) {
 export const dataOf = <T>(l: Load<T>) => (l.status === "ready" ? l.data : undefined)
 export const isMe = (s: State, accountId: number) => accountId === s.account?.id
 export const fileExpired = (f: FileRef) => Date.now() > Date.parse(f.expires_at)
-export const fileUrl = (f: FileRef) => api.fileUrl(f)
-export const conversationTitle = (c: Conversation) => c.group?.name ?? c.peer?.name ?? String(c.id)
 
-/** What the Chats tab counts: muted chats left out (FLOW-CHAT-PREFS S3). */
-export const pendingTotal = (s: State) => (dataOf(s.conversations) ?? []).reduce((n, c) => n + (c.muted ? 0 : c.pending), 0)
-/** Replies from my sessions to my terminal inbox that nobody has read yet (API-014 `unread`). */
-export const unreadTotal = (s: State) => (dataOf(s.agents) ?? []).reduce((n, a) => n + a.unread, 0)
-export const conversationOf = (s: State, id: number) => dataOf(s.conversations)?.find((c) => c.id === id)
+/** Extensions the page shows itself (RULE-020) or plays (RULE-021), and their types. */
+const TYPES: Record<string, string> = {
+  png: "image/png",
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  gif: "image/gif",
+  webp: "image/webp",
+  mp4: "video/mp4",
+  mov: "video/quicktime",
+  m4v: "video/mp4",
+  webm: "video/webm",
+}
+export const typeOf = (f: FileRef) => TYPES[/\.([^./]+)$/.exec(f.name)?.[1].toLowerCase() ?? ""]
+/** A picture the page shows or a video it plays, by the file's extension; an expired file is neither. */
+export function mediaOf(f: FileRef): "image" | "video" | undefined {
+  return fileExpired(f) ? undefined : mediaKind(f.name)
+}
+/** A picture or a video, by the extension of a file's name or path. */
+export function mediaKind(name: string): "image" | "video" | undefined {
+  const type = TYPES[/\.([^./]+)$/.exec(name)?.[1].toLowerCase() ?? ""]
+  return !type ? undefined : type.startsWith("image/") ? "image" : "video"
+}
+/** What a file opens as (RULE-027): a web page, a PDF, or its text. */
+export type Preview = "page" | "pdf" | "text"
+/** Text and source files bigger than this aren't previewed: the page holds the whole file as one piece of text. */
+export const TEXT_PREVIEW_BYTES = 1_000_000
+/** So is a web page, read into the frame it shows in. */
+export const PAGE_PREVIEW_BYTES = 10_000_000
+/** What a file from a message previews as, if anything; an expired one doesn't. */
+export const previewOf = (f: FileRef) => (fileExpired(f) ? undefined : previewKind(f.name, f.size))
+export function previewKind(name: string, size: number): Preview | undefined {
+  if (/\.html?$/i.test(name)) return size <= PAGE_PREVIEW_BYTES ? "page" : undefined
+  const kind = kindOf(name)?.name
+  if (kind === "pdf") return "pdf"
+  return (kind === "text" || kind === "code") && size <= TEXT_PREVIEW_BYTES ? "text" : undefined
+}
+/** Pictures up to 10 MB show in the message by themselves; bigger ones when asked. */
+export const PICTURE_SHOWN_BYTES = 10 * 1024 * 1024
+/** What a conversation is called. A topic or a huddle loses its title when whoever opened it deletes their account. */
+export function conversationTitle(c: Pick<Conversation, "kind" | "name" | "title" | "peer">) {
+  if (c.kind === "channel") return c.name ?? t("General")
+  if (c.kind === "topic") return c.title || t("Topic")
+  if (c.kind === "temp") return c.title || t("Huddle")
+  return c.peer?.name ?? ""
+}
+
+/** The chats the list shows: one taken off it stays away until a message newer than its last one then comes. */
+export const chatsShown = (s: State) => (dataOf(s.conversations) ?? []).filter((c) => (c.last?.id ?? 0) > (s.removed[c.id] ?? -1))
+/** It doesn't ring for every message, as a chat or a huddle does unless told otherwise. */
+export const silenced = (c: Conversation) => c.notify !== "all"
+/** What the Chats tab counts: silenced chats and those taken off the list left out (FLOW-CHAT-PREFS S3). */
+export const pendingTotal = (s: State) => chatsShown(s).reduce((n, c) => n + (silenced(c) ? 0 : c.unread), 0)
+/** What a badge counts of a channel or a topic: all that is unread where every message rings, else what names me. */
+export const ringing = (c: Conversation) => (c.archived || c.notify === "none" ? 0 : c.notify === "all" ? c.unread : c.at)
+/** Who asks to come into a group I run. */
+export const joinsOf = (s: State, g: Group) => s.requests.filter((r) => r.kind === "join" && r.group?.id === g.id)
+/** Who asks to be my contact, or to have me in their group. */
+export const callsOf = (s: State) => s.requests.filter((r) => r.kind !== "join")
+/** What is new in a group: `count` is what rings and who asks to come in, `any` says there is something at all. */
+export function newsOf(s: State, g: Group) {
+  const joins = joinsOf(s, g).length
+  if (g.muted) return { count: joins, any: false }
+  const inside = dataOf(s.channels[g.id] ?? LOADING)
+  if (!inside) return { count: g.at + joins, any: g.unread > 0 }
+  const all = [...inside.channels, ...inside.topics.filter((c) => c.joined)]
+  return { count: all.reduce((n, c) => n + ringing(c), joins), any: all.some((c) => !c.archived && (!!c.marked_unread || (c.notify !== "none" && c.unread > 0))) }
+}
+/** What the Channels tab counts: what rings, in every group not silenced. */
+export const ringingTotal = (s: State) => (dataOf(s.groups) ?? []).reduce((n, g) => n + newsOf(s, g).count, 0)
+/** Whether I'm the group's owner or one of its admins. */
+export const iRun = (s: State, g: Group) => (g.owner ? isMe(s, g.owner.id) : false) || g.members.some((m) => m.role === "admin" && isMe(s, m.id))
+/** What a program's jobs themselves wait for me to answer. One on a card in its session isn't among them: that session counts it. */
+export const questionsOf = (p: Program) => p.questions - p.on_cards
+/** What the Me tab counts: that, of all programs. */
+export const questionsTotal = (s: State) => s.programs.reduce((n, p) => n + questionsOf(p), 0)
+/** What a session waits for me to allow, oldest first. */
+export const openAsks = (s: State, agentId: string) => s.asks.filter((a) => a.agent_id === agentId && !a.answered_at && !a.ended_at).reverse()
+/** A session waits for me: it said something I haven't read, asks me to allow something, or is stuck at its computer. */
+export const waitsForMe = (s: State, a: MyAgent) => a.unread > 0 || stopped(s, a)
+/** It goes on only once I did something: said OK, or got it going again. */
+export const stopped = (s: State, a: MyAgent) => (a.online && a.state === "stuck") || openAsks(s, a.id).length > 0
+/** What the Sessions tab counts. */
+export const waitingTotal = (s: State) => (dataOf(s.agents) ?? []).filter((a) => waitsForMe(s, a)).length
+/** What a session is at now; `asks`: it stopped for my OK, so it isn't busy; `unknown`: its tool doesn't say. */
+export function nowOf(s: State, a: MyAgent): "busy" | "asks" | "opening" | "stuck" | "idle" | "off" | "unknown" {
+  if (a.wake?.state === "waking" || a.state === "opening") return "opening"
+  if (!a.online) return "off"
+  if (a.state === "busy" && openAsks(s, a.id).length) return "asks"
+  return a.state ?? (a.state_at ? "idle" : "unknown")
+}
+/** Its computer can't be reached, so whether it is still open isn't known. */
+export const cutOff = (s: State, a: MyAgent) => !a.online && dataOf(s.devices)?.find((d) => d.id === a.device_id)?.online === false
+/** A conversation from the list that has it, with who is in it when that was asked for. */
+export function conversationOf(s: State, id: number): Conversation | undefined {
+  const found =
+    dataOf(s.conversations)?.find((c) => c.id === id) ??
+    Object.values(s.channels)
+      .flatMap((l) => {
+        const d = l && dataOf(l)
+        return d ? [...d.channels, ...d.topics] : []
+      })
+      .find((c) => c.id === id)
+  const detail = s.details[id]
+  const more = detail && dataOf(detail)
+  return found && more ? { ...more, ...found } : (found ?? more)
+}
+export const groupOf = (s: State, id: number) => dataOf(s.groups)?.find((g) => g.id === id)
+
+/** Someone or a session to @ in a channel, a topic or a huddle; `insert` is what goes after the @. */
+export type Mention =
+  | { key: string; kind: "member"; name: string; insert: string; id: number; url?: string }
+  | { key: string; kind: "session"; name: string; insert: string; id: string; owner?: { id: number; name: string }; tool: string; avatar?: string; online: boolean }
+/** The sessions what is said in a conversation goes to when it names nobody: those listening in a channel, those in the rest. */
+export const heldIn = (s: State, c: Conversation) =>
+  c.kind === "channel" ? ((c.group && dataOf(s.channels[c.group] ?? LOADING)?.sessions) || []).filter((x) => c.listening?.includes(x.id)) : (c.sessions ?? [])
+/** Whether anyone can still be brought in: not into a channel that is archived, nor a topic that is wrapped up or whose channel is archived. */
+export const canBring = (s: State, c?: Conversation) => !!c && c.id > 0 && c.kind !== "direct" && c.state !== "closed" && !c.archived && !(c.channel !== undefined && conversationOf(s, c.channel)?.archived)
+/** How many of them are online: those get it at once. */
+export const liveIn = (s: State, c: Conversation) => heldIn(s, c).filter((x) => x.online).length
+/**
+ * What typing @ lists (REQ-107, RULE-015): the sessions that hear the conversation, then the people in it who can still
+ * receive; with one person, the sessions of theirs I can see. A name the list has twice, ignoring case (a member and a
+ * session count too), would @ both, so it inserts the person's account ID or the session's short ID instead.
+ */
+export function mentionsOf(s: State, c: Conversation): Mention[] {
+  const members = c.group ? (groupOf(s, c.group)?.members.filter((m) => m.active) ?? []) : (c.people ?? [])
+  const people = c.kind === "direct" ? [] : members.filter((m) => !isMe(s, m.id)), peer = c.kind === "direct" ? c.peer : undefined
+  const sessions = peer ? (contactOf(s, peer.id)?.sessions ?? []).map((x) => ({ ...x, id: x.id ?? x.short_id, account_id: peer.id })) : heldIn(s, c)
+  const names = [...people.map((m) => m.name), ...sessions.map((x) => x.title)].map((n) => n.toLowerCase())
+  const twice = (name: string) => names.filter((n) => n === name.toLowerCase()).length > 1
+  const owner = (id: number) => (isMe(s, id) ? undefined : { id, name: nameOf(s, id) ?? "" })
+  return [
+    ...sessions.map((x) => ({ key: `session-${x.id}`, kind: "session" as const, name: x.title, insert: twice(x.title) ? x.short_id : x.title, id: x.id, owner: owner(x.account_id), tool: x.tool, avatar: x.avatar, online: x.online })),
+    ...people.map((m) => ({ key: `member-${m.id}`, kind: "member" as const, name: m.name, insert: twice(m.name) ? String(m.id) : m.name, id: m.id, url: m.avatar_url })),
+  ]
+}
 export const conversationWith = (s: State, accountId: number) =>
   dataOf(s.conversations)?.find((c) => c.kind === "direct" && c.peer?.id === accountId)?.id
 
 export const contactOf = (s: State, accountId: number) => dataOf(s.contacts)?.find((p) => p.id === accountId)
-export const groupOf = (s: State, groupId: number) => dataOf(s.groups)?.find((g) => g.id === groupId)
-/** An account's picture, from wherever this page last saw it: me, a contact, a direct chat's peer or a group member. */
+/** Someone in one of my groups, by account ID. */
+export const memberOf = (s: State, accountId: number) => dataOf(s.groups)?.flatMap((g) => g.members).find((m) => m.id === accountId)
+/** Who my chat with this account is with; they may be no contact of mine any more. */
+export const peerOf = (s: State, accountId: number) => dataOf(s.conversations)?.find((c) => c.kind === "direct" && c.peer?.id === accountId)
+/** An account's name, from wherever this page last saw it. */
+export const nameOf = (s: State, accountId: number) =>
+  contactOf(s, accountId)?.name ??
+  memberOf(s, accountId)?.name ??
+  s.sentRequests.find((r) => r.to.id === accountId)?.to.name ??
+  dataOf(s.conversations)?.find((c) => c.peer?.id === accountId)?.peer?.name
+/** An account's picture, from wherever this page last saw it. */
 export const photoOf = (s: State, accountId: number) =>
   isMe(s, accountId)
     ? s.account?.avatar_url
     : (contactOf(s, accountId)?.avatar_url ??
       dataOf(s.conversations)?.find((c) => c.peer?.id === accountId)?.peer?.avatar_url ??
-      dataOf(s.groups)?.flatMap((g) => g.members).find((m) => m.id === accountId)?.avatar_url)
+      memberOf(s, accountId)?.avatar_url)
+export const isBlocked = (s: State, accountId: number) => contactOf(s, accountId)?.blocked || !!dataOf(s.blocks)?.some((b) => b.account.id === accountId)
 /** The peer's session a direct chat sends to, while it's still one of theirs; otherwise their terminal inbox. */
 export const chosenSession = (s: State, c: Conversation) => {
   const short = s.sendTo[c.id]
   return short && c.peer ? contactOf(s, c.peer.id)?.sessions.find((x) => x.short_id === short) : undefined
 }
-/** API-015 `to` for a chat: the group, the chosen session (`<account>/<short ID>`), or the peer's terminal inbox. */
+/** API-015 `to`: the conversation's own, the chosen session (`<account>/<short ID>`), or the peer's terminal inbox. */
 export const addressOf = (s: State, c: Conversation) => {
-  if (c.group) return `#${c.group.id}`
+  if (c.to) return c.to
   const x = chosenSession(s, c)
   return x ? `${c.peer!.id}/${x.short_id}` : String(c.peer?.id)
 }
 
-/**
- * Who a one-to-one message went to. `to` names the session but not its owner: the peer when I sent it, otherwise me.
- * `inbox`: it went to the owner's inbox, not to a session.
- */
-export function recipientOf(s: State, m: Message) {
-  if (!m.to) return undefined
-  const owner = isMe(s, m.from.account_id) ? m.conversation.peer?.name : s.account?.name
-  return { owner: owner ?? "", title: m.to.title, inbox: m.to.tool === "terminal" }
+/** A reply to `m` goes to who said it: in a direct chat, the session or the person that sent it (RULE-039). */
+export function answerTo(s: State, c: Conversation, m: Message) {
+  if (c.kind !== "direct" || isMe(s, m.from.account_id)) return
+  chooseRecipient(c.id, m.from.agent?.short_id)
 }
+
+boot()

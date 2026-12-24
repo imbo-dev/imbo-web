@@ -1,13 +1,16 @@
 import { StrictMode } from "react"
 import { createRoot } from "react-dom/client"
-import "./index.css"
-import { App } from "./App"
-import { watchLane } from "./lib/lane"
+import "./styles/index.css"
+import { App, Broken } from "./App"
+import { Guard } from "./ui/guard"
+import { watchScreen } from "./ui/screen"
 
-watchLane()
+watchScreen()
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <App />
+    <Guard lost={() => <Broken />}>
+      <App />
+    </Guard>
   </StrictMode>
 )

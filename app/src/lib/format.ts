@@ -7,15 +7,34 @@ const daysBetween = (a: string, b: number) => Math.round((startOfDay(b) - startO
 
 export const clock = (t: string) => new Date(t).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })
 
-const locale = () => (currentLang() === "zh" ? "zh-CN" : "en-US")
+const zh = () => currentLang() === "zh"
+const weekday = (at: string, how: "short" | "long") => new Date(at).toLocaleDateString(zh() ? "zh-CN" : "en-US", { weekday: how })
+/** Only another year needs saying. */
+const otherYear = (at: string) => new Date(at).getFullYear() !== new Date().getFullYear()
 
-/** List rows: time today, "Yesterday", weekday within a week, then the date. */
+/** 12 月 22 日, Dec 22; with its year when that isn't this one, or when asked for. */
+export function shortDate(at: string, year = otherYear(at)) {
+  const d = new Date(at)
+  if (zh()) return `${year ? `${d.getFullYear()} 年 ` : ""}${d.getMonth() + 1} 月 ${d.getDate()} 日`
+  return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: year ? "numeric" : undefined })
+}
+export const longDate = (at: string) => shortDate(at, true)
+/** "Oct 27, 09:52" */
+export const dateTime = (at: string) => `${shortDate(at)}${zh() ? "" : ","} ${clock(at)}`
+
+/** List rows: time today, "Yesterday", weekday within a week, then the date. With its year, Chinese is 2026/12/22 there: written out, it would leave the name beside it no room. */
 export function shortWhen(at: string) {
-  const d = daysBetween(at, Date.now())
+  const d = daysBetween(at, Date.now()), on = new Date(at)
   if (d === 0) return clock(at)
   if (d === 1) return t("Yesterday")
-  if (d < 7) return new Date(at).toLocaleDateString(locale(), { weekday: "short" })
-  return new Date(at).toLocaleDateString(locale(), { month: "short", day: "numeric" })
+  if (d < 7) return weekday(at, "short")
+  return zh() && otherYear(at) ? `${on.getFullYear()}/${on.getMonth() + 1}/${on.getDate()}` : shortDate(at)
+}
+
+/** The same inside a sentence: the date written out, and no capital in "yesterday". */
+export function within(at: string) {
+  const d = daysBetween(at, Date.now())
+  return d === 1 ? t("yesterday") : d < 7 ? shortWhen(at) : shortDate(at)
 }
 
 /** Day dividers in a thread. */
@@ -23,8 +42,11 @@ export function dayLabel(at: string) {
   const d = daysBetween(at, Date.now())
   if (d === 0) return t("Today")
   if (d === 1) return t("Yesterday")
-  return new Date(at).toLocaleDateString(locale(), { weekday: "long", month: "short", day: "numeric" })
+  return zh() ? `${shortDate(at)} ${weekday(at, "long")}` : `${weekday(at, "long")}, ${shortDate(at)}`
 }
+
+/** Day dividers in a shared image, which is read later: the date itself, never "Today". */
+export const dateLabel = (at: string) => (zh() ? `${longDate(at)} ${weekday(at, "short")}` : `${weekday(at, "short")}, ${longDate(at)}`)
 
 export const sameDay = (a: string, b: string) => startOfDay(a) === startOfDay(b)
 
@@ -36,27 +58,21 @@ export function ago(at: string) {
   return t("{n} d ago", { n: Math.round(h / 24) })
 }
 
-const PLATFORMS: Record<string, string> = { macos: "macOS", linux: "Linux", windows: "Windows" }
-/** API-006 `platform`, "macos-aarch64" → "macOS"; a system this page doesn't know shows as the server sent it. */
-export const platformName = (p: string) => PLATFORMS[p.split("-")[0]] ?? p
+/** At the end of a row, as short as it goes: how long since. */
+export function since(at: string) {
+  const m = Math.floor((Date.now() - Date.parse(at)) / 60_000)
+  if (m < 1) return t("Just now")
+  if (m < 60) return t("{n} min", { n: m })
+  const d = daysBetween(at, Date.now())
+  if (d === 0) return t("{n} h", { n: Math.floor(m / 60) })
+  return d === 1 ? t("Yesterday") : t("{n} days", { n: d })
+}
 
-export const fileSize = (b: number) =>
-  b < 1024 ? `${b} B` : b < 1_048_576 ? `${(b / 1024).toFixed(1)} KB` : `${(b / 1_048_576).toFixed(1)} MB`
+/** "86 KB", "4.2 KB" */
+export const fileSize = (b: number) => (b < 1024 ? `${b} B` : b < 1_048_576 ? `${+(b / 1024).toFixed(1)} KB` : `${+(b / 1_048_576).toFixed(1)} MB`)
 
-/** "Oct 26" */
-export const shortDate = (at: string) => new Date(at).toLocaleDateString(locale(), { month: "short", day: "numeric" })
-/** "Dec 3" within this year, "2036" in another: the 72 px rail can't fit "2036年12月". */
-export const briefDate = (at: string) =>
-  new Date(at).getFullYear() === new Date().getFullYear() ? shortDate(at) : new Date(at).toLocaleDateString(locale(), { year: "numeric" })
-/** "Oct 27, 09:52" */
-export const dateTime = (at: string) => `${shortDate(at)}, ${clock(at)}`
-
-export const longDate = (at: string) => new Date(at).toLocaleDateString(locale(), { month: "short", day: "numeric", year: "numeric" })
-/** "Fri, Oct 31, 2026": the shared image says which day, since whoever sees it may see it days later. */
-export const fullDate = (at: string) => new Date(at).toLocaleDateString(locale(), { weekday: "short", month: "short", day: "numeric", year: "numeric" })
-
-/** Whole days from now until `t`, never below 0. */
-export const daysUntil = (t: string) => Math.max(0, Math.ceil((Date.parse(t) - Date.now()) / DAY))
+/** Whole days from now until `at`, never below 0. */
+export const daysUntil = (at: string) => Math.max(0, Math.ceil((Date.parse(at) - Date.now()) / DAY))
 
 const TOOLS: Record<string, string> = {
   "claude-code": "Claude Code",
@@ -70,9 +86,16 @@ const TOOLS: Record<string, string> = {
   hermes: "Hermes Agent",
   "deepseek-harness": "DeepSeek Harness",
   antigravity: "Antigravity CLI",
+  "oh-my-pi": "Oh My Pi",
+  "qwen-code": "Qwen Code",
+  "copilot-cli": "GitHub Copilot CLI",
+  "command-code": "Command Code",
+  codewhale: "Codewhale",
+  grok: "Grok Build",
+  codebuddy: "CodeBuddy Code",
+  cline: "Cline CLI",
 }
 /** Display name of a server `tool` value; one this app doesn't know yet shows as sent. */
 export const toolName = (tool: string) => (tool === "terminal" ? t("Terminal") : (TOOLS[tool] ?? tool))
-
 /** Chinese text gets lang="zh-CN" so tokens.css switches to the CJK stack and line height. */
 export const langOf = (s: string) => (/[㐀-鿿]/.test(s) ? "zh-CN" : undefined)

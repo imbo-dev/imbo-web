@@ -1,0 +1,230 @@
+/* 网页自己的：铺满浏览器窗口、浏览器才有的滚动条和安全区、气泡改画法、几个没有设计稿的小状态 */
+
+/* 底：一屏高，页面本身不滚。手机上高度跟着键盘走，--screen 由 ui/screen.ts 写 */
+:root, body { height: 100%; overflow: hidden; overscroll-behavior: none; scrollbar-gutter: auto; }
+#root { height: 100%; }
+.ground { position: fixed; inset: 0 0 auto; height: var(--screen, 100dvh); overflow: hidden; color: var(--semantic-color-text-primary); background: var(--semantic-color-surface-raised); font-size: var(--t-body); user-select: none; -webkit-user-select: none; }
+.ground :is(input, textarea, .bubble, .num, .v-doc, .nod pre, .nod ul, .info dd, .is-text) { user-select: text; -webkit-user-select: text; }
+.ground :is(.bubble button, .bubble time) { user-select: none; -webkit-user-select: none; }
+
+/* iPhone 的 Safari 拿顶边、底边那个固定元素的底色涂状态栏和工具栏，8 高的不认，20 高的认。这两条自己不画出来，只报颜色：单子、大图盖上来时跟着变，收起时一起变回。颜色由程序标，写成 :has() 收起时 Safari 不重算。压暗的比例跟着 --semantic-color-surface-scrim */
+.edge { position: fixed; z-index: 99; inset: 0 0 auto; box-sizing: border-box; height: 20px; padding-bottom: 20px; pointer-events: none; background: var(--semantic-color-surface-raised) content-box; transition: background-color .3s; } .edge.is-low { inset: auto 0 0; } .edge.is-view { background-color: var(--semantic-color-surface-background); }
+.edge.is-dim { background-color: color-mix(in srgb, var(--semantic-color-surface-raised) 68%, #000); } [data-theme="dark"] .edge.is-dim { background-color: color-mix(in srgb, var(--semantic-color-surface-raised) 44%, #000); } .edge.is-low.is-dim { background-color: var(--semantic-color-surface-overlay); }
+:where(.wide, .phone) a { color: inherit; text-decoration: none; }
+.link { color: var(--semantic-color-text-link); }
+
+/* 宽屏：窗口就是浏览器 */
+.win { inset: 0; width: auto; height: auto; border-radius: 0; box-shadow: none; }
+.rail { padding-top: 14px; } .ad-rail { overflow-y: auto; scrollbar-width: none; } .ad-rail > * { flex: none; }
+/* 群那一列自己滚（sort.css），键盘停到的那个不贴着边；手机上最后一个滑得出底下那条标签栏 */
+.rail-l { overscroll-behavior: contain; } .rail > .rail-l { scroll-padding: 12px 0 14px; } .prail > .rail-l { scroll-padding: 14px 0 116px; } .rail-g { -webkit-touch-callout: none; } .rail-g img { -webkit-user-drag: none; } .rail-l > [data-lift] { cursor: grabbing; }
+.wide .viewer header { padding-left: 24px; }
+/* 滚动条占的地方一直留着，有没有内容、开不开弹框都不会把里面的东西顶歪 */
+/* 滚动条不占宽度：里面照整列的宽度排，滚动条压在右边那 20 px 空白里 */
+.thread { scrollbar-gutter: stable; scrollbar-width: thin; overflow-anchor: none; } .wide .t-box { container-type: inline-size; } .wide .t-box > .thread > .flow { width: 100cqi; }
+.wide :is(.is-set, .palette) { max-height: calc(100% - 48px); max-width: calc(100vw - 48px); box-sizing: border-box; } .wide .modal:not(.is-set) { max-height: calc(100% - 92px); max-width: calc(100vw - 96px); } .wide .modal:not(.is-set) { display: flex; flex-direction: column; } .wide .modal:not(.is-set) > :not(header) { min-height: 0; overflow-y: auto; scrollbar-width: none; margin: -4px -8px; padding: 4px 8px; }
+[data-theme="dark"] .drop { background: color-mix(in srgb, var(--semantic-color-surface-raised) 94%, transparent); }
+
+/* 气泡：底下那道边用 box-shadow，尾巴用遮罩。滤镜会让国内安卓自带浏览器把几只气泡画成同一只，长对话也滚不动 */
+.bubble {
+  --tail: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 18' preserveAspectRatio='none'%3E%3Cpath d='M20.5 10C17.4 13.8 11.9 17.2 3.4 17.9C2.3 18 1.9 17 2.6 16.2C5.5 12.6 6 9.3 5 4.2L5 0L22 0L22 10Z'/%3E%3C/svg%3E");
+  isolation: isolate; filter: none; box-shadow: inset 0 1px 0 var(--bubble-rim), 0 1.5px 0 var(--bubble-lip);
+}
+.bubble.is-tail::before, .bubble.is-tail::after { bottom: -8px; width: 22px; height: 18px; clip-path: none; -webkit-mask: var(--tail) 0 0 / 100% 100% no-repeat; mask: var(--tail) 0 0 / 100% 100% no-repeat; }
+.bubble.is-tail::before { content: ""; position: absolute; z-index: -1; left: 0; background: var(--bubble-lip); translate: 0 1.5px; }
+.bubble:is(.is-own, .is-agent).is-tail::before { left: auto; right: 0; transform: scaleX(-1); }
+/* 要改的文件写整条路径，窄了从中间省，最后一层文件夹和文件名留全。--end 是留全的那一截有几个字宽，字体等宽；不用 flex 排，那样复制出来会断成两行 */
+.nod li { height: auto; min-height: 28px; } .nod li .nod-path { contain: inline-size; white-space: normal; overflow-wrap: anywhere; } .nod li .nod-path > span { display: inline-block; text-wrap: nowrap !important; max-width: max(0px, 100% - var(--end) - 1px); vertical-align: bottom; }
+.bubble p { white-space: pre-wrap; } .nod header small { min-width: 0; overflow-wrap: anywhere; } .nod:not(.pr-ask) header small { text-align: start; white-space: normal; } .phone .nod.notice p { text-wrap: wrap !important; } .phone .sub-l .line-t > * { white-space: normal; } .viewer.on-p .v-go { display: none; }
+.bubble a { color: var(--semantic-color-text-link); text-decoration: underline; text-underline-offset: 2px; text-decoration-thickness: 1px; }
+.bubble.is-own a { color: inherit; } .t-goes { opacity: .7; }
+.bubble :is(h1, h2, h3) { font-size: 1em; font-weight: 600; } .bubble ul:not(.todo) { padding-left: 18px; display: grid; gap: 4px; } .bubble blockquote { margin: 0; padding-left: 10px; border-left: 2.5px solid color-mix(in srgb, currentColor 22%, transparent); } .bubble hr { width: 100%; margin: 10px 0; border: 0; border-top: 1px solid color-mix(in srgb, currentColor 16%, transparent); }
+.bubble :is(ol, ul, blockquote) > * + * { margin-top: 0; } .bubble li > :is(ol, ul) { margin-top: 4px; }
+.bubble .t-scroll { overflow-x: auto; scrollbar-width: thin; } .bubble table { margin-bottom: 2px; }
+.bubble .quote { cursor: default; }
+.bubble :is(em, i.em) { font-style: italic; } .bubble del { opacity: .7; }
+
+/* 图和视频 */
+.shot { position: relative; padding: 0 !important; overflow: hidden; background: var(--semantic-color-surface-raised) !important; } .shot .pic { position: relative; display: block; background: var(--semantic-color-surface-background); } .shot small { display: block; padding: 6px 12px 7px; overflow: hidden; text-align: start; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t-sub); line-height: 18px; color: var(--semantic-color-text-tertiary); } .shot::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 .5px var(--semantic-color-border-strong); pointer-events: none; } .shot :is(img, video) { display: block; width: 100%; height: 100%; object-fit: cover; } .shots { display: grid; gap: 4px; justify-items: inherit; } .shot .play { position: absolute; inset: 0; margin: auto; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: #0009; color: #fff; }
+.shot time { position: absolute; right: 8px; bottom: 8px; padding: 0 7px; border-radius: 10px; background: #0009; color: #fff; font-size: var(--t-micro); line-height: 20px; }
+.att.is-pic img { display: block; } .att .bar-up { position: absolute; inset: auto 8px 4px; height: 3px; border-radius: 2px; overflow: hidden; background: var(--semantic-color-surface-selected); } .att .bar-up::after { content: ""; position: absolute; inset: 0; width: 40%; border-radius: 2px; background: var(--semantic-color-action-primary); animation: up 1.1s linear infinite; } @keyframes up { from { transform: translateX(-100%); } to { transform: translateX(250%); } } .att.is-bad { box-shadow: inset 0 0 0 1px var(--semantic-color-feedback-error); } .att.is-bad small { color: var(--semantic-color-feedback-error); }
+.file-icon.file { flex: none; display: block; width: 28px; height: 32px; } .att .file-icon.file { width: 28px; height: 28px; } .v-none .file-icon.file { width: 56px; height: 64px; }
+
+/* 正在转、出了错 */
+.spin { display: inline-grid; } .spin svg { animation: spin .8s linear infinite; } @keyframes spin { to { rotate: 360deg; } }
+.key.is-busy { opacity: .6; cursor: progress; }
+.oops { margin: 0; font-size: var(--t-sub); line-height: 1.6; color: var(--semantic-color-feedback-error); } .make > .oops { margin-top: -4px; }
+.mem-none.is-failed { display: grid; justify-items: start; gap: 8px; } .scroll [aria-current="page"] { scroll-margin-block: 8px 32px; } .seat { position: relative; } .seat-stage { position: absolute; left: 50%; top: 50%; width: 400px; height: 200px; margin: -100px 0 0 -200px; } .nothing p { max-width: 360px; white-space: pre-line; text-wrap: balance; }
+.wide .scroll > .mem-none { padding: 8px 20px; } .mem-none.is-failed.is-mid { justify-items: center; margin: auto; text-align: center; } .is-mid > .is-failed { justify-items: center; } .pscroll:has(> .is-mid) { display: grid; }
+.older { display: grid; place-items: center; min-height: 32px; margin-bottom: 8px; color: var(--semantic-color-icon-muted); font-size: var(--t-sub); }
+.toast { position: absolute; z-index: 95; left: 50%; top: 20px; display: flex; align-items: center; gap: 12px; max-width: min(420px, calc(100% - 40px)); padding: 10px 14px; translate: -50% 0; line-height: 1.5; } .phone .toast { top: calc(var(--roof, 0px) + 64px); width: max-content; }
+
+/* 点一条菜单之外的地方 */
+.catch { position: absolute; z-index: 60; inset: 0; }
+
+/* 弹框自己拿着焦点时不描边，里面的东西照描 */
+[role="dialog"]:focus-visible { outline: none; } .is-field:is(.is-err, .is-bad):has(:focus-visible) { outline: none; }
+.to > span { white-space: pre; }
+:is(.end, .halt) :is(p, ul) { margin: 0; } .halt > span { min-width: 0; overflow-wrap: anywhere; }
+
+/* 窄屏：让出底下那条横线。顶上只在从主屏幕全屏打开时让：普通标签页本来就在状态栏下面，国内安卓自带的浏览器却照样报 41px */
+.phone { --low: env(safe-area-inset-bottom); --roof: 0px; } @media (display-mode: standalone), (display-mode: fullscreen) { .phone { --roof: env(safe-area-inset-top); } }
+.root, .page { padding-top: var(--roof); }
+.ptabs { bottom: max(14px, calc(var(--low) - 6px)); } .root .pscroll { padding-bottom: calc(104px + var(--low)); }
+.comp.is-phone { padding-bottom: calc(10px + var(--low)); } .sheet { max-height: calc(100% - 24px - var(--roof, 0px)); box-sizing: border-box; overflow-y: auto; scrollbar-width: none; padding-bottom: calc(20px + var(--low)); }
+/* 表单比屏幕高时，要按的那个键留在底下 */
+.sheet:has(.make > footer) { padding-bottom: 0; }
+.sheet .make > footer { position: sticky; bottom: 0; z-index: 1; padding-bottom: calc(20px + var(--low)); background: var(--face); box-shadow: 0 2px var(--face); } .sheet .make > footer::before { content: ""; position: absolute; inset: auto 0 100%; height: 32px; background: linear-gradient(transparent, var(--face)); pointer-events: none; }
+.phone .pickbar { margin-bottom: calc(14px + var(--low)); }
+.phone .thread { scrollbar-gutter: auto; scrollbar-width: none; overscroll-behavior: contain; } .phone :is(.pscroll, .sheet) { overscroll-behavior: contain; }
+.cmd { display: block; overflow: clip; } .cmd-l { display: block; padding-left: 4ch; text-indent: -4ch; } .cmd-w { display: inline-block; max-width: 100%; text-indent: 0; word-break: break-all; vertical-align: top; } .cmd-w.is-first { padding-left: 4ch; text-indent: -4ch; max-width: calc(100% + 4ch); box-sizing: border-box; } :root .phone :is(.cmd-l, .cmd-w) { text-wrap: wrap; }
+.phone .m { -webkit-touch-callout: none; } .phone .thread .m :is(.bubble, .bubble *) { user-select: none; -webkit-user-select: none; }
+.phone .viewer { padding-top: var(--roof, 0px); }
+
+/* 右键菜单在宽屏上浮在鼠标边 */
+.c-menu { position: absolute; }
+
+/* 一段对话：上面几条、消息、输入框从上往下排，拖文件进来盖住它 */
+.talk { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.m.is-lit .bubble, .m.is-lit .nod { animation: lit 1.6s .1s linear; } @keyframes lit { 0%, 60% { outline: 2px solid var(--semantic-color-action-primary); outline-offset: 2px; } 100% { outline: 2px solid transparent; outline-offset: 2px; } }
+.m-extra { display: grid; gap: 6px; justify-items: start; min-width: 0; } .m:is(.is-own, .is-agent) .m-extra { justify-items: end; }
+/* 只有代码的：几块各自摆着；跳到它、找到它时，框描在卡片上 */
+.code-long { max-width: min(100%, var(--bw, 500px)); display: grid; grid-auto-rows: max-content; gap: 4px; justify-items: inherit; } .code-long > .code { min-width: 120px; max-width: var(--bw, 500px); }
+.m.is-lit .m-cards > :not(.m-foot, .quote, .code-long), .m.is-lit .code-long > .code { border-radius: var(--semantic-radius-lg); animation: lit 1.6s .1s linear; } .m.is-hit .code-long > .code { outline: 2px solid #ffc400; outline-offset: -2px; }
+/* 存成图里没法左右滚：太宽的代码折行 */
+.shotcard .code pre { overflow: visible; white-space: pre-wrap; overflow-wrap: anywhere; } .shotcard .code pre > span { height: auto; }
+.m-after { display: flex; align-items: center; gap: 8px; min-height: 20px; } .m-after time { display: flex; align-items: center; gap: 3px; padding: 0 4px; font-size: var(--t-micro); line-height: 16px; font-variant-numeric: tabular-nums; color: var(--semantic-color-text-tertiary); } .m-after time :is(button, i) { position: relative; display: grid; } .m-after time .readmark { color: inherit; } .m:is(.is-own, .is-agent) .m-after { justify-content: flex-end; }
+.m-note { padding: 0 4px; font-size: var(--t-sub); color: var(--semantic-color-text-tertiary); } .m-who { display: grid; border-radius: 10px; }
+.quote span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; white-space: normal; }
+.shots.is-many { grid-template-columns: repeat(2, minmax(0, auto)); width: fit-content; } .is-many .pic { height: 100%; }
+/* 往左拨一条消息是回复它，上下照常滚 */
+.phone .m { touch-action: pan-y; } .sw { opacity: 0; transition: opacity .12s; } .is-pulled > .sw { opacity: 1; }
+/* 还收着一截时，同意点不了，键下面写一句；展开了就收起 */
+.nod .yesno:has(> .nod-why) { row-gap: 0; } .nod-why { grid-column: 1 / -1; display: grid; grid-template-rows: 0fr; transition: grid-template-rows .3s cubic-bezier(.2, .8, .2, 1); } .nod-why.is-open { grid-template-rows: 1fr; }
+.nod-why > small { min-height: 0; overflow: hidden; text-align: center; font-size: var(--t-sub); line-height: 20px; color: var(--semantic-color-text-tertiary); opacity: 0; transition: opacity .16s; } .nod-why.is-open > small { opacity: 1; } .nod-why > small::before { content: ""; display: block; height: 10px; }
+@media (prefers-reduced-motion: reduce) { .nod-why, .nod-why > small { transition-duration: 1ms; } }
+/* 断着网取不到头像时先空着一格 */
+.tile.is-face:not(:has(> img)) { background: var(--semantic-color-surface-sunken); }
+.nod-more { display: block; margin-top: 6px; font: 600 var(--t-sub)/20px var(--semantic-typography-body-font-family); color: var(--semantic-color-text-link); user-select: none; -webkit-user-select: none; }
+.stopped { display: flex; align-items: center; gap: 12px; margin: 0 20px 20px; padding: 12px 16px; line-height: 1.55; } .stopped > span { flex: 1; min-width: 0; } .stopped b { display: block; } .phone .stopped { margin: 0 12px calc(12px + var(--low)); }
+/* 宽屏上光标多半就在输入框里，蓝圈会一直亮着，这里换成描一道边 */
+.wide .comp .well.is-field:has(:focus-visible) { outline: 1px solid var(--semantic-color-border-strong); outline-offset: 0; }
+.comp > .oops { margin: 0 4px 6px; }
+
+/* 从输入框上面打开的两份单子都往上开，长了自己滚 */
+.menu.to-menu { left: 0; top: auto; bottom: calc(100% + 6px); width: 300px; max-height: 340px; overflow-y: auto; scrollbar-width: none; }
+.at-menu { max-height: min(400px, 60vh); box-sizing: border-box; overflow-y: auto; scrollbar-width: none; } .at-menu .is-at { background: var(--semantic-color-surface-selected) !important; }
+.att.is-bad:not(.is-pic) { padding-right: 40px; } .att > button.att-again { right: 8px; top: calc(50% - 13px); width: 26px; height: 26px; background: var(--semantic-color-surface-selected) !important; color: var(--semantic-color-text-primary) !important; } .att.is-pic > button.att-again { right: calc(50% - 13px); }
+.att > .att-x::before { content: ""; position: absolute; inset: -8px; } .att:last-child > .att-x::before, .phone .att:last-child > .att-x::after { right: -6px; }
+
+/* 名单里的小记号 */
+.unread.is-dot { min-width: 10px; width: 10px; height: 10px; padding: 0; } .wide .row.is-pinned:not([aria-current]) { background: var(--semantic-color-surface-background); }
+.g-top-l { flex: 1; min-width: 0; } .g-top-l > .g-name { width: 100%; }
+
+.pal.is-on { background: var(--semantic-color-surface-selected); } .palette:not(.is-page) .pal-list { max-height: min(480px, calc(100vh - 180px)); overflow-y: auto; scrollbar-width: none; }
+.palette.is-page { position: absolute; inset: 0; z-index: 70; width: auto; display: flex; flex-direction: column; border-radius: 0; box-shadow: none; background: var(--semantic-color-surface-raised); --face: var(--semantic-color-surface-raised); padding-top: var(--roof); } .palette.is-page .well { flex: 1; height: 40px; min-height: 40px; margin-right: 10px; padding: 0 12px; } .palette.is-page input { font-size: 16px; } .palette.is-page .pscroll { padding: 8px 10px calc(24px + var(--low)); }
+
+/* 看文件：正在下、一页网页、一份代码 */
+.v-wait { display: grid; justify-items: center; gap: 12px; color: var(--semantic-color-text-secondary); font-variant-numeric: tabular-nums; } .v-wait i { position: relative; width: 200px; height: 4px; border-radius: 2px; overflow: hidden; background: var(--semantic-color-surface-selected); } .v-wait i::after { content: ""; position: absolute; inset: 0; border-radius: 2px; background: var(--semantic-color-action-primary); transform-origin: 0 50%; transform: scaleX(var(--done)); transition: transform .2s linear; }
+.v-page { width: 100%; height: 100%; border: 0; border-radius: var(--semantic-radius-lg); background: #fff; } .v-doc.is-code { width: 860px; padding: 24px; line-height: 1.5; }
+.v-img:has(img) { width: 100%; height: 100%; min-height: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; } .v-img img { max-width: 100%; max-height: 100%; border-radius: var(--semantic-radius-md); box-shadow: 0 0 0 .5px var(--semantic-color-border-strong); } video.v-img { width: auto; max-height: 100%; border-radius: var(--semantic-radius-md); }
+.toast .link { font-weight: 600; white-space: nowrap; } .mem-none.is-page { place-content: center; height: 100%; box-sizing: border-box; padding: 24px; }
+.record, .shotbox { -webkit-mask-image: linear-gradient(#000 calc(100% - 28px), transparent); }
+
+/* 浏览器自己做了返回手势：页面这边就不再放一遍 */
+.is-slid .phone :is(.root, .page), .is-slid .phone :is(.root, .page)::after { transition: none !important; animation: none !important; } .is-slid .phone .layer.is-out { display: none; }
+
+/* 没有 @starting-style 的浏览器（Chrome 116 以前，国内不少安卓自带的都是）：进场改用动画，出场照旧是过渡 */
+@supports not (transition-behavior: allow-discrete) {
+  .page { animation: page-in .46s var(--slide); } .scrim.is-sheet { animation: fade .3s; } .sheet { animation: sheet-in .46s var(--slide); }
+  @keyframes page-in { from { transform: translateX(100%); } } @keyframes sheet-in { from { transform: translateY(100%); } }
+}
+
+/* 减少动态时所有进出都直接到位 */
+@media (prefers-reduced-motion: reduce) { .is-in, .is-pop, .side, .viewer, .scrim, .modal { animation-duration: 1ms !important; } .spin svg { animation-duration: 2.4s; } }
+
+/* 消息旁那排键一直留着位，露出来时不盖住字和时间 */
+.tools-at { flex: none; align-self: stretch; display: flex; align-items: flex-end; justify-content: flex-end; } :is(.is-own, .is-agent) .tools-at { justify-content: flex-start; }
+/* 消息旁那排键：键盘走到时也露出来；没有鼠标的平板点一下这条消息就出来 */
+.tools:has(:focus-visible), .m-body:has(> .m-line > .m-extra:hover) > .m-line .tools { opacity: 1; pointer-events: auto; } @media (hover: none) { .wide .m-line { cursor: pointer; } }
+/* 申请的人叫什么、编号多少，一行里 */
+.ask-h > span { min-width: 0; grid-template-columns: minmax(0, 1fr); } .ask-h + .yesno { margin-top: 12px; } .ask-h .ask-n { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; } .ask-n > b { min-width: 0; overflow-wrap: anywhere; } .ask-n > small { flex: none; }
+.seekbar .retry { flex: none; margin: 0 !important; } .seekbar .retry + *, .seekbar small:empty { display: none; }
+/* 顶栏里头像的间距留在外圈，在线的点才贴着头像 */
+.with-dot > .avatar { margin: 0 !important; } .bar .with-dot { margin-right: 8px; }
+/* 名字很长时：先截后面那句，还放不下名字才收短 */
+.proj-t > b { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .proj-t > span:not(.proj-a) { flex: 1 1 0; }
+.pal b { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pal small { flex: 1 0 auto; max-width: 50%; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } 
+.proj header > .ghost, .pal > :is(.avatar, .tile, .pal-i, kbd) { flex: none; }
+/* 会话的分组：里面那块「闲着的」跟着整组一起看不见 */
+.folds .folds.is-open > div { visibility: inherit; }
+.is-set nav { grid-template-columns: minmax(0, 1fr); }
+/* 提示的话只占一行，放不下就淡出去：多行的输入框里浏览器不画省略号 */
+.comp textarea:placeholder-shown { white-space: nowrap; overflow: hidden; mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent); } .well > input:not(:focus) { text-overflow: ellipsis; }
+/* 一句话说到谁：放不下时收短的是名字，后面那半句留全 */
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.cut { position: relative; display: flex; align-items: baseline; min-width: 0; max-width: 100%; white-space: pre; } .cut > * { flex: none; } .cut > :nth-child(3) { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.bar-t { grid-template-columns: minmax(0, 1fr); } .bar-t > .has-menu { display: grid; justify-items: start; min-width: 0; } .to, .to-sub { max-width: 100%; min-width: 0; } :is(.to, .to-sub) > span { min-width: 0; } :is(.to, .to-sub) > svg { flex: none; } .to { box-sizing: border-box; }
+/* 谁说的：会话名放不下时，先收短后面的主人和收件人，收到剩几个字再收会话名 */
+.who { max-width: 100%; } .who > :first-child { flex: 0 1 auto; min-width: 0; } .who > .is-long { flex: 0 1000000 auto; min-width: 72px; } .who > span > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; } .who > span > :is(svg, .avatar) { flex: none; }
+.m-body { grid-template-columns: minmax(0, 1fr); }
+.mebar b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* 窄到 320（老的小手机，或把宽屏放大到 400%） */
+/* 底下那排标签的底色比屏幕多伸出一截：只写 hidden，浏览器挪焦点时会把整层滚上去那么多 */
+.mob { overflow: clip; } .mob { --bw: min(292px, 100vw - 68px); } .mob .m.is-pick { --bw: min(292px, 100vw - 98px); } .phone .set-c { grid-template-columns: minmax(0, 1fr); } .phone :is(.field, .seekbar) .well { min-width: 0; }
+@media (max-width: 359px) { .phone .skin { flex: 1; min-width: 0; } .phone .skin-p { width: 100%; } .phone .tabs.is-flat, .phone .g-top { flex-wrap: wrap; } .phone .pickbar > .key svg, .phone .pickbar > .key .done-i { display: none; } }
+/* 英文比中文宽的地方（原型的 en.css） */
+.wide:lang(en) :is(.make-row, .info dl) { grid-template-columns: 76px minmax(0, 1fr); }
+.phone .job h4:has(small) { display: flex; flex-wrap: wrap; column-gap: 8px; } .phone .job h4 small { margin-left: 0; }
+.pr-none p { text-wrap: pretty; }
+.is-anon .m-face .tile > img { filter: blur(6px); } .is-anon .fwd-l i { display: inline-block; width: 34px; height: 9px; border-radius: 4px; background: var(--semantic-color-border-strong); }
+.fwd { grid-template-columns: minmax(0, 1fr); } .fwd > b { white-space: normal; overflow-wrap: anywhere; }
+/* Safari looks for the best breaks again at the width a bubble was fitted to, and leaves its lines short of it. */
+@supports (hanging-punctuation: first) { .bubble[data-w] :is(p, li, h1, h2, h3) { text-wrap: wrap; } }
+/* A line thinner than a dot of the screen isn't drawn there either. */
+@media (resolution < 2dppx) { .news::before, .news::after { height: 1px; } }
+/* One card at a time: a dialog opened from another stands in its place, over the same dimmed page. */
+.scrim:not(.is-leaving):has(~ .scrim:not(.is-leaving)) > .modal { visibility: hidden; } .scrim:not(.is-leaving) ~ .scrim { background: none; }
+.bones.is-bar { display: flex; align-items: center; gap: 10px; padding: 0; } .bones.is-bar i { width: 32px; height: 32px; } .bones.is-bar span { flex: none; width: 140px; }
+/* Its messages are being measured: the boxes to pick with are in their place. */
+.is-fitting .m.is-pick :is(.tick, .tools) { animation: none; }
+/* Beside a channel, the three tabs with their numbers are wider in English. */
+.side.is-who:lang(en) { width: 256px; }
+/* 盖在对话上面时，右上角多一个关闭键 */
+.win:is(.is-mid, .is-small) .side.is-who { width: 300px; } .win:is(.is-mid, .is-small) .side.is-who > .bar .ghost { margin-left: auto; }
+
+/* 窗口很矮：空页的字和键往上让，再矮就滚；弹框里的键钉在底下，上面的内容自己滚 */
+.nothing { padding: 0 24px; overflow: hidden auto; } .nothing::before, .nothing::after { content: ""; flex: 1 1 0; min-height: 40px; } .nothing::before { max-height: 232px; } .nothing > * { flex: none; } .nothing > .offline { order: -1; align-self: stretch; margin-inline: -4px; }
+/* 不在对话里的断网条，和下面的东西隔开一点 */
+.offline.is-old { margin-bottom: 12px; }
+.wide .modal:not(.is-set) .make { grid-auto-rows: max-content; }
+.wide .modal .make > :is(footer, .swap:has(> div > footer)) { position: sticky; bottom: 0; z-index: 1; margin-top: -6px; padding-top: 6px; background: var(--face); box-shadow: 0 4px var(--face); } .wide .modal .make > :is(footer, .swap:has(> div > footer))::before { content: ""; position: absolute; inset: auto 0 100%; height: 10px; background: linear-gradient(transparent, var(--face)); pointer-events: none; }
+/* 待发的附件一行：淡出慢慢来 */
+.atts { flex: none; overflow-y: hidden; touch-action: pan-x; scroll-padding-inline: 24px; -webkit-mask-image: linear-gradient(90deg, transparent, #000 var(--fl), #000 calc(100% - var(--fr)), transparent); transition: --fl .2s, --fr .2s; } .atts::-webkit-scrollbar { display: none; } @property --fl { syntax: "<length>"; inherits: false; initial-value: 0px; } @property --fr { syntax: "<length>"; inherits: false; initial-value: 0px; }
+.att :is(small, .fname) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .att .fname { display: block; }
+@property --low-edge { syntax: "<length>"; inherits: false; initial-value: 0px; } @property --top-edge { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@supports (animation-timeline: scroll(self)) { .t-list { mask-image: linear-gradient(transparent, #000 var(--top-edge), #000 calc(100% - var(--low-edge)), transparent); animation: edges linear both; animation-timeline: scroll(self); } @keyframes edges { from { --top-edge: 0px; --low-edge: 24px; } 20% { --top-edge: 24px; } 80% { --low-edge: 24px; } to { --top-edge: 24px; --low-edge: 0px; } } }
+/* 要照着打的字写在框上面 */
+.retype { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; } .retype > span:first-child { overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; } .ask .retype { margin-bottom: 12px; } .ask .retype .well { margin: 0; }
+
+/* 换一个页签，字变粗，旁边的不挪：每个页签都按粗的那种字留宽 */
+.tab-n { display: inline-grid; } .tab-n::after { content: attr(data-name); height: 0; overflow: hidden; visibility: hidden; font-weight: 600; }
+/* 骨架一行多高，照要来的那种行 */
+.bones.is-list { gap: 0; padding-block: 0; } .wide .bones.is-list > div { height: 40px; } .wide :is(.bones.is-tall, .set-c .bones) > div { height: 56px; } .phone .bones.is-list > div { height: 56px; } .phone .set-c .bones.is-list > div { height: 64px; } .phone .bones.is-tall > div { height: 72px; }
+.wide :is(.list, .people) .bones { padding-inline: calc(var(--col) + var(--in)); } .bones.is-tall i { width: 40px; height: 40px; border-radius: 50%; } .phone .bones.is-tall i { width: 48px; height: 48px; }
+.wide .bones-t { padding: 0 var(--col) 8px; } .wide .bones-t i { height: 28px; } .bones-t + .bones::before { content: ""; width: 96px; height: 12px; margin: 10px 0; border-radius: 6px; background: var(--semantic-color-surface-selected); animation: bone 1.4s ease-in-out infinite; } .phone .bones-t + .bones::before { margin-block: 14px; }
+/* 一眨眼就好的事不闪那一下：等过了三分之一秒才变淡、才转圈 */
+.key.is-busy { transition: opacity .2s .3s; } .well > .spin { animation: fade .2s .3s both; }
+/* 名字没改成的原因占着框下面那一行，出来时下面几行不动 */
+.set-c > .field-why { min-height: 20px; margin: -8px 8px -4px 108px; font-size: var(--t-sub); line-height: 20px; color: var(--semantic-color-feedback-error); } .phone .set-c > .field-why { margin-left: 102px; }
+/* 菜单里的一行：名字收短，不冲出框；后面的小字最多占四成 */
+.menu button > span:last-of-type { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .menu button > small { flex: 0 1 auto; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .menu button > small:empty { display: none; } .menu button > .cm-on { flex: none; }
+/* 系统的一句话长了折行；回答过的命令再长也只留三行 */
+.sys { max-width: 100%; box-sizing: border-box; padding-inline: 8px; } .sys > svg { flex: none; } .sys > span { min-width: 0; overflow-wrap: anywhere; } .nod.is-done > span { min-width: 0; } .nod.is-done code { display: -webkit-inline-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; vertical-align: bottom; overflow-wrap: anywhere; }
+.stub { max-width: min(420px, 100%); }
+/* 倒计时少一位数，旁边那个键不挪 */
+.mail-more .link:first-child { min-width: 96px; text-align: start; font-variant-numeric: tabular-nums; } .mail-more:lang(en) .link:first-child { min-width: 128px; }
+/* 行太多的代码合成一整块，不再一行一格 */
+.code header { gap: 8px; } .code pre > span.is-whole { height: auto; }

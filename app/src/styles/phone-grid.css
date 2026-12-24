@@ -1,0 +1,41 @@
+/* App 的对齐。所有画面共用这几条线，写 Expo 时直接照抄（屏宽 390）
+   左线 20，右线 370。卡片、输入框、按钮的外边压在这两条线上；对话页里的输入框和浮条左右各 12
+   字的左边只有三条线：小图标 20 的行在 52，头像 40 的行在 72，头像 48 的大行在 80；顶栏里返回键后面是 48
+   行高：一行字 56，两行字 64，头像 48 的大行 72；频道和折叠行 44；顶栏 56
+   图标按钮 44×44，里面的图标 24，图标的框贴右线；行尾的箭头 18，按笔画贴右线
+   间距只用 4 的倍数；卡片里面留 16，图标、头像和字之间 12，小图标 16 和字之间 8
+   键按键面对中线，底下那道厚边不算 */
+.phone .tabs { padding: 4px 20px 12px; } .phone .tabs.is-flat { padding: 0; } .phone .set-c .tabs.is-flat { padding: 0 8px; } .phone .tabs button { display: inline-flex; align-items: center; }
+
+/* 头像和图标：40 是常用的一档，两行字的大行用 48，顶栏和话题里的人用 32 */
+.phone :is(.mem, .pk, .line, .ask-h, .mem > .with-dot, .line > .with-dot) > :is(.tile, .avatar, .place) { --size: 40px !important; } .phone :is(.mem, .pk, .line, .ask-h, .with-dot) > .avatar { font-size: 16px !important; } .phone .found .avatar { --size: 48px !important; font-size: 19px !important; } .phone .give-l .tile { --size: 24px !important; } .phone .t-who.is-phone > :is(.tile, .avatar) { --size: 32px !important; }
+.phone :is(.me, .set-c, .card-p) .act-i { width: 40px; height: 40px; } .phone .sheet .act-i { width: 48px; height: 48px; } .phone .sheet .act.is-low .act-i { width: 20px; height: 20px; }
+
+/* 行 */
+.phone .line:has(> .line-t > small) { min-height: 64px; padding-block: 8px !important; } .phone .card-p [data-share] { padding-block: 8px !important; } .phone .p-end .line > svg, .phone .set-cat .line > svg:not(:last-child) { width: 20px; height: 20px; } .phone .grip { margin-right: -4px; }
+.phone :is(.line, .me-card, .knock) > svg:last-child { width: 18px; height: 18px; margin-right: -6px; } .phone .line > svg:last-child:has([d="M7 7h10v10"]) { margin-right: -4.5px; }
+.phone .act { width: calc(100% + 16px); height: 72px; margin-inline: -8px; gap: 12px; padding: 0 8px !important; } .phone .act.is-low { height: 56px; } .phone .sheet .finder-l { margin: 0 -8px; overflow-x: hidden; } .phone .finder-l { margin: 0 -8px; } .phone .dir-r .ghost { width: 44px; place-items: center end; padding-right: 2px !important; } .phone .dir-r .ghost svg { width: 18px; height: 18px; } .phone .dir-r .pk > svg { width: 20px; height: 20px; } .phone .crumbs { margin-left: -6px; padding: 0; }
+.phone .proj-t > svg { width: 16px; height: 16px; } .phone :is(.proj, .cat) .ghost svg { width: 20px; height: 20px; } .phone .proj .ghost { margin-right: -2px; } .phone .fold { gap: 25px; padding: 0 12px 0 23px !important; }
+/* 图标只有这几档：14 折叠小箭头，16 和 18 跟着字，20 一行开头，22 页签，24 顶栏，26 返回；提示条里垫着小键面的一律 28 */
+:where(.phone svg[width="13"]:not(.m svg)) { width: 14px; height: 14px; } :where(.phone svg:is([width="15"], [width="17"]):not(.m svg)) { width: 16px; height: 16px; } :where(.phone svg[width="19"]:not(.m svg)) { width: 20px; height: 20px; }
+.phone :is(.chip, .chip.is-who, .key:has(> svg), .make footer small) { gap: 8px; } .phone .pr-cmd { gap: 12px; }
+.phone .give-n svg { width: 16px; height: 16px; } .phone .line .ghost { width: 44px; height: 44px; margin-right: -10px; } .phone .line .ghost svg { width: 24px; height: 24px; } .phone .sheet :is(.swap-i, .make, .swap > div) > .line { width: calc(100% + 16px); margin-inline: -8px; }
+.phone .yesno { gap: 12px; } .phone .yesno .key { gap: 8px; } .phone .comp-c .key { padding-inline: 8px; } .phone .comp-c + .comp-c { border: 0; background: linear-gradient(var(--semantic-color-border-subtle) 0 0) 8px 0 / calc(100% - 16px) .5px no-repeat; } .phone .sheet-s .mems h4:first-child { margin-top: 0; }
+
+/* 频道栏：左边让给一列群，线是 96 和 370，字在 128 */
+.phone .chan { gap: 12px; padding: 0 12px !important; } .phone .cat > button:first-child { padding: 0 12px !important; } .phone .chan.is-topic { margin-left: 32px; } .phone .knock { width: auto; margin: 0 12px 8px !important; padding: 0 12px !important; } .phone .chans > .knock { width: calc(100% - 24px); } .phone .knock .avatar { --size: 24px !important; font-size: 10px !important; }
+
+/* 表单和卡片 */
+.phone .well { padding-inline: 12px; } .phone .mode { min-height: 64px; padding: 0 16px !important; } .phone .mode.is-low { min-height: 56px; } .phone .modes { gap: 8px; } .phone .g-top, .phone .g-new { gap: 16px; } .phone .field { min-height: 56px; } .phone .make { gap: 20px; } .phone .pgx.on-p .is-make > div { gap: 20px; } .phone .pgx .own-id { padding: 0 2px 0 16px; } .phone .ask { margin: 0 0 16px; padding: 16px; } .phone .ask-h { gap: 12px; } .phone .set-c > .ask { margin: 0 8px 16px; } .phone .folk .ask { margin: 0 8px 12px; } .phone .rows > .ask { margin: 4px 10px 12px; } .phone .set-c > h4 { margin: 20px 8px 4px; } .phone .set-c > h4:first-child { margin-top: 4px; } .phone .set-cat h4 { padding: 12px 8px 4px; } .phone .card-p h4 { margin: 20px 0 4px; }
+/* 一行只有一颗键时占满整行：解散群、退出群、作废钥匙、发消息 */
+.phone .set-end:not(.is-row) > .key, .phone .card-p > .key { justify-self: stretch; width: 100%; box-sizing: border-box; }
+.phone :is(.line, .field, .halt, .hit-ask, .g-top) > .key { margin-block: 0; } .phone .notice > svg:first-child { margin-bottom: 0; } .phone .pickbar { padding: 12px; } .phone .offline { gap: 8px; } .phone .viewer header { padding-right: 10px; } .phone .viewer .ghost svg { width: 24px; height: 24px; } .phone .viewer .v-body { padding-inline: 20px; }
+/* 按钮和输入框，高和圆角成对：整宽的和底下那排 52 / 14，其余 44 / 12，塞在顶栏、一格资料和输入框里的 36 / 9 */
+.phone .key:not(.is-lg) { border-radius: 12px; } .phone footer > .key:not(.is-sm) { min-height: 52px; border-radius: 14px; } .phone :is(.ph, .field, .is-free, .inv-l .well) > .key.is-sm { height: 36px; min-height: 36px; border-radius: 9px; } .phone .ptabs > .key { border-radius: 50%; }
+.phone .well { border-radius: 12px; } .phone :is(.finder, .dirs, .faces-t) .well, .phone .pr-cmd { min-height: 44px; padding-block: 6px; }
+/* 抽屉里能滚的列表，上下两头淡出去，不拦腰截断 */
+.phone .sheet :is(.finder-l, .gives, .sheet-s) { padding-block: 8px 24px; mask-image: linear-gradient(transparent, #000 10px, #000 calc(100% - 32px), transparent); } .phone .sheet .gives { margin: -8px -8px 0; }
+/* 展开收起：先慢后快再慢，展开得多时下面的行看得出是被推下去的；里面的内容跟着高度露出来 */
+/* 说明文字折行：两行差不多长，不留一两个字在下面；只在标点和空格后面换行，一句太长放不下时才从中间断 */
+.phone :is(.mem-none, .pr-new p, .notice span, .notice p, .line-t small, .mode small, .make footer small span, .set-end small, .field small, .gets li) { text-wrap: balance; }
+.phone :is(.mem-none, .pr-new p, .pr-res dd, .halt small, .hit small, .mode small, .field small, .gets li, .pr-none p, .pw p, .pw-empty p) { word-break: keep-all; overflow-wrap: anywhere; }

@@ -1,0 +1,39 @@
+/* 拉会话进频道、拉人进话题；挑人列表里的分格 */
+.is-cells { gap: 4px; } .is-cells em { display: inline-block; text-align: left; font-variant-numeric: tabular-nums; } .is-cells button:disabled { opacity: .45; }
+/* 三格一行放不下就折行 */
+.phone .is-cells { flex-wrap: wrap; } .is-cells button { flex: none; white-space: nowrap; }
+/* 文件夹和电脑的名字再长也只占一行，各让一点 */
+.finder-l h4 { display: flex; min-width: 0; overflow: hidden; } .finder-l h4 > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .finder-l h4 em { margin-left: 8px; font-weight: 400; } .pk .pk-off { flex: none; }
+/* 打字时按回车挑中的就是这一行：光标在框里才亮 */
+.wide .finder:has(input:focus) .pk.is-aim { background: var(--semantic-color-surface-selected) !important; } .wide .finder:has(input:focus) .pk.is-aim .avatar { background: var(--semantic-color-surface-raised); }
+/* 挑中的小块压在凹下去的框里，用键面的颜色才看得出是一块；名字再长也不出框 */
+.finder .got { max-width: 100%; box-sizing: border-box; background: var(--semantic-color-key-plain); box-shadow: 0 0 0 .5px var(--semantic-color-border-strong); } .got > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.4; } .got > button { flex: none; }
+.finder .well { max-height: 112px; overflow-y: auto; scrollbar-width: none; }
+
+/* 「谁在听」最上面那行：头像的位置放一个加号，和下面的行一样高、左边对齐 */
+.mem-add { display: grid; place-items: center; flex: none !important; width: 28px; height: 28px; border-radius: 8px; background: var(--semantic-color-surface-background); color: var(--semantic-color-text-secondary); }
+.mem.is-add { text-align: left; } .phone .mem.is-add .mem-add { width: 40px; height: 40px; border-radius: 11px; }
+:is(.wide, .phone) .at-menu .mem-add { width: 24px; height: 24px; border-radius: 7px; }
+.at-menu { --pad: 6px; } .wide .at-menu { --pad: 4px; }
+/* 名单再长，最后这行也看得见 */
+.at-more { position: sticky; bottom: calc(-1 * var(--pad)); z-index: 1; margin-bottom: calc(-1 * var(--pad)); padding-bottom: var(--pad); background: var(--semantic-color-surface-overlay); } .wide .at-more hr { margin-top: 0; }
+.at-menu hr { margin: 0 12px 4px; border: 0; border-top: .5px solid var(--semantic-color-border-subtle); }
+:is(.to, .to-sub).is-none b { flex: none; margin-left: 4px; font-size: inherit; font-weight: 600; color: var(--semantic-color-text-link); }
+
+/* 拉个临时群、加频道、转发：列表高一点，少滚几下 */
+.wide .modal .make-row > .finder .finder-l { height: 280px; max-height: none; } .phone .sheet .is-fwd .finder-l { height: 212px; }
+
+/* 窗 */
+.bring { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; } .bring .finder-l { height: 352px; max-height: none; } .bring .no-hit { flex-direction: column; justify-content: center; gap: 4px; height: calc(100% - 24px); text-align: center; } .bring .no-hit .mem-none { max-width: 100%; overflow-wrap: anywhere; } .bring .no-hit > .cast-head { margin-bottom: 8px; }
+.bring footer { display: flex; align-items: center; gap: 8px; } .bring footer small { flex: 1; min-width: 0; line-height: 1.5; } .bring-go { min-width: 104px; justify-content: center; font-variant-numeric: tabular-nums; }
+.bring > .folds { margin-top: -16px; } .bring > .folds > div { padding: 0; } .bring > .folds.is-open > div { padding: 16px 0 2px; }
+.bring-bad { display: flex; align-items: flex-start; gap: 12px; padding: 10px 14px 10px 12px; font-size: var(--t-body); line-height: 1.6; } .bring-bad > div { flex: 1; min-width: 0; max-height: 132px; overflow-y: auto; scrollbar-width: thin; overflow-wrap: anywhere; } .bring-bad p { color: var(--semantic-color-text-secondary); } .bring-bad strong { margin-right: 8px; font-weight: 600; color: var(--semantic-color-text-primary); }
+.bring.is-none { justify-items: center; gap: 8px; padding: 48px 0 40px; text-align: center; } .bring.is-none b { font-size: var(--t-head); } .bring.is-none p { font-size: var(--t-body); color: var(--semantic-color-text-secondary); } .bring.is-none .key { display: inline-flex; align-items: center; gap: 6px; margin-top: 12px; }
+.wide .bring .finder-l { margin-inline: -8px; }
+
+/* 手机：一整张，列表占满中间，下面一颗键占满整行 */
+.phone .sheet:has(.bring:not(.is-none)) { display: flex; flex-direction: column; height: calc(100% - 64px); }
+.phone .sheet:has(.bring:not(.is-none)) > .swap, .phone .sheet > .swap > div:has(> .bring:not(.is-none)) { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.phone .bring:not(.is-none) { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 0; } .phone .bring > .finder { flex: 1; min-height: 0; display: flex; flex-direction: column; } .phone .sheet .bring .finder-l { flex: 1; height: auto; min-height: 0; }
+.phone .sheet > .swap > .swap-o:has(> .bring) { inset: 0; }
+.phone .bring > .folds { margin: 0; } .phone .bring footer { flex-direction: column; align-items: stretch; gap: 12px; padding-top: 12px; } .phone .bring footer small { flex: none; text-align: center; } .phone .finder > .is-cells { padding: 6px 0 2px; }

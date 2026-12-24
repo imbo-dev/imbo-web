@@ -5,13 +5,17 @@ const CLOSING: Record<string, string> = { ")": "(", "]": "[", "}": "{" }
 
 /** Drops what ends a sentence rather than the address: final . , ; : ! ? ' and a closing bracket that opens nowhere in it. */
 function trimEnd(url: string) {
-  for (;;) {
-    const last = url.at(-1) ?? ""
-    const open = CLOSING[last]
-    if (".,;:!?'".includes(last)) url = url.slice(0, -1)
-    else if (open && url.split(open).length <= url.split(last).length - 1) url = url.slice(0, -1)
-    else return url
+  const count = (c: string) => url.split(c).length - 1
+  /** By how many each closing one is ahead of those that open. */
+  const over: Record<string, number> = {}
+  let end = url.length
+  for (; end; end--) {
+    const last = url[end - 1], open = CLOSING[last]
+    if (".,;:!?'".includes(last)) continue
+    if (!open || (over[last] ??= count(last) - count(open)) <= 0) break
+    over[last]--
   }
+  return url.slice(0, end)
 }
 
 /** The http:// or https:// address `src` starts with, if it starts with one. */

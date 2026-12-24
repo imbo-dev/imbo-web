@@ -1,110 +1,86 @@
-// TC-104 (docs/TEST.md): signs in to https://app.imbo.dev as the online smoke account and walks the pages without sending.
-// The code is read from the smoke mailbox with mail-read (subject "Imbo code: NNNNNN"); it is never printed.
-// usage: node web/app/tests/prod.mjs <screenshot dir>
-import { execFileSync } from 'node:child_process';
-import fs from 'node:fs';
+// TC-104 (docs/TEST.md), after a release: signs in to https://app.imbo.dev as the smoke account and walks the pages. Nothing is
+// sent. The code is read from the smoke mailbox with mail-read (subject "Imbo code: NNNNNN") and never printed.
+//
+//     node tests/prod.mjs <folder for pictures>
+//
+// On the server stage.py brought up: WEB_ORIGIN, SMOKE_AS=alice@imbo.test (its codes are read from the server's log), SMOKE_WITH=bob
+// and SMOKE_SAID, something said in the chat with them.
+import { execFileSync } from "node:child_process"
 
-const { chromium } = await import(`${execFileSync('npm', ['root', '-g'], { encoding: 'utf8' }).trim()}/playwright/index.mjs`);
-const base = 'https://app.imbo.dev';
-const api = 'https://api.imbo.dev';
-const email = 'imbo-smoke-a@laizhenglin.com';
-const out = process.argv[2];
-fs.mkdirSync(out, { recursive: true });
-const errors = [];
-const checks = [];
-const ok = (name, cond, detail = '') => checks.push(`${cond ? 'PASS' : 'FAIL'} ${name}${detail ? ` — ${detail}` : ''}`);
+const local = !!process.env.WEB_ORIGIN
+process.env.WEB_ORIGIN ??= "https://app.imbo.dev"
+const { at, rest, run, step, visit } = await import("./kit.mjs")
+const email = process.env.SMOKE_AS ?? "imbo-smoke-a@laizhenglin.com", friend = process.env.SMOKE_WITH ?? "smoke-b", said = process.env.SMOKE_SAID ?? "ping-42"
 
-// Codes come from login@imbo.dev; poll every 5 s so the mailbox isn't hammered with logins.
-const today = new Date().toISOString().slice(0, 10);
-// mail-read now and then fails on a fetch that comes back empty; three tries.
-function mailRead(args) {
-  for (let i = 1; ; i++) {
+/** Now and then it fails on a fetch that comes back empty: three tries. */
+function mailRead(...args) {
+  for (let i = 1; ; i++)
     try {
-      return execFileSync('mail-read', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+      return execFileSync("mail-read", args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] })
     } catch (e) {
-      if (i === 3) throw e;
+      if (i === 3) throw e
     }
+}
+function fromMail(email) {
+  const today = new Date().toISOString().slice(0, 10), inbox = () => JSON.parse(mailRead("list", "--to", `${email.split("@")[0]}@`, "--since", today, "--json"))
+  const last = Math.max(0, ...inbox().map((m) => Number(m.uid)))
+  return async () => {
+    // Every 5 s, so the mailbox isn't hammered with logins.
+    for (let i = 0; i < 18; i++, await rest(5000)) {
+      const m = inbox().find((m) => Number(m.uid) > last && m.from.includes("login@imbo.dev") && /Imbo code: \d{6}/.test(m.subject))
+      if (m) return m.subject.match(/\d{6}/)[0]
+    }
+    throw new Error("no code in the smoke mailbox within 90 s")
   }
 }
-const inbox = () => JSON.parse(mailRead(['list', '--to', 'imbo-smoke-a@', '--since', today, '--json']));
-const lastUid = () => Math.max(0, ...inbox().map((m) => Number(m.uid)));
-async function codeAfter(uid) {
-  for (let i = 0; i < 18; i++) {
-    const m = inbox().find((m) => Number(m.uid) > uid && m.from.includes('login@imbo.dev') && /Imbo code: \d{6}/.test(m.subject));
-    if (m) return m.subject.match(/\d{6}/)[0];
-    await new Promise((r) => setTimeout(r, 5000));
-  }
-  throw new Error('no code in the smoke mailbox within 90 s');
-}
 
-// Expected: 401 from /v1/me before sign-in and after sign-out.
-const watch = (p) => {
-  p.on('console', (m) => m.type() === 'error' && !/status of 401 /.test(m.text()) && errors.push(`console: ${m.text()}`));
-  p.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
-};
-
-const browser = await chromium.launch();
-try {
-  const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
-  watch(page);
-  const shot = (n) => page.screenshot({ path: `${out}/${n}.png` });
-
-  // 1. Signed out: the app goes to sign-in
-  await page.goto(base + '/chats');
-  await page.getByLabel('Email').waitFor();
-  ok('1 signed out → sign-in page', new URL(page.url()).pathname === '/login', page.url());
-
-  // 2. Ask for a code
-  const before = lastUid();
-  await page.getByLabel('Email').fill(email);
-  await page.getByRole('button', { name: 'Continue' }).click();
-  await page.getByText('Check your email').waitFor();
-  const code = await codeAfter(before);
-  ok('2 code sent and received from login@imbo.dev', true);
-
-  // 3. Sign in: chats, with smoke-b
-  await page.keyboard.type(code);
-  await page.waitForURL('**/chats');
-  await page.getByRole('navigation', { name: 'Chats' }).waitFor();
-  const rows = await page.getByRole('navigation', { name: 'Chats' }).getByRole('link').allTextContents();
-  ok('3 chat list has smoke-b', rows.some((r) => r.includes('smoke-b')), rows.join(' | ').slice(0, 200));
-  await shot('03-chats');
-
-  // 4. The chat with smoke-b
-  await page.getByRole('navigation', { name: 'Chats' }).getByRole('link', { name: /smoke-b/ }).click();
-  await page.waitForURL(/\/chats\/\d+$/);
-  const thread = page.locator('[aria-label="Messages with smoke-b"]');
-  await thread.getByText('ping-42').first().waitFor();
-  const text = await thread.textContent();
-  ok('4 messages show with their receiving session', text.includes('to smoke-b smoke'));
-  ok('4 message box addressed to smoke-b\'s inbox', (await page.getByRole('textbox', { name: "Message smoke-b's inbox" }).count()) === 1);
-  await shot('04-chat-smoke-b');
-
-  // 5. Contacts
-  await page.getByRole('link', { name: 'Contacts' }).click();
-  const contacts = await page.getByRole('navigation', { name: 'Contacts' }).getByRole('link').allTextContents();
-  ok('5 contacts list smoke-b', contacts.some((c) => c.includes('smoke-b')), contacts.join(' | ').slice(0, 200));
-  await shot('05-contacts');
-
-  // 6. Sign out, and the cookie is gone
-  await page.getByRole('button', { name: 'Account menu' }).click();
-  await page.getByRole('menuitem', { name: 'Sign out' }).click();
-  await page.waitForURL(base + '/login');
-  const me = await page.evaluate((u) => fetch(u + '/v1/me', { credentials: 'include' }).then((r) => r.status), api);
-  await page.goto(base + '/chats');
-  await page.getByLabel('Email').waitFor();
-  ok('6 sign out → /login, and /chats goes back to sign-in', me === 401 && new URL(page.url()).pathname === '/login', `GET /v1/me → ${me}`);
-
-  // 7. Phone width
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto(base + '/login');
-  await page.getByLabel('Email').waitFor();
-  ok('7 no sideways scroll at 390', await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-  await shot('07-login-390');
-} catch (e) {
-  checks.push(`FAIL stopped: ${e.message.split('\n')[0]}`);
-} finally {
-  await browser.close();
-}
-ok('8 no console errors besides the signed-out 401', errors.length === 0);
-console.log([...checks, '', ...(errors.length ? errors : ['no console errors'])].join('\n'));
+await run({
+  async walk() {
+    const v = await visit("nobody"), { page } = v, narrow = () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)
+    const chats = page.getByRole("region", { name: "Chats", exact: true })
+    await step("signed out, a chat's address leads to the sign-in", v, async () => {
+      await v.go("/chats")
+      await at(v, /\/login\?next=/)
+      await page.getByLabel("Email").waitFor()
+    })
+    await step("a code comes by mail and signs in, to where it was headed", v, async () => {
+      await (local ? v.signIn(email) : v.signIn(email, undefined, fromMail))
+      await at(v, /\/chats/)
+      await chats.getByRole("button", { name: friend }).first().waitFor()
+      await v.snap("prod-chats")
+    })
+    await step("a chat shows what was said in it, and has a box to answer in", v, async () => {
+      await chats.getByRole("button", { name: friend }).first().click()
+      await at(v, /\/chats\/\d+$/)
+      await page.getByRole("log").getByText(said).first().waitFor()
+      await page.getByPlaceholder(`Message ${friend}`).waitFor()
+      await v.snap("prod-chat")
+    })
+    await step("so do the contacts, the sessions and the settings", v, async () => {
+      await v.go("/contacts")
+      await page.getByRole("region", { name: "Contacts", exact: true }).getByRole("button", { name: friend }).first().waitFor()
+      await v.go("/sessions")
+      await page.getByRole("region", { name: "Sessions", exact: true }).waitFor()
+      await v.go("/settings/account")
+      await v.sheet().getByText(email).waitFor()
+      await v.snap("prod-settings")
+    })
+    await step("on a phone's width nothing is wider than the screen", v, async () => {
+      await page.setViewportSize({ width: 390, height: 844 })
+      for (const to of ["/sessions", "/chats", "/groups", "/settings"]) {
+        await v.go(to)
+        await page.getByRole("navigation").first().waitFor()
+        if (!(await narrow())) throw new Error(`${to} can be scrolled sideways`)
+      }
+      await v.snap("prod-phone")
+      await page.setViewportSize({ width: 1280, height: 800 })
+    })
+    await step("signed out again, the chats are closed", v, async () => {
+      await v.go("/settings/account")
+      await v.key("Sign out", true).click()
+      await at(v, /\/login/)
+      await v.go("/chats")
+      await page.getByLabel("Email").waitFor()
+    })
+  },
+})

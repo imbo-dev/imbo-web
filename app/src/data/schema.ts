@@ -1,12 +1,12 @@
 import { z } from "zod"
 import { t } from "@/i18n"
+import { charsOf } from "@/lib/chars"
 
 // Same rules the server applies (docs/DESIGN.md S2 email, S4 name: 1 to 32 characters, not all digits, no slash, no leading #).
 export const emailSchema = z.string().trim().pipe(z.email({ error: () => t("Enter an email address like name@example.com.") }))
 
 // Counted in characters as people see them (an emoji is one), not UTF-16 units.
-const segmenter = new Intl.Segmenter(undefined, { granularity: "grapheme" })
-const chars = (v: string) => [...segmenter.segment(v)].length
+const chars = (v: string) => charsOf(v).length
 
 export const nameSchema = z
   .string()

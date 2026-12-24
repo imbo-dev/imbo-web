@@ -17,9 +17,22 @@
 
 部署在 Cloudflare Pages 项目 `imbo`，发布、回滚、排障见 `docs/DEPLOY.md`（入口 `site/deploy.sh`）。
 
-`app/`：网页端 app.imbo.dev，Vite + React + Tailwind，部署在 Cloudflare Pages 项目 `imbo-app`（入口 `app/deploy.sh`，发布、回滚见 `docs/DEPLOY.md`）。范围：登录注册、对话（能给联系人和群发文字和文件，能给没说过话的联系人开新对话）、我的会话（能给自己的会话发文字和文件、改名，回复记为已读）、联系人（按账号 ID 或邮箱加，能删）、群（建群、邀请；群主换群头像、改群名、移人、转让、解散，成员退群）、账户（改名字、让已登录的电脑退出、删除账号）与订阅。数据走 imbo-server 的浏览器接口 `/v1`（`src/data/online.ts`；构建产物直接请求 `https://api.imbo.dev`，开发模式走下面的代理），每个响应都用 `src/data/contract.ts` 的 zod schema 校验（字段名与 `docs/DESIGN.md` §8 一致），组件只经 `src/data/store.ts` 取数。本地运行 `cd app && IMBO_API=http://127.0.0.1:18081 npm run dev`：开发服务器固定在 5190 端口，把 `/v1` 代理到 `IMBO_API`（默认 `http://127.0.0.1:18080`）；服务器要设 `IMBO_WEB_ORIGIN=http://localhost:5190`，页面也必须从 `http://localhost:5190` 打开，否则登录会被来源检查拒掉。`npm run dev:mock`（5191 端口）换成 `src/mock/` 的假数据，左下角「Demo」面板切套餐、加载 / 空 / 出错状态、发送被拒和模拟来信；普通构建不含 `src/mock/`。
+`app/`：网页端 app.imbo.dev，Vite + React 的单页应用，样式是手写 CSS，部署在 Cloudflare Pages 项目 `imbo-app`（入口 `app/deploy.sh`，发布、回滚见 `docs/DEPLOY.md`）。范围和桌面端、App 相同：会话、频道、话题、临时群、私聊、联系人、群、点头卡片、新建会话、程序派的活、设置、登录、转发，另有管理后台。只有本机程序才做得到的不画：接管本机、在终端里接着用、用访达选文件夹、菜单栏小窗、自己更新、扫码登录。
 
-视觉事实源：官网是 `../brand/next/BRAND.md`，网页端是 `../brand/DESIGN.md`；产品设计与测试文档在 `../docs/`。代码推 GitHub 公开仓 `imbo-dev/imbo-web`，发布用 `site/deploy.sh`、`app/deploy.sh`；仓库里不放 workflow。
+- **两套版面**：宽屏（`src/shell/desk.tsx`）照原型 `../prototype` 的 `d-` 画面，窄屏（`src/shell/phone.tsx`）照 `p-` 画面，登录是 `dw-`、`pw-`。改界面先看原型那一张；网页自己加的东西写在 `src/styles/web*.css`，其余几份 CSS 是从原型抄来的，原型改了照着改。
+- **数据**：走 imbo-server 的浏览器接口 `/v1`（`src/data/online.ts`；构建产物直接请求 `https://api.imbo.dev`，开发模式走下面的代理）。每个响应都用 `src/data/contract.ts` 的 zod schema 校验（字段名与 `docs/DESIGN.md` §8 一致），组件只经 `src/data/store.ts` 取数。
+- **看不见的字**：名字、文件名、路径、命令、问话里看不见的和会把后面倒过来的字，写成 `⟨U+202E⟩` 这样。只在画出来时写：`src/ui/jsx/` 是全站建元素的地方，字和 `title`、`aria-label` 这些都在那里过一遍，新画面不用自己处理；store 里的值、`value`、发回服务端的都是原样。别人说的话只写会倒过来的和控制字符，用 `src/ui/text.tsx` 的 `Text`、`Said`。规矩和样本同 imbo 仓的 `imbo-proto/src/text.rs`。
+- **分包**：入口只有数据层、文字和通用零件；登录、首屏（名单和对话）、弹框与设置、管理后台各是一个文件（`src/shell/parts.ts`），用 `src/ui/part.tsx` 的 `<Part>` 取。首屏的代码不要直接 import 这几个文件里的东西，一 import 就又并回入口。
+- **文字**：代码里写英文，中文在 `src/i18n/zh.ts`，三端同一句，照《界面文字-中英》那张表。
+- **品牌**：`pnpm run brand` 从 `../../brand/next/` 抄进 `src/brand/` 和 `public/`，副本不要手改。登录页和空页上两只头是 `src/sign/gl/` 里的 WebGL2 着色器，`src/sign/stills/` 是显卡用不了和「减少动态效果」时的静态图；换表情跑 `scripts/faces.mjs`，再跑 `scripts/stills.mjs`。
+
+本地看界面：`cd app && pnpm dev:mock`（5191 端口）是假数据，`?scene=<名字>` 打开 `src/mock/scenes.ts` 里的一个画面（和原型一样能带 `&theme=dark&lang=en`），`heavy` 是几十个会话和长内容。普通构建不含 `src/mock/`。
+
+连真服务端：`python3 tests/stage.py up` 在 `/tmp` 里起一台带数据的 2.0 服务器（要 imbo 仓库的 `scripts/`，路径给 `IMBO_SCRIPTS`），再 `IMBO_API=http://127.0.0.1:<端口> pnpm dev`。页面必须从 `WEB_ORIGIN` 写的那个地址打开，默认 `http://localhost:5190`，否则登录会被来源检查拒掉；构建产物连的是线上，不能拿来测。线上页面和接口不在一个源，图片、下载这类改动再加上 `VITE_API=http://localhost:<端口>` 跑一遍，页面就像线上那样跨源去取。
+
+浏览器脚本都在 `app/tests/`，对着上面那台服务器跑：`node tests/main.mjs <截图目录>` 走主流程，`chat.mjs` 是对话里的事，`people.mjs` 是群、联系人和管理；`cases.mjs`（对话和会话）、`folk.mjs`（群、联系人、设置和管理）按测试文档的用例一条一段，段名就是编号，如 `tc362`。后面加名字只跑那几段；公用的在 `kit.mjs`，几份都用的动作在 `acts.mjs`。`visible.mjs`、`opens.mjs`（`node --test`，后一份是消息里的链接开不开、写的和去的是不是一处，`src/lib/opens.ts` 和 App 同一份）和 `hostile.mjs`（对着 `pnpm dev:mock`）不用服务器：看不见的字怎么写、原值有没有被改，别人发来的坏东西画成什么样（假数据加 `&hostile` 就是那一份）。`prod.mjs` 是发版后的线上巡检（TC-104），只看不发。`seed.sh` 和 `wake-env.sh` 给 App 的界面用例用，不要删。
+
+视觉事实源：官网和网页端都是 `../brand/next/BRAND.md`；产品设计与测试文档在 `../docs/`。代码推 GitHub 公开仓 `imbo-dev/imbo-web`，发布用 `site/deploy.sh`、`app/deploy.sh`；仓库里不放 workflow。
 
 ## 前端实现纪律
 <!-- ui-constraints:前端实现纪律 rev 2026-10 -->

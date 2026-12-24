@@ -1,88 +1,91 @@
 import { z } from "zod"
+import { API } from "./server"
 
-// What the web app reads from the server, in the server's own field names. Shapes follow
-// crates/imbo-proto/src/api.rs (the `web` and `billing` sections and the types they use); meaning follows docs/DESIGN.md §8.
-// One schema per response shape; the mock builds these shapes and every server response is parsed with them.
+// What the page reads from the server, in the server's own field names, as it answers a client that knows channels (every
+// request says `imbo-api: 2`). Shapes follow crates/imbo-proto/src/api.rs. Every server response is parsed with them.
 
 const time = z.string() // ISO 8601
 const accountId = z.number() // 8 digits
 
-/** API-004 `access`, also inside API-032. `until`: trial end, paid-through date (no grace days), or when access ended; absent for free. */
+/** API-004 `access`. `until`: trial end, paid-through date (no grace days), or when access ended; absent for free. */
 export const access = z.object({ state: z.enum(["free", "trial", "paid", "expired"]), until: time.optional() })
 
-/**
- * An account; `email` comes only with my own, `admin` only on an admin's own (ROLE-Admin). `avatar_url` is absent
- * without a picture; a server without a domain sends it relative (`/v1/avatars/<id>.jpg`, API-045).
- */
-export const account = z.object({
-  id: accountId,
-  name: z.string(),
-  email: z.string().optional(),
-  avatar_url: z.string().optional(),
-  admin: z.boolean().default(false),
-})
-/** API-004 getMe, as called from a web login (no `device`). `access` is absent from servers older than 0.2.7. */
+/** The address of a picture (API-047). A server without a domain gives only the path, on the server the page talks to. */
+const picture = z.string().transform((u) => (u.startsWith("/") ? API + u : u))
+/** The picture of an account or group; absent without one, and while the account is banned. */
+const avatarUrl = picture.optional()
+
+/** An account; `email` comes only with my own. */
+/** `admin`: only the server's admins have it, true. */
+export const account = z.object({ id: accountId, name: z.string(), email: z.string().optional(), avatar_url: avatarUrl, admin: z.boolean().optional() })
+/** API-004 getMe, as called from a web login (no `device`). */
 export const me = z.object({ account, access: access.optional() })
 
-export const accountRef = z.object({ id: accountId, name: z.string() })
-export const groupRef = z.object({ id: z.number(), name: z.string() })
-/** An account or group with its picture; no `avatar_url` without one, or while the account is banned. */
-export const profile = z.object({ id: z.number(), name: z.string(), avatar_url: z.string().optional() })
+/** Conversations (API-030) give peers and groups with their pictures; messages give them without. */
+export const accountRef = z.object({ id: accountId, name: z.string(), avatar_url: avatarUrl })
+export const groupRef = z.object({ id: z.number(), name: z.string(), avatar_url: avatarUrl })
 
-/** A session as it appears on a message (`from.agent`, `to`). `to.tool` is `terminal` when it went to a terminal inbox. */
-export const agentRef = z.object({ id: z.string(), short_id: z.string(), title: z.string(), tool: z.string() })
+/** A session as it appears on a message (`from.agent`, `to`). `to.tool` is `terminal` when it went to a terminal inbox.
+ * `avatar`: which of the 160 it has, "a001" to "a160"; servers before 2.0 leave it out. */
+export const agentRef = z.object({ id: z.string(), short_id: z.string(), title: z.string(), tool: z.string(), avatar: z.string().optional() })
 
 /**
- * API-014 listMyAgents: my sessions, online or seen in the last 7 days. The terminal inbox is not one of them.
- * `unread`: what this session sent my terminal inbox that nobody has read yet; older servers leave it out.
- * `wakeable`: offline, and what I send it from here opens it in the background on its computer (FLOW-WAKE); `wake`: the
- * latest try at that, only while it's still offline, with `detail` (one English sentence) when it failed. Servers before
- * 0.2.14 leave both out.
+ * API-012 listContacts. A contact's sessions have no computer name. `active` is false when their access ended
+ * or the account is banned. `blocked`: I blocked them; they stay a contact (RULE-013).
  */
-export const myAgent = agentRef.extend({
-  session_id: z.string(),
+export const sessionInfo = z.object({
+  id: z.string().optional(),
+  short_id: z.string(),
+  title: z.string(),
+  tool: z.string(),
+  avatar: z.string().optional(),
   online: z.boolean(),
-  device_id: z.string().nullable(),
-  device_name: z.string().optional(),
   last_online_at: time.optional(),
-  // When it last sent or got a message, if within 7 days.
-  last_message_at: time.optional(),
-  unread: z.number().default(0),
-  wakeable: z.boolean().default(false),
-  wake: z.object({ state: z.enum(["waking", "failed"]), detail: z.string().optional(), at: time }).nullish(),
+  project: z.object({ key: z.string(), name: z.string() }).optional(),
 })
-
-/**
- * API-012 listContacts. A contact's sessions have no id and no computer name. `active` is false when their access
- * ended or the account is banned. `blocked`: I blocked them (RULE-013).
- */
-export const sessionInfo = z.object({ short_id: z.string(), title: z.string(), tool: z.string(), online: z.boolean(), last_online_at: time.optional() })
 export const contact = z.object({
   id: accountId,
   name: z.string(),
   sessions: z.array(sessionInfo),
   active: z.boolean().default(true),
-  avatar_url: z.string().optional(),
+  avatar_url: avatarUrl,
   blocked: z.boolean().default(false),
 })
 
+/** API-019 listGroups: the groups I'm in, with their members, the owner, and which of my sessions get its messages. */
+/** `sessions`: the ones the member picked to get the group's messages, listed when typing @ (REQ-107). */
 /**
- * API-081, API-082: which of my sessions a contact can see. `all`: every one; `none`: none, so they can only message my
- * inbox; `chosen`: the sessions picked plus every session on the computers picked, new ones too. Both lists are empty
- * unless `chosen`; `sessions` holds every picked one, however long ago it was last online.
+ * `role`: `owner`, `admin` or `member`; a group's `discoverable`: anyone can find it and ask to join (REQ-124, REQ-127).
+ * `main`: its first channel. `unread`, and `at`, those of them that name me: its channels and the topics I'm in together,
+ * without the archived and the silenced. `muted`: I silenced all of it.
  */
-export const shareLevel = z.enum(["all", "chosen", "none"])
-export const contactShare = z.object({
-  share: shareLevel,
-  devices: z.array(z.object({ id: z.string(), name: z.string() })),
-  sessions: z.array(agentRef.extend({ device_id: z.string().nullable(), online: z.boolean() })),
+export const member = z.object({
+  id: accountId,
+  name: z.string(),
+  avatar_url: avatarUrl,
+  active: z.boolean().default(true),
+  sessions: z.array(agentRef).default([]),
+  role: z.string().optional(),
+})
+export const group = z.object({
+  id: z.number(),
+  name: z.string(),
+  owner: z.object({ id: accountId, name: z.string() }).optional(),
+  members: z.array(member),
+  my_sessions: z.array(agentRef).default([]),
+  avatar_url: avatarUrl,
+  discoverable: z.boolean().default(false),
+  main: z.number(),
+  unread: z.number().default(0),
+  at: z.number().default(0),
+  muted: z.boolean().default(false),
 })
 
-/** Pixels: a picture's upright size, or a video cover's (ADR-077). */
-export const size = z.object({ width: z.number(), height: z.number() })
+/** Pixels across and down; the server leaves them out when it couldn't read them (ADR-077). */
+const pixels = z.object({ width: z.number(), height: z.number() })
 /**
- * API-026 `file`; downloads (API-027) return 404 after `expires_at`. `width`, `height`: a picture's upright size, when
- * the server could read it; `cover`: a video's cover (API-095), when one was uploaded. Servers before ADR-077 send none.
+ * API-026 `file`; downloads (API-027) return 404 after `expires_at`. A picture has its upright `width` and `height`, a
+ * video with a cover (API-095) its `cover`'s size; old messages and older servers have neither.
  */
 export const file = z.object({
   id: z.string(),
@@ -92,33 +95,102 @@ export const file = z.object({
   expires_at: time,
   width: z.number().optional(),
   height: z.number().optional(),
-  cover: size.optional(),
+  cover: pixels.optional(),
 })
+/** API-026: the uploaded file, and what the account uploaded today against the 2 GB limit. */
+export const uploaded = z.object({ file, quota: z.object({ used: z.number(), limit: z.number(), resets_at: time }) })
 
 /**
  * No `agent` when sent in person. `via`: where it was sent in person (ADR-056); left out on what a session sent and on
- * messages older than it, which read as a terminal. One this page doesn't know reads as a terminal too.
+ * messages older than it, which read as a terminal. One this App doesn't know reads as a terminal too. `unconfirmed`: said
+ * to one of my own sessions on another computer, from this one, where no one has confirmed they are me: its name, empty
+ * once it is removed.
  */
 export const sender = z.object({
   account_id: accountId,
   name: z.string(),
   agent: agentRef.optional(),
-  via: z.enum(["terminal", "app", "web"]).optional().catch(undefined),
+  via: z.enum(["terminal", "app", "web", "desktop"]).optional().catch(undefined),
+  unconfirmed: z.string().optional(),
 })
 
-/** The conversation a message belongs to: `group` for group messages, `peer` (the other account) for direct ones. */
-export const conversationRef = z.object({ kind: z.enum(["direct", "group"]), id: z.number(), group: groupRef.optional(), peer: accountRef.optional() })
+/**
+ * `direct`: two people; `channel`: one of a group's; `topic`: opened from a message in a channel; `temp`: a huddle, a few
+ * people and sessions outside any group.
+ */
+const kind = z.enum(["direct", "channel", "topic", "temp"])
+/** The conversation a message belongs to: `peer` (the other account) for a direct one, `channel` for a topic. */
+export const conversationRef = z.object({
+  kind,
+  id: z.number(),
+  group: groupRef.optional(),
+  peer: accountRef.optional(),
+  name: z.string().optional(),
+  channel: z.number().optional(),
+  title: z.string().optional(),
+})
+/** A person (`account`) or a session, with the name it has now. */
+export const someone = z.object({ session: z.string().optional(), account: accountId.optional(), name: z.string().default(""), avatar: z.string().optional(), avatar_url: avatarUrl })
+/** The topic opened from a message. `who`: the first three in it. */
+export const topicCard = z.object({
+  id: z.number(),
+  title: z.string(),
+  state: z.enum(["open", "closed"]).catch("open"),
+  messages: z.number(),
+  last_at: time.optional(),
+  who: z.array(someone).default([]),
+})
+
+/**
+ * The message this one replies to (FLOW-REPLY). `preview`: its first 80 characters, or its first file's name. Only `id` when
+ * the reader can't see it: deleted, or in a group from someone they blocked. `forward`: it is a forwarded record, of so many messages.
+ */
+export const inReplyTo = z.object({ id: z.number(), from_name: z.string().optional(), preview: z.string().optional(), text: z.string().optional(), forward: z.number().optional() })
+export type InReplyTo = z.infer<typeof inReplyTo>
+
+/**
+ * A chat's record passed on. `source`: the chat it is from, with the names it had then: `channel` (`group`, `channel`, none
+ * for a group's first one), `topic` (those and a `title`), `temp` (`title`), `direct` (the two `people`), `session` (one of
+ * them and the `sessions` they talk with). `items`: the first three of the `count` in it, all of them once it is opened
+ * (`cut`: this one isn't whole here). `mine`: I or a session of mine said it. `gone`: whoever said it deleted their account.
+ */
+export const forward = z.object({
+  source: z.object({
+    kind: z.enum(["channel", "topic", "temp", "direct", "session"]).catch("direct"),
+    group: z.string().optional(),
+    channel: z.string().optional(),
+    title: z.string().optional(),
+    people: z.array(z.string()).optional(),
+    sessions: z.array(z.string()).optional(),
+  }),
+  count: z.number(),
+  items: z.array(
+    z.object({
+      name: z.string(),
+      avatar_url: avatarUrl,
+      session: z.object({ title: z.string(), tool: z.string().default(""), avatar: z.string().optional() }).optional(),
+      mine: z.boolean().default(false),
+      created_at: time,
+      body: z.string().default(""),
+      cut: z.boolean().default(false),
+      files: z.array(file).default([]),
+      forward: z.object({ count: z.number() }).optional(),
+      gone: z.boolean().default(false),
+    }),
+  ),
+})
+export const forwardOne = z.object({ forward })
 
 /**
  * API-031 / API-036 message. `reply_to` is the address to answer it: `#group`, `account/short_id`, or `account` for a terminal.
  * `from_me`: I sent it in person, from a terminal or this page. `state`: only on what went to one of my own sessions —
  * what I sent it (API-036, API-043) or, in a chat, what reached it and isn't in it yet (API-031): `pending`, `pushed`,
- * `delivered` or `canceled`. `receipts`: how many of the sessions and inboxes it went to have read it (RULE-041) — all of
- * them for what I or my sessions sent, only my own sessions for what others sent; left out when it went to none of those.
- * `quote`: the message it replies to (FLOW-REPLY); only `id` when I can't see that one, `text` when it replies to a
- * passage of it.
+ * `delivered` or `canceled`. `receipts`: of the sessions and inboxes it went to that I may count, how many have read it
+ * (RULE-041); left out when there is none to count. `closes`: the topic it is the outcome of.
+ * `event`: something that happened, told in this page's own words and never by `body`; `group`: the one it was in, when it's told in a direct chat. `enc`: how `body` is written when it isn't plain text. `forward`: a chat's record passed on, `body` what was said with it. What this version
+ * doesn't know of a message is kept with it (`loose`) for one that does.
  */
-export const message = z.object({
+const said = z.object({
   id: z.number(),
   from: sender,
   conversation: conversationRef,
@@ -130,54 +202,263 @@ export const message = z.object({
   from_me: z.boolean().default(false),
   state: z.string().optional(),
   receipts: z.object({ read: z.number(), total: z.number() }).optional(),
-  quote: z.object({ id: z.number(), from_name: z.string().optional(), preview: z.string().optional(), text: z.string().optional() }).optional(),
+  quote: inReplyTo.optional(),
+  mentions: z.array(someone).default([]),
+  topic: topicCard.optional(),
+  closes: z.object({ id: z.number(), title: z.string() }).optional(),
+  event: z.object({ kind: z.string(), by: someone.optional(), accounts: z.array(someone).default([]), sessions: z.array(someone).default([]), group: z.object({ id: z.number(), name: z.string() }).optional() }).optional(),
+  enc: z.number().optional(),
+  forward: forward.optional(),
 })
+export const message = said.loose() as unknown as typeof said
 
-/** API-031 / API-036 response, paged with `?before=&after=&limit=50`. */
-export const messagesPage = z.object({ messages: z.array(message), has_more: z.boolean() })
+/**
+ * What a session is doing right now; no `state` but a `state_at` is nothing, neither is that it isn't known. `stuck`: it waits for someone at its computer, for what
+ * `stuck_on` says. `doing`: what it is busy with, when its tool says: `text`, a command, a file or what it looks for, as it
+ * is. `state_at`: since when it has been so; for an idle one, when it last stopped.
+ */
+const doing = z.object({
+  state: z.enum(["busy", "opening", "stuck"]).optional().catch(undefined),
+  doing: z.object({ about: z.enum(["command", "edit", "read", "search", "other"]).catch("other"), text: z.string().optional() }).optional().catch(undefined),
+  stuck_on: z.enum(["login", "other"]).optional().catch("other"),
+  state_at: time.optional(),
+})
+export const project = z.object({ key: z.string(), name: z.string() })
+/**
+ * API-014 listMyAgents: my sessions, online or seen in the last 7 days. The terminal inbox is not one of them.
+ * `unread`: what this session sent my terminal inbox that nobody has read yet; older servers leave it out.
+ * `title` is the name I gave it, else `tool_title`, the tool's own title (ADR-045); servers before renaming leave that out.
+ * `wakeable`: offline, and what I send it from here opens it in the background on its computer (FLOW-WAKE); `wake`: the
+ * latest try at that, only while it's still offline, with `detail` (one English sentence) when it failed. Servers before
+ * 0.2.14 leave both out. `last_message_at`: its latest message either way in the last 7 days; left out without one.
+ * `last`: its newest message with me or another session of mine. `project`: the folder it was opened in. `job`: the piece
+ * of a program's work it was opened for.
+ */
+export const myAgent = agentRef.extend({
+  tool_title: z.string().optional(),
+  session_id: z.string(),
+  online: z.boolean(),
+  device_id: z.string().nullable(),
+  device_name: z.string().optional(),
+  last_online_at: time.optional(),
+  last_message_at: time.optional(),
+  unread: z.number().default(0),
+  wakeable: z.boolean().default(false),
+  wake: z.object({ state: z.enum(["waking", "failed"]), detail: z.string().optional(), at: time }).nullish(),
+  project: project.optional(),
+  job: z.object({ id: z.string(), program: z.string() }).optional(),
+  ...doing.shape,
+  last: message.optional(),
+})
+/** The live connection: what one of my sessions is doing changed. Everything it doesn't give is over. */
+export const activity = doing.extend({ type: z.literal("activity"), agent_id: z.string() })
 
 /** API-098: a session or inbox (`agent.tool` is `terminal`) a message went to, whose it is, and whether it has read it. */
 export const receipt = z.object({ agent: agentRef, account: accountRef, read: z.boolean() })
 export const receipts = z.object({ receipts: z.array(receipt) })
 
-/** API-030 listConversations. `pending`: what others wrote in the chat that I haven't read (REQ-104). */
+/** API-031 / API-036 response, paged with `?before=&after=&limit=50`. */
+export const messagesPage = z.object({ messages: z.array(message), has_more: z.boolean() })
+/**
+ * What came in every chat after a message number, oldest first; `next`: the number to ask from next.
+ * `deleted_accounts`: who deleted their account since, on every page; what they wrote before message `before` is gone from
+ * the server.
+ */
+export const newMessages = z.object({
+  messages: z.array(message),
+  next: z.number(),
+  more: z.boolean(),
+  deleted_accounts: z.array(z.object({ account: accountId, before: z.number() })).default([]),
+})
+
+/** A session in a channel, a topic or a huddle, and whose it is. */
+export const heldSession = agentRef.extend({ account_id: accountId, online: z.boolean() })
+/** `all`: every message rings; `mentions`: those that name me; `none`: none. */
+const notify = z.enum(["all", "mentions", "none"]).catch("all")
+/**
+ * A conversation of any kind. `to`: its address in a send, but for a direct one, which goes by its people. `unread`: what
+ * others wrote that I haven't read, up to 999, and `at`, those of them that name me; a topic counts for me once I'm in it
+ * (`joined`). `last`: its newest message, whole.
+ *
+ * A channel: `name` (none: a group's first one, never renamed), `about`, `section`, `main`, `archived`, `listening`: the
+ * sessions that get what is said in it.
+ * A topic: the `channel` it hangs in, `title` (empty once whoever opened it deleted their account), `root`, the message it
+ * was opened from, `state`, `closed`, `messages`: how many. A huddle has a `title` too, and folds away at `quiet_at`.
+ * `people` and `sessions`: who is in a topic or a huddle; a list leaves them out, but for a huddle's.
+ */
 export const conversation = z.object({
   id: z.number(),
-  kind: z.enum(["direct", "group"]),
-  peer: profile.optional(),
-  group: profile.optional(),
-  last_message: z.object({ id: z.number(), from: sender, preview: z.string(), created_at: time }).optional(),
-  pending: z.number(),
-  /** Mine only (FLOW-CHAT-PREFS): pinned first, a dot without a number, no phone notifications. Left out when false. */
+  kind,
+  to: z.string().optional(),
+  unread: z.number(),
+  at: z.number().default(0),
+  read_up_to: z.number().default(0),
+  notify,
   pinned: z.boolean().optional(),
   marked_unread: z.boolean().optional(),
-  muted: z.boolean().optional(),
+  last: message.optional(),
+  peer: accountRef.optional(),
+  group: z.number().optional(),
+  name: z.string().optional(),
+  about: z.string().optional(),
+  section: z.number().optional(),
+  main: z.boolean().optional(),
+  archived: z.boolean().optional(),
+  listening: z.array(z.string()).optional(),
+  channel: z.number().optional(),
+  title: z.string().optional(),
+  root: z.number().optional(),
+  state: z.enum(["open", "closed"]).optional().catch(undefined),
+  closed: z.object({ by: accountRef.optional(), at: time, message_id: z.number().optional(), body: z.string().optional() }).optional(),
+  messages: z.number().optional(),
+  joined: z.boolean().optional(),
+  quiet_at: time.optional(),
+  people: z.array(accountRef).optional(),
+  sessions: z.array(heldSession).optional(),
 })
-/** API-085 setConversationPrefs: all three after the change. */
-export const conversationPrefs = z.object({ pinned: z.boolean(), marked_unread: z.boolean(), muted: z.boolean() })
+export const oneConversation = z.object({ conversation })
+/** A chat's settings of mine as they are after the change. */
+export const conversationPrefs = z.object({ pinned: z.boolean(), marked_unread: z.boolean(), notify })
+export type ConversationPrefs = z.infer<typeof conversationPrefs>
+/**
+ * A group opened: its `channels` in the order they show, archived ones last; its `topics` still open; its `sections`; and
+ * the `sessions` listening in any of its channels.
+ */
+export const channels = z.object({
+  sections: z.array(z.object({ id: z.number(), name: z.string() })),
+  channels: z.array(conversation),
+  topics: z.array(conversation),
+  sessions: z.array(heldSession),
+})
+/** A group's closed topics, newest first. */
+export const closedTopics = z.object({ topics: z.array(conversation), more: z.boolean().default(false) })
+export const section = z.object({ id: z.number(), name: z.string() })
+export const sectionOne = z.object({ section })
+export const messageOne = z.object({ message })
+/** A topic or a huddle opened, or the one there was already, with the first message said in it. */
+export const opened = z.object({ conversation, message_id: z.number(), recipients: z.number(), created: z.boolean() })
+/** A topic closed; `message_id`: what came of it, said in its channel. */
+export const topicClosed = z.object({ conversation, message_id: z.number() })
 
 /**
- * API-032 getBilling. `enabled: false`: the server has no Waffo (self-hosted), and `mode` is absent.
- * `access.state` decides what the account can do; `subscription.status` is the server's (`active`, `scheduled_cancel`,
- * `canceled`, `past_due`, or one this app doesn't know, shown as is) and only picks the wording.
- * `subscription.provider` is `waffo`, `apple`, `alipay` (a time pack) or `gift`; servers before App Store
- * subscriptions leave it out (Waffo).
- * `app_store` is only there when the server sells App Store subscriptions; the web app doesn't use it.
- * `alipay`: this server sells Alipay time packs (API-080); servers before them leave it out.
+ * Something one of my sessions asks before it does it. `content`: a `command` with its line breaks, the `files` of an
+ * `edit`, or `text`; `why`: what it's for, in the session's words; `more`: how many files aren't in it. `partial`: only the
+ * start of it is here, so it can be refused from here but not allowed. Answered: `answered_at`, `allow` and `by`, where;
+ * `ended_at`: the session stopped waiting and nobody had answered.
  */
-export const billing = z.object({
-  enabled: z.boolean(),
-  mode: z.enum(["test", "live"]).optional(),
-  access,
-  trial_ends_at: time.optional(),
-  subscription: z
-    .object({ plan: z.string(), status: z.string(), paid_until: time, provider: z.string().optional() })
-    .optional(),
-  alipay: z.boolean().optional(),
+export const ask = z.object({
+  id: z.string(),
+  agent_id: z.string(),
+  about: z.enum(["command", "edit", "other"]).catch("other"),
+  content: z.object({
+    command: z.string().optional(),
+    files: z.array(z.object({ path: z.string(), added: z.number().optional(), removed: z.number().optional() })).optional(),
+    text: z.string().optional(),
+    why: z.string().optional(),
+    more: z.number().optional(),
+  }),
+  partial: z.boolean(),
+  asked_at: time,
+  answered_at: time.optional(),
+  allow: z.boolean().optional(),
+  by: z.string().optional(),
+  ended_at: time.optional(),
 })
+export const asks = z.object({ asks: z.array(ask) })
+export const answeredAsk = z.object({ ask })
+
+/**
+ * A program that hands my sessions work: bound to a computer, a tool there and a folder. `access`: `ask_first` asks me
+ * before the four risky kinds of thing, `full` doesn't. `on`: off, its jobs are refused. `questions`: how many of its jobs
+ * wait for my answer; `on_cards`: how many of those wait on a card in their session, which counts there already.
+ * `computer`: gone once that computer signed out; `at_once`: how many jobs it does side by side.
+ */
+export const program = z.object({
+  id: z.string(),
+  name: z.string(),
+  avatar_url: avatarUrl,
+  on: z.boolean().default(true),
+  access: z.enum(["ask_first", "full"]).catch("ask_first"),
+  computer: z.object({ id: z.string(), name: z.string(), online: z.boolean().default(false), at_once: z.number().default(3) }).optional(),
+  tool: z.string().default(""),
+  folder: z.string().optional(),
+  per_day: z.number().default(50),
+  today: z.number().default(0),
+  open: z.number().default(0),
+  questions: z.number().default(0),
+  on_cards: z.number().default(0),
+  callback: z.string().optional(),
+  key_hint: z.string().optional(),
+  created_at: time.optional(),
+  last_job_at: time.optional(),
+})
+/** `per_day` and `today`: over all of them. */
+export const programs = z.object({ programs: z.array(program), per_day: z.number().default(50), today: z.number().default(0) })
+/** What was changed about it, newest first; `to`: what it is now, where it says something; `by`: where. */
+export const programChange = z.object({ at: time, what: z.string(), to: z.string().optional(), by: z.string().optional() })
+export const programPage = z.object({ program, changes: z.array(programChange).default([]) })
+/** What a job asks: `computer` can only be answered at its computer, or on the card `ask_id` in its session; `other` in words. */
+const jobAbout = z.enum(["send_out", "delete", "spend", "production", "other", "computer"]).catch("other")
+/**
+ * One piece of work a program handed over. `content`: what people and programs wrote: `task`, the `question` it stopped
+ * for and the `command` that is about, the `note` with the result, the `reason` it wasn't done; opened, also what it was
+ * given (`input`), the form asked for (`schema`) and the `result`. `calls`: what the program was told at its address, and
+ * whether that got there.
+ */
+export const job = z.object({
+  id: z.string(),
+  program: z.object({ id: z.string(), name: z.string(), avatar_url: avatarUrl }),
+  state: z.enum(["queued", "working", "waiting", "done", "failed", "canceled", "expired"]).catch("working"),
+  access: z.enum(["ask_first", "full"]).optional().catch(undefined),
+  session: z.object({ agent_id: z.string(), title: z.string(), online: z.boolean().default(false) }).optional(),
+  question: z.object({ n: z.number(), about: jobAbout, asked_at: time, ask_id: z.string().optional() }).optional(),
+  error: z.string().optional(),
+  rejections: z.number().default(0),
+  computer_online: z.boolean().default(true),
+  created_at: time,
+  started_at: time.optional(),
+  finished_at: time.optional(),
+  due_at: time.optional(),
+  content: z
+    .object({ task: z.string(), question: z.string(), command: z.string(), note: z.string(), reason: z.string(), input: z.unknown(), schema: z.unknown(), result: z.unknown() })
+    .partial(),
+  questions: z
+    .array(
+      z.object({
+        n: z.number(),
+        about: jobAbout,
+        asked_at: time,
+        answered_at: time.optional(),
+        allow: z.boolean().optional(),
+        by: z.string().optional(),
+        content: z.object({ text: z.string(), command: z.string(), answer: z.string() }).partial().default({}),
+      }),
+    )
+    .default([]),
+  calls: z.array(z.object({ type: z.string(), state: z.string() })).default([]),
+})
+export const jobs = z.object({ jobs: z.array(job), more: z.boolean().default(false) })
+export const jobOne = z.object({ job })
+
+/** A folder on a computer; `used`: opened there before, so opening a session in it isn't asked about again. */
+export const folder = z.object({ path: z.string(), name: z.string(), key: z.string().optional(), has_more: z.boolean().default(false), used: z.boolean().default(false) })
+/** One level of folders (`at`), or those found; `more`: not all of them. */
+export const folders = z.object({ at: z.string().optional(), more: z.boolean().default(false), folders: z.array(folder) })
+/** A session being opened on a computer; `id` is the session's own from the start. */
+export const spawn = z.object({
+  id: z.string(),
+  state: z.enum(["asking", "starting", "started", "failed"]).catch("starting"),
+  reason: z.string().optional(),
+  detail: z.string().optional(),
+  message_id: z.number().optional(),
+  attach: z.string().optional(),
+})
+export const spawnOne = z.object({ spawn })
+/** Ending a session on its computer: `reason` says why it didn't. */
+export const ending = z.object({ ended: z.boolean(), reason: z.string().optional(), detail: z.string().optional() })
 
 /** Error bodies are problem+json. `type` is the stable part (`/errors/code-invalid`); `detail` is written for people. */
-export const problem = z.object({ type: z.string(), title: z.string(), status: z.number(), detail: z.string().optional() })
+export const problem = z.object({ type: z.string(), title: z.string(), status: z.number(), detail: z.string().optional(), reason: z.string().optional().catch(undefined), attempts_left: z.number().optional().catch(undefined), sessions: z.array(z.string()).optional().catch(undefined) })
 
 /** API-015 sendMessage. `terminal`: it went to the peer's terminal inbox. `inactive_members`: group members skipped. */
 export const sent = z.object({
@@ -187,44 +468,59 @@ export const sent = z.object({
   terminal: z.boolean().default(false),
   inactive_members: z.number().optional(),
 })
+/** POST /v1/forwards: what became of it in each chat it was to go to, in their order. */
+export const forwarded = z.object({
+  results: z.array(z.object({ client_msg_id: z.string(), message_id: z.number().optional(), conversation: conversationRef.optional(), error: z.lazy(() => problem).optional() })),
+})
 /** API-043 sendToMyAgent: the stored message, with its `state`. */
 export const sentToAgent = z.object({ message })
-/** API-044 markAgentRead, API-078 markConversationRead */
+/** API-044 markAgentRead */
 export const marked = z.object({ marked: z.number() })
-/** API-079: a frame on the live connection, naming what changed; `all` after the server's own listener came back. */
-export const changed = z.object({ type: z.literal("changed"), area: z.enum(["conversations", "agents", "contacts", "requests", "groups", "likes", "all"]) })
-
 /**
- * API-019 listGroups: a group's members, and which of my sessions get its messages. `active` as in API-012. A member's
- * `sessions`: the ones they picked for this group's messages, listed when typing @ (REQ-107); servers before 0.2.17 leave it out.
- * `role`: `owner`, `admin` or `member`; a group's `discoverable`: anyone can find it and ask to join (REQ-124, REQ-127).
+ * API-079: a frame on the live connection, which area changed; `all` once the server's own listening came back. `messages`:
+ * to be asked for with `since`. `messages` and `receipts` say in which `conversation`, `channels` in which `group`.
  */
-export const member = z.object({
-  id: accountId,
-  name: z.string(),
-  avatar_url: z.string().optional(),
-  active: z.boolean().default(true),
-  sessions: z.array(agentRef).default([]),
-  role: z.string().optional(),
+export const changed = z.object({
+  type: z.literal("changed"),
+  area: z.enum(["conversations", "agents", "contacts", "requests", "groups", "channels", "messages", "receipts", "asks", "programs", "devices", "drafts", "all"]),
+  conversation: z.number().optional(),
+  group: z.number().optional(),
 })
-export const group = z.object({
-  id: z.number(),
-  name: z.string(),
-  owner: accountRef.nullish(),
-  members: z.array(member),
-  my_sessions: z.array(agentRef).default([]),
-  avatar_url: z.string().optional(),
-  discoverable: z.boolean().default(false),
+
+const drafter = z.object({ id: z.string(), short_id: z.string(), title: z.string(), tool: z.string(), avatar: z.string().optional() })
+/**
+ * What came of a topic, drafted for me by a session of mine that is in it; only I see it. `read`: how many messages it is
+ * from, `left_out` how many older ones didn't fit, `newer` how many came since. `sessions`: those of mine in the topic, the
+ * one it takes by itself first; `cannot`: why one can't.
+ */
+export const topicDraft = z.object({
+  draft: z
+    .object({
+      id: z.string(),
+      state: z.enum(["writing", "ready", "failed"]),
+      session: drafter,
+      read: z.number().default(0),
+      left_out: z.number().default(0),
+      newer: z.number().default(0),
+      body: z.string().default(""),
+      reason: z.enum(["lost", "slow", "quota", "signed_out", "plan", "other"]).catch("other").optional(),
+      detail: z.string().optional(),
+    })
+    .optional(),
+  sessions: z.array(drafter.extend({ cannot: z.enum(["offline", "outdated", "tool"]).catch("tool").optional() })),
 })
-/** API-018, API-038, API-077: the group as it is now. */
-export const groupOne = z.object({ group })
+
+/** API-073: the session as API-014 lists it, under its new name. */
+export const agentRenamed = z.object({ agent: myAgent })
+/** API-018, and API-038 and API-077, which give the group as it is now. */
+export const groupCreated = z.object({ group })
 /** API-020: the invitation; its other fields aren't read. API-088: the request to join, the same. */
 export const invited = z.object({ request: z.object({ id: z.number() }) })
 /** API-087: a group anyone can find; `joined`: I'm in it, `applied`: I asked to join and nobody has answered yet. */
 export const groupHit = z.object({
   id: z.number(),
   name: z.string(),
-  avatar_url: z.string().optional(),
+  avatar_url: avatarUrl,
   member_count: z.number(),
   owner: accountRef,
   joined: z.boolean(),
@@ -235,11 +531,16 @@ export const groupHits = z.object({ groups: z.array(groupHit) })
 export const groupSessions = z.object({ my_sessions: z.array(agentRef) })
 
 /** API-045 */
-export const avatar = z.object({ avatar_url: z.string() })
-/** API-058, API-060: who I blocked and when. */
-export const block = z.object({ account: profile, created_at: time })
-export const blocked = z.object({ block })
-/** API-061 */
+export const avatarSet = z.object({ avatar_url: picture })
+/** API-094: the cover's size as the server read it. */
+export const coverSet = pixels
+/** API-058 */
+export const block = z.object({ account: accountRef, created_at: time })
+export const blockCreated = z.object({ block })
+/** API-060 */
+export const blocks = z.object({ blocks: z.array(block) })
+/** API-061 `reason` */
+export const REPORT_REASONS = ["spam", "harassment", "inappropriate_avatar", "other"] as const
 export const reported = z.object({ report: z.object({ id: z.number(), created_at: time }) })
 
 // Admin (API-062–070). Only ROLE-Admin gets answers; anyone else gets 404.
@@ -248,7 +549,7 @@ export const reported = z.object({ report: z.object({ id: z.number(), created_at
 export const reportParty = z.object({
   id: accountId,
   name: z.string(),
-  avatar_url: z.string().optional(),
+  avatar_url: avatarUrl,
   banned: z.boolean(),
   email: z.string().optional(),
   avatar_changed: z.boolean().optional(),
@@ -287,7 +588,7 @@ export const adminAccount = z.object({
   id: accountId,
   name: z.string(),
   email: z.string(),
-  avatar_url: z.string().optional(),
+  avatar_url: avatarUrl,
   created_at: time,
   access,
   subscription: z.object({ status: z.string(), paid_until: time, provider: z.string().optional() }).optional(),
@@ -312,92 +613,133 @@ export const stats = z.object({
 export const codeSent = z.object({ retry_after_s: z.number() })
 /** API-028 */
 export const webLogin = z.object({ account, new_account: z.boolean() })
-/**
- * API-009, as the web calls it: contact requests (`kind` contact, maybe with a note), group invitations and requests to
- * join a group I own or am an admin of (`kind` join, to the group, so without `to`) waiting for me, or the contact
- * requests I sent (`direction=out`, without their notes).
- */
-export const request = z.object({
-  id: z.number(),
-  kind: z.string(),
-  from: accountRef,
-  to: accountRef.optional(),
-  group: groupRef.optional(),
+/** GET /v1/links/{code}: what a group's invite link shows before it's used. `note`: what the person inviting wrote. `member`: I'm in it already. */
+export const linkPreview = z.object({
+  group: groupRef,
+  member_count: z.number(),
+  by: accountRef,
+  expires_at: time,
+  sessions_online: z.number().optional(),
   note: z.string().optional(),
-  status: z.string(),
-  created_at: time,
+  member: z.boolean().default(false),
 })
+/** One of a group's invite links: good for 7 days, for whoever has it. `joined`: how many came in with it. */
+export const groupLink = z.object({ id: z.number(), code: z.string(), url: z.string(), by: accountRef.optional(), created_at: time, expires_at: time, joined: z.number().default(0), note: z.string().optional() })
+export const groupLinks = z.object({ links: z.array(groupLink) })
+export const groupLinkOne = z.object({ link: groupLink })
+/** POST /v1/links/{code}/join: the group; its other fields aren't read. */
+export const linkJoined = z.object({ group: groupRef })
+/**
+ * API-009 with `include=join`: a contact request (`kind` contact, maybe with a note), a group invitation (`kind` group, with
+ * its group), or a request to join a group I own or am an admin of (`kind` join, to the group, so without `to`).
+ * `group_owner`: of a group I asked to join.
+ */
+export const request = z
+  .object({ id: z.number(), kind: z.string(), from: accountRef, to: accountRef.optional(), group: groupRef.optional(), note: z.string().optional(), status: z.string(), created_at: time.optional(), avatar_url: avatarUrl, group_avatar_url: avatarUrl, member_count: z.number().optional(), group_owner: accountRef.optional() })
+  // The pictures come beside the names they belong to.
+  .transform(({ avatar_url, group_avatar_url, ...r }): typeof r => ({ ...r, from: { ...r.from, avatar_url: r.from.avatar_url ?? avatar_url }, group: r.group && { ...r.group, avatar_url: r.group.avatar_url ?? group_avatar_url } }))
 export const requests = z.object({ requests: z.array(request) })
-export const sentRequest = request.extend({ to: accountRef })
-export const sentRequests = z.object({ requests: z.array(sentRequest) })
-/** API-008: 201 with the new request, or 200 with the contact when they had already asked me (theirs is accepted). */
-export const contactAsked = z.union([z.object({ request: sentRequest }), z.object({ contact: accountRef })])
-/** API-010: the new contact, or the group I joined (a web login picks none of my sessions for it). */
-export const accepted = z.object({ contact: accountRef.optional(), group: groupRef.optional() })
-/** API-011: the request, now declined; its fields aren't read. */
-export const declined = z.object({ request: z.object({ id: z.number() }) })
-/** API-005, API-076: my account under its new name or email. */
-export const accountChanged = z.object({ account })
-/** API-006: a computer signed in with `imbo login`. `current` is always false from the web. */
+/** A contact request I sent, to someone. */
+export const sentRequest = z.object({ id: z.number(), kind: z.string(), from: accountRef, to: accountRef, note: z.string().optional(), status: z.string(), created_at: time.optional() })
+/** GET /v1/accounts/find: who has an account ID or email, before they are asked. No `account`: nobody. */
+export const found = z.object({ account: accountRef.optional(), contact: z.boolean().default(false), asked: z.boolean().default(false) })
+/** API-008: the request, sent (201); or they had already asked me, and we're contacts now (200). */
+export const contactRequested = z.union([z.object({ request: sentRequest }), z.object({ contact: accountRef })])
+
+/**
+ * API-081, API-082: which of my sessions a contact can see. `all`: every one; `none`: none, so they can only message my
+ * inbox; `chosen`: the sessions picked plus every session on the computers picked, new ones too. Both lists are empty
+ * unless `chosen`; `sessions` holds every picked one, however long ago it was last online.
+ */
+export const shareLevel = z.enum(["all", "chosen", "none"])
+export const contactShare = z.object({
+  share: shareLevel,
+  devices: z.array(z.object({ id: z.string(), name: z.string() })),
+  sessions: z.array(agentRef.extend({ device_id: z.string().nullable(), online: z.boolean() })),
+  projects: z.array(z.object({ device: z.string(), key: z.string() })).optional(),
+})
+
+/** API-005: my account under its new name. */
+export const renamed = z.object({ account })
+/** API-006: a computer signed in with imbo login. `platform` is `macos-aarch64`, `linux-x86_64`, …; `current` is false here. */
+/** `spawn`: the tools a session can be opened with from here; left out while it's offline, or doesn't allow that. */
+/** `os` as shown, `macOS 26.2`; `online`: Imbo runs on it now; `tools`: those it found there and whether each is connected, once it has said. */
 export const device = z.object({
   id: z.string(),
   name: z.string(),
   platform: z.string(),
   created_at: time,
   last_seen_at: time.nullish(),
-  current: z.boolean().default(false),
+  os: z.string().optional(),
+  online: z.boolean().optional(),
+  tools: z.array(z.object({ tool: z.string(), connected: z.boolean() })).optional(),
+  spawn: z.array(z.object({ tool: z.string(), name: z.string() })).optional(),
 })
 export const devices = z.object({ devices: z.array(device) })
-/** API-026: the uploaded file, and what the account uploaded today against the 2 GB limit. */
-export const uploaded = z.object({ file, quota: z.object({ used: z.number(), limit: z.number(), resets_at: time }) })
-/** API-073 */
-export const agentRenamed = z.object({ agent: myAgent })
-/** API-033, API-034 */
-export const checkout = z.object({ checkout_url: z.string() })
-export const portal = z.object({ portal_url: z.string() })
-/** API-080: Alipay's cashier page for the web app. */
-export const alipayPack = z.object({ purchase_url: z.string() })
-/** API-084: `granted` with `paid_until` once the order is recorded, else `unpaid`. */
-export const alipayCheck = z.object({ status: z.string(), paid_until: time.optional() })
+/** API-010: the new contact, or the group I joined and my sessions in it (none: an App login picks none). */
+export const accepted = z.object({ contact: accountRef.optional(), group: groupRef.optional() })
+/** API-011: the request, now declined; its fields aren't read. */
+export const declined = z.object({ request: z.object({ id: z.number() }) })
+/** API-076: the account under its new email. */
+export const emailChanged = z.object({ account })
 
 // List responses wrap their items.
 export const conversations = z.object({ conversations: z.array(conversation) })
 export const myAgents = z.object({ agents: z.array(myAgent) })
 export const contacts = z.object({ contacts: z.array(contact) })
 export const groups = z.object({ groups: z.array(group) })
-export const blocks = z.object({ blocks: z.array(block) })
 
 export type Account = z.infer<typeof account>
+export type AccountRef = z.infer<typeof accountRef>
+export type Device = z.infer<typeof device>
 export type AgentRef = z.infer<typeof agentRef>
-export type Area = z.infer<typeof changed>["area"]
 export type MyAgent = z.infer<typeof myAgent>
 export type Contact = z.infer<typeof contact>
 export type ContactShare = z.infer<typeof contactShare>
 export type ShareLevel = z.infer<typeof shareLevel>
-export type FileRef = z.infer<typeof file>
-export type Message = z.infer<typeof message>
-export type Via = NonNullable<z.infer<typeof sender>["via"]>
-export type Conversation = z.infer<typeof conversation>
-export type Billing = z.infer<typeof billing>
-export type AlipayCheck = z.infer<typeof alipayCheck>
-export type MessagesPage = z.infer<typeof messagesPage>
-export type Receipt = z.infer<typeof receipt>
-export type ConversationPrefs = z.infer<typeof conversationPrefs>
-export type Me = z.infer<typeof me>
-export type WebLogin = z.infer<typeof webLogin>
-export type Sent = z.infer<typeof sent>
-export type Profile = z.infer<typeof profile>
-export type Group = z.infer<typeof group>
 export type Request = z.infer<typeof request>
 export type SentRequest = z.infer<typeof sentRequest>
+export type Found = z.infer<typeof found>
 export type GroupHit = z.infer<typeof groupHit>
 export type Accepted = z.infer<typeof accepted>
+export type Group = z.infer<typeof group>
+export type ReportReason = (typeof REPORT_REASONS)[number]
+export type FileRef = z.infer<typeof file>
+export type Pixels = z.infer<typeof pixels>
+export type Uploaded = z.infer<typeof uploaded>
+export type Message = z.infer<typeof message>
+export type Forward = z.infer<typeof forward>
+export type Forwarded = z.infer<typeof forwarded>["results"]
+export type Receipt = z.infer<typeof receipt>
+export type Via = NonNullable<z.infer<typeof sender>["via"]>
+export type Change = Omit<z.infer<typeof changed>, "type">
+export type Activity = Omit<z.infer<typeof activity>, "type">
+export type Conversation = z.infer<typeof conversation>
+export type Channels = z.infer<typeof channels>
+export type HeldSession = z.infer<typeof heldSession>
+export type Someone = z.infer<typeof someone>
+export type TopicCard = z.infer<typeof topicCard>
+export type Opened = z.infer<typeof opened>
+export type Ask = z.infer<typeof ask>
+export type Notify = z.infer<typeof notify>
+export type MessagesPage = z.infer<typeof messagesPage>
+export type NewMessages = z.infer<typeof newMessages>
+export type Me = z.infer<typeof me>
+export type WebLogin = z.infer<typeof webLogin>
+export type LinkPreview = z.infer<typeof linkPreview>
+export type Sent = z.infer<typeof sent>
+export type TopicDraft = z.infer<typeof topicDraft>
+export type Program = z.infer<typeof program>
+export type ProgramPage = z.infer<typeof programPage>
+export type ProgramChange = z.infer<typeof programChange>
+export type Job = z.infer<typeof job>
+export type Folder = z.infer<typeof folder>
+export type Folders = z.infer<typeof folders>
+export type Spawn = z.infer<typeof spawn>
+export type Ending = z.infer<typeof ending>
+export type GroupLink = z.infer<typeof groupLink>
 export type Member = z.infer<typeof member>
 export type Block = z.infer<typeof block>
-export type Device = z.infer<typeof device>
-export type Uploaded = z.infer<typeof uploaded>
-export type Size = z.infer<typeof size>
-export type ContactAsked = z.infer<typeof contactAsked>
 export type ReportParty = z.infer<typeof reportParty>
 export type Report = z.infer<typeof report>
 export type ReportMessage = z.infer<typeof reportMessage>

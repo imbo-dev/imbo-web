@@ -1,0 +1,6 @@
+/* 拖着排群：群多了这一段自己滚；拿起来的大一圈、浮着，画在别的上面 */
+.rail-l { display: flex; flex-direction: column; align-items: center; width: 100%; box-sizing: border-box; min-height: 0; flex: 1; overflow: hidden auto; scrollbar-width: none; } .rail > .rail-l { gap: 8px; margin: -12px 0 -14px; padding: 12px 0 14px; } .prail > .rail-l { gap: 12px; margin-top: -14px; padding: 14px 0 116px; }
+.rail-l > * { flex: none; } .rail-l:has([data-lift]) { cursor: grabbing; } .rail-l:has([data-lift]) .rail-g { transform: translateY(var(--y, 0)); transition: transform .22s var(--semantic-motion-easing-enter); }
+.rail-g .place { transition: transform .16s var(--semantic-motion-easing-enter), box-shadow .16s; } .rail-g .unread { transition: transform .16s var(--semantic-motion-easing-enter); }
+.rail-l .rail-g[data-lift] { z-index: 2; } .rail-l .rail-g[data-lift="up"] { transition: none; } .rail-g[data-lift="up"] .place { transform: scale(1.09); box-shadow: var(--semantic-elevation-overlay-edge), var(--semantic-elevation-overlay); } .rail-g[data-lift="up"] .unread { transform: translate(2px, 2px); }
+@media (prefers-reduced-motion: reduce) { .rail-l .rail-g, .rail-g .place, .rail-g .unread { transition: none !important; } }

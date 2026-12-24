@@ -1,0 +1,39 @@
+/* 管理后台：竖条、举报的列表和详情、账号、数据。只写这里才有的，行、键、气泡、提示条都用共用的 */
+.ad-rail .rail-i { width: 64px; }
+.ptabs.ad-tabs { --mid: 0px; } .ptabs.ad-tabs nav > i { width: calc((100% - 10px) / 3); }
+
+/* 长列表：上面一行说看到第几个；翻页、换条件时旧的先淡着，新的到了再换 */
+.list.ad-list { width: 320px; }
+.ad-rows { transition: opacity .2s; } .ad-rows[aria-busy="true"] { opacity: .5; }
+.ad-pager { flex: none; display: flex; align-items: center; min-height: 36px; padding: 0 12px 4px 20px; } .ad-pager > small { flex: 1; min-width: 0; } .bar > .ad-pager { padding: 0; } .bar > .ad-pager > small { margin-right: 4px; } .phone .ad-pager { min-height: 44px; padding: 0 10px 0 20px; } .phone .ad-pager .ghost { width: 44px; height: 44px; }
+.ad-none { display: grid; place-content: center; justify-items: center; gap: 4px; min-height: 100%; box-sizing: border-box; padding: 24px; text-align: center; } .ad-none .is-failed { justify-items: center; }
+.well.ad-find { flex: 0 1 280px; min-width: 160px; min-height: 40px; margin: 0 8px; padding-inline: 10px 6px; font-size: var(--t-body); } .ad-find > svg { flex: none; color: var(--semantic-color-icon-muted); } .wide .ad-find .ghost { margin: 0; } .phone .well.ad-find { flex: none; min-height: 44px; margin: 4px 20px; padding-inline: 12px 4px; } .phone .ad-find .ghost { width: 40px; }
+
+/* 举报 */
+.ad-doc { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; max-width: 720px; box-sizing: border-box; padding: 20px 20px 32px; } .phone .ad-doc { padding-bottom: calc(32px + var(--low)); } .ad-doc > .halt { margin: 0; }
+.ad-doc h3 { font-size: var(--t-title); font-weight: 700; } .ad-why > p { margin-top: 4px; color: var(--semantic-color-text-secondary); overflow-wrap: anywhere; } .ad-doc h4 { margin-bottom: 4px; font-size: var(--t-sub); font-weight: 600; color: var(--semantic-color-text-tertiary); }
+.ad-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 16px 24px; }
+.ad-who { display: flex; align-items: center; gap: 12px; } .ad-who > span:last-child { flex: 1; min-width: 0; display: grid; line-height: 1.5; overflow-wrap: anywhere; } .ad-who .role { white-space: nowrap; }
+.ad-doc .ad-note { display: block; padding: 10px 12px; line-height: 1.6; white-space: pre-line; overflow-wrap: anywhere; }
+.ad-more { display: block; margin-top: 8px !important; font-size: var(--t-body); font-weight: 600; } .phone .ad-more { min-height: 44px; margin-top: 4px !important; }
+.ad-talk { --bw: 440px; display: grid; grid-template-columns: minmax(0, 1fr); padding-bottom: 8px; } .ad-talk .day { justify-self: center; } .ad-talk .filecard { opacity: 1; }
+.ad-dock { padding: 12px 20px; border-top: .5px solid var(--semantic-color-border-subtle); } .phone .ad-dock { padding-bottom: calc(12px + var(--low)); } .ad-dock .oops { margin-bottom: 8px; } .ad-dock .ask { margin: 0; }
+.ad-keys { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } .ad-keys > small { margin-left: 4px; } .phone .ad-keys > .key { flex: 1 1 auto; } .phone .ad-keys > small { flex-basis: 100%; }
+
+/* 账号 */
+.ad-users { padding: 0 12px 24px; } .ad-users > .folk + .folk { border-top: .5px solid var(--semantic-color-border-subtle); } .ad-users .line { padding-block: 8px !important; } .ad-users .line-t small > span { display: block; }
+.ad-gap { flex: none; width: 36px; } .phone .ad-gap { display: none; }
+.ad-menu { top: calc(100% + 4px); right: 0; min-width: 200px; } .ad-menu.is-up { top: auto; bottom: calc(100% + 4px); }
+.ad-users .ask .well { margin-bottom: 12px; } .ad-users .slot > div > .oops { padding: 0 8px 8px 60px; }
+[tabindex="-1"]:is(.scroll, .pscroll):focus-visible { outline: none; }
+
+/* 数据：够宽时三个数并排，不够就一个接一个 */
+.ad-board { container-type: inline-size; padding: 20px; } .ad-nums { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px 40px; margin-bottom: 24px; } @container (min-width: 860px) { .ad-nums { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.ad-nums > section { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; } .ad-nums h3 { font-size: var(--t-body); font-weight: 600; } .ad-nums > section > b { margin-top: 4px; font-size: var(--t-big); font-weight: 700; line-height: 1.3; }
+.ad-nums .ad-chart { position: relative; margin-top: 16px; } .ad-chart > .focus-ring { border-radius: var(--semantic-radius-md); } .ad-chart svg { display: block; overflow: visible; } .ad-chart text { font-size: var(--t-micro); font-variant-numeric: tabular-nums; fill: var(--semantic-color-text-tertiary); }
+.ad-chart .is-tick path { stroke: var(--semantic-color-border-subtle); } .ad-chart .is-at { stroke: var(--semantic-color-icon-muted); } .ad-chart polyline { fill: none; stroke: var(--semantic-color-data-viz-series-1); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; } .ad-chart circle { fill: var(--semantic-color-data-viz-series-1); stroke: var(--face); stroke-width: 2; }
+.ad-chart .is-bars path { fill: var(--semantic-color-data-viz-series-fill-1); transition: opacity .2s; } .ad-chart .is-dim { opacity: .5; }
+.ad-tip { position: absolute; top: 0; display: grid; padding: 6px 10px; border-radius: var(--semantic-radius-md); background: var(--semantic-color-surface-overlay); box-shadow: var(--semantic-elevation-overlay-edge), var(--semantic-elevation-overlay); line-height: 1.4; white-space: nowrap; pointer-events: none; transform: translateX(-50%); }
+.ad-days { width: 100%; max-width: 720px; margin-bottom: 16px; border-collapse: collapse; font-size: var(--t-body); } .ad-days :is(th, td) { padding: 9px 0 9px 12px; font-weight: 400; text-align: right; } .ad-days :is(th, td):first-child { padding-left: 0; text-align: left; } .ad-days thead th { font-size: var(--t-sub); color: var(--semantic-color-text-tertiary); vertical-align: bottom; } .ad-days tbody tr { border-top: .5px solid var(--semantic-color-border-subtle); }
+.ad-bone { width: 96px; height: 28px; margin: 6px 0; border-radius: var(--semantic-radius-sm); background: var(--semantic-color-surface-selected); animation: bone 1.4s ease-in-out infinite; } .ad-bone.is-chart { display: block; width: 100%; height: 200px; margin: 16px 0 0; }
+@media (prefers-reduced-motion: reduce) { .ad-rows, .ad-chart .is-bars path { transition: none; } .ad-bone { animation: none; } }

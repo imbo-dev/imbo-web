@@ -3,9 +3,9 @@
  * the lighter fold, and the deep marks. A kind with no hue of its own is drawn in Imbo's neutrals.
  */
 .file-icon {
-  --file-icon-page: var(--primitive-color-neutral-300);
-  --file-icon-fold: var(--primitive-color-neutral-100);
-  --file-icon-mark: var(--primitive-color-neutral-600);
+  --file-icon-page: var(--semantic-color-scale-gray-300);
+  --file-icon-fold: var(--semantic-color-scale-gray-100);
+  --file-icon-mark: var(--semantic-color-scale-gray-600);
 }
 .file-icon[data-hue="red"] { --file-icon-page: var(--semantic-color-file-icon-red-page); --file-icon-fold: var(--semantic-color-file-icon-red-fold); --file-icon-mark: var(--semantic-color-file-icon-red-mark); }
 .file-icon[data-hue="orange"] { --file-icon-page: var(--semantic-color-file-icon-orange-page); --file-icon-fold: var(--semantic-color-file-icon-orange-fold); --file-icon-mark: var(--semantic-color-file-icon-orange-mark); }

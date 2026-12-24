@@ -1,0 +1,22 @@
+/* 调整头像。--f 是取景框的边长，--cy 是它的中心离上沿多远；--w、--h、--x、--y 都按框的边长算 */
+.crop-s { position: relative; overflow: hidden; background: #000; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; } .crop-s:active { cursor: grabbing; }
+.crop-s > img { position: absolute; left: 50%; top: var(--cy); width: calc(var(--w) * var(--f)); height: calc(var(--h) * var(--f)); max-width: none; margin: calc(var(--h) * var(--f) / -2) 0 0 calc(var(--w) * var(--f) / -2); transform: translate(calc(var(--x) * var(--f)), calc(var(--y) * var(--f))) rotate(calc(var(--t) * -90deg)) scale(var(--z)); transition: transform .28s cubic-bezier(.22, 1, .36, 1); pointer-events: none; } .crop-s.is-live > img { transition: none; }
+/* 框外压暗，图还看得见 */
+.crop-f { position: absolute; left: 50%; top: var(--cy); width: var(--f); height: var(--f); margin: calc(var(--f) / -2); border-radius: calc(var(--f) * .28); box-shadow: 0 0 0 1.5px #ffffffd9, 0 0 0 999px #0000008c; pointer-events: none; } .crop-f.is-round { border-radius: 50%; }
+.crop-z { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; } .crop-z .ghost[aria-disabled="true"] { opacity: .35; }
+.crop-z input { --on: var(--semantic-color-text-primary); --off: var(--semantic-color-border-strong); --dot: 18px; --way: linear-gradient(90deg, var(--on) calc(var(--dot) / 2 + (100% - var(--dot)) * var(--p)), var(--off) 0); flex: 1; min-width: 0; height: 32px; margin: 0; background: none; -webkit-appearance: none; appearance: none; border-radius: var(--semantic-radius-sm); touch-action: none; }
+.crop-z input::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--way); }
+.crop-z input::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: var(--dot); height: var(--dot); margin-top: calc(2px - var(--dot) / 2); border-radius: 50%; background: #fff; box-shadow: 0 0 0 .5px #0003, 0 1px 3px #0005; }
+.crop-z input::-moz-range-track { height: 4px; border-radius: 2px; background: var(--way); }
+.crop-z input::-moz-range-thumb { box-sizing: border-box; width: var(--dot); height: var(--dot); border: 0; border-radius: 50%; background: #fff; box-shadow: 0 0 0 .5px #0003, 0 1px 3px #0005; }
+.crop-w { font-size: var(--t-sub); line-height: 1.5; color: var(--semantic-color-feedback-error); overflow-wrap: anywhere; }
+/* 宽窗口是弹窗，窗口矮的时候取景区跟着小 */
+.wide .modal.is-crop { width: 400px; max-height: calc(100% - 24px); box-sizing: border-box; } .wide .modal.is-crop > .crop { outline: none; margin: 0 -24px -24px; padding: 0 24px 24px; }
+.on-d > .crop-s { --s: clamp(120px, 100vh - 270px, 400px); --f: calc(var(--s) * .78); --cy: calc(var(--s) / 2); height: var(--s); margin: 0 -24px; } .crop-r { display: flex; align-items: center; gap: 12px; margin: 12px -8px 0; } .on-d .crop-w { padding-top: 8px; } .crop.on-d > footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+/* 手机上整屏黑底，和看图同一套。框夹在标题和底下那排中间 */
+.crop.on-p { --kf: #363636; --kf-on: #4a4a4a; --size: 44px; --top: calc(var(--roof, 0px) + 60px); --end: calc(168px + var(--low, 0px)); position: absolute; z-index: 70; inset: 0; container-type: size; outline: none; background: #000; color: #fff; animation: fade .22s; } .is-out > .crop.on-p { animation: fade-out .2s both; }
+.on-p > .crop-s { --f: min(100cqw - 32px, 100cqh - var(--top) - var(--end) - 16px); --cy: calc((100cqh + var(--top) - var(--end)) / 2); position: absolute; inset: 0; } .crop.on-p > h2 { position: absolute; top: calc(var(--roof, 0px) + 20px); left: 0; right: 0; text-align: center; font-size: var(--t-head); font-weight: 600; pointer-events: none; }
+.crop-b { position: absolute; inset: auto 0 0; display: grid; grid-template-columns: minmax(0, 1fr); padding: 12px 16px calc(20px + var(--low, 0px)); background: #000; } .crop-b footer { display: flex; align-items: center; justify-content: space-between; margin-top: 16px; } .crop-b .crop-w { padding: 4px 0 8px; text-align: center; } .crop-b input { --dot: 24px; --on: #fff; --off: #ffffff4d; height: 44px; } .crop-b .ghost { width: 44px; height: 44px; margin-inline: -6px; color: #fff !important; } .crop.on-p :focus-visible { outline-color: #fff; }
+@media (prefers-reduced-motion: reduce) { .crop-s > img { transition: none; } .crop.on-p { animation-duration: 1ms !important; } }
+/* 同一时间只看得见一个弹窗：下面那个先藏起来，压暗也只压一层 */
+.win:has(.scrim) ~ .scrim { background: none; } .ground:has(> .scrim:not(.is-leaving) > .is-crop) .win .modal { visibility: hidden; }

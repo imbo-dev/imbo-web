@@ -1,0 +1,63 @@
+// Characters nobody can see, and ones that turn the rest of the line around: written out, so what is on screen is
+// what is really there. The same as `visible` and `readable` in the server's imbo-proto/src/text.rs, and the same samples
+// (tests/visible.mjs). Only what is drawn goes through here (ui/jsx): what is kept, compared or sent back stays as it came.
+
+/** Can't be seen on its own, or turns what follows around. Line breaks and tabs can. */
+function unseen(c: string) {
+  const n = c.codePointAt(0)!
+  if (c === "\n" || c === "\t") return false
+  if (n === 0xad || n === 0x61c || n === 0x115f || n === 0x1160 || n === 0x180e) return true
+  if (n === 0x200b || n === 0x200e || n === 0x200f) return true
+  if (n >= 0x2028 && n <= 0x202e) return true
+  if (n >= 0x2060 && n <= 0x206f) return true
+  if (n === 0x3164 || n === 0xfeff || n === 0xffa0) return true
+  if (n >= 0xe0000 && n <= 0xe007f) return true
+  return n < 0x20 || (n >= 0x7f && n <= 0x9f)
+}
+const ascii = (c?: string) => c === undefined || c.codePointAt(0)! < 0x80
+const mark = (c: string) => `⟨U+${c.codePointAt(0)!.toString(16).toUpperCase().padStart(4, "0")}⟩`
+
+/**
+ * Written out, every character of `text` that can't be seen or that turns the rest around: for a name, a file name, a
+ * command, a question or a note, which someone reads to tell one thing from another, or to allow it.
+ */
+export function visible(text: string): string {
+  if (!/[\p{Cc}\p{Cf}\u00AD\u115F\u1160\u180E\u200B\u2028-\u202E\u2060-\u206F\u3164\uFEFF\uFFA0]/u.test(text)) return text
+  const all = Array.from(text)
+  const flag = inFlag(all)
+  return all
+    .map((c, i) => {
+      // Emoji and several scripts are written with the joiners; next to an ASCII character they join nothing.
+      const joinsNothing = (c === "\u200C" || c === "\u200D") && (ascii(all[i - 1]) || ascii(all[i + 1]))
+      return (unseen(c) || joinsNothing) && !flag[i] ? mark(c) : c
+    })
+    .join("")
+}
+
+/**
+ * Which characters belong to a flag — 🏴 and the tag letters that say which one, up to the tag that ends it
+ * (🏴󠁧󠁢󠁥󠁮󠁧󠁿, 🏴󠁧󠁢󠁳󠁣󠁴󠁿). The same tags anywhere else hide text, and are written out.
+ */
+function inFlag(all: string[]): boolean[] {
+  const keep = all.map(() => false)
+  const tag = (c?: string) => c !== undefined && c >= "\u{E0020}" && c <= "\u{E007E}"
+  for (let i = 0; i < all.length; i++) {
+    if (all[i] !== "\u{1F3F4}") continue
+    let end = i + 1
+    while (tag(all[end])) end++
+    if (end === i + 1 || all[end] !== "\u{E007F}") continue
+    for (let n = i; n <= end; n++) keep[n] = true
+    i = end
+  }
+  return keep
+}
+
+/**
+ * What someone wrote in a message, as it is drawn: only what turns the rest around, and control characters, are written
+ * out. The rest that can't be seen is how people write (joiners, marks that lean a line, what a web page left in).
+ */
+export function readable(text: string): string {
+  if (!MOVES.test(text)) return text
+  return text.replaceAll("\r\n", "\n").replace(MOVED, mark)
+}
+const MOVES = /[\0-\x08\x0B-\x1F\x7F-\x9F\u202A-\u202E\u2066-\u2069]/, MOVED = new RegExp(MOVES, "g")
