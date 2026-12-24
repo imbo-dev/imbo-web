@@ -2340,7 +2340,7 @@ await run({
     const win = (v) => v.page.getByRole("dialog").last(), row = (v, name) => win(v).getByRole("checkbox", { name: new RegExp(`^${name}`) }), go = (v) => win(v).getByRole("button", { name: /^Bring in/ })
     const cells = (v) => win(v).getByRole("radio").evaluateAll((l) => l.map((x) => `${x.ariaLabel}${x.ariaChecked === "true" ? "*" : ""}`).join("|")), side = (v) => v.page.getByRole("complementary").last()
     const listens = (v, name) => until(`${name} is under Listening`, async () => new RegExp(`Listening[\\s\\S]*${name}[\\s\\S]*People`).test((await side(v).innerText()).split("Not listening here")[0] + "People"))
-    await step("TC-WEB-049, 1: nobody listens, and saying so is a key that opens the window", a, async () => {
+    await step("TC-WEB-053, 1: nobody listens, and saying so is a key that opens the window", a, async () => {
       await b.go(home)
       await box(b).waitFor()
       await a.go(home)
@@ -2350,7 +2350,7 @@ await run({
       await none(row(a, "Payments API"))
       must((await cells(a)) === "" && (await go(a).isDisabled()), "only sessions of mine, and nothing to press yet")
     })
-    await step("TC-WEB-049, 2: two at once; everyone sees them listen", a, async () => {
+    await step("TC-WEB-053, 2: two at once; everyone sees them listen", a, async () => {
       await row(a, mine[0]).click()
       await row(a, mine[2]).click()
       must((await go(a).innerText()) === "Bring in 2", "how many is on the key")
@@ -2359,7 +2359,7 @@ await run({
       await sees(a, "2 sessions now listening")
       for (const v of [a, b]) for (const x of [mine[0], mine[2]]) await listens(v, x)
     })
-    await step("TC-WEB-049, 3: from the top row of who listens; those in it are grey", a, async () => {
+    await step("TC-WEB-053, 3: from the top row of who listens; those in it are grey", a, async () => {
       await press(a, "Bring in sessions").click()
       await row(a, mine[0]).waitFor()
       must((await row(a, mine[0]).isDisabled()) && (await row(a, mine[2]).isDisabled()) && !(await row(a, mine[1]).isDisabled()), "two are in already")
@@ -2368,7 +2368,7 @@ await run({
       // Only Chromium gives a clicked key the focus everywhere.
       if (chrome) must(await press(a, "Bring in sessions").evaluate((x) => x === document.activeElement), "the focus is back on the row")
     })
-    await step("TC-WEB-049, 4: one that isn't let in stays, with whose computer it is and why", a, async () => {
+    await step("TC-WEB-053, 4: one that isn't let in stays, with whose computer it is and why", a, async () => {
       const to = `**/v1/conversations/${id}/sessions/${agents[mine[1]]}`
       expects(a, /409/)
       await a.page.route(to, (r) => r.fulfill({ status: 409, contentType: "application/problem+json", body: JSON.stringify({ type: "/errors/session-outdated", title: "Old", status: 409, detail: "Old", sessions: [agents[mine[1]]] }) }))
@@ -2382,7 +2382,7 @@ await run({
       await gone(a.page.getByRole("dialog"))
       await listens(b, mine[1])
     })
-    await step("TC-WEB-049, 5: naming one that isn't here leads to the window, searched for", p, async () => {
+    await step("TC-WEB-053, 5: naming one that isn't here leads to the window, searched for", p, async () => {
       api("alice", "DELETE", `/v1/conversations/${id}/sessions/${agents[mine[1]]}`)
       await p.go(home)
       await box(p).fill("Look @fast")
@@ -2399,7 +2399,7 @@ await run({
       await gone(p.page.getByRole("dialog"))
       await listens(b, mine[1])
     })
-    await step("TC-WEB-050, 1: into a topic, sessions and people each in a cell; a word goes to the one that has it", a, async () => {
+    await step("TC-WEB-054, 1: into a topic, sessions and people each in a cell; a word goes to the one that has it", a, async () => {
       const message = Number(stage("say", "bob", `c${id}`, `About the canary (${once})`))
       const topic = api("alice", "POST", "/v1/topics", { message, title: `Canary ${once}`, body: "A word on it.", client_msg_id: `brings-${once}`, sessions: [agents[mine[0]]] }).conversation.id
       await a.go(`${home}/${topic}`)
