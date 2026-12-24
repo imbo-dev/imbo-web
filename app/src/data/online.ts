@@ -45,6 +45,9 @@ async function ask(path: string, how: RequestInit) {
   }
 }
 
+/** What stands in front of the server answers with these when the server itself doesn't. */
+const byServer = ({ r, json }: Awaited<ReturnType<typeof ask>>) => ![502, 503, 504].includes(r.status) || c.problem.safeParse(json).success
+
 /** `body` goes as JSON, except a Blob (a picture or a file), which goes as is with its own type, or `headers` when given. */
 async function call<T extends z.ZodType>(schema: T, method: string, path: string, body?: unknown, headers?: Record<string, string>): Promise<z.infer<T>> {
   const raw = body instanceof Blob, sent = body === undefined || raw ? undefined : JSON.stringify(body)
@@ -57,12 +60,17 @@ async function call<T extends z.ZodType>(schema: T, method: string, path: string
     body: raw ? body : sent,
     signal: raw ? undefined : AbortSignal.timeout(ANSWER_MS),
   }
-  const { r, json } = await ask(path, how)
-    // Only asking can be done twice; both have the same time together.
-    .catch((e: ApiError) => (method === "GET" && e.type === "network" ? ask(path, how) : Promise.reject(e)))
-    .catch((e: ApiError) => (hear(false), Promise.reject(e)))
-  // What stands in front of the server answers with these when the server itself doesn't.
-  hear(![502, 503, 504].includes(r.status) || c.problem.safeParse(json).success)
+  // Asking can be done twice, and so can what the server does only once however often it comes; both have the same time together.
+  const twice = method === "GET" || !!sent?.includes('"client_msg_id":')
+  const came = ask(path, how)
+  const { r, json } = await (twice
+    ? came.then(
+        (it) => (byServer(it) ? it : new Promise((r) => setTimeout(r, 1000)).then(() => ask(path, how))),
+        (e: ApiError) => (e.type === "network" ? ask(path, how) : Promise.reject(e)),
+      )
+    : came
+  ).catch((e: ApiError) => (hear(false), Promise.reject(e)))
+  hear(byServer({ r, json }))
   if (!r.ok) throw refused(r, json)
   const parsed = schema.safeParse(json)
   if (!parsed.success) {

@@ -3827,27 +3827,28 @@ await run({
       must(most === 1, `one of each is on its way at a time: ${most}`)
       await a.page.unroute(others, holds)
     })
-    await step("11: what is asked for and cut off on its way is asked for once more; cut off again, it says so at once", a, async () => {
+    await step("11: what is asked for and cut off on its way, or answered by what stands in front of the server, is asked for once more; no better then, it says so", a, async () => {
       const pages = /\/v1\/conversations\/\d+\/messages(\?|$)/, older = a.page.getByText("Couldn't load earlier messages. Tap to try again")
       const up = () => log(a).evaluate((el) => (el.scrollTop = 0))
-      let n = 0, cuts = 1
+      let n = 0, bad = 1, how
       // There is a page before the first, whatever has been said.
       await a.page.route(pages, async (r) => {
-        if (r.request().url().includes("before=")) return ++n > cuts ? r.continue() : r.abort("connectionreset")
+        if (r.request().url().includes("before=")) return ++n > bad ? r.continue() : how(r)
         const was = await r.fetch()
         await r.fulfill({ response: was, json: { ...(await was.json()), has_more: true } })
       })
-      await goes("/chats", 0)
-      await chat(a, "bob")
-      await until("it is asked for twice", async () => (await up(), n === 2))
-      await rest(1500)
-      must(n === 2 && !(await older.count()), `asked ${n} times`)
-      n = 0
-      cuts = 9
-      await goes("/chats", 0)
-      await chat(a, "bob")
-      await until("it says so", async () => (await up(), await older.count()))
-      must(n === 2, `asked ${n} times`)
+      for (how of [(r) => r.abort("connectionreset"), (r) => r.fulfill({ status: 502, contentType: "text/html", body: "<h1>502 Bad Gateway</h1>" })]) {
+        for (bad of [1, 9]) {
+          n = 0
+          await goes("/chats", 0)
+          await chat(a, "bob")
+          await until("it is asked for", async () => n || (await up()))
+          await until("and once more", () => n > 1)
+          if (bad === 9) await older.waitFor()
+          await rest(1500)
+          must(n === 2 && !!(await older.count()) === (bad === 9), `asked ${n} times`)
+        }
+      }
       await a.page.unroute(pages)
     })
     await step("12: with every third thing answered by what stands in front of the server, it doesn't ask without end", a, async () => {
