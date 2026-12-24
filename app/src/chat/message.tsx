@@ -330,10 +330,13 @@ const Row = ({ s, m, k, kind, dev, first, last, out, slim, still, picked, going,
   useLayoutEffect(() => {
     const el = inner.current
     if (!could || !el) return
-    // The room for the time isn't text: on a line of its own it doesn't count.
-    const gap = el.querySelector<HTMLElement>(".t-gap")
+    // The room for the time isn't text: on a line of its own it doesn't count. Nor does the line more that a bubble as
+    // narrow as its lines may take (thread.tsx).
+    const gap = el.querySelector<HTMLElement>(".t-gap"), { style } = el.parentElement!, { width } = style
     if (gap) gap.style.display = "none"
+    style.width = ""
     setTall(el.scrollHeight > 16.5 * parseFloat(getComputedStyle(el).lineHeight))
+    style.width = width
     if (gap) gap.style.display = ""
   }, [could, body])
   const long = tall && could

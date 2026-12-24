@@ -23,7 +23,7 @@ import { Info } from "@/session/info"
 import { SessionMenu } from "@/session/menu"
 import { B, BarBones, Bones, Failed, Ghost, Key, Offline, Search, Swap, TabBones, Tabs } from "@/ui/bits"
 import { Avatar, Place as Badge, TalkFace, Tile } from "@/ui/faces"
-import { Item, Menu, Modal } from "@/ui/frame"
+import { CloseOver, Item, Menu, Modal } from "@/ui/frame"
 import { F, I } from "@/ui/icons"
 import { Part } from "@/ui/part"
 import type { View } from "@/ui/props"
@@ -327,6 +327,7 @@ function Side({ s, u, dev, sub }: View & { sub: Subject }) {
             ["files", t("Files")],
           ]}
         />
+        <CloseOver />
       </header>
       <div className="scroll">
         <Swap k={`${c.id}/${u.side}`}>{u.side === "who" ? <Members s={s} u={u} dev={dev} c={c} /> : u.side === "topics" ? <TopicList s={s} u={u} dev={dev} c={c} /> : <FileList s={s} u={u} dev={dev} c={c} />}</Swap>

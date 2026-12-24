@@ -503,6 +503,8 @@ export const zh = {
   "That's not it. {n} more tries.": "不对，还能试 {n} 次。",
   "That's not it. One more try.": "不对，还能试 1 次。",
   "That email is already used by another Imbo account.": "这个邮箱已经有别的 Imbo 账号在用。",
+  "The code couldn't be emailed. Try again in a minute.": "验证码没发出去，过一分钟再试。",
+  "The channels just changed. Try again.": "频道刚刚变过，再试一次。",
   "This code is more than 10 minutes old and no longer works.": "这个码过了 10 分钟，用不了了。",
   "Five wrong tries. This code no longer works.": "错了 5 次，这个码作废了。",
   "Didn't get it? {again}, or look in your spam.": "没收到？{again}，或者看看垃圾邮件。",

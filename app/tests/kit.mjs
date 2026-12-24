@@ -1,4 +1,4 @@
-// What the browser scripts here share (main.mjs, chat.mjs, people.mjs, prod.mjs): signed-in pages of the people on the
+// What the browser scripts here share (main.mjs, chat.mjs, people.mjs, cases.mjs, folk.mjs, prod.mjs): signed-in pages of the people on the
 // server tests/stage.py brings up, and steps that say PASS or FAIL.
 //
 //     node tests/<script>.mjs <folder for pictures> [part…]     every part when none is named
@@ -39,6 +39,7 @@ export function going(...args) {
       for (let i = 0; i < 150; i++, await rest(100)) if (text.includes(words)) return text
       throw new Error(`never said ${words}: ${text}`)
     },
+    stop: () => p.kill(),
   }
 }
 export const rest = (ms) => new Promise((r) => setTimeout(r, ms))
@@ -70,13 +71,18 @@ const lately = (who) => (paced[who] = (paced[who] ?? []).filter((at) => at > Dat
 async function pace() {
   while (Object.keys(paced).some((who) => lately(who) > 420)) await rest(500)
 }
-/** A page of someone's; signed in when they were before. */
-export async function visit(who, { w = 1280, h = 800, touch = false } = {}) {
+/** A page of someone's; signed in when they were before. `calm`: they asked for less motion. */
+export async function visit(who, { w = 1280, h = 800, touch = false, lang = "en-US", dark = false, calm = false } = {}) {
   const at = `${L}/${who}.state.json`
-  const context = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: touch, ...(engine !== "firefox" && { isMobile: touch }), locale: "en-US", ...(chrome && { permissions: ["clipboard-read", "clipboard-write"] }), storageState: fs.existsSync(at) ? at : undefined })
+  const context = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: touch, ...(engine !== "firefox" && { isMobile: touch }), locale: lang, colorScheme: dark ? "dark" : "light", reducedMotion: calm ? "reduce" : "no-preference", ...(chrome && { permissions: ["clipboard-read", "clipboard-write"] }), storageState: fs.existsSync(at) ? at : undefined })
   context.on("request", (r) => r.url().includes("/v1/") && (paced[who] ??= []).push(Date.now()))
   const page = await context.newPage()
   page.setDefaultTimeout(8000)
+  // Each asks for a dozen things.
+  for (const how of ["goto", "reload"]) {
+    const load = page[how].bind(page)
+    page[how] = async (...x) => (await pace(), load(...x))
+  }
   // Expected: who it is before anyone signed in, and a new account that has to give a name first.
   page.on("pageerror", (e) => logged.add(`${part}: ${e.message}`))
   page.on("console", (m) => m.type() === "error" && !/\/v1\/(me|web\/session)$/.test(m.location().url) && logged.add(`${part}: ${m.text()}`))
@@ -151,6 +157,8 @@ export async function tool(v, words, name) {
   for (let i = 0; i < 20; i++) {
     await line.hover()
     if (await key.click({ timeout: 300 }).then(() => true, () => false)) return
+    // It was pressed, and what came of it took longer than that to draw.
+    if (!(await key.count())) return
   }
   await key.click()
 }

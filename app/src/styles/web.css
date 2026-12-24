@@ -17,6 +17,8 @@
 /* 宽屏：窗口就是浏览器 */
 .win { inset: 0; width: auto; height: auto; border-radius: 0; box-shadow: none; }
 .rail { padding-top: 14px; overflow-y: auto; scrollbar-width: none; } .rail > * { flex: none; } .rail .rail-add { margin-bottom: 4px; }
+/* 手机上群的那一列：群多了自己滑，最后一个滑得出底下那条标签栏，和旁边的频道一样留 116 */
+.prail { overflow-y: auto; scrollbar-width: none; overscroll-behavior: contain; padding-bottom: 116px; } .prail > * { flex: none; }
 .wide .viewer header { padding-left: 24px; }
 /* 滚动条占的地方一直留着，有没有内容、开不开弹框都不会把里面的东西顶歪 */
 /* 滚动条不占宽度：里面照整列的宽度排，滚动条压在右边那 20 px 空白里 */
@@ -182,6 +184,8 @@
 .is-fitting .m.is-pick :is(.tick, .tools) { animation: none; }
 /* Beside a channel, the three tabs with their numbers are wider in English. */
 .side.is-who:lang(en) { width: 256px; }
+/* 盖在对话上面时，右上角多一个关闭键 */
+.win:is(.is-mid, .is-small) .side.is-who { width: 300px; } .win:is(.is-mid, .is-small) .side.is-who > .bar .ghost { margin-left: auto; }
 
 /* 窗口很矮：空页的字和键往上让，再矮就滚；弹框里的键钉在底下，上面的内容自己滚 */
 .nothing { padding: 0 24px; overflow: hidden auto; } .nothing::before, .nothing::after { content: ""; flex: 1 1 0; min-height: 40px; } .nothing::before { max-height: 232px; } .nothing > * { flex: none; } .nothing > .offline { order: -1; align-self: stretch; margin-inline: -4px; }

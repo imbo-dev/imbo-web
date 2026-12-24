@@ -716,6 +716,42 @@ async function renewTopics(key: ThreadKey) {
   if (typeof p === "object") renew(key, new Map(p.messages.map((m) => [m.id, m])))
 }
 
+/** The message number up to which this page knows who deleted their account. */
+let settled: number | undefined
+/**
+ * What someone said goes with their account (RULE-CHANNEL-010), along with what of it is quoted or passed on. The server says
+ * that something went but not whose it was, so it is asked: as the page starts, when it says so, and after a time without a
+ * connection. A thread with any of it is fetched again, at once if it's open and otherwise when it's opened.
+ */
+async function wipe() {
+  const from = settled, p = await api.deletedSince(from).catch(expired)
+  if (typeof p !== "object") return
+  const before = new Map(p.deleted_accounts.map((d) => [d.account, d.before]))
+  settled = Math.max(settled ?? 0, from === undefined ? p.next : 0, ...before.values())
+  if (!before.size) return
+  const gone = (m?: Message) => !!m && m.id < (before.get(m.from.account_id) ?? 0)
+  const has = ({ data }: { data: Thread }) => {
+    const here = new Map(data.messages.map((m) => [m.id, m]))
+    // Whom a quote is from isn't said where the message itself isn't here.
+    return data.messages.some((m) => gone(m) || m.forward || (m.quote?.from_name && (!here.has(m.quote.id) || gone(here.get(m.quote.id)))))
+  }
+  const hit = new Set<ThreadKey>()
+  const threads: State["threads"] = {}
+  for (const [key, t] of Object.entries(state.threads) as [ThreadKey, Load<Thread>][]) {
+    if (t.status !== "ready" || !has(t)) threads[key] = t
+    else if (openKeys.has(key)) {
+      hit.add(key)
+      threads[key] = ready({ ...t.data, messages: t.data.messages.filter((m) => !gone(m)) })
+    }
+  }
+  set({ threads, roots: Object.fromEntries(Object.entries(state.roots).filter(([, m]) => !gone(m))) })
+  for (const k of openKeys.keys()) {
+    if (hit.has(k)) void loadThread(k, true)
+    const c = k.startsWith("c:") && conversationOf(state, Number(k.slice(2)))
+    if (c) void loadRoot(c)
+  }
+}
+
 const readUpTo: Partial<Record<ThreadKey, number>> = {}
 /** The threads just opened and when: the first time what one shows is counted read decides where the unread start. */
 const opened = new Map<ThreadKey, number>()
@@ -789,10 +825,13 @@ async function markShown(key: ThreadKey, arrived = false) {
       const agents = dataOf(state.agents)
       if (agents) set({ agents: ready(agents.map((a) => (a.id === id ? { ...a, unread: 0 } : a))) })
     }
-    // An answer already on its way may still carry the old count; this one replaces it.
+    // An answer already on its way may still carry the old count; the next one replaces it.
     if (!chat) load("agents", true)
     else if (c?.group) void Promise.all([loadChannels(c.group), load("groups", true)])
-    else load("conversations", true)
+    else {
+      turn("conversations")
+      changed({ area: "lists" })
+    }
   } catch (e) {
     if (!expired(e)) readUpTo[key] = before
   }
@@ -1085,13 +1124,13 @@ export async function reopen(id: number) {
 export function send(key: ThreadKey, to: string, body: string, { files = attachedFiles(key), inReplyTo = state.replying[key], mentions, opens }: Partial<Pick<Outgoing, "files" | "inReplyTo" | "mentions" | "opens">> = {}) {
   // Who comes into a new topic is settled now: it may go out from a page opened later, which hasn't loaded them.
   if (key.startsWith("t:")) opens ??= { sessions: broughtTo(state, Number(key.slice(2))).map((x) => x.id), accounts: [] }
-  const o: Outgoing = { cid: crypto.randomUUID(), to, body, files, status: "sending", at: new Date().toISOString(), inReplyTo, mentions, opens }
-  set({
-    outbox: { ...state.outbox, [key]: [...(state.outbox[key] ?? []), o] },
-    attachments: { ...state.attachments, [key]: [] },
-    sent: { ...state.sent, [key]: (state.sent[key] ?? 0) + 1 },
-    replying: { ...state.replying, [key]: undefined },
-  })
+  set({ attachments: { ...state.attachments, [key]: [] }, replying: { ...state.replying, [key]: undefined } })
+  put(key, { to, body, files, inReplyTo, mentions, opens })
+}
+/** Takes nothing from the composer. */
+function put(key: ThreadKey, m: Pick<Outgoing, "to" | "body" | "files" | "inReplyTo" | "mentions" | "opens">) {
+  const o: Outgoing = { ...m, cid: crypto.randomUUID(), status: "sending", at: new Date().toISOString() }
+  set({ outbox: { ...state.outbox, [key]: [...(state.outbox[key] ?? []), o] }, sent: { ...state.sent, [key]: (state.sent[key] ?? 0) + 1 } })
   sendWaiting(key)
 }
 /**
@@ -1112,12 +1151,12 @@ export function resend(key: ThreadKey, cid: string) {
   patchOut(key, cid, { status: "sending", error: undefined })
   sendWaiting(key)
 }
-/** Sends a failed message again to another address, as a new message. */
+/** Sends a failed message again to another address, as a new message. What is being written meanwhile stays. */
 export function resendTo(key: ThreadKey, cid: string, to: string) {
   const o = state.outbox[key]?.find((x) => x.cid === cid)
   if (!o || o.status === "sending") return
   discard(key, cid)
-  send(key, to, o.body, { files: o.files, inReplyTo: o.inReplyTo, mentions: o.mentions })
+  put(key, { to, body: o.body, files: o.files, inReplyTo: o.inReplyTo, mentions: o.mentions })
 }
 export const discard = (key: ThreadKey, cid: string) => setOutbox(key, (state.outbox[key] ?? []).filter((o) => o.cid !== cid))
 
@@ -1262,6 +1301,8 @@ function refetch({ area, conversation, group }: Moved) {
       return void loadPrograms()
     case "messages": {
       here.forEach(newer)
+      // Said of no chat, it's that someone's messages went with their account.
+      if (conversation === undefined) void wipe()
       // The server says no more than where something was said. Once a second, however many conversations are busy: it takes
       // 600 requests a minute from a sign-in.
       const its = conversation === undefined ? undefined : conversationOf(state, conversation)
@@ -1289,9 +1330,13 @@ function refetch({ area, conversation, group }: Moved) {
       return
     }
   }
+  // What is unread in groups is told as the direct chats' is; and a chat that is read as it goes on says so all the time.
+  if (area === "conversations") {
+    changed({ area: "lists" })
+    open.forEach(newer)
+    return
+  }
   const loaded = load(area, true)
-  // What is unread in groups is told as the direct chats' is.
-  if (area === "conversations") load("groups", true)
   // What a contact can see changed here or elsewhere, or one of my sessions messaged them (RULE-019). Not for someone
   // no longer a contact: the server refuses.
   if (area === "contacts") {
@@ -1303,7 +1348,6 @@ function refetch({ area, conversation, group }: Moved) {
       for (const id of Object.keys(state.shares).map(Number)) if (!contacts || contacts.some((p) => p.id === id)) loadShare(id, true)
     })
   }
-  if (area === "conversations") open.forEach(newer)
   if (area === "agents") open.filter((k) => k.startsWith("a:")).forEach(newer)
 }
 // What was fetched in the last second, and whether it changed again since.
@@ -1404,6 +1448,8 @@ function begin(account: Account, isNew = false) {
   for (const key of Object.keys(fetchers) as ListKey[]) load(key)
   loadRequests()
   loadPrograms()
+  settled = undefined
+  void wipe()
   startPolling()
   sendAllWaiting()
 }

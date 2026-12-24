@@ -3,7 +3,7 @@ import { Ban, Flag, Search, UserMinus, type LucideIcon } from "lucide-react"
 import { seek } from "@/chat/pick"
 import { contactOf, dataOf, isBlocked, nameOf, peerOf, unblock } from "@/data/store"
 import { t } from "@/i18n"
-import { chatPath, goUp, navigate } from "@/lib/router"
+import { cameFrom, chatPath, goUp, navigate, placeOf } from "@/lib/router"
 import { B, Copied } from "@/ui/bits"
 import { Item } from "@/ui/frame"
 import { I } from "@/ui/icons"
@@ -18,8 +18,9 @@ type Does = { key: string; icon: ReactNode; name: string; run: () => void; red?:
 /** What can be done with someone: lines of a menu, or the last rows of their page on a phone. */
 export function PersonMenu({ s, dev, id }: View & { id: number }): ReactNode {
   const name = nameOf(s, id) ?? String(id), blocked = isBlocked(s, id), icon = (of: LucideIcon) => <I of={of} size={18} />, key = `person:${id}`
-  // Someone who isn't a contact is reported from a group we share.
-  const group = contactOf(s, id) ? undefined : dataOf(s.groups)?.find((g) => g.members.some((m) => m.id === id))?.id
+  // Opened from a group, they are reported for what they say in that one; who isn't a contact, for one we share.
+  const from = cameFrom(), there = from && placeOf(from)?.group, both = dataOf(s.groups)?.filter((g) => g.members.some((m) => m.id === id)) ?? []
+  const group = (both.find((g) => g.id === there) ?? (contactOf(s, id) ? undefined : both[0]))?.id
   const chat = dev === "p" ? peerOf(s, id)?.id : undefined
   const acts: Does[] = [
     ...(chat === undefined ? [] : [{ key: "seek", icon: icon(Search), name: t("Search here"), run: () => (goUp(chatPath(`c:${chat}`)), seek(`c:${chat}`)) }]),

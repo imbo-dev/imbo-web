@@ -85,6 +85,8 @@ export function navigate(to: string, opts: { replace?: boolean } = {}) {
   history[instead ? "replaceState" : "pushState"]({ n: nth() + (instead ? 0 : 1), from: opts.replace ? entry()?.from : location.pathname }, "", to)
   dispatchEvent(new PopStateEvent("popstate"))
 }
+/** What this page was opened from. */
+export const cameFrom = () => entry()?.from
 /** Up to `to`: the browser's Back when it came from there. */
 export function goUp(to: string) {
   if (after) after.push(() => goUp(to))

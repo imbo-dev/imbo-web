@@ -1,4 +1,4 @@
-import type { Accepted, Account, AccountRef, Activity, AdminAccount, AdminAccountsPage, AgentRef, Ask, Banned, Block, Change, Channels, Contact, ContactShare, Conversation, ConversationPrefs, Device, Ending, FileRef, Folders, Found, Forward, Forwarded, Group, GroupHit, GroupLink, Job, LinkPreview, Me, Message, MessagesPage, MyAgent, Opened, Pixels, Program, ProgramPage, Receipt, Report, ReportReason, ReportsPage, Request, Resolved, Sent, SentRequest, ShareLevel, Spawn, Stats, TopicDraft, Uploaded, WebLogin } from "./contract"
+import type { Accepted, Account, AccountRef, Activity, AdminAccount, AdminAccountsPage, AgentRef, Ask, Banned, Block, Change, Channels, Contact, ContactShare, Conversation, ConversationPrefs, Device, Ending, FileRef, Folders, Found, Forward, Forwarded, Group, GroupHit, GroupLink, Job, LinkPreview, Me, Message, MessagesPage, MyAgent, NewMessages, Opened, Pixels, Program, ProgramPage, Receipt, Report, ReportReason, ReportsPage, Request, Resolved, Sent, SentRequest, ShareLevel, Spawn, Stats, TopicDraft, Uploaded, WebLogin } from "./contract"
 import { currentLang, t, type Key } from "@/i18n"
 
 /** Which messages to fetch: the newest page by default, or only those before or after a message number. */
@@ -110,6 +110,8 @@ export type DataLayer = {
   agentMessages(agentId: string, page?: Page): Promise<MessagesPage>
   /** API-098: where a message went and which of those have read it. */
   receipts(messageId: number): Promise<Receipt[]>
+  /** API-CHANNEL-020, for who deleted their account after message `after`; without one, only the number to ask from next. */
+  deletedSince(after?: number): Promise<NewMessages>
   contacts(): Promise<Contact[]>
   /** Who has this account ID or email. */
   findAccount(q: string): Promise<Found>
@@ -278,14 +280,19 @@ const COMMON: Record<string, Key> = {
   "/errors/code-expired": "This code is more than 10 minutes old and no longer works.",
   "/errors/code-locked": "Five wrong tries. This code no longer works.",
   "/errors/email-taken": "That email is already used by another Imbo account.",
+  "/errors/email-send-failed": "The code couldn't be emailed. Try again in a minute.",
+  "/errors/channels-changed": "The channels just changed. Try again.",
 }
 
 /** The server says there is no such thing any more, or not for me; asking again won't help. */
 export const isOver = (e: unknown) => e instanceof ApiError && e.status >= 400 && e.status < 500 && e.status !== 429
 
+/** The server's own words for a refusal, in Chinese where `COMMON` has it. */
+export const worded = (type: string, words: string) => (currentLang() === "zh" && COMMON[type] ? t(COMMON[type]) : words)
+
 /** What to tell the person: the server's own wording (problem+json `detail`), in Chinese where `COMMON` has it, or the no-answer line. */
 export function messageOf(e: unknown) {
   if (!(e instanceof ApiError)) return noAnswer()
   if (e.left) return e.left === 1 ? t("That's not it. One more try.") : t("That's not it. {n} more tries.", { n: e.left })
-  return currentLang() === "zh" && COMMON[e.type] ? t(COMMON[e.type]) : e.message
+  return worded(e.type, e.message)
 }

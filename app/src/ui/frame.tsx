@@ -4,7 +4,7 @@ import { onForget } from "@/data/store"
 import { t } from "@/i18n"
 import { B, Ghost, Key, nudge, Offline, Slot, Swap, useHeight } from "./bits"
 import { I } from "./icons"
-import { clearToast, closeMenu, closeSheet, getUi, setUi, useUi } from "./state"
+import { clearToast, closeMenu, closeSheet, getUi, setUi, useBand, useUi } from "./state"
 
 // What things stand in: menus, dialogs, sheets, the rows of a settings page, the card that asks once more.
 
@@ -108,10 +108,12 @@ const STOPS = 'button:not(:disabled):not([tabindex="-1"]), input:not(:disabled),
 const traps: HTMLElement[] = []
 /** Tab stays inside while it is open, and goes back to where it was after. `first`: on a wide window what is written in first gets the cursor. */
 export function useTrap(ref: RefObject<HTMLElement | null>, first = true) {
+  // Looked at before what is in it is drawn: a box in it may take the cursor as it comes.
+  const [from] = useState(() => document.activeElement as HTMLElement | null)
   useEffect(() => {
-    const el = ref.current!, from = document.activeElement as HTMLElement | null
+    const el = ref.current!
     traps.push(el)
-    if (!el.contains(from)) (first ? (el.querySelector<HTMLElement>("[data-first]") ?? el) : el).focus({ preventScroll: true })
+    if (!el.contains(document.activeElement)) (first ? (el.querySelector<HTMLElement>("[data-first]") ?? el) : el).focus({ preventScroll: true })
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Tab" || traps.at(-1) !== el) return
       const all = [...el.querySelectorAll<HTMLElement>(STOPS)].filter((x) => x.getClientRects().length && !x.closest("[inert]"))
@@ -126,7 +128,7 @@ export function useTrap(ref: RefObject<HTMLElement | null>, first = true) {
       traps.splice(traps.indexOf(el), 1)
       if (from?.isConnected) from.focus({ preventScroll: true })
     }
-  }, [ref, first])
+  }, [ref, first, from])
 }
 const lost = () => !document.activeElement || document.activeElement === document.body || !!document.activeElement.closest("[inert]")
 /** A question that stands in for the key it came from: that key's focus goes to its way out, and back to the key after. */
@@ -337,3 +339,11 @@ export function Toast() {
     </div>
   ) : null
 }
+
+/** Closes the column beside a chat where it lies over the chat, and so over the key that opened it. */
+export const CloseOver = () =>
+  useBand() !== "full" && (
+    <Ghost label={t("Close")} onClick={() => setUi({ over: null })}>
+      <I of={X} size={18} />
+    </Ghost>
+  )

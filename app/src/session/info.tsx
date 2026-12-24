@@ -8,7 +8,7 @@ import { navigate, setPath, talkPath } from "@/lib/router"
 import { doingOf, waitLine } from "@/lib/session-line"
 import { Bones, CopyKey, Failed, Fold, Ghost, Key } from "@/ui/bits"
 import { TalkFace, Tile } from "@/ui/faces"
-import { Line } from "@/ui/frame"
+import { CloseOver, Line } from "@/ui/frame"
 import { I } from "@/ui/icons"
 import type { View } from "@/ui/props"
 import { getUi, openSheet, setUi } from "@/ui/state"
@@ -83,6 +83,7 @@ export function Info({ s, u, x }: View & { x: MyAgent }): ReactNode {
         <span className="bar-t">
           <b>{t("Session details")}</b>
         </span>
+        <CloseOver />
       </header>
       <div className="info">
         <div className="info-top">

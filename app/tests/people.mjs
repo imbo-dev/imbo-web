@@ -1,96 +1,9 @@
 // Groups, channels, contacts, settings, reports and the admin pages; how to run it is in kit.mjs. Each part goes on from what
 // `stage.py up` made and from nothing else: what it changes is a group or an account it made itself, and it can run again.
 import fs from "node:fs"
-import os from "node:os"
 import path from "node:path"
+import { api, channel, channelMenu, codes, field, friends, gone, group, groupMenu, idOf, inside, LATE, named, newCode, none, one, person, press, rail, server, signs, stays, tmp, top } from "./acts.mjs"
 import { at, expects, going, kept, L, once, rest, run, sees, stage, step, until, visit } from "./kit.mjs"
-
-const server = process.env.WEB_ORIGIN ?? "http://localhost:5190"
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "imbo-people-"))
-process.on("exit", () => fs.rmSync(tmp, { recursive: true, force: true }))
-
-// ── People and groups of a part's own ────────────────────────────────────────
-
-/** Any call, as someone's App. */
-const api = (who, method, to, body) => JSON.parse(stage("api", who, method, to, ...(body ? [JSON.stringify(body)] : [])))
-/** The codes sent to them so far. */
-const codes = (who) => [...fs.readFileSync(`${L}/server.log`, "utf8").matchAll(/mail-log-only code=(\d{6}) email=(\S+)$/gm)].filter((m) => m[2] === `${who}@imbo.test`).map((m) => m[1])
-async function newCode(who, was) {
-  for (let i = 0; i < 80 && codes(who).length === was; i++) await rest(100)
-  return codes(who).at(-1)
-}
-async function post(to, body) {
-  const r = await fetch(server + to, { method: "POST", headers: { "content-type": "application/json", "imbo-api": "2" }, body: JSON.stringify(body) })
-  if (!r.ok) throw new Error(`${to}: ${r.status}`)
-  return r.json()
-}
-/** Signs them in at `to` without a page: as an App, or as a computer. */
-async function signs(who, to, more) {
-  const was = codes(who).length, email = `${who}@imbo.test`
-  await post("/v1/auth/code", { email })
-  return post(to, { email, code: await newCode(who, was), ...more })
-}
-const made = {}
-const named = (who) => who[0].toUpperCase() + who.slice(1)
-const idOf = (who) => made[who] ?? kept().people[who]
-/** Someone new, by the name `visit` knows them by. */
-async function person(first) {
-  const who = first + once
-  made[who] = (await signs(who, "/v1/app/session", { name: named(who), platform: "ios" })).account.id
-  return who
-}
-/** The two are contacts: each asked the other. */
-function friends(one, other) {
-  api(one, "POST", "/v1/contacts/requests", { account_id: idOf(other) })
-  api(other, "POST", "/v1/contacts/requests", { account_id: idOf(one) })
-}
-/** A new group of someone's, with contacts and sessions of theirs in it. */
-function group(who, name, others = [], sessions = []) {
-  const { group: g } = api(who, "POST", "/v1/groups", { name, sessions })
-  for (const other of others) {
-    api(who, "POST", `/v1/groups/${g.id}/invites`, { account_id: idOf(other) })
-    const r = api(other, "GET", "/v1/requests").requests.find((r) => r.kind === "group" && r.group.id === g.id)
-    api(other, "POST", `/v1/requests/${r.id}/accept`, {})
-  }
-  return g
-}
-const channel = (who, g, name, sessions = []) => api(who, "POST", `/v1/groups/${g.id}/channels`, { name, sessions }).conversation.id
-
-// ── On a page ────────────────────────────────────────────────────────────────
-
-/** A page of someone's, signed in. */
-async function inside(who, more) {
-  const v = await visit(who, more)
-  await v.enter()
-  return v
-}
-/** The key called just that; of two the last one, as a question comes after the key that asks it. */
-const press = (v, name) => v.page.getByRole("button", { name, exact: true }).last()
-const field = (v, name) => v.page.getByLabel(name, { exact: true }).last()
-const one = (v, role, name, more) => v.page.getByRole(role, { name, ...more }).last()
-const rail = (v, name) => v.page.getByRole("navigation", { name: "Go to" }).getByRole("button", { name })
-const gone = (x, timeout) => x.first().waitFor({ state: "hidden", timeout })
-/** An open page is told of what others do, and looks by itself every 10 s where it isn't. */
-const LATE = 15_000
-/** Where the top of something is once it has come to rest, in whole pixels. */
-async function top(x) {
-  let was, now = -1
-  await until("it stands still", async () => ((was = now), (now = Math.round((await x.boundingBox()).y)), was === now))
-  return now
-}
-/** Says why something is refused without moving what is under it. */
-async function stays(x, does) {
-  const was = await top(x)
-  await does()
-  if ((await top(x)) !== was) throw new Error(`it went from ${was} to ${await top(x)}`)
-}
-async function none(x) {
-  if (await x.count()) throw new Error(`still there: ${x}`)
-}
-/** Opens the menu of a channel, by its row. */
-const channelMenu = (v, name) => v.key(`Channel ${name}`).click({ button: "right" })
-/** Opens the menu of the group that is open, by its name over the channels. */
-const groupMenu = (v, name) => one(v, "region", name).getByRole("button", { name: new RegExp(`^${name}`) }).click()
 
 await run({
   // ── Groups ─────────────────────────────────────────────────────────────────

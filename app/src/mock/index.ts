@@ -269,6 +269,7 @@ export const mock: DataLayer = {
   cancelSpawn: (id) => answer(() => Object.assign(spawns.get(id)!, { state: "failed", reason: "canceled" })),
   agentMessages: (id, p) => slowly(() => page(w.messages.filter((m) => m.from.agent?.id === id || m.to?.id === id), p)),
   receipts: (id) => answer(() => seenBy(w.messages.find((m) => m.id === id)!), 200),
+  deletedSince: () => answer(() => ({ messages: [], next: 0, more: false, deleted_accounts: [] })),
   contacts: () => answer(() => w.contacts),
   findAccount: (q) =>
     answer(() => {

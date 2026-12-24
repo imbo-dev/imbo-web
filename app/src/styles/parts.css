@@ -87,7 +87,7 @@ span:has(> .switch) { display: grid; }
 .ses.is-on { background: var(--semantic-color-surface-selected) !important; --face: var(--semantic-color-surface-selected); font-weight: 600; } .ses.is-on small { font-weight: 400; }
 .fold { display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px 0 16px !important; border-radius: var(--semantic-radius-sm); font-size: var(--t-sub); color: var(--semantic-color-text-tertiary) !important; }
 .ask { margin: 2px 2px 12px; padding: 12px; font-size: var(--t-body); }
-.ask-h { display: flex; gap: 10px; align-items: center; } .ask .avatar { background: var(--semantic-color-surface-background); } .ask-h span { display: grid; line-height: 1.4; } .ask p { margin: 8px 0 12px; color: var(--semantic-color-text-secondary); line-height: 1.6; } .ask-b { display: flex; gap: 8px; }
+.ask-h { display: flex; gap: 10px; align-items: center; } :is(.ask, .found) .avatar { background: var(--semantic-color-surface-background); } .ask-h span { display: grid; line-height: 1.4; } .ask p { margin: 8px 0 12px; color: var(--semantic-color-text-secondary); line-height: 1.6; } .ask-b { display: flex; gap: 8px; }
 
 /* 消息 */
 .thread { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; }

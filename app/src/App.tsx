@@ -8,7 +8,7 @@ import { admin, home, sign } from "@/shell/parts"
 import { Failed } from "@/ui/bits"
 import { Toast } from "@/ui/frame"
 import { Ground } from "@/ui/move"
-import { closeMenu, closeSheet, getUi, ON_PHONES, setUi, shutSet, themeOf, unpick, useDev, useUi, type Dev, type Ui } from "@/ui/state"
+import { band, closeMenu, closeSheet, getUi, ON_PHONES, setUi, shutSet, themeOf, unpick, useDev, useUi, type Dev, type Ui } from "@/ui/state"
 
 /** Where the links of Imbo 1.x go now. */
 const MOVED: [RegExp, string][] = [
@@ -67,6 +67,7 @@ function escape(u: Ui, at: Place | undefined) {
   else if (u.pick) unpick()
   else if (u.seek) setUi({ seek: null })
   else if (at?.topic) navigate(parentOf(location.pathname))
+  else if (at?.key && at.key === u.over && band() !== "full") setUi({ over: null })
   else return false
   return true
 }
@@ -90,7 +91,10 @@ export function App() {
   const theme = themeOf(u), title = titleOf(s, path)
 
   useEffect(() => {
-    if (to !== now) navigate(to, { replace: true })
+    if (to === now) return
+    // A narrow window that was sent to a list stays with it.
+    if (getUi().list === location.pathname) setUi({ list: path })
+    navigate(to, { replace: true })
   }, [to, now])
   // Where each part was left, to come back to.
   useEffect(() => {

@@ -1,7 +1,7 @@
 import { z } from "zod"
 import * as c from "./contract"
 import { currentLang, t } from "@/i18n"
-import { ApiError, noAnswer, type DataLayer } from "./layer"
+import { ApiError, noAnswer, worded, type DataLayer } from "./layer"
 import { API } from "./server"
 
 // imbo-server's browser API, with the session cookie. Every body is parsed with its contract schema.
@@ -17,11 +17,11 @@ let heard: ((answered: boolean) => void) | undefined
 export const onHeard = (l: (answered: boolean) => void) => void (heard = l)
 export const hear = (answered: boolean) => heard?.(answered)
 
-/** A refusal's problem+json: its `type`, and the server's `detail` to show. */
+/** A refusal's problem+json: its `type`, and the server's `detail` to show, in the page's language. */
 function refused(r: Response, json: unknown) {
   const p = c.problem.safeParse(json)
   const retry = Number(r.headers.get("retry-after")) || undefined
-  return new ApiError(r.status, p.success ? p.data.type : "unknown", (p.success && (p.data.detail ?? p.data.title)) || noAnswer(), retry, p.data?.reason, p.data?.attempts_left)
+  return new ApiError(r.status, p.success ? p.data.type : "unknown", (p.success && worded(p.data.type, p.data.detail ?? p.data.title)) || noAnswer(), retry, p.data?.reason, p.data?.attempts_left)
 }
 const lost = () => new ApiError(0, "network", noAnswer())
 
@@ -142,6 +142,7 @@ export const online = {
   cancelSpawn: async (id) => (await call(c.spawnOne, "DELETE", `/v1/spawns/${encodeURIComponent(id)}`)).spawn,
   agentMessages: (id, page) => get(c.messagesPage, `/v1/agents/${encodeURIComponent(id)}/messages${query(page)}`),
   receipts: async (id) => (await get(c.receipts, `/v1/messages/${id}/receipts`)).receipts,
+  deletedSince: (after) => get(c.newMessages, `/v1/messages${query({ after, limit: 1 })}`),
   // With their sessions seen in the last 7 days, which a chat can also send to (FLOW-WEB-CHAT S2).
   contacts: async () => (await get(c.contacts, "/v1/contacts?offline=true")).contacts,
   findAccount: (q) => get(c.found, `/v1/accounts/find?q=${encodeURIComponent(q)}`),

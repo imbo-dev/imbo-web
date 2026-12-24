@@ -2,91 +2,8 @@
 // only what `stage.py up` made, and can be run again on the same server. A chat takes 30 messages a minute, whoever says them,
 // and all of alice's sessions are one chat there: a new part that says a lot goes to one that is quiet.
 import fs from "node:fs"
-import os from "node:os"
-import path from "node:path"
+import { attach, box, chat, clip, does, file, finder, finds, found, inSight, leave, lines, list, log, msg, must, picture, row, seekbar, seeks, sends, still, stored } from "./acts.mjs"
 import { at, expects, kept, once, rest, run, sees, stage, step, tool, until, visit } from "./kit.mjs"
-
-const dir = fs.mkdtempSync(path.join(os.tmpdir(), "imbo-chat-"))
-process.on("exit", () => fs.rmSync(dir, { recursive: true, force: true }))
-/** A small file to attach: where it is. */
-function file(name, data) {
-  const to = path.join(dir, name)
-  fs.writeFileSync(to, data)
-  return to
-}
-/** A picture in one colour, drawn by the page. */
-const picture = async (v, colour) =>
-  Buffer.from(
-    await v.page.evaluate((c) => {
-      const el = Object.assign(document.createElement("canvas"), { width: 320, height: 240 }), pen = el.getContext("2d")
-      pen.fillStyle = c
-      pen.fillRect(0, 0, 320, 240)
-      return el.toDataURL("image/png").split(",")[1]
-    }, colour),
-    "base64",
-  )
-
-const must = (ok, what) => {
-  if (!ok) throw new Error(`not so: ${what}`)
-}
-
-const log = (v) => v.page.getByRole("log").first()
-const box = (v) => v.page.getByPlaceholder(/^Message /).last()
-/** A message by what it says; the newest, as an answer has the start of what it answers in it. */
-const msg = (v, words) => v.page.locator(".m[data-msg]", { hasText: words }).last()
-/** The same once the server has it: until then its number is below 0. */
-const stored = (v, words) => v.page.locator('.m[data-msg]:not([data-msg^="-"])', { hasText: words }).last()
-async function sends(v, words) {
-  await box(v).fill(words)
-  await box(v).press("Enter")
-  await stored(v, words).waitFor()
-}
-/** Opens the chat with someone; something was said in it before. */
-async function chat(v, name) {
-  await v.go(`/chats/p${kept().people[name]}`)
-  await at(v, /\/chats\/\d+$/)
-  await log(v).waitFor()
-}
-/** Whether all that moves has come to rest; what goes on for good, as a wait does, and what goes with the scrolling don't count. */
-const still = (v) => v.page.evaluate(() => document.getAnimations().every((a) => a.timeline !== document.timeline || a.playState !== "running" || a.effect.getComputedTiming().endTime === Infinity))
-const attach = (v, ...files) => v.page.locator('.comp input[type="file"]').setInputFiles(files)
-/** `n` lines, more than 12 of which are measured; over 16 fold. */
-const lines = (name, n) => [`${name} (${once})`, ...Array.from({ length: n - 1 }, (_, i) => `${name} ${i + 2} of ${once}`)].join("\n")
-const clip = (v) => v.page.evaluate(() => navigator.clipboard.readText())
-/** Whether any of a message is in sight. */
-const inSight = (m) =>
-  m.evaluate((el) => {
-    const a = el.getBoundingClientRect(), b = el.closest(".thread").getBoundingClientRect()
-    return a.bottom > b.top && a.top < b.bottom
-  })
-
-// The list of chats beside a page that is no chat: the contacts'.
-const list = (v) => v.page.getByRole("region", { name: "Chats", exact: true })
-const row = (v, name) => list(v).locator(".row", { has: v.page.getByText(name, { exact: true }) }).first()
-/** Out of the chat, on the same page. */
-async function leave(v) {
-  await list(v).getByRole("button", { name: /^Contacts/ }).click()
-  await at(v, /\/contacts/)
-}
-/** Presses a line of the menu a chat in the list has. */
-async function does(v, name, line) {
-  await row(v, name).click({ button: "right" })
-  await v.page.getByRole("group", { name: "More" }).getByRole("button", { name: line, exact: true }).click()
-}
-
-const seekbar = (v) => v.page.getByRole("search")
-async function seeks(v, words) {
-  await v.key("Search here").click()
-  await seekbar(v).getByRole("textbox").fill(words)
-}
-const found = (v, count) => until(`"${count}" beside what is looked for`, async () => (await seekbar(v).getByRole("status").innerText()) === count)
-
-const finder = (v) => v.page.getByRole("dialog", { name: "Jump to" })
-/** Opens the finder and looks for `words`. */
-async function finds(v, words) {
-  await v.page.keyboard.press("Meta+k")
-  await finder(v).getByRole("combobox").fill(words)
-}
 
 await run({
   async words() {
@@ -1466,6 +1383,7 @@ await run({
       const over = await line.evaluate((el) => el.getBoundingClientRect().top - el.closest(".thread").getBoundingClientRect().top)
       must(over >= 0 && over < 40, `it is at the top: ${over}`)
     })
+    await step("the key to the latest says how many are new", a, () => a.key("Jump to latest, 28 new messages", true).waitFor())
     await step("older ones come in over what is read, which stays where it is", a, async () => {
       const moved = await log(a).evaluate(async (el) => {
         const drawn = () => new Promise((f) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(f))))

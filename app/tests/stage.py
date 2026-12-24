@@ -11,6 +11,10 @@
     python3 tests/stage.py closed "Old checks"     # a Codex session of alice's that is over
     python3 tests/stage.py many bob 40             # that many more sessions of someone's
     python3 tests/stage.py job                     # a program hands over a job, which asks something
+    python3 tests/stage.py cli alice inbox         # any imbo command on someone's computer
+    python3 tests/stage.py speaks "Release notes" channel "text"    # one of alice's sessions, into a conversation or to a session
+    python3 tests/stage.py hears bob "claude-code:<session ID>"     # what that session of theirs gets when it asks for its messages
+    python3 tests/stage.py ago 12 30               # as if message 12 was said 30 hours earlier
     python3 tests/stage.py down
 
 Reads IMBO_TEST_HOME (short, /tmp/…), IMBO_TEST_PORT, WEB_ORIGIN (where the page is open) and IMBO_SCRIPTS (the
@@ -138,10 +142,16 @@ def code(email):
 
 
 def say(who, to, *words):
-    """From someone, to `c<conversation>`, `a<agent ID>`, an account ID, or a name in stage.json."""
+    """From someone, to `c<conversation>`, an account ID, `<account ID>/<short ID of a session>`, or a name in stage.json."""
     k = json.load(open(KEPT))
     to = f"c{k[to]}" if to in k else str(k["people"].get(to, to))
     print(send(app(who), to, " ".join(words)))
+
+
+def burst(who, to, n, *words):
+    """The same as `say`, `n` of them at once, numbered from 1."""
+    for i in range(int(n)):
+        say(who, to, *words, str(i + 1))
 
 
 def reply(title, *words):
@@ -150,6 +160,34 @@ def reply(title, *words):
     alice = app("alice")
     a = next(a for a in do("GET", "/v1/agents", alice)["agents"] if a["id"] == k["agents"][title])
     print(json.dumps(a), send(computer("alice"), str(k["people"]["alice"]), " ".join(words), actor=a["session_id"]))
+
+
+def speaks(title, to, *words):
+    """From one of alice's sessions, to what `say` takes."""
+    k, alice = json.load(open(KEPT)), app("alice")
+    to = f"c{k[to]}" if to in k else str(k["people"].get(to, to))
+    a = next(a for a in do("GET", "/v1/agents", alice)["agents"] if a["id"] == k["agents"][title])
+    # A session only speaks where it read what is there.
+    seen = {"seen": do("GET", f"/v1/conversations/{to[1:]}/messages", alice)["messages"][-1]["id"]} if to[0] == "c" else {}
+    print(send(computer("alice"), to, " ".join(words), actor=a["session_id"], **seen))
+
+
+def cli(who, *args):
+    print(P.imbo(who, *args)[1])
+
+
+def hears(who, session):
+    tool, at = session.split(":", 1)
+    was = next((a for a in do("GET", "/v1/agents", app(who))["agents"] if a["session_id"] == at and a["online"]), None)
+    print(subprocess.run([sys.executable, f"{SCRIPTS}/mcp-call.py", f"{L}/{who}", "inbox", "{}", "--session", session], capture_output=True, text=True, timeout=60).stdout)
+    # Asking for them says again that it is there, and says no title.
+    if was:
+        P.imbo(who, "dev", "fake-session", at, "--title", was["title"], "--tool", tool)
+
+
+def ago(message, hours):
+    port = open(f"{L}/server/pg/pgdata/postmaster.pid").read().splitlines()[3].strip()
+    subprocess.run(["psql", "-qX", f"postgres://postgres@127.0.0.1:{port}/postgres", "-c", f"UPDATE messages SET created_at = created_at - interval '{int(hours)} hours' WHERE id = {int(message)}"], check=True)
 
 
 def closed(title):
