@@ -59,7 +59,7 @@ node site/scripts/smoke.mjs
 - [ ] 推主仓 `imbo` 的 `v2.0.0-rc.1`、`v2.0.0` 标签之前，在主仓跑一次 `scripts/notes-check.sh`，打出「No comments left」才推：README 中英两份和 `docs/release/` 里不能留一条 `<!-- … -->`，里面写着内部分支名，推上去谁都看得到。功能合了的照注释放出来，没合的整条删掉（A）
 - [ ] 在 `main` 上 `git merge --ff-only v2`，把 `main` 快进到 `v2`，推到 GitHub。官网和网页端都在 `v2` 里（A）
 - [ ] `site/src/config/links.ts` 的 `lawDate` 写成当天，照 `December 23, 2026` 这个写法，去掉「占位」（A）
-- [ ] `site/public/.well-known/assetlinks.json` 加上安卓新钥匙的指纹。老的留着，装着旧包的手机点邀请链接还靠它（A）
+- [x] `site/public/.well-known/assetlinks.json` 加上安卓新钥匙的指纹。老的留着，装着旧包的手机点邀请链接还靠它（A）
 - [ ] 手机 App 退出登录后留不留聊天记录、会不会自己下载文件，照要上线的那版写：`site/src/legal/privacy.html` 第 7、8 节，`site/src/copy/` 两种语言的「能传文件吗」，`site/src/pages/llms.txt.ts` 的 Storage 一条（A）
 - [ ] 下载页上「登录」「接上工具」两步的截图和要上线的桌面端一样，不一样就重拍 `site/src/assets/download/step-*`（A）
 - [ ] `site/scripts/try-docs.py` 对着要上线的那版服务端把接入说明的代码中英各跑一遍，用法在它开头（A）

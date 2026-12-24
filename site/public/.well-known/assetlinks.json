@@ -5,7 +5,8 @@
       "namespace": "android_app",
       "package_name": "dev.imbo.app",
       "sha256_cert_fingerprints": [
-        "FA:C6:17:45:DC:09:03:78:6F:B9:ED:E6:2A:96:2B:39:9F:73:48:F0:BB:6F:89:9B:83:32:66:75:91:03:3B:9C"
+        "FA:C6:17:45:DC:09:03:78:6F:B9:ED:E6:2A:96:2B:39:9F:73:48:F0:BB:6F:89:9B:83:32:66:75:91:03:3B:9C",
+        "F8:46:59:86:52:60:AA:B0:D7:8D:C5:CF:31:0F:60:A7:32:52:83:DD:BE:5E:BC:0E:CB:B2:F4:01:C3:19:87:E4"
       ]
     }
   }
