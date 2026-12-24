@@ -288,7 +288,7 @@ const COMMON: Record<string, Key> = {
   "/errors/signup-closed": "This email can't sign up yet.",
   "/errors/code-invalid": "That code isn't right.",
   "/errors/invalid-name": "That name can't be used. Try another.",
-  "/errors/image-invalid": "Imbo can't read that image. Pick a JPEG or PNG.",
+  "/errors/image-invalid": "This file can't be used as a picture. Choose a JPEG, PNG, WebP or GIF image.",
   "/errors/body-invalid": "Nothing written, or it's too long.",
   "/errors/file-too-large": "The file is too big.",
   "/errors/file-expired": "This file expired.",

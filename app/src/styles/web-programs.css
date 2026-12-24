@@ -27,3 +27,6 @@
 .phone .set-c .sub-l .line.is-low > .line-t > b { word-break: keep-all; text-wrap: balance; }
 /* 一排只差最后几个字的电脑名，折行写全 */
 .line:has(> .pr-step) > .line-t { padding-block: 6px; } .line:has(> .pr-step) > .line-t b { white-space: normal; overflow-wrap: anywhere; }
+.pr-dir { display: inline-block; max-width: 100%; overflow-wrap: anywhere; vertical-align: top; }
+/* 换上的图铺满那块圆角方块 */
+.tile.is-app > img { width: 100%; height: 100%; border-radius: inherit; }

@@ -5,6 +5,7 @@ import { t } from "@/i18n"
 import { groupPath, navigate } from "@/lib/router"
 import { useOwnPicture } from "@/lib/useObjectUrl"
 import { Copied, CopyKey, Ghost, Key, Oops, sideOf, Spin, Swap, useTry, YesNo } from "@/ui/bits"
+import { usePicture } from "@/ui/crop"
 import { Avatar, Place } from "@/ui/faces"
 import { I } from "@/ui/icons"
 import { copy, toast } from "@/ui/state"
@@ -59,7 +60,7 @@ const Go = ({ children, ...of }: React.ComponentProps<typeof Key>) => (
 const go = (run: () => void) => (e: FormEvent) => (e.preventDefault(), run())
 
 function Name({ f }: { f: Flow }) {
-  const src = useOwnPicture(f.face).src, pick = useRef<HTMLInputElement>(null), name = f.name.trim()
+  const src = useOwnPicture(f.face).src, pick = usePicture((face) => f.set({ face, hop: f.hop + 1 }), true), name = f.name.trim()
   return (
     <form noValidate onSubmit={go(() => void f.named())}>
       <div className="hi-faces" role="radiogroup" aria-label={t("Profile photo")}>
@@ -67,21 +68,21 @@ function Name({ f }: { f: Flow }) {
           <Avatar name={name || "?"} size={60} />
         </button>
         {src ? (
-          <button type="button" role="radio" aria-checked aria-label={t("Chosen photo")} className="focus-ring" onClick={() => pick.current!.click()}>
+          <button type="button" role="radio" aria-checked aria-label={t("Chosen photo")} className="focus-ring" onClick={pick.ask}>
             <Avatar name={name} src={src} size={60} />
           </button>
         ) : (
-          <button type="button" className="hi-pick state-layer focus-ring" aria-label={t("Choose a photo")} title={t("Choose a photo")} onClick={() => pick.current!.click()}>
-            <I of={ImagePlus} size={22} />
+          <button type="button" className="hi-pick state-layer focus-ring" aria-label={t("Choose a photo")} title={t("Choose a photo")} onClick={pick.ask}>
+            {pick.busy ? <Spin size={22} /> : <I of={ImagePlus} size={22} />}
           </button>
         )}
-        <Photo pick={pick} f={f} />
+        {pick.input}
       </div>
       <label className={`well focus-ring is-field ${f.err ? "is-err" : ""}`}>
         <input data-first autoFocus aria-label={t("Name")} placeholder={t("Name")} autoComplete="nickname" value={f.name} onChange={(e) => f.set({ name: e.target.value, err: undefined })} />
       </label>
-      <Hint k={f.err ? `e${f.no}` : ""} bad={!!f.err}>
-        {f.err?.text ?? t("You can change your name and picture at any time.")}
+      <Hint k={f.err ? `e${f.no}` : (pick.why ?? "")} bad={!!(f.err ?? pick.why)}>
+        {f.err?.text ?? pick.why ?? t("You can change your name and picture at any time.")}
       </Hint>
       <Go type="submit" busy={f.busy}>
         {t("Use this")}
@@ -89,19 +90,6 @@ function Name({ f }: { f: Flow }) {
     </form>
   )
 }
-export const Photo = ({ pick, f }: { pick: React.RefObject<HTMLInputElement | null>; f: Flow }) => (
-  <input
-    ref={pick}
-    type="file"
-    hidden
-    accept="image/*"
-    onChange={(e) => {
-      const face = e.target.files?.[0]
-      e.target.value = ""
-      if (face) f.set({ face, hop: f.hop + 1 })
-    }}
-  />
-)
 /** What others see of me in a chat. */
 function Seen({ f }: { f: Flow }) {
   const src = useOwnPicture(f.face).src, name = f.name.trim()

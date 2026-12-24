@@ -5,17 +5,17 @@ import { joinLink, mailDownloadLink } from "@/data/store"
 import { t } from "@/i18n"
 import { goUp, groupPath, navigate } from "@/lib/router"
 import { useOwnPicture } from "@/lib/useObjectUrl"
-import { B, Copied, Edges, Key, Stay, Swap, useTry, YesNo } from "@/ui/bits"
+import { B, Copied, Edges, Key, Spin, Stay, Swap, useTry, YesNo } from "@/ui/bits"
+import { usePicture } from "@/ui/crop"
 import { Avatar, Place } from "@/ui/faces"
 import { BottomSheet } from "@/ui/frame"
 import { I } from "@/ui/icons"
-import { attempt, copy } from "@/ui/state"
+import { attempt, copy, useUi } from "@/ui/state"
 import { Cast, Stills, type Aim, type Ball, type Face } from "./cast"
 import type { Flow } from "./flow"
 import { CodeHint, Codes, COMMAND, Hint, Lines, MailHint, Mark, over, Parts, WRITE_TO } from "./parts"
 import type { Invited } from "./sign"
 import { Laptop } from "./laptop"
-import { Photo } from "./wide"
 
 // Signing in on a phone (prototype/screens/p-welcome*.js): the two characters sit on what is to be filled in and walk along
 // with every step. Everything is laid out on a page 390 wide.
@@ -114,11 +114,11 @@ function Hi({ n }: { n: number }) {
   )
 }
 function Name({ f }: { f: Flow }) {
-  const src = useOwnPicture(f.face).src, pick = useRef<HTMLInputElement>(null), name = f.name.trim()
+  const src = useOwnPicture(f.face).src, pick = usePicture((face) => f.set({ face, hop: f.hop + 1 }), true), name = f.name.trim()
   return (
     <>
       <Head title={t("What's your name?")} />
-      <B cls="pw-face" aria-label={t("Choose a photo")} onClick={() => pick.current!.click()}>
+      <B cls="pw-face" aria-label={t("Choose a photo")} onClick={pick.ask}>
         {name || src ? (
           <Avatar name={name || "?"} src={src} size={112} />
         ) : (
@@ -127,16 +127,16 @@ function Name({ f }: { f: Flow }) {
           </span>
         )}
         <i>
-          <I of={Camera} size={17} />
+          {pick.busy ? <Spin size={17} /> : <I of={Camera} size={17} />}
         </i>
       </B>
-      <Photo pick={pick} f={f} />
+      {pick.input}
       <div className="pw-at" style={at(302)}>
         <label className={`well focus-ring is-field ${f.err ? "is-bad" : ""}`}>
           <input data-first autoFocus placeholder={t("Name")} aria-label={t("Name")} autoComplete="nickname" enterKeyHint="done" value={f.name} onChange={(e) => f.set({ name: e.target.value, err: undefined })} onKeyDown={(e) => e.key === "Enter" && !e.nativeEvent.isComposing && void f.named()} />
         </label>
-        <Hint k={f.err ? `e${f.no}` : ""} bad={!!f.err}>
-          {f.err?.text ?? t("You can change your name and picture at any time.")}
+        <Hint k={f.err ? `e${f.no}` : (pick.why ?? "")} bad={!!(f.err ?? pick.why)}>
+          {f.err?.text ?? pick.why ?? t("You can change your name and picture at any time.")}
         </Hint>
       </div>
     </>
@@ -414,7 +414,7 @@ export function Phone({ f, v, me, isNew, bye, done }: { f: Flow; v?: Invited; me
       <Stay on={server}>
         <Shell close={() => setServer(false)} />
       </Stay>
-      <Edges is={server ? "is-dim" : ""} />
+      <Edges is={useUi().crop ? "is-look" : server ? "is-dim" : ""} />
     </div>
   )
 }

@@ -17,7 +17,7 @@ type State = {
   mail: string
   code: string
   name: string
-  face?: File
+  face?: Blob
   busy?: boolean
   /** The code was right. */
   good?: boolean

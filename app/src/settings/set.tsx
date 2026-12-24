@@ -35,7 +35,7 @@ function Account({ s, dev }: View) {
   }
   return (
     <div className="set-c">
-      <Picture face={<Avatar name={me.name} src={me.avatar_url} size={76} />} change={t("Change picture")} has={!!me.avatar_url} tired={t("You've changed your photo too many times today. Try again tomorrow.")} onPick={setAvatar} onDrop={removeAvatar} />
+      <Picture face={<Avatar name={me.name} src={me.avatar_url} size={76} />} change={t("Change picture")} has={!!me.avatar_url} tired={t("You've changed your photo too many times today. Try again tomorrow.")} round onPick={setAvatar} onDrop={removeAvatar} />
       <NameField label={t("Name")} value={me.name} wrong={(name) => problem(nameSchema, name)} save={renameMe} />
       <div className="field">
         <span>{t("Account ID")}</span>

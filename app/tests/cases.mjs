@@ -2,7 +2,7 @@
 // case's number, `tc362`, and a step says which of the case's it is. Each part puts back what it changed of alice's.
 import fs from "node:fs"
 import path from "node:path"
-import { agent, ALL, api, attach, box, channel, chat, clear, clip, codes, does, done, dragged, fakes, ffmpeg, field, file, finder, finds, finger, flat, found, friends, gone, group, groupMenu, hand, idOf, inside, inSight, LATE, leave, lines, list, log, looked, MESSAGES, msg, must, named, night, none, NONE, one, opens, past, pastes, person, picture, press, rail, reach, refuses, row, seekbar, seeks, selects, sends, session, share, sideOf, sizeOf, small, still, stored, tmp, top, unfold, whole, zh } from "./acts.mjs"
+import { agent, ALL, api, attach, box, channel, chat, clear, clip, codes, does, done, dragged, fakes, ffmpeg, field, file, finder, finds, finger, flat, found, friends, gone, group, groupMenu, hand, idOf, inside, inSight, LATE, leave, lines, list, log, looked, MESSAGES, msg, must, named, night, none, NONE, one, opens, past, pastes, person, picture, press, puts, rail, reach, refuses, row, seekbar, seeks, selects, sends, session, share, sideOf, sizeOf, small, still, stored, tmp, top, unfold, whole, zh } from "./acts.mjs"
 import { at, chrome, expects, going, kept, L, once, rest, run, sees, stage, step, tool, tools, until, visit } from "./kit.mjs"
 
 /** A video the browser can't play; Safari plays what the others can't. */
@@ -828,7 +828,7 @@ await run({
     const f = await inside(fay), a = await inside("alice"), url = () => api(fay, "GET", "/v1/me").account.avatar_url
     await f.go("/settings/account")
     await press(f, "Change picture").waitFor()
-    await f.sheet().locator("input[type=file]").setInputFiles(file("fay.png", await picture(f, "#e00000")))
+    await puts(f, file("fay.png", await picture(f, "#e00000")))
     await until("fay has a picture", url)
     await step("1: her photo is on the image, not a gap", a, async () => {
       stage("say", fay, "alice", one_)
@@ -2329,6 +2329,286 @@ await run({
       await until("it is covered", async () => !(await seen()))
       await p.key("Back").click()
       await until("it is back", seen)
+    })
+  },
+
+  // ── A picture for someone (RULE-AVATAR-001) ────────────────────────────────
+
+  async avatar() {
+    const ann = await person("ann")
+    friends(ann, "alice")
+    const g = group(ann, `Faces ${once}`, ["alice"])
+    const v = await inside(ann), a = await inside("alice"), p = await inside(ann, hand), mine = "/settings/account", ours = `/groups/${g.id}/settings`
+    expects(v, /\/v1\/me\/avatar|ERR_INTERNET|ERR_FAILED|NetworkError|Load failed/)
+    // Pictures drawn by the page: the left half red and the right half blue, or whatever `draw` says.
+    const drawn = async (name, w, h, type = "image/png", draw = "pen.fillStyle = '#e00000'; pen.fillRect(0, 0, w / 2, h); pen.fillStyle = '#0040e0'; pen.fillRect(w / 2, 0, w, h)") =>
+      file(name, Buffer.from(await v.page.evaluate(([w, h, type, draw]) => {
+        const el = Object.assign(document.createElement("canvas"), { width: w, height: h })
+        new Function("pen", "w", "h", draw)(el.getContext("2d"), w, h)
+        return el.toDataURL(type, 0.95).split(",")[1]
+      }, [w, h, type, draw]), "base64"))
+    // What a camera writes into a photo: here, only who made it.
+    const maker = "ImboCam1", tag = (n, size) => (size === 2 ? [n >> 8, n & 255] : [n >>> 24, (n >> 16) & 255, (n >> 8) & 255, n & 255])
+    const camera = Buffer.concat([Buffer.from("Exif\0\0MM\0*"), Buffer.from([...tag(8, 4), ...tag(1, 2), ...tag(0x010f, 2), ...tag(2, 2), ...tag(9, 4), ...tag(26, 4), ...tag(0, 4)]), Buffer.from(`${maker}\0`)])
+    const plain = fs.readFileSync(await drawn("plain.jpg", 900, 600, "image/jpeg"))
+    const wide = file("wide.jpg", Buffer.concat([plain.subarray(0, 2), Buffer.from([0xff, 0xe1, ...tag(camera.length + 2, 2)]), camera, plain.subarray(2)])), text = file("a.png", "only words"), heic = path.join(import.meta.dirname, "upright.heic"), safari = v.page.context().browser().browserType().name() === "webkit"
+    const kinds = `JPEG, PNG, WebP${safari ? ", GIF or HEIC" : " or GIF"} image.`, no = `This file can't be used as a picture. Choose a ${kinds}`
+    const win = (v) => v.page.getByRole("dialog", { name: "Adjust picture" }), key = (v, name) => win(v).getByRole("button", { name, exact: true }), near = (v) => win(v).getByRole("slider").getAttribute("aria-valuetext")
+    const input = (v) => v.page.locator(".g-top input[type=file]")
+    const pick = async (v, picture) => (await input(v).setInputFiles(picture), await win(v).waitFor(), await rest(350))
+    // Where the frame is, and how far the picture goes past each of its sides.
+    const stand = (v) => win(v).evaluate((el) => {
+      const f = el.querySelector(".crop-f").getBoundingClientRect(), i = el.querySelector("img").getBoundingClientRect(), round = getComputedStyle(el.querySelector(".crop-f")).borderRadius
+      return { x: f.x + f.width / 2, y: f.y + f.height / 2, side: f.width, round, past: [f.left - i.left, f.top - i.top, i.right - f.right, i.bottom - f.bottom].map((x) => Math.round(x * 10) / 10) }
+    })
+    const drag = async (v, dx, dy) => {
+      const { x, y } = await stand(v), { mouse } = v.page
+      await mouse.move(x, y)
+      await mouse.down()
+      await mouse.move(x + dx, y + dy, { steps: 8 })
+    }
+    /** What stands at the left, the top, the right and the bottom of it: r, b, w for red, blue and white. */
+    const colours = (v, url) => v.page.evaluate(async (url) => {
+      const im = await createImageBitmap(await (await fetch(url)).blob()), pen = new OffscreenCanvas(im.width, im.height).getContext("2d"), n = im.width
+      pen.drawImage(im, 0, 0)
+      const at = (x, y) => (([r, , b]) => (r > 200 && b > 200 ? "w" : r > b ? "r" : "b"))(pen.getImageData(x * n, y * n, 1, 1).data)
+      return `${im.width}x${im.height} ${at(0.1, 0.5)}${at(0.5, 0.1)}${at(0.9, 0.5)}${at(0.5, 0.9)}`
+    }, url)
+    const url = () => api(ann, "GET", "/v1/me").account.avatar_url
+    /** Uses it; the page says what it sent. */
+    const use = async (v) => {
+      await v.page.evaluate(() => {
+        const was = (window.wasFetch ??= window.fetch)
+        window.fetch = (to, init) => {
+          const body = init?.body ?? (to instanceof Request && to.method === "PUT" ? to.clone().blob() : undefined)
+          if (body && /avatar/.test(to.url ?? to)) window.sent = Promise.resolve(body).then(async (b) => ({ type: b.type, camera: (await b.text()).includes("ImboCam1"), ...(({ width, height }) => ({ width, height }))(await createImageBitmap(b)) }))
+          return was(to, init)
+        }
+      })
+      await key(v, "Use this").click()
+      await gone(win(v))
+      return v.page.evaluate(() => window.sent)
+    }
+
+    for (const [whose, home, round] of [["mine", mine, "50%"], ["a group's", ours, ""]]) {
+      await step(`TC-AVATAR-001, ${whose}: only pictures open it, whatever their names say`, v, async () => {
+        await v.go(home)
+        await press(v, "Change picture").waitFor()
+        await until("those that can be read are listed", async () => (await input(v).getAttribute("accept")) === `image/jpeg,image/png,image/webp,image/gif${safari ? ",image/heic,image/heif" : ""}`)
+        const film = ffmpeg("moves.gif", "-i", "testsrc=duration=1:size=320x240:rate=5")
+        for (const x of [wide, await drawn("wide.png", 900, 600), await drawn("wide.webp", 900, 600, "image/webp"), film, ...(safari ? [heic] : [])]) {
+          await pick(v, x)
+          await key(v, "Cancel").click()
+          await gone(win(v))
+        }
+        await input(v).setInputFiles(text)
+        await sees(v, no)
+        must((await win(v).count()) === 0, "it didn't open")
+        await pick(v, wide)
+        must((await v.page.getByText(no).count()) === 0, "a good one takes the words away")
+      })
+      await step(`TC-AVATAR-002, ${whose}: it opens filling the frame, and the frame stays full`, v, async () => {
+        let now = await stand(v)
+        must(now.past[1] === 0 && now.past[3] === 0 && now.past[0] > 0 && now.past[0] === now.past[2], `in the middle: ${now.past}`)
+        must(round ? now.round === round : Math.abs(parseFloat(now.round) - now.side * 0.28) < 0.1, `the shape of the face: ${now.round}`)
+        await drag(v, now.past[0] + 100, 0)
+        must(Math.abs((await stand(v)).past[0] + 30) < 1.5, `held past the end it follows with three tenths: ${(await stand(v)).past}`)
+        await v.page.mouse.up()
+        await until("back to the edge", async () => (await stand(v)).past[0] === 0)
+        await v.page.mouse.dblclick(now.x, now.y)
+        await until("twice puts it back", async () => (await stand(v)).past.join() === now.past.join())
+        const [x, y] = [now.x + now.side * 0.3, now.y - now.side * 0.2], under = async () => (({ x: cx, y: cy, side, past: [l, t, r, b] }) => [(x - cx + side / 2 + l) / (side + l + r), (y - cy + side / 2 + t) / (side + t + b)])(await stand(v)), was = await under()
+        await v.page.mouse.move(x, y)
+        await v.page.mouse.wheel(0, -200)
+        await until("it is nearer", async () => (await near(v)) !== "1.0×")
+        must((await under()).every((n, i) => Math.abs(n - was[i]) < 0.005), "the point under the pointer stays")
+        for (let i = 0; i < 6; i++) await v.page.mouse.wheel(0, -300)
+        await until("four times at the most", async () => (await near(v)) === "4.0×" && (await key(v, "Zoom in").getAttribute("aria-disabled")) === "true")
+        for (let i = 0; i < 8; i++) await v.page.mouse.wheel(0, 300)
+        await until("once at the least", async () => (await near(v)) === "1.0×" && (await key(v, "Zoom out").getAttribute("aria-disabled")) === "true")
+        const line = await win(v).getByRole("slider").boundingBox()
+        await v.page.mouse.click(line.x + line.width / 2, line.y + line.height / 2)
+        await until("half of the way is twice", async () => (await near(v)) === "2.0×")
+        await key(v, "Zoom in").click()
+        await until("a key goes nearer", async () => (await near(v)) === "2.5×")
+        await v.page.mouse.dblclick(now.x, now.y)
+        for (let i = 1; i < 5; i++) {
+          await key(v, "Rotate left").click()
+          await until(`turned ${i} times it is full`, async () => (({ past: [l, t] }) => (i % 2 ? l === 0 && t > 0 : t === 0 && l > 0))(await stand(v)))
+        }
+        // Safari gives a key that was clicked no focus.
+        await v.page.mouse.click(now.x, now.y)
+        await rest(500)
+        await v.page.keyboard.press("ArrowRight")
+        await until("an arrow moves it that way", async () => Math.abs((await stand(v)).past[0] - now.past[0] + now.side * 0.03) < 1)
+        await v.page.keyboard.press("+")
+        await until("+ goes nearer, and it is said", async () => (await near(v)) === "1.3×" && (await win(v).getByRole("status").innerText()) === "1.3×")
+        await v.page.keyboard.press("-")
+        await until("- goes back", async () => (await near(v)) === "1.0×")
+      })
+      await step(`TC-AVATAR-004, 1, ${whose}: Escape, Cancel and a press beside it change nothing`, v, async () => {
+        const sent = []
+        v.page.on("request", (q) => q.method() === "PUT" && sent.push(q.url()))
+        await v.page.keyboard.press("Escape")
+        await gone(win(v))
+        await pick(v, wide)
+        await v.page.mouse.click(8, 8)
+        await gone(win(v))
+        must(!sent.length && (await press(v, "Change picture").isVisible()), `nothing went up, and the settings are still open: ${sent}`)
+      })
+    }
+    await step("TC-AVATAR-003, 1, 4, 5: as it opens, the middle goes up as a square JPEG", v, async () => {
+      await v.go(mine)
+      await pick(v, wide)
+      const sent = await use(v)
+      must(sent.type === "image/jpeg" && !sent.camera && sent.width === 600 && sent.height === 600, `600 across, nothing of the camera: ${JSON.stringify(sent)}`)
+      must((await colours(v, url())).startsWith("512x512 r") && (await colours(v, url())).at(-2) === "b", `red on the left, blue on the right: ${await colours(v, url())}`)
+      await a.go("/contacts")
+      await until("alice sees the same", () => a.page.locator("img").evaluateAll((l, to) => l.some((x) => x.src.endsWith(to) && x.naturalWidth), new URL(url(), "http://x").pathname))
+    })
+    await step("TC-AVATAR-003, 2: nearer and to one side, only that is on it", v, async () => {
+      await pick(v, wide)
+      const line = await win(v).getByRole("slider").boundingBox()
+      await v.page.mouse.click(line.x + line.width / 2, line.y + line.height / 2)
+      await drag(v, 500, 0)
+      await v.page.mouse.up()
+      await until("at the edge", async () => (await stand(v)).past[0] === 0)
+      must((await use(v)).width === 300, "300 of the picture's own are in the frame")
+      must((await colours(v, url())) === "512x512 rrrr", `all of it red: ${await colours(v, url())}`)
+    })
+    await step("TC-AVATAR-003, 3: turned to the left, the right is on top", v, async () => {
+      await pick(v, wide)
+      await key(v, "Rotate left").click()
+      await use(v)
+      const got = await colours(v, url())
+      must(got.at(-3) === "b" && got.at(-1) === "r", `blue over red: ${got}`)
+    })
+    await step("TC-AVATAR-003, 6: a group's too, and everyone in it sees it", v, async () => {
+      await v.go(ours)
+      await pick(v, wide)
+      const line = await win(v).getByRole("slider").boundingBox()
+      await v.page.mouse.click(line.x + line.width / 2, line.y + line.height / 2)
+      await drag(v, 500, 0)
+      await v.page.mouse.up()
+      await until("at the edge", async () => (await stand(v)).past[0] === 0)
+      await use(v)
+      const to = api("alice", "GET", "/v1/groups").groups.find((x) => x.id === g.id).avatar_url
+      must((await colours(v, to)) === "512x512 rrrr", `all of it red: ${await colours(v, to)}`)
+      await a.go(`/groups/${g.id}`)
+      await until("alice sees it", () => a.page.locator("img").evaluateAll((l, to) => l.some((x) => x.src.endsWith(to) && x.naturalWidth), new URL(to, "http://x").pathname))
+    })
+    await step("TC-AVATAR-004, 2, 3: without a network it stays as it was laid and says why, and goes up after", v, async () => {
+      await v.go(mine)
+      const before = url()
+      await pick(v, wide)
+      await drag(v, 60, 0)
+      await v.page.mouse.up()
+      await rest(400)
+      const laid = await stand(v), none = "Imbo didn't answer. Check your connection and try again."
+      await v.page.context().setOffline(true)
+      await key(v, "Use this").click()
+      await win(v).getByText(none).waitFor()
+      await rest(400)
+      must((await stand(v)).past.join() === laid.past.join() && url() === before, "nothing moved, nothing changed")
+      await v.snap("avatar-missed")
+      await v.page.context().setOffline(false)
+      await use(v)
+      must(url() !== before, "it is up now")
+    })
+    await step("TC-AVATAR-004, 4: on its way up it can't be closed", v, async () => {
+      let go
+      const held = new Promise((ok) => (go = ok))
+      await v.page.route("**/v1/me/avatar", async (r) => (await held, r.continue()))
+      await pick(v, wide)
+      await key(v, "Use this").click()
+      await win(v).locator("[aria-busy=true]").waitFor()
+      must(await key(v, "Cancel").isDisabled(), "Cancel can't be pressed")
+      await v.page.keyboard.press("Escape")
+      await v.page.mouse.click(8, 8)
+      await win(v).getByRole("button", { name: "Close" }).click()
+      await v.page.goBack()
+      await rest(400)
+      must(await win(v).isVisible(), "still open")
+      go()
+      await gone(win(v))
+      await v.page.unroute("**/v1/me/avatar")
+      await at(v, new RegExp(mine))
+    })
+    await step("TC-AVATAR-005: odd ones are taken or refused, and nothing hangs", v, async () => {
+      const huge = ffmpeg("huge.jpg", "-i", "color=c=red:size=12000x8400:duration=1:rate=1", "-frames:v", "1")
+      await v.page.evaluate(() => { window.slow = 0; let was = performance.now(); const f = (now) => ((window.slow = Math.max(window.slow, now - was)), (was = now), requestAnimationFrame(f)); requestAnimationFrame(f) })
+      await input(v).setInputFiles(huge)
+      await win(v).waitFor({ timeout: 30_000 })
+      for (let i = 0; i < 8; i++) await v.page.keyboard.press("+")
+      await until("as near as it goes", async () => (await near(v)) === "4.0×")
+      const sent = await use(v)
+      must(sent.width === 1024 && sent.height === 1024, `1024 at the most: ${JSON.stringify(sent)}`)
+      console.log(`     the longest it stood still: ${Math.round(await v.page.evaluate(() => window.slow))} ms`)
+      await pick(v, await drawn("clear.png", 700, 500, "image/png", ""))
+      await use(v)
+      must((await colours(v, url())) === "512x512 wwww", `white where nothing was: ${await colours(v, url())}`)
+      for (const [w, h] of [[5000, 1], [1, 1]]) {
+        await pick(v, await drawn(`line-${w}.png`, w, h))
+        const was = url(), sent = await use(v)
+        must(sent.width === 1 && url() !== was, `${w} by ${h} goes up`)
+      }
+      if (safari) {
+        await pick(v, heic)
+        await use(v)
+        const got = await colours(v, url())
+        must(got.at(-3) === "r" && got.at(-1) === "b", `the photo of a phone held upright stands: ${got}`)
+      }
+      const whole = fs.readFileSync(await drawn("noise.png", 600, 400, "image/png", "for (let i = 0; i < 9000; i++) { pen.fillStyle = `hsl(${Math.random() * 360} 80% 50%)`; pen.fillRect(Math.random() * w, Math.random() * h, 9, 9) }"))
+      const half = file("half.png", whole.subarray(0, whole.length / 2)), liar = Buffer.from(whole.subarray(0, 33))
+      liar.writeUInt32BE(60000, 16)
+      liar.writeUInt32BE(60000, 20)
+      for (const x of [half, file("liar.png", Buffer.concat([liar, whole.subarray(-12)])), ...(safari ? [] : [heic])]) {
+        await v.go(mine)
+        await press(v, "Change picture").waitFor()
+        await input(v).setInputFiles(x)
+        await sees(v, no)
+        must((await win(v).count()) === 0, `${path.basename(x)} doesn't open it`)
+      }
+    })
+    await step("On a phone it is the whole screen, and the browser's Back closes it alone", p, async () => {
+      await p.go(mine)
+      await pick(p, wide)
+      const b = await win(p).boundingBox(), { side, past } = await stand(p)
+      must(b.x === 0 && b.y === 0 && b.width === hand.w && b.height === hand.h && side === hand.w - 32 && past[1] === 0, `all of it, 16 left at each side: ${JSON.stringify(b)} ${side}`)
+      await p.page.goBack()
+      await gone(win(p))
+      await at(p, new RegExp(mine))
+      await pick(p, wide)
+      await use(p)
+    })
+    await step("As someone signs up, theirs is adjusted too", null, async () => {
+      for (const how of [undefined, hand]) {
+        const who = `new-${how ? "p" : "w"}-${once}`, w = await visit(who, how)
+        expects(w, /\/v1\/(auth|web|me)/)
+        await w.go("/login")
+        if (how) await w.key("Sign in with email").click()
+        await field(w, "Email").fill(`${who}@imbo.test`)
+        await w.key(/^(Send the code|Next)$/).click()
+        await until("the code came", () => codes(who).length)
+        await rest(900)
+        await w.page.keyboard.type(codes(who).at(-1), { delay: 30 })
+        await field(w, "Name").waitFor()
+        const files = w.page.locator("input[type=file]")
+        await files.setInputFiles(text)
+        await sees(w, no)
+        await files.setInputFiles(wide)
+        await win(w).waitFor()
+        await rest(300)
+        await drag(w, 300, 0)
+        await w.page.mouse.up()
+        await rest(400)
+        await key(w, "Use this").click()
+        await gone(win(w))
+        await until("it is shown", () => w.page.locator(".avatar img").first().evaluate((x) => x.naturalWidth === 600))
+        await field(w, "Name").fill("Newt")
+        await field(w, "Name").press("Enter")
+        await until("it went up with the name", () => w.page.evaluate(async () => (await (await fetch("/v1/me", { headers: { "imbo-api": "2" } })).json()).account?.avatar_url))
+      }
     })
   },
 

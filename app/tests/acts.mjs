@@ -114,6 +114,14 @@ export const picture = async (v, colour) =>
     "base64",
   )
 
+/** Picks a picture for the person, the group or the program whose settings are open, and uses it as it comes. */
+export async function puts(v, picture) {
+  await v.page.locator(".g-top input[type=file], .field input[type=file]").setInputFiles(picture)
+  const open = v.page.getByRole("dialog", { name: "Adjust picture" })
+  await open.getByRole("button", { name: "Use this" }).click()
+  await gone(open)
+}
+
 export const must = (ok, what) => {
   if (!ok) throw new Error(`not so: ${what}`)
 }

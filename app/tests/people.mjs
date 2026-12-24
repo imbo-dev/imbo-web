@@ -2,7 +2,7 @@
 // `stage.py up` made and from nothing else: what it changes is a group or an account it made itself, and it can run again.
 import fs from "node:fs"
 import path from "node:path"
-import { api, channel, channelMenu, codes, field, friends, gone, group, groupMenu, idOf, inside, LATE, named, newCode, none, one, person, press, rail, server, signs, stays, tmp, top } from "./acts.mjs"
+import { api, channel, channelMenu, codes, field, friends, gone, group, groupMenu, idOf, inside, LATE, named, newCode, none, one, person, picture, press, puts, rail, server, signs, stays, tmp, top } from "./acts.mjs"
 import { at, expects, going, kept, L, once, rest, run, sees, stage, step, until, visit } from "./kit.mjs"
 
 await run({
@@ -854,7 +854,7 @@ await run({
     await step("a picture is put up", r, async () => {
       const png = path.join(tmp, "me.png")
       await r.page.screenshot({ path: png, clip: { x: 0, y: 0, width: 64, height: 64 } })
-      await file.setInputFiles(png)
+      await puts(r, png)
       await remove.waitFor()
       await r.page.waitForFunction(() => [...document.querySelectorAll("[role=dialog] img")].some((x) => x.naturalWidth))
       await r.snap("me-picture")
@@ -863,7 +863,7 @@ await run({
       const text = path.join(tmp, "text.png")
       fs.writeFileSync(text, "not a picture")
       await file.setInputFiles(text)
-      await sees(r, "Imbo can't read that image. Pick a JPEG or PNG.")
+      await sees(r, /This file can't be used as a picture\. Choose a JPEG, PNG, WebP/)
       await remove.click()
       await gone(remove)
       await gone(r.sheet().locator("img"))
@@ -955,6 +955,18 @@ await run({
       await a.page.getByText("Turned on", { exact: true }).first().waitFor()
       await a.page.reload()
       await on(true).waitFor()
+    })
+    await step("a picture put up for it fills its tile, and its folder reads as it is called", a, async () => {
+      const head = a.sheet().locator(".tile.is-app").first(), png = path.join(tmp, "program.png")
+      fs.writeFileSync(png, await picture(a, "#c2410c"))
+      await puts(a, png)
+      await until("it fills the tile", () => head.evaluate((el) => {
+        const [out, img] = [el, el.querySelector("img")].map((x) => x?.getBoundingClientRect())
+        return !!img && el.querySelector("img").naturalWidth > 0 && ["left", "top", "right", "bottom"].every((k) => Math.abs(out[k] - img[k]) < 1)
+      }))
+      const words = await a.sheet().innerText()
+      if (!/Works with Claude Code in \S+ on /.test(words) || words.includes("\u2060")) throw new Error(`it reads ${words.slice(0, 200)}`)
+      await a.snap("program-picture")
     })
   },
 

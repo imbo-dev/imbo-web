@@ -1,7 +1,7 @@
 // The steps of docs/TEST.md on groups, contacts, settings, reports and the admin pages that main.mjs and people.mjs don't check;
 // how to run it is in kit.mjs. A part goes by its case's number, `tc330`, and a step says which of the case's it is.
 import fs from "node:fs"
-import { agent, api, box, channel, clear, codes, does, field, file, finger, flat, friends, gone, group, groupMenu, hand, idOf, inside, LATE, list, log, msg, must, named, newCode, night, none, one, opens, person, picture, press, rail, sends, share, signs, small, still, stored, top, whole, zh } from "./acts.mjs"
+import { agent, api, box, channel, clear, codes, does, field, file, finger, flat, friends, gone, group, groupMenu, hand, idOf, inside, LATE, list, log, msg, must, named, newCode, night, none, one, opens, person, picture, press, puts, rail, sends, share, signs, small, still, stored, top, whole, zh } from "./acts.mjs"
 import { at, expects, kept, L, once, rest, run, sees, stage, step, tool, until, visit } from "./kit.mjs"
 
 const wait = "Waiting for them to accept", off = (v, name) => v.page.getByRole("button", { name, exact: true, disabled: true }).last()
@@ -205,7 +205,7 @@ await run({
       await sheet.getByText("Fr", { exact: true }).first().waitFor()
     })
     await step("2: a picture is put up, for its members too", a, async () => {
-      await sheet.locator("input[type=file]").setInputFiles(await photo(a, "group.png", 300, 300))
+      await puts(a, await photo(a, "group.png", 300, 300))
       await rid().waitFor()
       await until("it is shown", () => sheet.locator("img").first().evaluate((x) => x.naturalWidth > 0).catch(() => false))
       must(its(), "bob gets it")
@@ -492,16 +492,16 @@ await run({
       must(api(ruth, "GET", "/v1/me").account.name === named(ruth), "the old one stays")
     })
     let url = ""
-    await step("221, 1; 222, 1: without a picture I have a letter, and JPEG and PNG can be picked", a, async () => {
+    await step("221, 1; 222, 1: without a picture I have a letter, and only pictures can be picked", a, async () => {
       await a.go("/settings/account")
       await press(a, "Change picture").waitFor()
       await none(rid)
       must((await sheet.locator(".avatar").first().innerText()).trim() === "A", "A stands for it")
       const accept = await sheet.locator("input[type=file]").getAttribute("accept")
-      must(accept.split(/,\s*/).sort().join() === "image/jpeg,image/png", `only those two, not ${accept}`)
+      must(accept.startsWith("image/jpeg,image/png,image/webp,image/gif"), `pictures only, not ${accept}`)
     })
     await step("221, 3, 4: it is a JPEG of 512 anyone can fetch, and contacts see it", b, async () => {
-      const [up] = await Promise.all([a.page.waitForRequest((q) => q.method() === "PUT" && q.url().endsWith("/v1/me/avatar")), sheet.locator("input[type=file]").setInputFiles(await photo(a, "me.png", 3000, 1500))])
+      const [up] = await Promise.all([a.page.waitForRequest((q) => q.method() === "PUT" && q.url().endsWith("/v1/me/avatar")), puts(a, await photo(a, "me.png", 3000, 1500))])
       must(up.headers()["content-type"] === "image/jpeg", "it goes up as a JPEG")
       await rid.waitFor()
       url = api("alice", "GET", "/v1/me").account.avatar_url
@@ -533,6 +533,7 @@ await run({
       })
       must(got.length === 21 && got.at(-1) === 429, `the 21st is refused: ${got}`)
       await r.sheet().locator("input[type=file]").setInputFiles(await photo(r, "more.png", 200, 200))
+      await press(r, "Use this").click()
       await sees(r, "You've changed your photo too many times today. Try again tomorrow.")
     })
   },
@@ -1018,8 +1019,7 @@ await run({
     }
     const report = (reason) => api(sue, "POST", "/v1/reports", { account_id: idOf(rob), reason, group_id: g.id })
     const up = async () => {
-      await r.sheet().locator("input[type=file]").setInputFiles(await photo(r, "rob.png", 300, 300))
-      await r.page.waitForResponse((x) => x.url().endsWith("/v1/me/avatar"))
+      await Promise.all([r.page.waitForResponse((x) => x.url().endsWith("/v1/me/avatar")), puts(r, await photo(r, "rob.png", 300, 300))])
     }
     const entry = (v, what) => v.key(new RegExp(`${named(rob)}.*${what}, from ${named(sue)}`, "s"))
     await step("1: a picture that changed since is said to have", a, async () => {

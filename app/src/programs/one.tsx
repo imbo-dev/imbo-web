@@ -1,11 +1,12 @@
-import { useRef, useState, type KeyboardEvent, type MouseEvent } from "react"
+import { useState, type KeyboardEvent, type MouseEvent } from "react"
 import { CirclePause } from "lucide-react"
 import type { Job, Program, ProgramChange } from "@/data/contract"
-import { changeProgram, jobsOf, PICTURE_TYPES, programPage, removeProgram, setProgramAvatar, type State } from "@/data/store"
+import { changeProgram, jobsOf, programPage, removeProgram, setProgramAvatar, type State } from "@/data/store"
 import { t } from "@/i18n"
 import { shortDate, shortWhen, toolName } from "@/lib/format"
 import { goUp, setPath } from "@/lib/router"
-import { B, Bold, Bones, cut, Failed, Fold, Key, onArrows, sideOf, Swap, Switch, Tabs } from "@/ui/bits"
+import { B, Bold, Bones, cut, Failed, Fold, Key, onArrows, Oops, sideOf, Swap, Switch, Tabs } from "@/ui/bits"
+import { usePicture } from "@/ui/crop"
 import { AppTile } from "@/ui/faces"
 import { useKept } from "@/ui/frame"
 import { glide } from "@/ui/glide"
@@ -108,37 +109,40 @@ function Name({ p }: { p: Program }) {
     </div>
   )
 }
+/** The folder's name goes on to the next line whole. */
+function WorksIn({ p, computer }: { p: Program; computer: string }) {
+  const [before, after] = t("Works with {tool} in {folder} on {computer}", { computer, folder: "\0", tool: toolName(p.tool) }).split("\0")
+  return (
+    <>
+      {before}
+      <span className="pr-dir">{lastOf(p.folder) ?? t("an empty folder")}</span>
+      {after}
+    </>
+  )
+}
 function Picture({ p }: { p: Program }) {
-  const file = useRef<HTMLInputElement>(null)
-  const [busy, setBusy] = useState<"put" | "remove">()
-  const put = async (picture?: File) => {
-    setBusy(picture ? "put" : "remove")
-    await attempt(() => setProgramAvatar(p.id, picture))
-    setBusy(undefined)
+  const [busy, setBusy] = useState(false), pick = usePicture((picture) => setProgramAvatar(p.id, picture))
+  const remove = async () => {
+    setBusy(true)
+    await attempt(() => setProgramAvatar(p.id))
+    setBusy(false)
   }
   return (
-    <div className="field" data-flip="f5">
-      <span>{t("Its picture")}</span>
-      <input
-        ref={file}
-        type="file"
-        hidden
-        accept={PICTURE_TYPES.join(",")}
-        onChange={(e) => {
-          const picture = e.target.files?.[0]
-          e.target.value = ""
-          if (picture) void put(picture)
-        }}
-      />
-      <Key look="plain" sm busy={busy === "put"} disabled={!!busy} onClick={() => file.current?.click()}>
-        {t("Choose a picture")}
-      </Key>
-      {p.avatar_url && (
-        <Key look="plain" sm busy={busy === "remove"} disabled={!!busy} onClick={() => void put()}>
-          {t("Remove")}
+    <>
+      <div className="field" data-flip="f5">
+        <span>{t("Its picture")}</span>
+        {pick.input}
+        <Key look="plain" sm busy={pick.busy} disabled={busy} onClick={pick.ask}>
+          {t("Choose a picture")}
         </Key>
-      )}
-    </div>
+        {p.avatar_url && (
+          <Key look="plain" sm busy={busy} disabled={pick.busy} onClick={() => void remove()}>
+            {t("Remove")}
+          </Key>
+        )}
+      </div>
+      <Oops>{pick.why}</Oops>
+    </>
   )
 }
 
@@ -225,7 +229,7 @@ function Page({ s, dev, p: kept }: Of) {
         <AppTile id={p.id} name={p.name} src={p.avatar_url} size={64} off={!p.on} />
         <span className="line-t">
           <b title={p.name}>{p.name}</b>
-          <small>{p.computer ? t("Works with {tool} in {folder} on {computer}", { computer: p.computer.name, folder: lastOf(p.folder)?.replaceAll("-", "-\u2060") ?? t("an empty folder"), tool: toolName(p.tool) }) : t("Its computer signed out, so its jobs can't be done.")}</small>
+          <small>{p.computer ? <WorksIn p={p} computer={p.computer.name} /> : t("Its computer signed out, so its jobs can't be done.")}</small>
         </span>
         <span>
           <Switch on={p.on} label={t("Take jobs from {name}", { name: p.name })} onClick={() => (p.on && open ? setSure(sure === "off" ? null : "off") : void save("on", !p.on))} />

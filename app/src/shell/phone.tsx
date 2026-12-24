@@ -432,7 +432,7 @@ export function Mobile({ s, u, dev, path }: View & { path: string }) {
         {u.view && <Viewer dev={dev} view={u.view} />}
       </Stay>
       <Look s={s} u={u} dev={dev} />
-      <Edges is={u.view?.at ? "is-look" : u.view ? "is-view" : u.sheet ? "is-dim" : ""} />
+      <Edges is={u.crop || u.view?.at ? "is-look" : u.view ? "is-view" : u.sheet ? "is-dim" : ""} />
     </div>
   )
 }

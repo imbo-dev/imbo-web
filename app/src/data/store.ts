@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react"
 import { kindOf } from "@/lib/file-kind"
 import { partOf } from "@/lib/part"
-import { shrinkPicture, videoCover } from "@/lib/picture"
+import { videoCover } from "@/lib/picture"
 import type { Accepted, Account, AccountRef, Activity, AgentRef, Ask, Block, Change, Channels, Contact, ContactShare, Conversation, ConversationPrefs, Device, FileRef, Group, GroupHit, InReplyTo, Message, MyAgent, Program, Receipt, ReportReason, Request, SentRequest, ShareLevel, Spawn, Uploaded, TopicDraft } from "./contract"
 import { ApiError, messageOf, noAnswer, type DataLayer, type Named, type Page, type Picked, type Start } from "./layer"
 import { onHeard, online } from "./online"
@@ -1901,7 +1901,7 @@ export async function removeProgram(id: string) {
   return true
 }
 export async function setProgramAvatar(id: string, picture?: Blob) {
-  const url = picture ? await said(async () => api.setProgramAvatar(id, await readPicture(picture))) : void (await act(() => api.removeProgramAvatar(id)))
+  const url = picture ? await said(async () => api.setProgramAvatar(id, picture)) : void (await act(() => api.removeProgramAvatar(id)))
   const p = state.programs.find((x) => x.id === id)
   if (p) putProgram({ ...p, avatar_url: url })
 }
@@ -2014,7 +2014,7 @@ export async function renameGroup(id: number, name: string) {
 export async function setGroupAvatar(id: number, picture: Blob) {
   let url: string
   try {
-    url = await api.setGroupAvatar(id, await readPicture(picture))
+    url = await api.setGroupAvatar(id, picture)
   } catch (e) {
     if (expired(e)) return
     throw asApiError(e)
@@ -2137,21 +2137,11 @@ async function said<T>(call: () => Promise<T>): Promise<T | undefined> {
   }
 }
 
-/** What the server takes as a picture (API-045). */
-export const PICTURE_TYPES = ["image/jpeg", "image/png"]
-/** A picked picture, turned upright and brought under the server's limits. Throws ApiError when it can't be read. */
-async function readPicture(file: Blob) {
-  try {
-    return await shrinkPicture(file)
-  } catch {
-    throw new ApiError(400, "unreadable", t("Imbo can't read that image. Pick a JPEG or PNG."))
-  }
-}
 /** API-045 */
 export async function setAvatar(picture: Blob) {
   let url: string
   try {
-    url = await api.setAvatar(await readPicture(picture))
+    url = await api.setAvatar(picture)
   } catch (e) {
     if (expired(e)) return
     throw asApiError(e)

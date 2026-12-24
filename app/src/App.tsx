@@ -6,10 +6,11 @@ import { keepOver, navigate, onBack, parentOf, placeOf, talkPath, usePath, type 
 import { leftIn } from "@/shell/left"
 import { admin, home, sign } from "@/shell/parts"
 import { visible } from "@/lib/visible"
-import { Failed } from "@/ui/bits"
+import { Failed, Stay } from "@/ui/bits"
+import { Crop } from "@/ui/crop"
 import { Toast } from "@/ui/frame"
 import { Ground } from "@/ui/move"
-import { band, closeMenu, closeSheet, getUi, ON_PHONES, setUi, shutSet, themeOf, unpick, useDev, useUi, type Dev, type Ui } from "@/ui/state"
+import { band, closeCrop, closeMenu, closeSheet, getUi, ON_PHONES, setUi, shutSet, themeOf, unpick, useDev, useUi, type Dev, type Ui } from "@/ui/state"
 
 /** Where the links of Imbo 1.x go now. */
 const MOVED: [RegExp, string][] = [
@@ -61,6 +62,7 @@ function settled(s: State, u: Ui, dev: Dev, path: string, search: string) {
 /** Escape closes one thing at a time, the last that was opened. */
 function escape(u: Ui, at: Place | undefined) {
   if (u.menu) closeMenu()
+  else if (u.crop) closeCrop()
   else if (u.palette !== null) setUi({ palette: null })
   else if (u.view && !(u.view.under && u.sheet)) setUi({ view: null })
   else if (u.sheet) closeSheet()
@@ -137,7 +139,7 @@ export function App() {
   }, [])
   // The browser's Back closes what lies over the page before it leaves it.
   useEffect(() => onBack(() => escape(getUi(), undefined)), [])
-  const over = !!u.sheet || !!u.view || u.palette !== null || (dev === "p" && (!!u.menu || !!u.seek || (!!u.pick && !u.pick.out)))
+  const over = !!u.sheet || !!u.view || !!u.crop || u.palette !== null || (dev === "p" && (!!u.menu || !!u.seek || (!!u.pick && !u.pick.out)))
   useEffect(() => keepOver(over))
   // The other layout has its own menus.
   useEffect(() => {
@@ -162,7 +164,7 @@ export function App() {
     const onKey = (e: KeyboardEvent) => {
       if (e.isComposing || e.keyCode === 229 || e.defaultPrevented) return
       const now = getUi()
-      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "k" && getState().account && placeOf(location.pathname) && !now.sheet && !now.view) {
+      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "k" && getState().account && placeOf(location.pathname) && !now.sheet && !now.view && !now.crop) {
         e.preventDefault()
         setUi({ palette: now.palette === null ? "" : null, menu: null })
       } else if (e.key === "Escape" && escape(now, placeOf(location.pathname))) e.preventDefault()
@@ -187,6 +189,13 @@ export function App() {
         <file.AdminPage s={s} u={u} dev={dev} at={path.split("/")[2]} />
       ) : (
         <file.Home s={s} u={u} dev={dev} path={path} />
+      )}
+      {dev === "p" ? (
+        <Stay on={!!u.crop} ms={240}>
+          {u.crop && <Crop dev={dev} crop={u.crop} />}
+        </Stay>
+      ) : (
+        u.crop && <Crop dev={dev} crop={u.crop} />
       )}
       <Toast />
     </Ground>

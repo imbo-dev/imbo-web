@@ -1,10 +1,11 @@
-import { useRef, useState, type KeyboardEvent, type ReactNode } from "react"
+import { useState, type KeyboardEvent, type ReactNode } from "react"
 import { ApiError } from "@/data/layer"
-import { acceptRequest, dataOf, declineRequest, getState, PICTURE_TYPES } from "@/data/store"
+import { acceptRequest, dataOf, declineRequest, getState } from "@/data/store"
 import type { Request } from "@/data/contract"
 import { t } from "@/i18n"
 import { groupPath, groupSetPath, navigate } from "@/lib/router"
 import { B, Key, onArrows, Oops, Spin, useTry, YesNo } from "@/ui/bits"
+import { usePicture } from "@/ui/crop"
 import { Avatar, Place } from "@/ui/faces"
 import { attempt } from "@/ui/state"
 
@@ -59,34 +60,24 @@ export const Note = ({ label, place, text, onText, go, busy, onGo }: { label: st
 )
 
 /** A big face at the top of a page, and the keys that change it. `tired`: what it says when it was changed too often. */
-export function Picture({ face, change, has, tired, onPick, onDrop }: { face: ReactNode; change: string; has: boolean; tired: string; onPick: (picture: File) => Promise<unknown>; onDrop: () => Promise<unknown> }) {
-  const { error, busy, run } = useTry(), picker = useRef<HTMLInputElement>(null)
-  const go = (f: () => Promise<unknown>) => void run(() => inWords(f, (e) => (e.status === 429 ? tired : undefined)))
+export function Picture({ face, change, has, tired, round, onPick, onDrop }: { face: ReactNode; change: string; has: boolean; tired: string; round?: boolean; onPick: (picture: Blob) => Promise<unknown>; onDrop: () => Promise<unknown> }) {
+  const { error, busy, run, clear } = useTry(), said = (f: () => Promise<unknown>) => inWords(f, (e) => (e.status === 429 ? tired : undefined))
+  const pick = usePicture((picture) => said(() => onPick(picture)), round)
   return (
     <>
       <div className="g-top">
         {face}
-        <input
-          ref={picker}
-          type="file"
-          hidden
-          accept={PICTURE_TYPES.join()}
-          onChange={(e) => {
-            const picture = e.target.files?.[0]
-            e.target.value = ""
-            if (picture) go(() => onPick(picture))
-          }}
-        />
-        <Key look="plain" sm busy={busy} onClick={() => picker.current!.click()}>
+        {pick.input}
+        <Key look="plain" sm busy={busy || pick.busy} onClick={() => (clear(), pick.ask())}>
           {change}
         </Key>
         {has && (
-          <Key look="plain" sm disabled={busy} onClick={() => go(onDrop)}>
+          <Key look="plain" sm disabled={busy} onClick={() => void run(() => said(onDrop))}>
             {t("Remove")}
           </Key>
         )}
       </div>
-      <Oops>{error}</Oops>
+      <Oops>{pick.why ?? error}</Oops>
     </>
   )
 }

@@ -2,6 +2,7 @@ import { useSyncExternalStore } from "react"
 import type { FileRef, Message } from "@/data/contract"
 import { messageOf } from "@/data/layer"
 import { onForget, type ThreadKey } from "@/data/store"
+import type { Opened } from "@/lib/picture"
 import { goUp, groupPath, placeOf } from "@/lib/router"
 
 // How the page itself stands: what is unfolded, which menu or dialog is open, what is being picked. It is one object, as
@@ -70,6 +71,8 @@ export type Ui = {
    * chat's; which chat, when it is one that is open, and which message. `under`: a sheet opened from it lies over it.
    */
   view: { files: FileRef[]; i: number; at?: { key?: ThreadKey; id: number }; under?: boolean } | null
+  /** A picture picked for someone, while the square of it that is used is chosen. `round`: a person's. `busy`: `use` is at it, and it stays open. */
+  crop: { of: Opened; round: boolean; use: (picture: Blob) => unknown; busy?: boolean } | null
   /** Long messages shown whole. */
   long: Record<number, boolean>
   /** What was just copied, for its tick. */
@@ -112,6 +115,7 @@ let ui: Ui = {
   named: {},
   wrap: null,
   view: null,
+  crop: null,
   long: {},
   copied: null,
   ending: null,
@@ -122,7 +126,7 @@ let ui: Ui = {
 }
 const listeners = new Set<() => void>()
 export const getUi = () => ui
-onForget(() => setUi({ last: {}, named: {}, long: {}, seek: null, pick: null, wrap: null, view: null, palette: null, copied: null }))
+onForget(() => setUi({ last: {}, named: {}, long: {}, seek: null, pick: null, wrap: null, view: null, crop: null, palette: null, copied: null }))
 export const useUi = () => useSyncExternalStore((l) => (listeners.add(l), () => void listeners.delete(l)), getUi)
 export function setUi(change: Partial<Ui> | ((u: Ui) => Partial<Ui>)) {
   const patch = typeof change === "function" ? change(ui) : change
@@ -143,6 +147,13 @@ export const openSheet = (sheet: Sheet) => setUi({ sheet, menu: null, palette: n
 export const closeSheet = () => setUi(({ sheet }) => ({ sheet: (band() === "phone" && sheet && "back" in sheet && sheet.back) || null, dirty: false }))
 /** What was asked for in it is done: it closes, unless it was closed by then and another one is open. */
 export const doneWith = (sheet: Sheet) => ui.sheet === sheet && closeSheet()
+/** Not while the square is on its way to the server. */
+export function closeCrop() {
+  const { crop } = ui
+  if (!crop || crop.busy) return
+  setUi({ crop: null })
+  crop.of.close()
+}
 /** Out of picking: the box is back first, and the ticks slide away. */
 export function unpick() {
   const { pick } = getUi()
