@@ -437,7 +437,7 @@ await run({
       await a.go(`/groups/${group}/${channel}`)
       await box(a).click()
       await a.page.keyboard.type("@")
-      await names.waitFor()
+      await names.getByRole("option", { name: /Payments API/ }).waitFor()
       const every = await all.allInnerTexts(), is = (i) => until(`number ${i + 1} is picked`, async () => (await on.innerText()) === every.at(i))
       must(every.length >= 4 && !every.some((x) => /alice/.test(x)), `sessions and people but me: ${every}`)
       await is(0)
@@ -724,7 +724,7 @@ await run({
       await a.page.context().setOffline(false)
       await stored(a, stays).waitFor({ timeout: 15_000 })
       await banner.waitFor({ state: "detached", timeout: 15_000 })
-      must((await log(a).getByText(stays).count()) === 1 && (await log(a).getByText(dropped).count()) === 0, "the one that was kept, once")
+      await until("the one that was kept, once", async () => (await log(a).getByText(stays).count()) === 1 && (await log(a).getByText(dropped).count()) === 0)
     })
     await step("one whose answer got lost is asked for again and stored once", a, async () => {
       let asked = 0
