@@ -227,7 +227,7 @@ function Find({ s, f, put }: Part) {
 function Make({ s, f, put, drop }: Part & { drop: () => void }) {
   const { error, busy, run, clear } = useTry()
   const name = f.name.trim(), wrong = name ? badGroupName(name) : undefined, { accounts } = split(f.pick)
-  const all = choices(s, { only: ["people"] }), late = s.contacts.status === "loading", lost = s.contacts.status === "error" ? s.contacts.error : undefined
+  const all = choices(s, { only: "people" }), late = s.contacts.status === "loading", lost = s.contacts.status === "error" ? s.contacts.error : undefined
   const go = () => {
     if (!name || wrong) return
     void run(async () => {
@@ -261,7 +261,7 @@ function Make({ s, f, put, drop }: Part & { drop: () => void }) {
       <Oops>{wrong}</Oops>
       <div>
         <h4>{t("Who")}</h4>
-        {late ? <Bones n={4} kind="list" /> : lost ? <Failed why={lost.message} again={() => retry("contacts")} /> : <Finder groups={all} picked={f.pick} onPick={(id) => put({ pick: flip(f.pick, id) })} place={t("Search contacts")} none={t("No contacts to invite yet.")} />}
+        {late ? <Bones n={4} kind="list" /> : lost ? <Failed why={lost.message} again={() => retry("contacts")} /> : <Finder parts={all} picked={f.pick} onPick={(id) => put({ pick: flip(f.pick, id) })} place={t("Search contacts")} none={t("No contacts to invite yet.")} />}
       </div>
       <Oops>{error}</Oops>
       <footer>

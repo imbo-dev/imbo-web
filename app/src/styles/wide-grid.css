@@ -38,7 +38,8 @@
 .wide .knock { height: 40px; margin-bottom: 8px !important; padding: 0 var(--in) !important; } .wide .knock > .avatar { --size: 20px !important; }
 
 /* 右栏 */
-.wide .mems { padding: 0 20px 20px; } .wide .mems h4 { gap: 4px; margin: 0; height: 32px; align-items: center; } .wide .mems .mem + h4 { margin-top: 8px; } .wide .mems h4:first-child { margin-top: 4px; } .wide .mems .mem { min-height: 40px; }
+/* 频道右栏三个标签的第一样东西，看得见的上沿都离分隔线 20，和它离左边一样 */
+.wide .mems { padding: 0 20px 20px; } .wide .mems h4 { gap: 4px; margin: 0; height: 32px; align-items: center; } .wide .mems .mem + h4 { margin-top: 8px; } .wide .mems h4:first-child { margin-top: 4px; } .wide .is-who .mems > :first-child { margin-top: 10px; } .wide .is-who .mems > .mem-none:first-child { margin-top: 9px; } .wide .is-who .mems > .mem:first-child { margin-top: 14px; } .wide .is-who .mems > .mem-q:first-child { margin-top: 20px; } .wide .is-who .mems > :first-child > h4:first-child { margin-top: 0; } .wide .mems .mem { min-height: 40px; }
 .wide .side .flow { padding-inline: 20px; } .wide .t-who { padding: 8px 20px; } .wide .t-list { gap: 4px 16px; } .wide .t-done { gap: 12px; margin: 0 20px 16px; } .wide .mem-none { padding: 8px 0; }
 
 /* 提示：离栏边 12，和下面的输入框、按键同一条线；里面 12，图标和字隔 12 */

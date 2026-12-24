@@ -478,7 +478,7 @@ await run({
     })
     await step("letters narrow it, Enter writes the name, and only that session gets it", a, async () => {
       await a.page.keyboard.type("paym")
-      await until("one is left", async () => (await all.count()) === 1)
+      await until("one is left, and under it the way to bring in others", async () => (await all.allInnerTexts()).map((x) => x.split("\n")[0]).join() === "Payments API,Bring in other sessions…")
       await a.page.keyboard.press("Enter")
       await names.waitFor({ state: "detached" })
       must((await box(a).inputValue()) === "@Payments API ", "the whole name is in the box")

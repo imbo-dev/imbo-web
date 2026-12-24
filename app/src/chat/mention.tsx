@@ -1,8 +1,11 @@
 import { useEffect, useRef } from "react"
+import { Plus } from "lucide-react"
+import type { Conversation } from "@/data/contract"
+import { dataOf, type Mention, type State } from "@/data/store"
 import { t } from "@/i18n"
-import type { Mention } from "@/data/store"
 import { namesAt } from "@/lib/markdown"
 import { Avatar, Tile } from "@/ui/faces"
+import { I } from "@/ui/icons"
 
 // The list over the box while an @ is being typed: the sessions that hear the chat, then its people.
 
@@ -46,10 +49,16 @@ export function matching(all: Mention[], query: string) {
   return all.some((m) => m.insert.toLowerCase() === q) ? [] : all.filter((m) => m.name.toLowerCase().includes(q))
 }
 
+/** Whether a session of mine that isn't in the chat has the typed letters in its name. */
+export function elsewhere(s: State, c: Conversation, query: string) {
+  const q = query.toLowerCase(), here = c.listening ?? c.sessions?.map((x) => x.id) ?? []
+  return !!dataOf(s.agents)?.some((a) => (a.online || a.wakeable) && !here.includes(a.id) && a.title.toLowerCase().includes(q))
+}
+
 const whose = (m: Mention) => (m.kind === "member" ? "" : m.owner ? t("{name}'s", { name: m.owner.name }) : t("Yours"))
 
-/** Sessions first, then people, each with what naming one does. `at`: the one Enter picks. */
-export function MentionList({ id, items, at, onPick, onHover }: { id: string; items: Mention[]; at: number; onPick: (m: Mention) => void; onHover: (i: number) => void }) {
+/** Sessions first, then people, each with what naming one does; `onMore`: last, the way to bring in another. `at`: the one Enter picks. */
+export function MentionList({ id, items, at, onPick, onMore, onHover }: { id: string; items: Mention[]; at: number; onPick: (m: Mention) => void; onMore?: () => void; onHover: (i: number) => void }) {
   const box = useRef<HTMLDivElement>(null)
   useEffect(() => void box.current?.querySelector(".is-at")?.scrollIntoView({ block: "nearest" }), [at])
   const part = (kind: Mention["kind"], head: string) =>
@@ -72,6 +81,17 @@ export function MentionList({ id, items, at, onPick, onHover }: { id: string; it
     <div ref={box} id={id} className="menu at-menu is-pop" role="listbox" aria-label={t("Mention")}>
       {part("session", t("A session: only it gets this"))}
       {part("member", t("A person: they are told"))}
+      {onMore && (
+        <div className="at-more" role="none">
+          {items.length > 0 && <hr />}
+          <button id={`${id}-${items.length}`} type="button" role="option" aria-selected={at === items.length} tabIndex={-1} className={`state-layer ${at === items.length ? "is-at" : ""}`} onMouseDown={(e) => e.preventDefault()} onPointerMove={() => onHover(items.length)} onClick={onMore}>
+            <span className="mem-add">
+              <I of={Plus} size={16} w={2.25} />
+            </span>
+            <span>{t("Bring in other sessions…")}</span>
+          </button>
+        </div>
+      )}
     </div>
   )
 }

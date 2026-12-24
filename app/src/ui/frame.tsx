@@ -215,7 +215,7 @@ export function BottomSheet({ k, title, onClose = closeSheet, children }: { k: s
     <div className="scrim is-sheet" onClick={(e) => beside(e, onClose)}>
       <div ref={box} className="sheet" role="dialog" aria-modal="true" aria-label={title} tabIndex={-1}>
         <i className="grab" onPointerDown={pull} />
-        <Swap k={k} how={(a, b) => (a === "plus" || b === "part" ? "next" : "prev")}>
+        <Swap k={k} how={(a, b) => (a === "plus" || b === "part" || b === "bring" ? "next" : "prev")}>
           {title && (
             <header>
               <h2>{title}</h2>

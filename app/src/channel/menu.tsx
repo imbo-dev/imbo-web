@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react"
 import { Archive, AtSign, Bell, BellOff, LogOut, Pencil, Plus, RotateCcw, Search } from "lucide-react"
 import type { Conversation, Group } from "@/data/contract"
-import { changeChannel, conversationOf, conversationTitle, dataOf, groupOf, iRun, leaveConversation, renameTopic, setChatPrefs, tempToChannel, type State } from "@/data/store"
+import { canBring, changeChannel, conversationOf, conversationTitle, dataOf, groupOf, iRun, leaveConversation, renameTopic, setChatPrefs, tempToChannel, type State } from "@/data/store"
 import { t } from "@/i18n"
 import { goUp, groupPath, navigate, parentOf, placeOf } from "@/lib/router"
 import { seek } from "@/chat/pick"
@@ -99,6 +99,12 @@ export function ChannelMenu({ s, dev, id }: View & { id: number }) {
     })
   const lines = (
     <>
+      {kind === "channel" && canBring(s, c) && (
+        <>
+          <Entry dev={dev} icon={icon(Plus)} name={t("Bring in sessions…")} onClick={() => openSheet({ name: "bring", id })} />
+          <hr />
+        </>
+      )}
       {(kind === "channel" ? !c.archived : here) && (
         <>
           {dev === "d" && <h4>{t("Notify me")}</h4>}

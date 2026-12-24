@@ -1,6 +1,6 @@
 import { Archive, RotateCcw, UserMinus, UserPlus, Users, type LucideIcon } from "lucide-react"
 import type { Message, Someone } from "@/data/contract"
-import { isMe, type State } from "@/data/store"
+import { conversationOf, isMe, type State } from "@/data/store"
 import { t } from "@/i18n"
 import { ChannelMark, SessionIcon } from "@/ui/icons"
 
@@ -34,9 +34,11 @@ export function eventOf(s: State, m: Message): { icon: LucideIcon; text: string 
       return { icon: Archive, text: t("Archived: nothing more can be said here until it's restored") }
     case "restored":
       return { icon: RotateCcw, text: t("Restored") }
-    // Someone else's session comes with whoever's it is: the session says it.
-    case "pulled":
-      return { icon: sessions ? SessionIcon : UserPlus, text: t("{who} came in and can read what's above", { who: sessions || who }) }
+    // Someone else's session comes with whoever's it is: of those two the session says it.
+    case "pulled": {
+      const owners = conversationOf(s, m.conversation.id)?.sessions?.map((x) => x.account_id), alone = owners ? all(e.accounts.filter((x) => !owners.includes(x.account!))) : ""
+      return { icon: sessions ? SessionIcon : UserPlus, text: t("{who} came in and can read what's above", { who: [sessions, alone].filter(Boolean).join(t(", ")) || who }) }
+    }
     case "reopened":
       return { icon: RotateCcw, text: t("Reopened") }
     case "moved":

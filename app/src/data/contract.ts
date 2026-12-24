@@ -458,7 +458,7 @@ export const spawnOne = z.object({ spawn })
 export const ending = z.object({ ended: z.boolean(), reason: z.string().optional(), detail: z.string().optional() })
 
 /** Error bodies are problem+json. `type` is the stable part (`/errors/code-invalid`); `detail` is written for people. */
-export const problem = z.object({ type: z.string(), title: z.string(), status: z.number(), detail: z.string().optional(), reason: z.string().optional().catch(undefined), attempts_left: z.number().optional().catch(undefined) })
+export const problem = z.object({ type: z.string(), title: z.string(), status: z.number(), detail: z.string().optional(), reason: z.string().optional().catch(undefined), attempts_left: z.number().optional().catch(undefined), sessions: z.array(z.string()).optional().catch(undefined) })
 
 /** API-015 sendMessage. `terminal`: it went to the peer's terminal inbox. `inactive_members`: group members skipped. */
 export const sent = z.object({

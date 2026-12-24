@@ -1,20 +1,19 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react"
 import { Check, ChevronDown, CircleCheck, LogOut, Plus, RotateCcw } from "lucide-react"
 import type { Conversation, TopicDraft } from "@/data/contract"
-import { askDraft, conversationTitle, dataOf, dropDraft, iRun, isMe, nameOf, nowOf, onForget, openDraft, pullIn, reopen, retry, takeOut, wrapUp, type State } from "@/data/store"
+import { askDraft, canBring, conversationTitle, dataOf, dropDraft, iRun, isMe, nameOf, nowOf, onForget, openDraft, reopen, takeOut, wrapUp, type State } from "@/data/store"
 import type { Subject } from "@/chat/subject"
 import { t } from "@/i18n"
 import { toolName } from "@/lib/format"
 import { goUp, navigate, parentOf, sessionPath } from "@/lib/router"
 import { whyOf } from "@/lib/why"
-import { B, Bones, Failed, Key, Oops, useTry } from "@/ui/bits"
+import { B, Key, Oops, useTry } from "@/ui/bits"
 import { Member, Tile } from "@/ui/faces"
-import { choices, Finder, split } from "@/ui/finder"
 import { Item, Menu } from "@/ui/frame"
 import { I, SessionIcon } from "@/ui/icons"
 import { Text } from "@/ui/text"
 import type { View } from "@/ui/props"
-import { attempt, closeMenu, closeSheet, getUi, openSheet, setUi, toggleMenu, type Dev } from "@/ui/state"
+import { attempt, closeMenu, getUi, openSheet, setUi, toggleMenu } from "@/ui/state"
 import { KeepIn } from "./menu"
 
 // A topic, and a huddle (prototype/parts/6-compose.js): who is in it, and what came of it, sent back to its channel.
@@ -24,34 +23,6 @@ const mayEnd = (s: State, { c, group }: Subject) => !!c && (!!c.joined || (!!gro
 
 // ── Who is in it ─────────────────────────────────────────────────────────────
 
-/** Whoever can still be brought in: one press does it. */
-export function Bring({ s, dev, c }: { s: State; dev: Dev; c: Conversation }) {
-  const [busy, setBusy] = useState<string>(), box = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    if (dev === "d") box.current!.querySelector("input")?.focus()
-  }, [dev])
-  const lists = c.group === undefined ? (["agents", "contacts"] as const) : (["agents", "groups"] as const)
-  const bad = lists.find((k) => s[k].status === "error"), l = bad && s[bad]
-  const skip = [...(c.sessions ?? []).map((x) => `s:${x.id}`), ...(c.people ?? []).map((x) => `p:${x.id}`)]
-  const pull = async (id: string) => {
-    const { accounts, sessions } = split([id])
-    setBusy(id)
-    if (await attempt(() => pullIn(c.id, accounts, sessions))) void (dev === "p" ? closeSheet() : closeMenu())
-    setBusy(undefined)
-  }
-  return (
-    <div ref={box}>
-      {l?.status === "error" ? (
-        <Failed why={l.error.message} again={() => retry(bad!)} />
-      ) : lists.some((k) => s[k].status === "loading") ? (
-        <Bones kind="list" n={4} />
-      ) : (
-        <Finder groups={choices(s, { group: c.group, skip })} busy={busy} place={dev === "p" ? t("Search sessions or people") : t("Who to bring in")} onPick={(id) => void pull(id)} />
-      )}
-    </div>
-  )
-}
-
 /** What can be done with a session of mine that is in it. */
 export const mateActs = (c: Conversation, session: string) => [
   { key: "go", icon: <I of={SessionIcon} size={18} />, name: t("Go to this session"), run: () => navigate(sessionPath(session)) },
@@ -60,7 +31,7 @@ export const mateActs = (c: Conversation, session: string) => [
 
 /** Over what is said in a topic or a huddle: who is in it, and the key that brings in more. */
 export function TopicHead({ s, u, dev, sub }: View & { sub: Subject }) {
-  const c = sub.c!, name = `bring:${c.id}`, label = t("Bring in people or sessions"), mine = dataOf(s.agents) ?? []
+  const c = sub.c!, label = t("Bring in people or sessions"), mine = dataOf(s.agents) ?? []
   // The list scrolls, so what a name opens hangs from the bar around it, under that name.
   const [spot, setSpot] = useState({ left: 0, top: 0 })
   const all = [
@@ -70,7 +41,7 @@ export function TopicHead({ s, u, dev, sub }: View & { sub: Subject }) {
       return { key: x.id, says: whose ? `${x.title} · ${whose}` : x.title, label: x.title, busy: !!own && nowOf(s, own) === "busy", own: own?.id, of: { session: x.id, name: x.title, avatar: x.avatar, tool: x.tool } }
     }),
   ]
-  const can = c.id > 0 && c.state !== "closed" && !sub.channel?.archived
+  const can = canBring(s, c)
   if (!all.length && !can) return null
   if (dev === "p")
     return (
@@ -85,7 +56,7 @@ export function TopicHead({ s, u, dev, sub }: View & { sub: Subject }) {
           ),
         )}
         {can && (
-          <B cls="t-add" aria-label={label} onClick={() => openSheet({ name: "join", id: c.id })}>
+          <B cls="t-add" aria-label={label} onClick={() => openSheet({ name: "bring", id: c.id })}>
             <I of={Plus} size={18} />
           </B>
         )}
@@ -123,14 +94,9 @@ export function TopicHead({ s, u, dev, sub }: View & { sub: Subject }) {
         })}
       </div>
       {can && (
-        <span className="has-menu">
-          <B cls="t-add" title={label} aria-label={label} aria-expanded={u.menu?.name === name} onClick={() => toggleMenu(name)}>
-            <I of={Plus} size={16} />
-          </B>
-          <Menu name={name} label={label} cls="is-find">
-            <Bring s={s} dev={dev} c={c} />
-          </Menu>
-        </span>
+        <B cls="t-add" title={label} aria-label={label} onClick={() => openSheet({ name: "bring", id: c.id })}>
+          <I of={Plus} size={16} />
+        </B>
       )}
     </div>
   )

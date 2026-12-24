@@ -203,7 +203,7 @@ const GROUPS: { id: number; name: string; owner: Who; admins: Who[]; who: Who[];
   {
     id: 7042118, name: "发版小组", owner: "me", admins: ["zhou"], who: ["me", "lin", "zhou", "chen"], mine: ["checkout", "v2", "m42"], open: true, sections: [[1, "2.3 发版"], [2, "每周"]],
     channels: [
-      ["g:daily", 101, "日常", undefined, "通知、约时间、闲聊", 0, 0, ["checkout", "v2", "m42", "v2 接口联调", "billing", "灰度发布"]],
+      ["g:daily", 101, "日常", undefined, "通知、约时间、闲聊", 0, 0, ["checkout", "v2", "m42", "v2 接口联调", "billing", "灰度发布", "走查记录"]],
       ["g:duty", 102, "值班", undefined, "谁值班、出过什么事", 1, 1, ["checkout", "v2", "m42", "v2 接口联调", "billing"]],
       ["g:canary", 103, "灰度", 1, "2.3 灰度的进度和问题", 3, 0, ["m42"]],
       ["g:callback", 104, "支付回调", 1, "回调验签和重跑", 0, 0, ["checkout", "v2", "m42", "灰度发布"]],
@@ -382,6 +382,8 @@ export function build() {
     slow: false,
     /** Computers that can't be reached. */
     lost: [] as string[],
+    /** Computers whose Imbo is from before channels. */
+    old: [] as string[],
     signed: true,
     /** No computer is connected yet. */
     bare: false,

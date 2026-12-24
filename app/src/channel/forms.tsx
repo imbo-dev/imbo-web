@@ -1,11 +1,11 @@
 import { useState, type KeyboardEvent, type ReactNode } from "react"
 import { Archive, Bell, ChevronDown, Folder, Trash2 } from "lucide-react"
 import type { Conversation } from "@/data/contract"
-import { changeChannel, conversationOf, conversationTitle, createChannel, createSection, dataOf, groupOf, removeSection, renameSection } from "@/data/store"
+import { changeChannel, conversationOf, conversationTitle, createChannel, createSection, dataOf, removeSection, renameSection } from "@/data/store"
 import { t } from "@/i18n"
 import { groupPath, navigate } from "@/lib/router"
 import { B, Key, onArrows, Oops, Swap, useTry } from "@/ui/bits"
-import { choices, Finder, flip, split, type Choices } from "@/ui/finder"
+import { choices, Finder, flip, split } from "@/ui/finder"
 import { Sure, useDirty } from "@/ui/frame"
 import { ChannelMark, I } from "@/ui/icons"
 import type { SheetOf } from "@/ui/props"
@@ -67,9 +67,6 @@ function Channel({ s, dev, sheet, c }: SheetOf<"channel"> & { c?: Conversation }
         doneWith(sheet)
       })
     )
-  // Those in the group already come first.
-  const inGroup = new Set([...(inside?.sessions ?? []), ...(groupOf(s, sheet.group)?.my_sessions ?? [])].map((x) => `s:${x.id}`))
-  const mine: Choices = c ? [] : choices(s, { only: ["mine"] }).map(([title, l]) => [title, l.toSorted((a, b) => Number(inGroup.has(b.id)) - Number(inGroup.has(a.id)))])
   return (
     <div className="make">
       <Field first icon={<I of={ChannelMark} size={20} />} label={t("Channel name")} value={name} max={NAME} onText={setName} onEnter={save} />
@@ -89,7 +86,7 @@ function Channel({ s, dev, sheet, c }: SheetOf<"channel"> & { c?: Conversation }
       {!c && (
         <div className="make-row">
           <span>{t("Listeners")}</span>
-          <Finder groups={mine} picked={picked} onPick={(id) => setPicked(flip(picked, id))} place={t("Search your sessions")} none={t("None of your sessions is online. You can add them later.")} />
+          <Finder parts={choices(s, { only: "mine" })} picked={picked} onPick={(id) => setPicked(flip(picked, id))} place={t("Search your sessions")} none={t("None of your sessions is online. You can add them later.")} />
         </div>
       )}
       {!asking && <Oops>{error}</Oops>}

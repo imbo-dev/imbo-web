@@ -21,7 +21,7 @@ export const hear = (answered: boolean) => heard?.(answered)
 function refused(r: Response, json: unknown) {
   const p = c.problem.safeParse(json)
   const retry = Number(r.headers.get("retry-after")) || undefined
-  return new ApiError(r.status, p.success ? p.data.type : "unknown", (p.success && worded(p.data.type, p.data.detail ?? p.data.title)) || noAnswer(), retry, p.data?.reason, p.data?.attempts_left)
+  return new ApiError(r.status, p.success ? p.data.type : "unknown", (p.success && worded(p.data.type, p.data.detail ?? p.data.title)) || noAnswer(), retry, p.data?.reason, p.data?.attempts_left, p.data?.sessions)
 }
 const lost = () => new ApiError(0, "network", noAnswer())
 

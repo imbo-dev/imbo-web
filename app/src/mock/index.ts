@@ -41,6 +41,10 @@ const mine = (id: string) => {
   if (!a) throw refuse("not-found", "It isn't there any more.", 404)
   return a
 }
+const current = (sessions: string[]) => {
+  const old = w.agents.filter((a) => sessions.includes(a.id) && w.old.includes(a.device_id!)).map((a) => a.id)
+  if (old.length) throw new ApiError(409, "/errors/session-outdated", "Update Imbo there first.", undefined, undefined, undefined, old)
+}
 /** A group's own numbers, from its channels. */
 const counted = (g: Group): Group => {
   const all = w.chats.filter((c) => c.group === g.id && !c.archived && c.notify !== "none")
@@ -84,8 +88,10 @@ const slowly = <T,>(make: () => T) => (w.slow ? new Promise<T>(() => {}) : answe
 const whole = (c: Conversation) => c
 const inGroup = (id: number): Channels => {
   const all = w.chats.filter((c) => c.group === id)
-  const channels = all.filter((c) => c.kind === "channel")
-  return { sections: w.sections[id] ?? [], channels: [...channels.filter((c) => !c.archived), ...channels.filter((c) => c.archived)], topics: all.filter((c) => c.kind === "topic" && c.state === "open"), sessions: w.heard(id) }
+  const channels = all.filter((c) => c.kind === "channel"), sessions = w.heard(id)
+  // One of mine that listens somewhere in it is of the group from then on.
+  sessions.push(...w.agents.filter((a) => channels.some((c) => c.listening?.includes(a.id)) && !sessions.some((x) => x.id === a.id)).map((a) => w.sess(`my:${a.id}`)))
+  return { sections: w.sections[id] ?? [], channels: [...channels.filter((c) => !c.archived), ...channels.filter((c) => c.archived)], topics: all.filter((c) => c.kind === "topic" && c.state === "open"), sessions }
 }
 let made = 200
 const drafts = new Map<number, TopicDraft["draft"]>()
@@ -173,7 +179,7 @@ export const mock: DataLayer = {
   renameSection: (id, name) => answer(() => { for (const l of Object.values(w.sections)) for (const s of l) if (s.id === id) s.name = name }),
   removeSection: (id) => answer(() => { for (const g of Object.keys(w.sections).map(Number)) w.sections[g] = w.sections[g].filter((s) => s.id !== id); for (const c of w.chats) if (c.section === id) c.section = undefined }),
   orderChannels: (g, order) => answer(() => { const ids = order.flatMap((o) => o.channels); for (const o of order) for (const id of o.channels) chat(id).section = o.section ?? undefined; w.chats.sort((a, b) => (a.group === g && b.group === g ? ids.indexOf(a.id) - ids.indexOf(b.id) : 0)) }),
-  listen: (id, session, on) => answer(() => { const c = chat(id), l = c.listening ?? []; c.listening = on ? [...l, session] : l.filter((x) => x !== session); if (c.sessions && !on) c.sessions = c.sessions.filter((x) => x.id !== session) }),
+  listen: (id, session, on) => answer(() => { if (on) current([session]); const c = chat(id), l = c.listening ?? []; c.listening = on ? [...l, session] : l.filter((x) => x !== session); if (c.sessions && !on) c.sessions = c.sessions.filter((x) => x.id !== session) }),
   openTopic: (root, o) =>
     answer(() => {
       const m = w.messages.find((x) => x.id === root)!, home = chat(m.conversation.id), there = w.chats.find((c) => c.root === root)
@@ -193,6 +199,7 @@ export const mock: DataLayer = {
   tempToChannel: (id, g, name) => answer(() => Object.assign(chat(id), { kind: "channel", group: g, name, title: undefined, main: false, archived: false, listening: chat(id).sessions?.map((x) => x.id) ?? [] }), 300),
   pull: (id, accounts, sessions) =>
     answer(() => {
+      current(sessions)
       const c = chat(id), all = [...w.agents.map((a) => w.sess(`my:${a.id}`)), ...w.groups.flatMap((g) => w.heard(g.id))]
       c.people = [...(c.people ?? []), ...Object.values(PEOPLE).filter((p) => accounts.includes(p.id) && !c.people?.some((x) => x.id === p.id))]
       c.sessions = [...(c.sessions ?? []), ...all.filter((x, i) => sessions.includes(x.id) && all.findIndex((y) => y.id === x.id) === i)]

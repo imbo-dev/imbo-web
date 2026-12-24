@@ -24,6 +24,7 @@ export type Sheet =
   | { name: "share"; account: number }
   | { name: "email" }
   | { name: "delete-account" }
+  | { name: "bring"; id: number; q?: string; back?: Sheet }
   // On a phone only (ON_PHONES).
   | { name: "chat"; id: number }
   | { name: "message"; key: ThreadKey; message: Message }
@@ -31,7 +32,6 @@ export type Sheet =
   | { name: "channel-menu"; id: number }
   | { name: "session-menu"; agent: string }
   | { name: "hears"; id: number }
-  | { name: "join"; id: number }
   | { name: "mate"; id: number; session: string }
   | { name: "send-to"; key: ThreadKey }
 /** Those of a phone alone: a wide window has a menu or a column in their place. */
@@ -139,7 +139,8 @@ export function setUi(change: Partial<Ui> | ((u: Ui) => Partial<Ui>)) {
 export const toggleMenu = (name: string, at?: { x: number; y: number }) => setUi({ menu: ui.menu?.name === name ? null : { name, ...at } })
 export const closeMenu = () => ui.menu && setUi({ menu: null })
 export const openSheet = (sheet: Sheet) => setUi({ sheet, menu: null, palette: null, dirty: false })
-export const closeSheet = () => setUi({ sheet: null, dirty: false })
+/** Closes it; on a phone one that was opened from another goes back to that. */
+export const closeSheet = () => setUi(({ sheet }) => ({ sheet: (band() === "phone" && sheet && "back" in sheet && sheet.back) || null, dirty: false }))
 /** What was asked for in it is done: it closes, unless it was closed by then and another one is open. */
 export const doneWith = (sheet: Sheet) => ui.sheet === sheet && closeSheet()
 /** Out of picking: the box is back first, and the ticks slide away. */

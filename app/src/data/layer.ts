@@ -242,7 +242,9 @@ export class ApiError extends Error {
     /** Of a 401: `expired`, the sign-in wasn't used for 90 days; `revoked`, it was ended, or the account is gone. */
     readonly reason?: string,
     /** Of a wrong sign-in code: how many more tries it takes. */
-    readonly left?: number
+    readonly left?: number,
+    /** Of `session-outdated`: which of them. */
+    readonly sessions?: string[]
   ) {
     super(message)
   }

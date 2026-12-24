@@ -190,6 +190,8 @@ function settle({ dev, skin: tone, wide, flip, rows, grow, there, end, tops }: L
   const at = ruler(dev)
   // Rows that go or change places fade a little first, then the others close up, and what is new comes last.
   const hop = hops(flip, at), gap = hop.size || [...there].some(([e, x]) => x.up?.isConnected && !shown(e) && (!wide || e.matches("[data-flip]"))) ? 70 : 0
+  // Where rows give way to a new one, that one comes once they have: no two are ever on top of each other.
+  const slides = new Set<Element | null>(), late = (e: Element) => (slides.has(e.parentElement) ? gap + 180 : 0)
   for (const e of hop) leave(dev, e, there.get(e)!)
   for (const [e, r] of flip) {
     if (!shown(e)) continue
@@ -202,7 +204,10 @@ function settle({ dev, skin: tone, wide, flip, rows, grow, there, end, tops }: L
     const up = e.previousElementSibling as HTMLElement | null
     if (e.dataset.msg && up && !flip.has(up) && Math.abs(y + r.h - n.h) < 1) continue
     // Another width is the text folding with the window: that goes with the window, not by sliding.
-    if (Math.abs(y) > 1 && Math.abs(r.w - n.w) < 1) e.animate([{ transform: `translateY(${y}px)` }, { transform: "translateY(0)" }], { ...SLIDE, delay: gap, composite: "add" })
+    if (Math.abs(y) > 1 && Math.abs(r.w - n.w) < 1) {
+      slides.add(e.parentElement)
+      e.animate([{ transform: `translateY(${y}px)` }, { transform: "translateY(0)" }], { ...SLIDE, delay: gap, composite: "add" })
+    }
   }
   if (gap) for (const e of all(dev, "[data-flip].is-in")) if (!flip.has(e)) e.getAnimations().forEach((x) => x.effect?.updateTiming({ delay: gap + 80 }))
   if (!wide) {
@@ -211,7 +216,7 @@ function settle({ dev, skin: tone, wide, flip, rows, grow, there, end, tops }: L
     const come = outer(all(dev, "[data-flip], .prev").filter((e) => !there.has(e))).filter(
       (e) => !e.matches(".is-in, .is-pop") && (rows.has(e.parentElement) || there.has(e.closest<HTMLElement>("[data-flip]")!)),
     )
-    for (const e of come) e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, delay: gap + 80, fill: "backwards" })
+    for (const e of come) e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, delay: late(e) || gap + 80, fill: "backwards" })
     return
   }
   const old = outer([...there.keys()].filter((e) => !shown(e)))
@@ -252,7 +257,7 @@ function settle({ dev, skin: tone, wide, flip, rows, grow, there, end, tops }: L
     dim.style.background = "none"
   }
   for (const e of come)
-    e.animate([{ opacity: 0, transform: dx && e.matches(COLUMN) ? `translateX(${dx}px)` : "none" }, { opacity: 1, transform: "none" }], { easing: EASE, duration: 180, delay: gone.length ? 100 : 0, fill: "backwards" })
+    e.animate([{ opacity: 0, transform: dx && e.matches(COLUMN) ? `translateX(${dx}px)` : "none" }, { opacity: 1, transform: "none" }], { easing: EASE, duration: 180, delay: late(e) || (gone.length ? 100 : 0), fill: "backwards" })
   // Those with an entrance of their own wait for the old to be gone too.
   if (gone.length) for (const e of all(dev, `${PART}, .side`)) if (!there.has(e) && e.matches(".is-in, .side")) Object.assign(e.style, { animationDelay: "100ms", animationFillMode: "both" })
 }
