@@ -10,6 +10,29 @@ import { readable, visible } from "../src/lib/visible.ts"
 import { run, step, until, visit } from "./kit.mjs"
 
 const RTL = "\u202E", NIL = "\u200B", MARK = /⟨U\+/
+/** Every `type` of imbo-proto/src/problem.rs. */
+const CODES = `
+invalid-request invalid-email code-invalid unauthorized key-invalid not-logged-in forbidden owner-unconfirmed
+signup-closed not-contact not-member not-owner removed-from-group not-found account-not-found recipient-not-found
+session-not-found already-contacts request-pending request-closed email-taken already-member owner-cannot-leave
+ambiguous-recipient code-expired name-required invalid-name cannot-add-self unknown-session body-invalid rate-limited
+code-locked email-send-failed unavailable server-unreachable daemon-unavailable inject-failed file-expired
+file-too-large file-hash-mismatch upload-quota-exceeded storage-full file-unreadable subscription-required
+recipient-inactive already-subscribed payment-provider-failed client-outdated blocked unblock-first account-banned
+already-reported report-closed image-invalid other-account app-store-renewing reply-not-found file-already-sent
+qr-used qr-expired qr-wrong-side unseen mention-not-here session-outdated topic-closed channel-archived main-channel
+channels-changed not-in-group link-closed forward-too-long
+`.trim().split(/\s+/)
+/** What the server says about a name that turns itself around, by the type it comes under. */
+const TURNED = [
+  ["invalid-name", "Name cannot contain control characters or ones that change the direction of text."],
+  ["invalid-name", "Group name cannot contain a slash, start with #, or contain control characters or ones that change the direction of text."],
+  ["invalid-request", "The channel's name cannot contain characters that change the direction of text."],
+  ["invalid-request", "The section's name cannot contain characters that change the direction of text."],
+  ["invalid-request", "The title cannot contain characters that change the direction of text."],
+  ["invalid-request", "What a channel is about cannot contain characters that change the direction of text."],
+].map(([type, words]) => [`/errors/${type}`, words])
+
 /** A scene fed its worst (src/mock/hostile.ts), with `asked` told every call that `names` get. */
 async function hostile(scene, ...names) {
   const v = await visit("nobody", { w: 1280, h: 800 })
@@ -137,6 +160,29 @@ await run({
       assert.ok(Math.abs((await of(key)) - y) < 2)
       const no = await of(v.key("Don't allow"))
       assert.ok(no > y && no < 480)
+    })
+  },
+  async words() {
+    const v = await hostile("main")
+    const worded = (lang, all) =>
+      v.page.evaluate(async ([lang, all]) => {
+        const { setLanguage } = await its("/src/i18n/index.ts"), { ApiError, messageOf, worded } = await its("/src/data/layer.ts")
+        setLanguage(lang)
+        // As online.ts makes it, then as a page shows it.
+        return all.map(([type, words]) => messageOf(new ApiError(422, type, worded(type, words))))
+      }, [lang, all])
+    const HAN = /\p{Script=Han}/u, own = "The server's own words."
+    await step(`each of the ${CODES.length} ways the server says no is told in Chinese, and in English in its own words`, v, async () => {
+      const all = CODES.map((x) => [`/errors/${x}`, own]), zh = await worded("zh", all)
+      for (const [i, x] of zh.entries()) assert.ok(HAN.test(x) && !x.includes(own), `${CODES[i]}: ${x}`)
+      for (const x of await worded("en", all)) assert.equal(x, own)
+    })
+    await step("a name that turns itself around is refused with what is wrong with it", v, async () => {
+      for (const x of await worded("zh", TURNED)) assert.match(x, /会改变文字方向的字符/)
+      assert.deepEqual(await worded("en", TURNED), TURNED.map((x) => x[1]))
+    })
+    await step("what this page says itself stays as it is", v, async () => {
+      assert.deepEqual(await worded("zh", [["said", "这条不动"], ["", "也不动"]]), ["这条不动", "也不动"])
     })
   },
 })

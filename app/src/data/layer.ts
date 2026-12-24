@@ -282,15 +282,52 @@ const COMMON: Record<string, Key> = {
   "/errors/email-taken": "That email is already used by another Imbo account.",
   "/errors/email-send-failed": "The code couldn't be emailed. Try again in a minute.",
   "/errors/channels-changed": "The channels just changed. Try again.",
+  "/errors/invalid-email": "That email address doesn't look right.",
+  "/errors/signup-closed": "This email can't sign up yet.",
+  "/errors/code-invalid": "That code isn't right.",
+  "/errors/invalid-name": "That name can't be used. Try another.",
+  "/errors/image-invalid": "Imbo can't read that image. Pick a JPEG or PNG.",
+  "/errors/body-invalid": "Nothing written, or it's too long.",
+  "/errors/file-too-large": "The file is too big.",
+  "/errors/file-expired": "This file expired.",
+  "/errors/reply-not-found": "Can't find the message to reply to.",
+  "/errors/account-not-found": "No such person.",
+  "/errors/recipient-not-found": "This chat is gone",
+  "/errors/session-not-found": "That session of theirs is gone.",
+  "/errors/cannot-add-self": "That's your own account.",
+  "/errors/already-contacts": "You're already contacts.",
+  "/errors/request-pending": "Already asked. Waiting for them.",
+  "/errors/not-contact": "Someone you picked isn't your contact.",
+  "/errors/not-in-group": "Someone you picked isn't in this group.",
+  "/errors/blocked": "They can't receive your messages",
+  "/errors/unblock-first": "You blocked them. Unblock them to send.",
+  "/errors/recipient-inactive": "Their account is inactive, so they can't receive messages",
+  "/errors/main-channel": "The group's own channel can't be archived.",
+  "/errors/link-closed": "This link no longer works. Ask for a new one.",
 }
+/** What the server says about a name, word for word: its type is one that says other things as well. */
+const SAID: Key[] = [
+  "Name cannot contain control characters or ones that change the direction of text.",
+  "Group name cannot contain a slash, start with #, or contain control characters or ones that change the direction of text.",
+  "The channel's name cannot contain characters that change the direction of text.",
+  "The section's name cannot contain characters that change the direction of text.",
+  "The title cannot contain characters that change the direction of text.",
+  "What a channel is about cannot contain characters that change the direction of text.",
+]
 
 /** The server says there is no such thing any more, or not for me; asking again won't help. */
 export const isOver = (e: unknown) => e instanceof ApiError && e.status >= 400 && e.status < 500 && e.status !== 429
 
-/** The server's own words for a refusal, in Chinese where `COMMON` has it. */
-export const worded = (type: string, words: string) => (currentLang() === "zh" && COMMON[type] ? t(COMMON[type]) : words)
+/**
+ * The server's own words for a refusal. It only says them in English: in Chinese it is what `SAID` or `COMMON` has for it, or
+ * else that it didn't work. A type that isn't one of the server's comes with this page's words. Said twice it stays the same.
+ */
+export function worded(type: string, words: string) {
+  if (currentLang() !== "zh" || !type.startsWith("/errors/")) return words
+  return t(SAID.find((x) => x === words || t(x) === words) ?? COMMON[type] ?? "It didn't work. Try again in a moment.")
+}
 
-/** What to tell the person: the server's own wording (problem+json `detail`), in Chinese where `COMMON` has it, or the no-answer line. */
+/** What to tell the person: the server's own wording (problem+json `detail`), in Chinese as `worded` has it, or the no-answer line. */
 export function messageOf(e: unknown) {
   if (!(e instanceof ApiError)) return noAnswer()
   if (e.left) return e.left === 1 ? t("That's not it. One more try.") : t("That's not it. {n} more tries.", { n: e.left })
