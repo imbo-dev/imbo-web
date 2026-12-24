@@ -42,6 +42,8 @@ const FINE = [
   /^tab\tinput\tinput\tno ring/,
   // Half under what is written in: the key that comes to it brings it up first, which "tabs" looks at.
   /\tdiv\.well\.is-field\t蓝圈盖住 下/,
+  // Half out at the top of the faces, right under where one looks for them: the same.
+  /^cut\tbutton[^\t]*\tlabel\.well\.is-field\t蓝圈盖住 上/,
 ]
 
 const DEVS = { wide: { w: 1280, h: 800 }, phone: { w: 390, h: 844, touch: true } }
