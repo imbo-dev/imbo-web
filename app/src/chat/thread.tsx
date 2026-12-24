@@ -92,6 +92,8 @@ export function fit(box: HTMLElement, again = false) {
   if (again) for (const el of box.querySelectorAll<HTMLElement>(".m-line > .bubble[data-w]")) (el.style.width = ""), delete el.dataset.w
   const all = [...box.querySelectorAll<HTMLElement>(".m-line > .bubble:not([data-w])")]
   if (!all.length) return
+  // Before they are measured: Safari breaks the lines of one that has it another way (web.css), and may need one fewer.
+  for (const el of all) el.dataset.w = ""
   // A page that is still coming in may be drawn smaller than it is.
   const k = box.getBoundingClientRect().width / box.offsetWidth || 1
   const its = all.flatMap((el) => {
@@ -102,7 +104,6 @@ export function fit(box: HTMLElement, again = false) {
     const kept = [...el.querySelectorAll(".who > *, .quote > *")].map((x) => (words.selectNodeContents(x), Math.ceil(((x.matches(".who > *") ? x : words).getBoundingClientRect().right - left) / k + pad)))
     return [{ el, max, tall: el.offsetHeight, hi: max, lo: Math.max(72, ...kept) }]
   })
-  for (const el of all) el.dataset.w = ""
   // One that is as narrow as it gets takes another line at once.
   let step = (x: (typeof its)[number]) => x.hi - 2
   for (let left = its; (left = left.filter((x) => x.hi - x.lo > 1)).length; step = (x) => (x.hi + x.lo) >> 1) {
