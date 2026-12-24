@@ -207,6 +207,21 @@ await run({
       await v.page.locator(".v-none").waitFor()
       assert.match(await v.page.locator(".v-none").innerText(), /Couldn't read the picture/)
     })
+    await step("one that can be opened goes on to none of those that can't", v, async () => {
+      const [mine, all] = await v.page.evaluate(async () => {
+        const { getState } = await its("/src/data/store.ts"), { setUi } = await its("/src/ui/state.ts")
+        const [key, l] = Object.entries(getState().threads).find(([, x]) => x.data?.messages.some((m) => m.files.some((f) => f.width))), all = l.data.messages.flatMap((m) => m.files.map((f) => ({ m, f })))
+        const { m, f } = all.find((x) => x.f.width)
+        Object.assign(f, { width: 300, height: 200 })
+        setUi({ view: { files: m.files, i: m.files.indexOf(f), at: { key, id: m.id } } })
+        return [f.name, all.length]
+      })
+      assert.ok(all > 1)
+      await v.page.locator(".look-p.is-on").waitFor()
+      assert.equal(await v.page.locator(".look-p").count(), 1, `only ${mine}`)
+      await v.page.keyboard.press("Escape")
+      await v.page.locator(".look-p").first().waitFor({ state: "detached" })
+    })
     await step("how large a picture is, is read from its head, whichever kind it is", v, async () => {
       const read = await v.page.evaluate(async () => {
         const { sizeOfPicture } = await its("/src/lib/picture.ts"), c = document.createElement("canvas")

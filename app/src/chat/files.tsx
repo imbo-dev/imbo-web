@@ -103,7 +103,7 @@ export const fetchDrawn = (files: FileRef[]) => Promise.allSettled(files.filter(
 export function Files({ files, still: shown, k, id }: { files: FileRef[]; still?: boolean; k?: ThreadKey; id: number }) {
   const still = !useContext(Into) && shown
   const open = files.filter((f) => !fileExpired(f))
-  const view = (f: FileRef) => setUi({ view: { files: open, i: open.indexOf(f), at: mediaOf(f) && !broken.includes(f.id) ? { key: k, id } : undefined } })
+  const view = (f: FileRef) => setUi({ view: { files: open, i: open.indexOf(f), at: shows(f) && !broken.includes(f.id) ? { key: k, id } : undefined } })
   // What turns out not to be a picture goes with the rest.
   const [broken, setBroken] = useState<string[]>([])
   const seen = (f: FileRef) => !broken.includes(f.id) && (still ? !fileExpired(f) && drawn(f) : shows(f)), shots = files.filter(seen), rest = files.filter((f) => !seen(f))

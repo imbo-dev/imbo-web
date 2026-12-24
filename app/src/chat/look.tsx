@@ -11,6 +11,7 @@ import { useTrap } from "@/ui/frame"
 import { calm } from "@/ui/glide"
 import { I } from "@/ui/icons"
 import { openSheet, setUi, type Dev, type Ui } from "@/ui/state"
+import { shows } from "./files"
 import { asFile, share, useFile } from "./viewer"
 
 // Looking at a picture or a video of a chat (prototype/parts/i-look.js): black over the whole window, the keys in a row
@@ -46,8 +47,8 @@ const keyOf = (x: Item) => `${x.m?.id ?? ""}/${x.f.id}`
 /** Those of the chat, as far back as it is loaded; of a record or of what isn't sent yet only that message's own. */
 function itemsOf(s: State, v: Looked): Item[] {
   const l = v.at?.key && s.threads[v.at.key], all = l && l.status === "ready" ? l.data.messages : []
-  if (!all.some((m) => m.id === v.at?.id)) return v.files.filter((f) => mediaOf(f)).map((f) => ({ f }))
-  return all.flatMap((m) => (m.enc ? [] : m.files.filter((f) => mediaOf(f)).map((f) => ({ f, m }))))
+  if (!all.some((m) => m.id === v.at?.id)) return v.files.filter(shows).map((f) => ({ f }))
+  return all.flatMap((m) => (m.enc ? [] : m.files.filter(shows).map((f) => ({ f, m }))))
 }
 
 const shut = () => setUi({ view: null })
