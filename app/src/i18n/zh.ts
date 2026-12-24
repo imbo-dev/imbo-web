@@ -229,7 +229,7 @@ export const zh = {
   "No contacts to invite yet.": "还没有可邀请的联系人。",
   // session
   "its computer": "它所在的电脑",
-  "The contacts and groups that can see this session see this name instead of the tool's title, {tool}. Leave it empty to use {tool} again.": "能看到这个会话的联系人和群会看到新名字，而不是工具给的标题「{tool}」。留空就恢复用「{tool}」。",
+  "Everyone who can see this session sees the new name.": "能看到这个会话的人都会看到新名字。",
   // contact
   "{name} removed": "已删除{name}",
   "Spam": "垃圾信息",

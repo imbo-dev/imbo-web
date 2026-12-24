@@ -33,7 +33,7 @@ function Form({ x, sheet }: { x: MyAgent; sheet: Sheet }) {
       <footer>
         <small>
           <I of={Eye} size={15} />
-          <span>{t("The contacts and groups that can see this session see this name instead of the tool's title, {tool}. Leave it empty to use {tool} again.", { tool: own })}</span>
+          <span>{t("Everyone who can see this session sees the new name.")}</span>
         </small>
         <Key look="send" type="submit" busy={busy} disabled={!changed}>
           {t("Save")}
