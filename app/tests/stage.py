@@ -7,6 +7,7 @@
     python3 tests/stage.py reply "Release notes" "text"    # one of alice's sessions, to her
     python3 tests/stage.py ask "pnpm test"         # a session's tool asks before it runs a command
     python3 tests/stage.py ask --file src/a.ts     # or before it changes a file
+    python3 tests/stage.py there                   # one that may only take an answer in its own window; reads what it does
     python3 tests/stage.py api alice GET /v1/agents
     python3 tests/stage.py closed "Old checks"     # a Codex session of alice's that is over
     python3 tests/stage.py many bob 40             # that many more sessions of someone's
@@ -29,6 +30,7 @@ import os
 import re
 import subprocess
 import sys
+import threading
 import time
 import uuid
 
@@ -221,6 +223,25 @@ def ask(*command):
         h = x.ask(command=" ".join(command) or "pnpm test", description="Run the tests")
     print("asked", flush=True)
     print(A.said(h, 600), flush=True)
+
+
+def there():
+    """A session that asks here and then may ask again in its own window, played line by line: `ask <command>`, `let go` (nobody
+    answered, and its tool waits no longer), `stop` (at the computer, for whatever it shows there), `on` (that was answered)."""
+    x, h = A.Session("Refund checks", "web"), None
+    for line in sys.stdin:
+        what, _, command = line.strip().partition(" ")
+        if what == "ask":
+            h = x.ask(command=command)
+            print("asked", command, flush=True)
+            threading.Thread(target=lambda h=h: print(command, A.said(h, 600), flush=True), daemon=True).start()
+        elif what == "let":
+            h.terminate()
+        elif what == "stop":
+            x.state("waiting", "permission prompt")
+        else:
+            x.state("busy")
+    x.tool.terminate()
 
 
 def job(*task):

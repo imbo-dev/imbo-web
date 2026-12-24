@@ -35,7 +35,7 @@
 .bubble:is(.is-own, .is-agent).is-tail::before { left: auto; right: 0; transform: scaleX(-1); }
 /* 要改的文件写整条路径，窄了从中间省，最后一层文件夹和文件名留全。--end 是留全的那一截有几个字宽，字体等宽；不用 flex 排，那样复制出来会断成两行 */
 .nod li { height: auto; min-height: 28px; } .nod li .nod-path { contain: inline-size; white-space: normal; overflow-wrap: anywhere; } .nod li .nod-path > span { display: inline-block; text-wrap: nowrap !important; max-width: max(0px, 100% - var(--end) - 1px); vertical-align: bottom; }
-.bubble p { white-space: pre-wrap; } .nod header small { min-width: 0; overflow-wrap: anywhere; } .nod:not(.pr-ask) header small { text-align: start; white-space: normal; } .phone .nod.notice p { text-wrap: wrap !important; } .phone .sub-l .line-t > * { white-space: normal; } .viewer.on-p .v-go { display: none; }
+.bubble p { white-space: pre-wrap; } .nod header small { min-width: 0; overflow-wrap: anywhere; } .nod:not(.pr-ask) header small { text-align: start; white-space: normal; } .phone .nod.notice p.is-text { text-wrap: wrap !important; } .phone .sub-l .line-t > * { white-space: normal; } .viewer.on-p .v-go { display: none; }
 .bubble a { color: var(--semantic-color-text-link); text-decoration: underline; text-underline-offset: 2px; text-decoration-thickness: 1px; }
 .bubble.is-own a { color: inherit; } .t-goes { opacity: .7; }
 .bubble :is(h1, h2, h3) { font-size: 1em; font-weight: 600; } .bubble ul:not(.todo) { padding-left: 18px; display: grid; gap: 4px; } .bubble blockquote { margin: 0; padding-left: 10px; border-left: 2.5px solid color-mix(in srgb, currentColor 22%, transparent); } .bubble hr { width: 100%; margin: 10px 0; border: 0; border-top: 1px solid color-mix(in srgb, currentColor 16%, transparent); }
@@ -105,7 +105,7 @@
 @media (prefers-reduced-motion: reduce) { .nod-why, .nod-why > small { transition-duration: 1ms; } }
 /* 断着网取不到头像时先空着一格 */
 .tile.is-face:not(:has(> img)) { background: var(--semantic-color-surface-sunken); }
-.nod-more { display: block; margin-top: 6px; font: 600 var(--t-sub)/20px var(--semantic-typography-body-font-family); color: var(--semantic-color-text-link); user-select: none; -webkit-user-select: none; }
+.nod-more:not([hidden]) { display: block; } .nod-more { margin-top: 6px; font: 600 var(--t-sub)/20px var(--semantic-typography-body-font-family); color: var(--semantic-color-text-link); user-select: none; -webkit-user-select: none; }
 .stopped { display: flex; align-items: center; gap: 12px; margin: 0 20px 20px; padding: 12px 16px; line-height: 1.55; } .stopped > span { flex: 1; min-width: 0; } .stopped b { display: block; } .phone .stopped { margin: 0 12px calc(12px + var(--low)); }
 /* 宽屏上光标多半就在输入框里，蓝圈会一直亮着，这里换成描一道边 */
 .wide .comp .well.is-field:has(:focus-visible) { outline: 1px solid var(--semantic-color-border-strong); outline-offset: 0; }

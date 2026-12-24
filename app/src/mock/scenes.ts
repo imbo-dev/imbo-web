@@ -30,6 +30,13 @@ const asks = (id: "a1" | "a2") => (w: World) => {
   w.asks.push({ ...ASKS[id] })
   Object.assign(w.agents.find((a) => a.id === "coupon")!, { state: undefined, doing: undefined })
 }
+/** Allowed here, and its tool asks the same in its own window all the same. */
+const asksThere = (id: "a1" | "a2") => (w: World) => {
+  asks(id)(w)
+  const over = w.asks.at(-1)!.asked_at
+  Object.assign(w.asks.at(-1)!, { answered_at: over, allow: true, by: "app" })
+  Object.assign(w.agents.find((a) => a.id === "coupon")!, { state: "stuck", stuck_on: "other", state_at: over })
+}
 const jobAsks = (w: World) => {
   const j = w.jobs.find((x) => x.id === "j1")!
   Object.assign(j, { state: "waiting", question: { n: 1, about: "production", asked_at: at("14:06") }, due_at: new Date(Date.parse(at("14:06")) + 86_400_000).toISOString() })
@@ -155,6 +162,9 @@ const SCENES: Record<string, Scene> = {
   stuck: { path: "/sessions/cert", after: () => setUi({ info: true }) },
   ask: { path: "/sessions/coupon", before: asks("a1") },
   "ask-edit": { path: "/sessions/coupon", before: asks("a2") },
+  "ask-again": { path: "/sessions/coupon", before: asksThere("a1") },
+  "ask-again-small": { path: "/sessions/coupon", before: asksThere("a2") },
+  "p-ask-again": { path: "/sessions/coupon", before: asksThere("a2") },
   long: { path: "/sessions/p95" },
   at: { path: CANARY, before: () => keepLater(canary, "@") },
   compose: {

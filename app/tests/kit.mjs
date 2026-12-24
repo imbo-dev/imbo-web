@@ -30,9 +30,9 @@ const playwright = createRequire(fs.existsSync(cli) ? cli : path.join(root, fs.r
 
 export const stage = (...args) => execFileSync("python3", [path.join(here, "stage.py"), ...args], { encoding: "utf8" }).trim()
 const kids = []
-/** A stage command that goes on: `said(words)` waits until it printed them. */
+/** A stage command that goes on: `said(words)` waits until it printed them, `tell(words)` is a line for it to read. */
 export function going(...args) {
-  const p = spawn("python3", [path.join(here, "stage.py"), ...args], { stdio: ["ignore", "pipe", "inherit"] })
+  const p = spawn("python3", [path.join(here, "stage.py"), ...args], { stdio: ["pipe", "pipe", "inherit"] })
   let text = ""
   p.stdout.on("data", (d) => (text += d))
   kids.push(p)
@@ -41,6 +41,7 @@ export function going(...args) {
       for (let i = 0; i < 150; i++, await rest(100)) if (text.includes(words)) return text
       throw new Error(`never said ${words}: ${text}`)
     },
+    tell: (words) => p.stdin.write(`${words}\n`),
     stop: () => p.kill(),
   }
 }

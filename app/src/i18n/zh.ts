@@ -409,6 +409,8 @@ export const zh = {
   "Wants to change 1 file": "想改 1 个文件",
   "Wants to change {n} files": "想改 {n} 个文件",
   "Has something to ask": "有件事要问你",
+  "Needs your OK at the computer": "要去电脑上点头",
+  "This time it only takes an answer in its own window.": "这次它只认自己窗口里点的。",
   "Nobody answered in time: ": "没等到回答：",
   "You allowed: ": "你同意了：",
   "You didn't allow: ": "你没同意：",

@@ -3839,6 +3839,118 @@ await run({
     })
   },
 
+  async there() {
+    const a = await inside("alice"), p = await inside("alice", { ...hand, ...zh, dark: true }), it = going("there"), both = [a, p]
+    const card = (v) => v.page.locator(".nod.is-warning").filter({ visible: true }), done = (v, words) => v.page.locator(".nod.is-done", { hasText: words }).filter({ visible: true }).last().waitFor()
+    const waits = (v) => v.page.locator(".thread").filter({ visible: true }).getByText(/^(Waiting for you at the computer|在电脑上等你)$/), row = a.page.locator(".ses.is-on")
+    const asks = async (command) => {
+      it.tell(`ask ${command}`)
+      await a.key("Allow", true).or(a.key("Show all", true)).first().waitFor()
+      if (await a.key("Show all", true).count()) await a.key("Show all", true).click()
+    }
+    const allows = async (command) => {
+      await asks(command)
+      await a.key("Allow", true).click()
+      await it.said(`${command} {'behavior': 'allow'`)
+      await done(a, `You allowed: ${command.slice(0, 20)}`)
+      await done(p, `你同意了：${command.slice(0, 20)}`)
+      for (const v of both) await none(card(v))
+    }
+    const stops = async () => {
+      it.tell("stop")
+      for (const v of both) await card(v).waitFor({ timeout: LATE })
+    }
+    const on = async () => {
+      it.tell("on")
+      for (const v of both) await gone(card(v), LATE)
+    }
+    // Its session is there once it asked something; one of another run may be, too.
+    const first = `echo ${once}`
+    let id
+    it.tell(`ask ${first}`)
+    await until("it is heard of", () => (id = api("alice", "GET", "/v1/asks").asks.find((x) => x.content.command === first)?.agent_id))
+    for (const v of both) await v.go(`/sessions/${id}`)
+    await a.key("Don't allow").click()
+    await it.said(`${first} {'behavior': 'deny'`)
+    it.tell("on")
+    await sends(a, `T there (${once})`)
+    await step("TC-ASK-020, 1: allowed here, and it asks again in its own window: both pages say to go there", a, async () => {
+      await allows("date > a.txt")
+      await stops()
+      for (const [v, ...words] of [[a, "Needs your OK at the computer", "This time it only takes an answer in its own window."], [p, "要去电脑上点头", "这次它只认自己窗口里点的。"]]) {
+        for (const x of [...words, "date > a.txt"]) await card(v).getByText(x, { exact: true }).waitFor()
+        await none(card(v).getByRole("button"))
+        must((await card(v).count()) === 1 && !(await v.page.locator(".nod.is-done", { hasText: "date > a.txt" }).filter({ visible: true }).count()), "in place of the line")
+      }
+      await a.snap("there")
+      await p.snap("there-phone")
+      await flat(p)
+    })
+    await step("TC-ASK-020, 2: that it waits is said once in the chat, and in the list as before", a, async () => {
+      for (const v of both) await none(waits(v))
+      must((await row.innerText()).includes("Waiting for you at the computer"), "the list says it")
+    })
+    await step("TC-ASK-020, 3: answered at the computer, it is a line again", a, async () => {
+      await on()
+      await done(a, "You allowed: date > a.txt")
+      await done(p, "你同意了：date > a.txt")
+    })
+    await step("TC-ASK-020, 2: a long one still opens; as it comes nothing jumps, and I go on typing", a, async () => {
+      const last = "t49.test.ts"
+      await allows(`pnpm vitest run ${Array.from({ length: 40 }, (_, i) => `t${i + 10}.test.ts`).join(" ")} ${"--reporter=verbose ".repeat(30)}`.trim())
+      await box(a).fill("Half a")
+      await box(a).press("End")
+      await a.page.evaluate(() => {
+        window.film = []
+        window.slid = false
+        const line = [...document.querySelectorAll(".thread .m[data-msg]")].at(-1), look = () => (window.film.push(line.getBoundingClientRect().top), (window.slid ||= line.getAnimations().length > 0), (window.filming = requestAnimationFrame(look)))
+        look()
+      })
+      await stops()
+      await still(a)
+      await rest(500)
+      const [film, slid] = await a.page.evaluate(() => (cancelAnimationFrame(window.filming), [window.film, window.slid]))
+      must(slid && film.at(-1) - film[0] < -60 && film.every((y, i) => !i || y - film[i - 1] <= 1.5), `what is over it goes up all the way: ${[...new Set(film.map(Math.round))]}`)
+      await a.page.keyboard.type(" word")
+      must((await box(a).inputValue()) === "Half a word", "the words go on where they were")
+      await box(a).fill("")
+      for (const [v, all, less] of [[a, "Show all", "Show less"], [p, "展开全部", "收起"]]) {
+        await card(v).getByRole("button", { name: all }).click()
+        await card(v).getByRole("button", { name: less }).waitFor()
+        must((await card(v).getByRole("button").count()) === 1 && (await card(v).locator("pre").innerText()).includes(last), "all of it, and no other key")
+      }
+      await on()
+    })
+    await step("TC-ASK-020, 4: nobody answered and its tool asks there: the same card, then the line again", a, async () => {
+      await asks("date > b.txt")
+      it.tell("let go")
+      await done(a, "Nobody answered in time: date > b.txt")
+      await done(p, "没等到回答：date > b.txt")
+      await stops()
+      for (const v of both) await card(v).getByText("date > b.txt").waitFor(), await none(waits(v))
+      await on()
+      await done(a, "Nobody answered in time: date > b.txt")
+    })
+    await step("TC-ASK-020, 5: this one was taken; stopped later for something else, it says so below", a, async () => {
+      await allows("make")
+      it.tell("on")
+      await rest(5500)
+      it.tell("stop")
+      for (const v of both) await waits(v).waitFor({ timeout: LATE }), await none(card(v))
+      it.tell("on")
+      for (const v of both) await gone(waits(v), LATE)
+    })
+    await step("TC-ASK-020, 6: not allowed, it waits for something else", a, async () => {
+      await asks("rm -rf dist")
+      await a.key("Don't allow").click()
+      await it.said("rm -rf dist {'behavior': 'deny'")
+      it.tell("stop")
+      for (const v of both) await waits(v).waitFor({ timeout: LATE }), await none(card(v))
+      it.tell("on")
+      await gone(waits(a), LATE)
+    })
+  },
+
   // ── Walked through, with a picture of each step ────────────────────────────
 
   async walks() {
