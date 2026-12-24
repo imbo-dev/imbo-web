@@ -72,6 +72,8 @@ export type State = {
   group?: number
   /** The sections of my groups folded away in this browser. */
   folded: number[]
+  /** The folders my sessions stand under (`spotKey`), as left in this browser: folded away, and with their idle ones shown. The newest are last. */
+  spots: Spots
   /** Conversations asked for one by one, with who is in them: topics, and any that no list has. */
   details: Partial<Record<number, Load<Conversation>>>
   /** The message each topic was opened from, or will be: it's in the channel, not among the topic's own. */
@@ -136,6 +138,7 @@ const fresh = (account: Account | null | undefined, isNew = false): State => ({
   groups: LOADING,
   channels: {},
   folded: [],
+  spots: { shut: [], more: [] },
   details: {},
   roots: {},
   asks: [],
@@ -195,6 +198,29 @@ function kept(): Kept {
 function keep(patch: Kept) {
   try {
     localStorage.setItem(keptKey(), JSON.stringify({ ...kept(), ...patch }))
+  } catch {
+    // A browser that keeps nothing still has it for this visit.
+  }
+}
+
+type Spots = { shut: string[]; more: string[] }
+/** A folder on one of my computers; without its name, so what is left in this browser after a sign-out tells nobody anything. */
+export const spotKey = (a: Pick<MyAgent, "device_id" | "project">) => `${a.device_id}/${a.project?.key ?? ""}`
+const spotsKey = () => `imbo.spots.${state.account?.id}`
+function keptSpots(): Spots {
+  try {
+    return { shut: [], more: [], ...JSON.parse(localStorage.getItem(spotsKey()) ?? "{}") }
+  } catch {
+    return { shut: [], more: [] }
+  }
+}
+/** Folds a folder of my sessions away (`shut`), or shows its idle ones (`more`), or back. Of the folders that are gone, the newest 200 are remembered. */
+export function foldSpot(how: keyof Spots, key: string) {
+  const was = state.spots[how], here = new Set(dataOf(state.agents)?.map(spotKey)), next = was.includes(key) ? was.filter((x) => x !== key) : [...was, key]
+  const old = new Set(next.filter((x) => !here.has(x)).slice(0, -200)), spots = { ...state.spots, [how]: next.filter((x) => !old.has(x)) }
+  set({ spots })
+  try {
+    localStorage.setItem(spotsKey(), JSON.stringify(spots))
   } catch {
     // A browser that keeps nothing still has it for this visit.
   }
@@ -1444,7 +1470,7 @@ function begin(account: Account, isNew = false) {
   const { group, folded = [], removed = {}, drafts: written = {}, outbox = {} } = kept()
   drafts.clear()
   for (const [key, text] of Object.entries(written)) drafts.set(key as ThreadKey, text)
-  set({ group, folded, removed, outbox: unsent(outbox), drafted: Object.fromEntries([...drafts].filter(([, text]) => text.trim())) })
+  set({ group, folded, spots: keptSpots(), removed, outbox: unsent(outbox), drafted: Object.fromEntries([...drafts].filter(([, text]) => text.trim())) })
   for (const key of Object.keys(fetchers) as ListKey[]) load(key)
   loadRequests()
   loadPrograms()

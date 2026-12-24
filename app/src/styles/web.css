@@ -152,6 +152,11 @@
 .wide .proj header b, .proj header b, .pal b { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .proj header span, .pal small { flex: 1 0 auto; max-width: 50%; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } 
 .proj header .ghost { margin-left: auto; } .proj header > :is(svg, .ghost), .pal > :is(.avatar, .tile, .pal-i, kbd) { flex: none; }
+/* 会话的分组：点名字那一行收起、展开；箭头放在左边的留白里，图标和名字不挪 */
+.proj-h { flex: 1; min-width: 0; height: 100%; display: flex; align-items: center; gap: inherit; border-radius: var(--semantic-radius-sm); } .proj-h > svg { flex: none; color: var(--semantic-color-icon-muted); } .proj-h > svg:first-child { margin: 0 -5px 0 -16px; transition: transform .26s cubic-bezier(.2, .8, .2, 1); } .proj-h[aria-expanded="false"] > svg:first-child { transform: rotate(-90deg); }
+.proj-h > svg:nth-child(2) { width: 16px; height: 16px; } .wide .proj-h > svg:nth-child(2) { width: 20px; height: 20px; } .proj-h > small { flex: none; margin-left: auto; font-size: var(--t-sub); color: var(--semantic-color-text-tertiary); } .proj header .proj-h > .unread { flex: none; max-width: none; margin: 0; font-size: var(--t-micro); color: var(--semantic-color-text-on-accent, #fff); }
+.folds .folds.is-open > div { visibility: inherit; }
+@media (prefers-reduced-motion: reduce) { .proj-h > svg:first-child { transition-duration: 0s; } }
 .is-set nav { grid-template-columns: minmax(0, 1fr); }
 /* 提示的话只占一行，放不下就淡出去：多行的输入框里浏览器不画省略号 */
 .comp textarea:placeholder-shown { white-space: nowrap; overflow: hidden; mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent); } .well > input:not(:focus) { text-overflow: ellipsis; }

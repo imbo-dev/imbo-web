@@ -968,6 +968,79 @@ await run({
     })
   },
 
+  async folds() {
+    for (const [name, how] of [["on a wide screen", {}], ["on a phone", hand]]) {
+      const a = await inside("alice", how), side = a.page.locator(".dir")
+      const proj = side.locator(".proj", { has: a.page.getByText("shop", { exact: true }) }), title = proj.getByRole("button", { name: /shop/ }).first(), plus = proj.getByRole("button", { name: "New session in shop" })
+      const its = proj.getByRole("button", { name: /^Checkout rewrite/ }), others = side.getByRole("button", { name: /^Release notes/ })
+      const wide = (x) => x.evaluate((e) => (({ x, width }) => [x, width].map(Math.round).join())(e.getBoundingClientRect()))
+      const opened = (yes) => until(yes ? "open" : "folded", async () => (await title.getAttribute("aria-expanded")) === String(yes))
+      const words = `Folded ${how.touch ? "p" : "d"} (${once})`
+      await step(`1, ${name}: its name folds a folder away, with how many are in it; nothing else moves or opens`, a, async () => {
+        await a.go("/sessions")
+        await unfold(a)
+        await its.waitFor()
+        const was = [await wide(title.locator("b")), await wide(plus)].join(), url = a.page.url()
+        await title.click()
+        await opened(false)
+        await gone(its)
+        await others.waitFor()
+        await proj.getByLabel(/^\d+ sessions$/).waitFor()
+        must([await wide(title.locator("b")), await wide(plus)].join() === was, "the name and the + stay where they were")
+        must(a.page.url() === url, "no session opens")
+      })
+      await step(`2, ${name}: what is said in it is counted there, and it stays folded`, a, async () => {
+        const had = Number((await title.locator(".unread").count()) && (await title.locator(".unread").innerText()))
+        stage("reply", "Checkout rewrite", words)
+        await until("one more", async () => Number((await title.locator(".unread").count()) && (await title.locator(".unread").innerText())) === had + 1)
+        await opened(false)
+      })
+      await step(`3, ${name}: among those that wait it is listed all the same, and folded again among all`, a, async () => {
+        await side.getByRole("tab", { name: /^Waiting/ }).or(side.getByRole("radio", { name: /^Waiting/ })).first().click()
+        await its.waitFor()
+        await side.getByRole("tab", { name: /^All/ }).or(side.getByRole("radio", { name: /^All/ })).first().click()
+        await opened(false)
+        await gone(its)
+      })
+      await step(`4, ${name}: loaded again it is as it was left, the idle ones too`, a, async () => {
+        const blog = side.locator(".proj", { has: a.page.getByText("blog", { exact: true }) }), less = blog.getByRole("button", { name: /^(Hide idle ones|Show less)$/ })
+        await a.page.reload()
+        await opened(false)
+        await none(its)
+        await less.waitFor()
+        await less.click()
+        await gone(less)
+        await a.page.reload()
+        await opened(false)
+        await blog.getByRole("button", { name: /^\d+ more( idle)?$/ }).waitFor()
+        await none(less)
+      })
+      await step(`5, ${name}: the keyboard opens it again, and that is kept too`, a, async () => {
+        await title.focus()
+        await a.page.keyboard.press("Enter")
+        await opened(true)
+        await its.waitFor()
+        await none(title.locator(".unread"))
+        await a.page.reload()
+        await its.waitFor()
+        await opened(true)
+      })
+    }
+    const who = `folds-${once}`, v = await visit(who), kept = () => v.page.evaluate(() => Object.keys(localStorage).filter((k) => /^imbo\.(spots|kept)\./.test(k)).sort().join())
+    await step("6: a sign-out leaves it, for each account by itself, and nothing else", v, async () => {
+      await v.enter()
+      const id = (await kept()).replace("imbo.kept.", "")
+      await v.page.evaluate((id) => localStorage.setItem(`imbo.spots.${id}`, JSON.stringify({ shut: ["1/2"] })), id)
+      await v.go("/settings/account")
+      await v.key("Sign out").click()
+      await field(v, "Email").waitFor()
+      await until("its folders alone are kept", async () => (await kept()) === `imbo.spots.${id}`)
+      await v.signIn(`${who}@imbo.test`)
+      await v.page.getByRole("navigation").first().waitFor()
+      must((await v.page.evaluate((id) => localStorage.getItem(`imbo.spots.${id}`), id)) === '{"shut":["1/2"]}', "there when I am back")
+    })
+  },
+
   async minute() {
     for (const [name, how] of [["on a wide screen", {}], ["on a phone", hand]]) {
       const who = `min${how.touch ? "p" : "d"}-${once}`, w = await visit(who, how), other = "Send another"

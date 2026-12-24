@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react"
-import { Bell, BellOff, ChevronRight, CircleMinus, Folder, MessageSquareDot, MessageSquareText, Pin, PinOff, Plus, Unplug } from "lucide-react"
+import { Bell, BellOff, ChevronDown, ChevronRight, CircleMinus, Folder, MessageSquareDot, MessageSquareText, Pin, PinOff, Plus, Unplug } from "lucide-react"
 import type { Conversation, MyAgent } from "@/data/contract"
-import { conversationTitle, chatsShown, cutOff, dataOf, folderOf, isMe, markChatRead, nowOf, openingsShown, questionsOf, questionsTotal, removeChat, setChatPrefs, silenced, titleFrom, waitsForMe, type Opening, type State } from "@/data/store"
+import { conversationTitle, chatsShown, cutOff, dataOf, folderOf, foldSpot, isMe, markChatRead, nowOf, openingsShown, questionsOf, questionsTotal, removeChat, setChatPrefs, silenced, spotKey, titleFrom, waitsForMe, type Opening, type State } from "@/data/store"
 import { t } from "@/i18n"
 import { eventOf } from "@/lib/events"
 import { shortWhen, since } from "@/lib/format"
@@ -128,7 +128,7 @@ type Spot = { key: string; folder: string; project?: { key: string; name: string
 function spotsOf(agents: MyAgent[]) {
   const all = new Map<string, Spot>()
   for (const a of agents) {
-    const key = `${a.device_id}/${a.project?.key ?? ""}`, was = all.get(key)
+    const key = spotKey(a), was = all.get(key)
     if (was) was.sessions.push(a)
     else all.set(key, { key, folder: a.project?.name ?? t("No folder"), project: a.project ?? undefined, computer: a.device_name ?? t("Other computer"), device: a.device_id, sessions: [a], openings: [] })
   }
@@ -225,7 +225,9 @@ function Knock({ s }: { s: State }) {
 }
 
 const VIEWS = ["all", "wait", "busy"] as const
-/** Those that wait for me, work or were just used show; the rest of each folder are one line that unfolds. */
+/** What a folder that is folded away still says: how many messages in it I haven't read, and one for each other session that waits for me. */
+const newsOf = (s: State, p: Spot, at?: string) => p.sessions.reduce((n, a) => n + (a.id === at ? 0 : a.unread || +waitsForMe(s, a)), 0)
+/** Those that wait for me, work or were just used show; the rest of each folder are one line that unfolds. A folder is folded away by its name. */
 export function Directory({ s, u, dev, at }: { s: State; u: Ui; dev: Dev; at?: string }) {
   useClock()
   const all = useMemo(() => dataOf(s.agents) ?? [], [s.agents]), view = u.filter
@@ -239,7 +241,7 @@ export function Directory({ s, u, dev, at }: { s: State; u: Ui; dev: Dev; at?: s
   // Come from the finder, the row that is open is in sight.
   useLayoutEffect(() => {
     const el = box.current?.querySelector(".ses.is-on"), sc = box.current?.parentElement
-    if (!el || !sc) return
+    if (!el || !sc || el.closest("[inert]")) return
     const a = el.getBoundingClientRect(), b = sc.getBoundingClientRect()
     if (a.bottom > b.bottom - 8 || a.top < b.top) glide(sc, sc.scrollTop + a.top - b.top - b.height / 3)
   }, [at])
@@ -261,38 +263,56 @@ export function Directory({ s, u, dev, at }: { s: State; u: Ui; dev: Dev; at?: s
         {!shown.length && <p className="mem-none">{view === "wait" ? t("Nothing is waiting for you.") : t("Nothing is running.")}</p>}
         {shown.map((p) => {
           const lively = view === "all" ? p.sessions.filter((a) => a.id === at || weights[a.id] > 0) : p.sessions
-          const rest = p.sessions.filter((a) => !lively.includes(a)), open = !!u.unfold[p.key]
+          const rest = p.sessions.filter((a) => !lively.includes(a)), open = s.spots.more.includes(p.key)
           const sure = !rest.some((a) => nowOf(s, a) === "unknown")
           const lost = dataOf(s.devices)?.find((d) => d.id === p.device)?.online === false
+          // Looking for those that wait or work, none is hidden.
+          const shut = view === "all" && s.spots.shut.includes(p.key), n = p.sessions.length + p.openings.length, news = shut ? newsOf(s, p, at) : 0
+          const name = (
+            <>
+              <I of={Folder} size={15} />
+              <b title={p.folder}>{p.folder}</b>
+              {lost ? (
+                <span className="is-warn" title={p.computer}>
+                  <I of={Unplug} size={13} /> {t("Offline|computer")}
+                </span>
+              ) : (
+                <span>{p.computer}</span>
+              )}
+            </>
+          )
           return (
             <section key={p.key} className="proj">
               <header data-flip={p.key}>
-                <I of={Folder} size={15} />
-                <b title={p.folder}>{p.folder}</b>
-                {lost ? (
-                  <span className="is-warn" title={p.computer}>
-                    <I of={Unplug} size={13} /> {t("Offline|computer")}
-                  </span>
+                {view === "all" ? (
+                  <B cls="proj-h" aria-expanded={!shut} onClick={() => foldSpot("shut", p.key)}>
+                    <I of={ChevronDown} size={13} />
+                    {name}
+                    {shut && <small aria-label={t("{n} sessions", { n })}>{n}</small>}
+                    {news > 0 && <span className="unread">{news}</span>}
+                  </B>
                 ) : (
-                  <span>{p.computer}</span>
+                  name
                 )}
                 <Ghost xs label={t("New session in {folder}", { folder: p.folder })} onClick={() => openSheet({ name: "new-session", device: p.device ?? undefined, project: p.project })}>
                   <I of={Plus} size={15} />
                 </Ghost>
               </header>
-              {p.openings.map((o) => (
-                <Unopened key={o.spawn!.id} s={s} o={o} dev={dev} on={at === o.spawn!.id} />
-              ))}
-              {lively.map(line)}
-              {rest.length > 0 && (
-                <>
-                  <Fold open={open}>{rest.map(line)}</Fold>
-                  <B cls="fold" data-flip={`fold:${p.key}`} aria-expanded={open} onClick={() => setUi({ unfold: { ...u.unfold, [p.key]: !open } })}>
-                    <I of={ChevronRight} size={14} />
-                    {open ? (sure ? t("Hide idle ones") : t("Show less")) : sure ? t("{n} more idle", { n: rest.length }) : t("{n} more", { n: rest.length })}
-                  </B>
-                </>
-              )}
+              <Fold open={!shut}>
+                {p.openings.map((o) => (
+                  <Unopened key={o.spawn!.id} s={s} o={o} dev={dev} on={at === o.spawn!.id} />
+                ))}
+                {lively.map(line)}
+                {rest.length > 0 && (
+                  <>
+                    <Fold open={open}>{rest.map(line)}</Fold>
+                    <B cls="fold" data-flip={`fold:${p.key}`} aria-expanded={open} onClick={() => foldSpot("more", p.key)}>
+                      <I of={ChevronRight} size={14} />
+                      {open ? (sure ? t("Hide idle ones") : t("Show less")) : sure ? t("{n} more idle", { n: rest.length }) : t("{n} more", { n: rest.length })}
+                    </B>
+                  </>
+                )}
+              </Fold>
             </section>
           )
         })}

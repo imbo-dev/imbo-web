@@ -42,8 +42,6 @@ export type Ui = {
   /** The text in bubbles. */
   size: "s" | "m" | "l" | "xl"
   filter: "all" | "wait" | "busy"
-  /** Projects with their idle sessions shown. */
-  unfold: Record<string, boolean>
   /** Where each part of the rail was left: `sessions`, `chats`, or a group's number. `main`: the last of them all; `group`: the group a phone shows. */
   last: Record<string, string>
   /** The column right of a channel, and what it shows. */
@@ -96,7 +94,6 @@ let ui: Ui = {
   look: "auto",
   size: "m",
   filter: "all",
-  unfold: {},
   last: {},
   members: true,
   side: "who",
