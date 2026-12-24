@@ -298,14 +298,71 @@ const fetchers: { [K in ListKey]: () => Promise<State[K] extends Load<infer T> ?
 const seq: Record<string, number> = {}
 const turn = (key: string) => (seq[key] = (seq[key] ?? 0) + 1)
 
-/** `quiet` refreshes behind what's shown: no skeleton, and a failure keeps the old data. */
-async function load(key: ListKey, quiet = false) {
+type ChannelsKey = `channels:${number}`
+const channelsKey = (group: number): ChannelsKey => `channels:${group}`
+/** Asks for it and shows it. The answer: false when it was changed here since it was asked for, so that it is asked for again. */
+const fetchNow = (key: Key, quiet: boolean): Promise<boolean> =>
+  key === "requests" ? fetchRequests() : key === "waits" ? fetchWaits() : key === "me" ? fetchMe() : isChannels(key) ? fetchChannels(Number(key.slice("channels:".length)), quiet) : fetchList(key, quiet)
+const isChannels = (key: string): key is ChannelsKey => key.startsWith("channels:")
+type Key = ListKey | ChannelsKey | "requests" | "waits" | "me"
+type Fetch = { done: Promise<void>; next?: Promise<void>; again: boolean }
+/** The newest fetch of each list that is out, and the one after it when the list changed since. */
+const out = new Map<Key, Fetch>()
+/**
+ * Fetches a list at once: what is out already was asked for before, and isn't shown any more. `quiet` refreshes behind
+ * what's shown: no skeleton, and a failure keeps the old data.
+ */
+function load(key: Key, quiet = false, again = false): Promise<void> {
+  const it: Fetch = {
+    again,
+    done: fetchNow(key, quiet).then((current) => {
+      if (out.get(key) !== it) return out.get(key)?.done
+      out.delete(key)
+      if (!current && state.account && !changing.get(key)) void load(key, true, true)
+    }),
+  }
+  out.set(key, it)
+  return it.done
+}
+/** Looks whether a list changed. What is out will do: replaced by a newer one each time, a slow answer would never be shown. */
+const poll = (key: Key) => out.get(key)?.done ?? load(key, true)
+/** The server says that a list changed: what is out may be from before that, so another one follows it. */
+function told(key: Key) {
+  const it = out.get(key)
+  return it ? (it.next ??= it.done.then(() => (state.account ? poll(key) : undefined))) : load(key, true)
+}
+/**
+ * Something in a list was changed here: what is out may be from before that, and is asked for again instead of shown.
+ * `once`: not a second time, as what comes in is read one after the other, and no answer would ever be shown.
+ */
+const outdate = (key: Key, once = false) => void ((once && out.get(key)?.again) || turn(key))
+/** The same, and it is fetched. */
+function mended(key: Key, once = false) {
+  outdate(key, once)
+  return told(key)
+}
+/** How many changes a list shows that the server is only being told of: an answer that comes meanwhile is from before them. */
+const changing = new Map<Key, number>()
+/** Tells the server of a change that is shown in these lists already, and fetches them again after it. */
+async function change<T>(keys: Key[], tell: () => Promise<T>) {
+  for (const key of keys) changing.set(key, (changing.get(key) ?? 0) + 1)
+  try {
+    return await tell()
+  } finally {
+    for (const key of keys) {
+      changing.set(key, changing.get(key)! - 1)
+      if (state.account) void mended(key)
+    }
+  }
+}
+const isOld = (key: Key, n: number) => seq[key] !== n || !!changing.get(key)
+async function fetchList(key: ListKey, quiet: boolean) {
   const n = turn(key)
   const shown = state[key].status === "ready"
-  if (!quiet || !shown) set({ [key]: LOADING })
+  if (!quiet) set({ [key]: LOADING })
   try {
-    const got = await fetchers[key](), data = key === "groups" ? inOrder(got as Group[]) : got
-    if (seq[key] !== n) return
+    const got = await fetchers[key](), data = key === "groups" ? inOrder(got as Group[]) : key === "agents" ? asTold(got as MyAgent[], n) : got
+    if (isOld(key, n)) return false
     const blocks = key === "blocks" && dataOf(state.blocks)
     if (key === "agents" && shown) showAgents(() => data as MyAgent[])
     else set({ [key]: ready(data) })
@@ -313,22 +370,31 @@ async function load(key: ListKey, quiet = false) {
     if (key === "agents" || key === "conversations") showAll()
     if (key === "groups") missingChannels()
   } catch (e) {
-    if (seq[key] !== n || expired(e)) return
-    if (!quiet || state[key].status !== "ready") set({ [key]: { status: "error", error: asApiError(e) } })
+    if (isOld(key, n)) return false
+    if (!expired(e) && (!quiet || state[key].status !== "ready")) set({ [key]: { status: "error", error: asApiError(e) } })
   }
+  return true
 }
 
-async function loadRequests() {
+async function fetchRequests() {
+  const n = turn("requests")
   try {
     const [mine, sent] = await Promise.all([api.requests(), api.sentRequests()])
+    if (isOld("requests", n)) return false
     set({ requests: mine, sentRequests: sent.flatMap((r) => (r.kind === "contact" && r.to ? [{ ...r, to: r.to }] : [])), joinRequests: sent.filter((r) => r.kind === "join" && r.group) })
   } catch (e) {
     expired(e)
   }
+  return true
 }
+const loadRequests = () => load("requests")
 
 export const retry = (key: ListKey) => load(key)
 
+/** What each session is doing by the live connection's last word, and which list of them was the newest asked for then. */
+const doings = new Map<string, { n: number; now: Pick<MyAgent, "state" | "doing" | "stuck_on" | "state_at"> }>()
+/** The `n`th list of my sessions, with what they do by what was told since it was asked for. */
+const asTold = (mine: MyAgent[], n: number) => mine.map((a) => ((doings.get(a.id)?.n ?? -1) >= n ? { ...a, ...doings.get(a.id)!.now } : a))
 /** What is known of my sessions and not shown yet, in the order it came; `n`: the load it is shown along with. */
 let later: { n: number; change: (mine: MyAgent[]) => MyAgent[] }[] = []
 const stuck = (mine: MyAgent[]) => mine.flatMap((a) => (a.online && a.state === "stuck" ? a.id : [])).join()
@@ -352,16 +418,15 @@ const waits = { shown: 0, at: 0, wanted: 0, had: 0 }
  * stuck counts for its job (`on_cards`). One shown before the other, the two would count twice for a moment, or not at
  * all: they change together.
  */
-async function loadWaits(jobs = false) {
+async function fetchWaits() {
   const n = turn("waits")
-  if (jobs) waits.wanted = n
   const its = waits.wanted > waits.had
   if (its && state.programsWhy) set({ programsWhy: undefined })
   const [asks, programs] = await Promise.allSettled([api.asks(), its || state.programs.some((p) => p.questions) ? api.programs() : undefined])
   // Something changed since: the next one has that. Where the next ones keep coming, what is here is shown after a while.
-  if (n < waits.shown || (n !== seq.waits && Date.now() - waits.at < 3000)) return
+  if (n < waits.shown || (n !== seq.waits && Date.now() - waits.at < 3000)) return true
   const why = programs.status === "rejected" && programs.reason
-  if ((asks.status === "rejected" && expired(asks.reason)) || (why && expired(why))) return
+  if ((asks.status === "rejected" && expired(asks.reason)) || (why && expired(why))) return true
   Object.assign(waits, { shown: n, at: Date.now(), ...(programs.status === "rejected" || programs.value ? { had: n } : {}) })
   const got = programs.status === "fulfilled" && programs.value, mine = dataOf(state.agents), told = later.filter((l) => l.n <= n)
   later = later.filter((l) => l.n > n)
@@ -372,8 +437,12 @@ async function loadWaits(jobs = false) {
     ...(why && !state.jobsAt && { programsWhy: messageOf(why) }),
   })
   if (told.length) showAll()
+  return true
 }
-export const loadPrograms = () => loadWaits(true)
+const loadWaits = () => load("waits")
+/** The next load of what waits has my programs, too. */
+const wantPrograms = () => void (waits.wanted = (seq.waits ?? 0) + 1)
+export const loadPrograms = () => (wantPrograms(), loadWaits())
 /**
  * My yes or no to what a session asks. Settled elsewhere first, the card says so once it's fetched again. Throws ApiError
  * when refused.
@@ -395,30 +464,32 @@ export async function answerAsk(id: string, allow: boolean) {
 
 // ── Channels ─────────────────────────────────────────────────────────────────
 
-const channelsKey = (group: number) => `channels:${group}`
 /** Groups whose channels may have changed since they were fetched: fetched again when next opened. */
 const behind = new Set<number>()
-async function loadChannels(group: number, quiet = true) {
+async function fetchChannels(group: number, quiet: boolean) {
   const key = channelsKey(group)
   const n = turn(key)
   const put = (l?: Load<Channels>) => {
     const { [group]: _, ...rest } = state.channels
     set({ channels: l ? { ...rest, [group]: l } : rest })
   }
-  if (!quiet || state.channels[group]?.status !== "ready") put(LOADING)
+  if (!quiet || !state.channels[group]) put(LOADING)
   try {
     const data = await api.channels(group)
-    if (seq[key] !== n) return
+    if (isOld(key, n)) return false
     behind.delete(group)
     put(ready(data))
     showAll()
   } catch (e) {
-    if (seq[key] !== n || expired(e)) return
-    if (e instanceof ApiError && (e.status === 403 || e.status === 404)) return put()
-    if (state.channels[group]?.status !== "ready") put({ status: "error", error: asApiError(e) })
+    if (isOld(key, n)) return false
+    if (expired(e)) return true
+    if (e instanceof ApiError && (e.status === 403 || e.status === 404)) put()
+    else if (state.channels[group]?.status !== "ready") put({ status: "error", error: asApiError(e) })
   }
+  return true
 }
-export const retryChannels = (group: number) => loadChannels(group, false)
+const loadChannels = (group: number) => load(channelsKey(group), true)
+export const retryChannels = (group: number) => load(channelsKey(group))
 /** What is unread in a group isn't what its channels here say. */
 function moved(g: Group) {
   const { channels, topics } = dataOf(state.channels[g.id] ?? LOADING) ?? { channels: [], topics: [] }
@@ -438,7 +509,7 @@ async function missingChannels() {
     const next = dataOf(state.groups)?.find((g) => !tried.has(g.id) && (!state.channels[g.id] || (behind.has(g.id) && moved(g))))
     if (!next || !state.account) break
     tried.add(next.id)
-    await loadChannels(next.id)
+    await told(channelsKey(next.id))
   }
   filling = false
 }
@@ -450,7 +521,7 @@ export function openGroup(id: number) {
     set({ group: id })
     keep({ group: id })
   }
-  if (behind.has(id)) loadChannels(id)
+  if (behind.has(id)) told(channelsKey(id))
 }
 /** Folds a section of a group away, or opens it again. */
 export function foldSection(id: number) {
@@ -525,11 +596,7 @@ export async function orderChannels(group: number, order: { section: number | nu
   const byId = new Map(l.data.channels.map((c) => [c.id, c]))
   const channels = order.flatMap((o) => o.channels.flatMap((id) => (byId.has(id) ? [{ ...byId.get(id)!, section: o.section ?? undefined }] : [])))
   set({ channels: { ...state.channels, [group]: ready({ ...l.data, channels: [...channels, ...l.data.channels.filter((c) => c.archived)] }) } })
-  try {
-    await act(() => api.orderChannels(group, order))
-  } finally {
-    await loadChannels(group)
-  }
+  await change([channelsKey(group)], () => act(() => api.orderChannels(group, order)))
 }
 /** The topics of a group, or of one of its channels, that are wrapped up. Throws ApiError. */
 export const closedTopics = (group: number, channel?: number, before?: number) => said(() => api.closedTopics(group, channel, before))
@@ -538,14 +605,13 @@ export async function setListening(id: number, sessionId: string, on: boolean) {
   const before = conversationOf(state, id)?.listening
   if (!before) return
   putChat(id, { listening: on ? [...before.filter((x) => x !== sessionId), sessionId] : before.filter((x) => x !== sessionId) })
+  const group = groupIdOf(id)
   try {
-    if (!(await act(() => api.listen(id, sessionId, on)))) return
+    await change(group ? [channelsKey(group)] : [], () => act(() => api.listen(id, sessionId, on)))
   } catch (e) {
     putChat(id, { listening: before })
     throw e
   }
-  const group = groupIdOf(id)
-  if (group) loadChannels(group)
 }
 /** Several of my sessions listen in a channel from now on. The answer: those that were refused, each with why. */
 export async function listenAll(id: number, sessions: string[]) {
@@ -580,7 +646,7 @@ export async function orderGroups(ids: number[]) {
       const next = (sent = wanted)
       if (!(await act(() => api.orderGroups(next)))) return
     }
-    void load("groups", true)
+    void mended("groups")
   } catch (e) {
     put(was)
     throw e
@@ -590,14 +656,13 @@ export async function orderGroups(ids: number[]) {
 }
 /** Silences a whole group for me, or lets it ring again. Throws ApiError when refused. */
 export async function muteGroup(id: number, muted: boolean) {
-  turn("groups")
   const put = (muted: boolean) => {
     const groups = dataOf(state.groups)
     if (groups) set({ groups: ready(groups.map((g) => (g.id === id ? { ...g, muted } : g))) })
   }
   put(muted)
   try {
-    await act(() => api.muteGroup(id, muted))
+    await change(["groups"], () => act(() => api.muteGroup(id, muted)))
   } catch (e) {
     put(!muted)
     throw e
@@ -655,11 +720,11 @@ export function dropReceipts(messageId: number) {
 }
 /** Opening the sessions or the contacts brings presence up to date. */
 export function refreshList(key: ListKey) {
-  if (key === "contacts") loadRequests()
-  if (key === "agents") loadWaits()
+  if (key === "contacts") poll("requests")
+  if (key === "agents") poll("waits")
   const group = key === "groups" && shownGroup(state)
-  if (group) return Promise.all([load(key, true), loadChannels(group.id)])
-  return load(key, true)
+  if (group) return Promise.all([poll(key), poll(channelsKey(group.id))])
+  return poll(key)
 }
 
 // ── Threads ──────────────────────────────────────────────────────────────────
@@ -893,19 +958,15 @@ async function markShown(key: ThreadKey, arrived = false) {
   try {
     if (chat) {
       await api.markConversationRead(Number(id), last)
-      putRead(Number(id))
+      putRead(Number(id), true)
     } else {
       await api.markRead(id, last)
       const agents = dataOf(state.agents)
       if (agents) set({ agents: ready(agents.map((a) => (a.id === id ? { ...a, unread: 0 } : a))) })
     }
-    // An answer already on its way may still carry the old count; the next one replaces it.
-    if (!chat) load("agents", true)
-    else if (c?.group) void Promise.all([loadChannels(c.group), load("groups", true)])
-    else {
-      turn("conversations")
-      changed({ area: "lists" })
-    }
+    if (!chat) mended("agents", true)
+    else if (c?.group) void Promise.all([mended(channelsKey(c.group), true), mended("groups", true)])
+    else changed({ area: "lists" })
   } catch (e) {
     if (!expired(e)) readUpTo[key] = before
   }
@@ -920,7 +981,7 @@ export function openThread(key: ThreadKey) {
     // Who is in a topic is only in its own answer.
     if (!c || c.kind === "topic") void loadDetail(id).then((d) => !c && d && loadRoot(d))
     if (c) void loadRoot(c)
-    if (c?.group && behind.has(c.group)) loadChannels(c.group)
+    if (c?.group && behind.has(c.group)) told(channelsKey(c.group))
   }
   opened.set(key, Date.now())
   const t = state.threads[key]
@@ -1021,7 +1082,7 @@ async function deliver(key: ThreadKey, o: Outgoing): Promise<"done" | "waits"> {
       : (await api.send(o.to, o.body, o.cid, files, re, part, o.mentions)).message_id
     // What is said last in the list is told by the live connection too, but not while that is still being made.
     const group = key.startsWith("c:") ? groupIdOf(Number(key.slice(2))) : undefined
-    if (key.startsWith("a:")) load("agents", true)
+    if (key.startsWith("a:")) told("agents")
     else changed(group ? { area: "channels", group } : { area: "conversations" })
     const t = state.threads[key]
     // A retry after a lost answer: the poll may already have brought the stored message in.
@@ -1364,15 +1425,16 @@ function refetch({ area, conversation, group }: Moved) {
     case "all": {
       for (const g of dataOf(state.groups) ?? []) behind.add(g.id)
       for (const area of ["conversations", "agents", "contacts", "requests", "groups", "asks", "programs", "devices", "messages"] as const) refetch({ area })
-      for (const g of new Set([shownGroup(state)?.id, ...chats.map(groupIdOf)])) if (g) loadChannels(g)
+      for (const g of new Set([shownGroup(state)?.id, ...chats.map(groupIdOf)])) if (g) told(channelsKey(g))
       return
     }
     case "requests":
-      return void loadRequests()
+      return void told("requests")
     case "asks":
-      return void loadWaits()
+      return void told("waits")
     case "programs":
-      return void loadPrograms()
+      wantPrograms()
+      return void told("waits")
     case "messages": {
       here.forEach(newer)
       // Said of no chat, it's that someone's messages went with their account.
@@ -1385,9 +1447,9 @@ function refetch({ area, conversation, group }: Moved) {
       return
     }
     case "lists":
-      load("conversations", true)
-      load("groups", true)
-      load("agents", true)
+      told("conversations")
+      told("groups")
+      told("agents")
       return
     case "receipts":
       here.forEach(newer)
@@ -1398,7 +1460,7 @@ function refetch({ area, conversation, group }: Moved) {
     case "channels": {
       if (!group) return
       const its = chats.flatMap((id) => conversationOf(state, id) ?? []).filter((c) => c.group === group)
-      if (group === shownGroup(state)?.id || its.length) loadChannels(group)
+      if (group === shownGroup(state)?.id || its.length) told(channelsKey(group))
       else behind.add(group)
       for (const c of its) void (c.kind === "topic" ? loadDetail(c.id) : renewTopics(`c:${c.id}`))
       return
@@ -1410,13 +1472,13 @@ function refetch({ area, conversation, group }: Moved) {
     open.forEach(newer)
     return
   }
-  const loaded = load(area, true)
+  const loaded = told(area)
   // What a contact can see changed here or elsewhere, or one of my sessions messaged them (RULE-019). Not for someone
   // no longer a contact: the server refuses.
   if (area === "contacts") {
     // Changed on another device, both are told as this, too: whom I block, and my own name and photo.
-    load("blocks", true)
-    void loadMe()
+    told("blocks")
+    told("me")
     void loaded.then(() => {
       const contacts = dataOf(state.contacts)
       for (const id of Object.keys(state.shares).map(Number)) if (!contacts || contacts.some((p) => p.id === id)) loadShare(id, true)
@@ -1446,9 +1508,10 @@ function changed(change: Moved) {
   }, 1000)
 }
 /** What a session is doing now, as told; it isn't asked for again. */
-function doing({ agent_id, ...now }: Activity) {
-  if (dataOf(state.agents)?.some((a) => a.id === agent_id))
-    showAgents((mine) => mine.map((a) => (a.id === agent_id ? { ...a, state: now.state, doing: now.doing, stuck_on: now.stuck_on, state_at: now.state_at } : a)))
+function doing({ agent_id, state: its, doing, stuck_on, state_at }: Activity) {
+  const now = { state: its, doing, stuck_on, state_at }
+  doings.set(agent_id, { n: seq.agents ?? 0, now })
+  if (dataOf(state.agents)?.some((a) => a.id === agent_id)) showAgents((mine) => mine.map((a) => (a.id === agent_id ? { ...a, ...now } : a)))
 }
 
 // The server says what changed as it happens; the polls below stay as a fallback.
@@ -1468,10 +1531,10 @@ let timer: ReturnType<typeof setInterval> | undefined
 let fastTimer: ReturnType<typeof setInterval> | undefined
 function tick() {
   if (!foreground() || !state.account) return
-  load("conversations", true)
-  load("groups", true)
-  load("agents", true)
-  loadWaits()
+  poll("conversations")
+  poll("groups")
+  poll("agents")
+  poll("waits")
   for (const k of openKeys.keys()) if (k.startsWith("c:")) newer(k)
   sendAllWaiting()
 }
@@ -1484,7 +1547,7 @@ function fast() {
   const open = [...openKeys.keys()].filter((k) => k.startsWith("a:"))
   if (!open.length) return
   open.forEach(newer)
-  load("agents", true)
+  poll("agents")
 }
 function startPolling() {
   stopPolling()
@@ -1503,6 +1566,8 @@ document.addEventListener("visibilitychange", () => {
   if (!foreground() || !state.account) return
   const all = [...missed.values()]
   missed.clear()
+  // What was on its way as the page was hidden may never come.
+  for (const key of [...out.keys()]) void load(key, true)
   tick()
   fast()
   all.forEach(changed)
@@ -1522,6 +1587,10 @@ function begin(account: Account, isNew = false) {
   drafts.clear()
   for (const [key, text] of Object.entries(written)) drafts.set(key as ThreadKey, text)
   set({ group, folded, spots: keptSpots(), removed, outbox: unsent(outbox), drafted: Object.fromEntries([...drafts].filter(([, text]) => text.trim())) })
+  // What is on its way was asked for as somebody else.
+  for (const key of out.keys()) turn(key)
+  out.clear()
+  waits.shown = turn("waits")
   begun = Promise.all([...(Object.keys(fetchers) as ListKey[]).map((key) => load(key)), loadRequests(), loadPrograms()])
   settled = undefined
   void wipe()
@@ -1538,17 +1607,20 @@ export const welcomed = () => set({ isNew: false })
 
 /** Gaps before asking /v1/me again as the page opens when it got no answer: a slow network loses the first try now and then. */
 const BOOT_RETRIES_MS = [1000, 2000]
+/** One that took longer than this wasn't lost on the way: the page says so instead of asking again. */
+const LOST_MS = 10_000
 /** The page opening: /v1/me says whether this browser is signed in, and as whom. */
 export async function boot() {
   set({ bootError: undefined })
   if (demo) api = (await demo).mock
+  const from = Date.now()
   for (let n = 0; ; n++) {
     try {
       return begin((await api.me()).account)
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) return set(fresh(null))
-      const unanswered = e instanceof ApiError && e.status === 0
-      if (!unanswered || n >= BOOT_RETRIES_MS.length) return set({ bootError: asApiError(e) })
+      const unanswered = e instanceof ApiError && UNANSWERED.has(e.status)
+      if (!unanswered || n >= BOOT_RETRIES_MS.length || Date.now() - from > LOST_MS) return set({ bootError: asApiError(e) })
       await new Promise((r) => setTimeout(r, BOOT_RETRIES_MS[n]))
     }
   }
@@ -1592,17 +1664,21 @@ export async function changeEmail(email: string, code: string) {
     if (expired(e)) return
     throw asApiError(e)
   }
+  outdate("me")
   set({ account: a })
   return a
 }
 
-async function loadMe() {
+async function fetchMe() {
+  const n = turn("me")
   try {
     const { account } = await api.me()
+    if (isOld("me", n)) return false
     if (state.account?.id === account.id) set({ account })
   } catch (e) {
     expired(e)
   }
+  return true
 }
 
 /** API-005: the account page shows the new name at once; contacts see it next time they look. Throws ApiError when refused. */
@@ -1614,6 +1690,7 @@ export async function renameMe(name: string) {
     if (expired(e)) return
     throw asApiError(e)
   }
+  outdate("me")
   set({ account: a })
   return a
 }
@@ -1627,6 +1704,7 @@ export async function signOutComputer(id: string) {
     if (!(e instanceof ApiError && e.type === "/errors/not-found")) throw asApiError(e)
   }
   const list = dataOf(state.devices)
+  outdate("devices")
   if (list) set({ devices: ready(list.filter((d) => d.id !== id)) })
   load("agents", true)
   return true
@@ -1668,40 +1746,46 @@ export async function setShare(accountId: number, share: ShareLevel, picked: Pic
 
 /** Pinned first, then the newest last message, as API-030 orders them. */
 const byPin = (a: Conversation, b: Conversation) => Number(!!b.pinned) - Number(!!a.pinned) || (b.last?.id ?? 0) - (a.last?.id ?? 0)
-/** Changes a conversation wherever this page has it. */
-function putChat(id: number, change: Partial<Conversation>) {
+/** Changes a conversation wherever this page has it; `once`: as `outdate` says. */
+function putChat(id: number, change: Partial<Conversation>, once = false) {
   const has = (list?: Conversation[]) => !!list?.some((c) => c.id === id)
   const put = (list: Conversation[]) => (has(list) ? list.map((c) => (c.id === id ? { ...c, ...change } : c)) : list)
   const chats = dataOf(state.conversations)
-  if (chats && has(chats)) set({ conversations: ready(put(chats).sort(byPin)) })
+  if (chats && has(chats)) {
+    outdate("conversations", once)
+    set({ conversations: ready(put(chats).sort(byPin)) })
+  }
   for (const [group, l] of Object.entries(state.channels)) {
     const d = l && dataOf(l)
-    if (d && (has(d.channels) || has(d.topics))) set({ channels: { ...state.channels, [group]: ready({ ...d, channels: put(d.channels), topics: put(d.topics) }) } })
+    if (!d || !(has(d.channels) || has(d.topics))) continue
+    outdate(channelsKey(Number(group)), once)
+    set({ channels: { ...state.channels, [group]: ready({ ...d, channels: put(d.channels), topics: put(d.topics) }) } })
   }
   const one = state.details[id]
   if (one?.status === "ready") set({ details: { ...state.details, [id]: ready({ ...one.data, ...change }) } })
 }
 /** All of it is read: its group counts that much less. */
-function putRead(id: number) {
+function putRead(id: number, once = false) {
   const c = conversationOf(state, id)
   const groups = dataOf(state.groups)
-  if (c?.group && groups && c.notify !== "none")
+  if (c?.group && groups && c.notify !== "none") {
+    outdate("groups", once)
     set({ groups: ready(groups.map((g) => (g.id === c.group ? { ...g, unread: Math.max(0, g.unread - c.unread), at: Math.max(0, g.at - c.at) } : g))) })
-  putChat(id, { unread: 0, at: 0, marked_unread: false })
+  }
+  putChat(id, { unread: 0, at: 0, marked_unread: false }, once)
 }
 /**
  * API-085: pins a chat, marks it unread or sets when it rings, mine only. The list changes at once and goes back when the
  * server says no. Throws ApiError.
  */
-export async function setChatPrefs(id: number, change: Partial<ConversationPrefs>) {
+export async function setChatPrefs(id: number, prefs: Partial<ConversationPrefs>) {
   const before = conversationOf(state, id)
   if (!before) return
-  turn("conversations")
-  putChat(id, change)
+  putChat(id, prefs)
   try {
-    putChat(id, await api.setConversationPrefs(id, change))
+    await change([before.group ? channelsKey(before.group) : "conversations"], async () => putChat(id, await api.setConversationPrefs(id, prefs)))
     // What is unread in a channel is counted by when it rings.
-    if (change.notify && before.group) void Promise.all([loadChannels(before.group), load("groups", true)])
+    if (prefs.notify && before.group) void mended("groups")
   } catch (e) {
     putChat(id, { pinned: before.pinned, marked_unread: before.marked_unread, notify: before.notify })
     if (!expired(e)) throw asApiError(e)
@@ -1711,7 +1795,6 @@ export async function setChatPrefs(id: number, change: Partial<ConversationPrefs
 export async function markChatRead(id: number) {
   const c = conversationOf(state, id)
   if (!c?.last) return
-  turn("conversations")
   if (await act(() => api.markConversationRead(id, c.last!.id))) putRead(id)
 }
 
@@ -1722,7 +1805,7 @@ export async function markSessionRead(id: string) {
     if (last) await api.markRead(id, last.id)
     const agents = dataOf(state.agents)
     if (agents) set({ agents: ready(agents.map((a) => (a.id === id ? { ...a, unread: 0 } : a))) })
-    load("agents", true)
+    mended("agents")
   })
 }
 
@@ -1759,6 +1842,7 @@ export async function removeContact(accountId: number) {
 
 /** A request answered here or elsewhere leaves the list, and the lists it changes load again. */
 function answered(id: number) {
+  outdate("requests")
   set({ requests: state.requests.filter((r) => r.id !== id) })
   return Promise.all([load("contacts", true), load("groups", true), load("conversations", true)])
 }
@@ -1806,6 +1890,7 @@ export async function requestContact(to: { account_id: number } | { email: strin
     await Promise.all([load("contacts", true), loadRequests(), load("conversations", true)])
     return { contact: r.contact }
   }
+  outdate("requests")
   set({ sentRequests: [r.request, ...state.sentRequests.filter((x) => x.id !== r.request.id)] })
   return { sent: r.request.to }
 }
@@ -1837,6 +1922,7 @@ export async function renameSession(id: string, title: string) {
     ])
   )
   const agents = dataOf(state.agents)
+  outdate("agents")
   set(agents ? { threads, agents: ready(agents.map((x) => (x.id === id ? a : x))) } : { threads })
   load("groups", true)
   for (const g of dataOf(state.groups) ?? []) behind.add(g.id)
@@ -1855,6 +1941,7 @@ export async function setFace(id: string, avatar: string) {
     ]),
   )
   const agents = dataOf(state.agents)
+  outdate("agents")
   set({ threads, ...(agents && { agents: ready(agents.map(put)) }) })
   for (const g of dataOf(state.groups) ?? []) behind.add(g.id)
   const group = shownGroup(state)
@@ -2183,11 +2270,14 @@ export async function setAvatar(picture: Blob) {
     if (expired(e)) return
     throw asApiError(e)
   }
+  outdate("me")
   if (state.account) set({ account: { ...state.account, avatar_url: url } })
 }
 /** API-046 */
 export async function removeAvatar() {
-  if ((await act(api.removeAvatar)) && state.account) set({ account: { ...state.account, avatar_url: undefined } })
+  if (!(await act(api.removeAvatar)) || !state.account) return
+  outdate("me")
+  set({ account: { ...state.account, avatar_url: undefined } })
 }
 
 const idsOf = (l: Block[]) => l.map((b) => b.account.id).sort().join()

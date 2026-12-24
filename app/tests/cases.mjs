@@ -3636,6 +3636,147 @@ await run({
       await v.sheet().getByText(`Renamed ${once}`).first().waitFor()
     })
   },
+  // About a minute and a half: what is waited for takes that long.
+  async slow() {
+    const a = await inside("alice"), { agents } = kept(), id = agents["Release notes"], other = "Faster first screen", lists = /\/v1\/(conversations|agents|groups)(\?|$)/
+    const ses = (name) => a.page.getByRole("region", { name: "Sessions", exact: true }).locator(".ses", { hasText: name }).first()
+    /** How long an answer is on its way, as it was when it was asked for; and how many of one list were at a time, at most. */
+    let ms = 0, most = 0, out = {}, held = false
+    const holds = async (r) => {
+      const its = out, at = new URL(r.request().url()).pathname
+      most = Math.max(most, (its[at] = (its[at] ?? 0) + 1))
+      const was = await r.fetch().catch(() => {})
+      const end = Date.now() + ms
+      while ((Date.now() < end || held) && its === out) await rest(50)
+      its[at]--
+      await (was ? r.fulfill({ response: was }) : r.abort()).catch(() => {})
+    }
+    await a.page.route(lists, holds)
+    /** The page before is gone first, and what it asked for as it went is here: that isn't this one's. */
+    const goes = async (to, wait) => (await a.page.goto("about:blank"), await rest(300), (ms = wait), (most = 0), (out = {}), await a.go(to))
+    // With something unread it isn't folded away with the idle ones.
+    stage("reply", other, `At first (${once})`)
+    await step("1: lists that take 15 seconds are there once they came", a, async () => {
+      await goes(`/sessions/${id}`, 15_000)
+      await ses(other).waitFor({ timeout: 25_000 })
+      await a.page.locator(".rail-l .rail-g").first().waitFor({ timeout: 5000 })
+      must(most === 1, `one of each is on its way at a time: ${most}`)
+    })
+    await step("2: with a session open its own list goes on, though an answer takes longer than the 3 seconds between two", a, async () => {
+      await goes(`/sessions/${id}`, 4000)
+      await ses(other).waitFor({ timeout: 15_000 })
+      stage("reply", other, `Slowly (${once})`)
+      await until("it is there", async () => (await ses(other).innerText()).includes(`Slowly (${once})`), 15_000)
+      must(most === 1, `one of each is on its way at a time: ${most}`)
+    })
+    await step("3: what I change isn't put back by a list that was asked for before the server had it", a, async () => {
+      for (const who of ["carol", "bob"]) stage("say", who, "alice", `Slowly (${once})`)
+      await goes("/chats", 1000)
+      await row(a, "carol").waitFor()
+      const first = async () => (await list(a).locator(".row").first().innerText()).includes("carol")
+      must(!(await first()), "another one is on top")
+      const pins = () => api("alice", "GET", "/v1/conversations").conversations.some((c) => c.pinned && c.peer?.id === idOf("carol"))
+      const prefs = /\/v1\/conversations\/\d+\/prefs$/, late = async (r) => (await rest(5000), await r.continue())
+      await a.page.route(prefs, late)
+      await does(a, "carol", "Pin")
+      await until("carol is on top", first)
+      stage("say", "bob", "alice", `Meanwhile (${once})`)
+      for (const end = Date.now() + 9000; Date.now() < end; await rest(50)) must(await first(), "and stays there")
+      must(pins(), "the server has it")
+      await a.page.unroute(prefs, late)
+      await until("what was said meanwhile is there", async () => (await row(a, "bob").innerText()).includes(`Meanwhile (${once})`))
+      await does(a, "carol", "Unpin")
+      await until("no more", async () => !(await first()) && !pins())
+    })
+    await step("4: with no answer for 20 seconds it says so, until it is tried again", a, async () => {
+      await goes("/sessions", 90_000)
+      const says = a.page.getByRole("region", { name: "Sessions", exact: true }).getByText("Imbo didn't answer. Check your connection and try again.")
+      await says.waitFor({ timeout: 25_000 })
+      for (const end = Date.now() + 12_000; Date.now() < end; await rest(100)) must(await says.isVisible(), "it goes on saying so")
+      ms = 0
+      await a.key("Try again", true).click()
+      await ses(other).waitFor({ timeout: 5000 })
+    })
+    await step("5: while a chat goes on and is read, what is said in others still shows", a, async () => {
+      ms = 0
+      await chat(a, "bob")
+      ms = 3000
+      stage("say", "carol", "alice", `In between (${once})`)
+      const there = async () => (await row(a, "carol").count()) > 0 && (await row(a, "carol").innerText()).includes(`In between (${once})`)
+      for (let i = 0; !(await there()); i++) {
+        must(i < 14, "it shows before the other one is quiet")
+        stage("say", "bob", "alice", `On and on ${i} (${once})`)
+        await rest(700)
+      }
+    })
+    await step("6: what a session is doing isn't put back by a list that was asked for before", a, async () => {
+      const it = going("there"), first = `ls ${once}`, on = a.page.locator(".ses.is-on"), waits = async () => (await on.innerText()).includes("Waiting for you at the computer")
+      ms = 0
+      it.tell(`ask ${first}`)
+      let its
+      await until("it is heard of", () => (its = api("alice", "GET", "/v1/asks").asks.find((x) => x.content.command === first)?.agent_id))
+      it.tell("let go")
+      it.tell("on")
+      await goes(`/sessions/${its}`, 1000)
+      await on.waitFor({ timeout: 15_000 })
+      await until("no list is on its way", () => !out["/v1/agents"], 15_000)
+      held = true
+      await until("one is asked for", () => out["/v1/agents"] > 0, 15_000)
+      must(!(await waits()), "it is busy")
+      it.tell("stop")
+      await until("it says that it waits", waits, 15_000)
+      held = false
+      for (const end = Date.now() + 4000; Date.now() < end; await rest(50)) must(await waits(), "and goes on saying so")
+      it.stop()
+    })
+    await step("7: a page that can't even learn who I am says so as soon, too", a, async () => {
+      const me = /\/v1\/me$/, never = () => {}
+      await a.page.route(me, never)
+      await goes("/sessions", 0)
+      await a.page.getByText("Imbo didn't answer. Check your connection and try again.").waitFor({ timeout: 25_000 })
+      await a.page.unroute(me, never)
+      await a.key("Try again", true).click()
+      await ses(other).waitFor({ timeout: 5000 })
+    })
+    await step("8: one lost at once as the page opens is asked for again before it says so", a, async () => {
+      const me = /\/v1\/me$/, says = a.page.getByText("Imbo didn't answer. Check your connection and try again.")
+      let n = 0
+      await a.page.route(me, (r) => (n++ ? r.continue() : r.fulfill({ status: 502, contentType: "text/html", body: "<h1>502 Bad Gateway</h1>" })))
+      await goes("/sessions", 0)
+      await ses(other).or(says).first().waitFor({ timeout: 10_000 })
+      must(!(await says.count()) && n > 1, `asked ${n} times`)
+      await a.page.unroute(me)
+    })
+    await step("9: shown again, the page doesn't wait for what it asked for before it was hidden", a, async () => {
+      const shown = (on) => a.page.evaluate((on) => (Object.defineProperty(document, "hidden", { configurable: true, get: () => !on }), Object.defineProperty(document, "visibilityState", { configurable: true, get: () => (on ? "visible" : "hidden") }), document.dispatchEvent(new Event("visibilitychange"))), on)
+      await goes("/sessions", 0)
+      await ses(other).waitFor()
+      await until("no list is on its way", () => !out["/v1/agents"], 15_000)
+      held = true
+      await until("one is asked for", () => out["/v1/agents"] === 1, 15_000)
+      await shown(false)
+      await rest(500)
+      await shown(true)
+      await until("it is asked for again", () => out["/v1/agents"] === 2, 2000)
+      held = false
+    })
+    await step("10: a contact who changes again and again leaves the other lists room: one of each is on its way at a time", a, async () => {
+      const others = /\/v1\/(me|blocks|contacts|requests|asks|programs)(\?|$)/, one = a.page.getByText(`bob ${once}`, { exact: true }).first()
+      await a.page.route(others, holds)
+      await goes("/contacts", 0)
+      await a.page.getByText("bob", { exact: true }).first().waitFor()
+      await rest(2000)
+      most = 0
+      ms = 4000
+      for (let i = 0; i < 4; i++) api("bob", "PATCH", "/v1/me", { name: i % 2 ? "bob" : `bob ${i}` }), await rest(800)
+      api("bob", "PATCH", "/v1/me", { name: `bob ${once}` })
+      await one.waitFor({ timeout: 15_000 })
+      api("bob", "PATCH", "/v1/me", { name: "bob" })
+      await gone(one, 15_000)
+      must(most === 1, `one of each is on its way at a time: ${most}`)
+      await a.page.unroute(others, holds)
+    })
+  },
   async lost() {
     const who = await person("lost"), [c, d] = ["Cello", "Drum"].map((x) => group(who, `${x} ${once}`)), it = await far()
     const v = await inside(who), p = await inside(who, hand), mine = () => api(who, "GET", "/v1/groups").groups

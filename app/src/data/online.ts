@@ -25,6 +25,8 @@ function refused(r: Response, json: unknown) {
 }
 const lost = () => new ApiError(0, "network", noAnswer())
 
+/** How long what is asked for may take, to the end of the answer. */
+const ANSWER_MS = 20_000
 /** All that a page can still be sending as it goes is 64 KB, or the browser sends none of it: a long message waits in the page's own box. */
 const SMALL = 2_000
 
@@ -40,6 +42,7 @@ async function call<T extends z.ZodType>(schema: T, method: string, path: string
       keepalive: method !== "GET" && !raw && (sent?.length ?? 0) < SMALL,
       headers: { ...always(), ...(headers ?? (body === undefined ? {} : { "content-type": raw ? body.type : "application/json" })) },
       body: raw ? body : sent,
+      signal: method === "GET" ? AbortSignal.timeout(ANSWER_MS) : undefined,
     })
   } catch {
     hear(false)
