@@ -79,8 +79,12 @@ span:has(> .switch) { display: grid; }
 .halt { display: flex; gap: 12px; align-self: stretch; margin-top: 16px; padding: 12px 14px; line-height: 1.6; } .halt span { display: grid; }
 
 .proj { padding: 0 8px 10px; }
-.proj header { display: flex; align-items: center; gap: 7px; height: 32px; padding: 0 4px 0 10px; font-size: var(--t-body); }
-.proj header > svg { color: var(--semantic-color-icon-muted); } .proj header span { flex: 1; font-size: var(--t-sub); color: var(--semantic-color-text-tertiary); }
+.proj header { display: flex; align-items: center; height: 32px; }
+/* 一组的标题整行能点。箭头在文件夹左边的空档里，不占位，图标和名字在哪一页都在同一条线上 */
+.proj-t { position: relative; flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; height: 100%; padding-left: 10px !important; border-radius: var(--semantic-radius-sm); font-size: var(--t-body); }
+.proj-t > svg { flex: none; color: var(--semantic-color-icon-muted); } .proj-t > b { flex: none; } .proj-t > span:not(.proj-a) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t-sub); color: var(--semantic-color-text-tertiary); } .proj-t > small { flex: none; } .proj-t > .unread { flex: none; }
+.proj-a { position: absolute; left: -7px; top: 50%; display: grid; margin-top: -7px; color: var(--semantic-color-icon-muted); } .proj-a svg { width: 14px; height: 14px; transition: transform .26s cubic-bezier(.2, .8, .2, 1); } .proj-t[aria-expanded="false"] .proj-a svg { transform: rotate(-90deg); }
+button.proj-t:is(:hover, :active) > :is(svg, .proj-a) { color: var(--semantic-color-text-primary); } .proj > .folds > div { margin-inline: -8px; padding-inline: 8px; }
 .ses { display: flex; align-items: center; gap: 12px; width: 100%; box-sizing: border-box; height: 42px; padding: 0 10px !important; border-radius: var(--semantic-radius-md); }
 .ses-t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ses.has-prev { height: 56px; } .ses.has-prev .ses-t { font-weight: 600; } .ses-t .prev { display: block; font-size: var(--t-sub); font-weight: 400; line-height: 1.5; color: var(--semantic-color-text-secondary); overflow: hidden; text-overflow: ellipsis; }

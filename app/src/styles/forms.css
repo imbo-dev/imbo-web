@@ -4,7 +4,7 @@
 .fold svg, .cat svg { transition: transform .26s cubic-bezier(.2, .8, .2, 1); } .fold[aria-expanded="true"] svg { transform: rotate(-90deg); }
 .mem .mem-n { transition: color .2s; }
 .swap { position: relative; } .swap-o { position: absolute; inset: 0 0 auto; pointer-events: none; animation: fade-out .1s linear both; } .swap-i { animation: swap .25s .1s cubic-bezier(.2, .8, .2, 1) both; } .swap.is-next { --in: 24px 0; --out: -14px 0; } .swap.is-prev { --in: -24px 0; --out: 14px 0; } @keyframes fade-out { to { opacity: 0; translate: var(--out, 0); } } @keyframes swap { from { opacity: 0; translate: var(--in, 0 6px); } }
-@media (prefers-reduced-motion: reduce) { .swap-o { display: none; } .swap-i { animation: none; } .folds, .folds > div, .fold svg, .cat svg { transition-duration: 0s, 0s; transition-delay: 0s; } }
+@media (prefers-reduced-motion: reduce) { .swap-o { display: none; } .swap-i { animation: none; } .folds, .folds > div, .fold svg, .cat svg, .proj-a svg { transition-duration: 0s, 0s; transition-delay: 0s; } }
 
 .yesno { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; } .yesno .key { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 34px; padding: 0 8px; font-weight: 600; }
 .nod footer { flex-wrap: wrap; } .nod .link { margin: 2px auto 0; } .phone .yesno .key { min-height: 44px; }

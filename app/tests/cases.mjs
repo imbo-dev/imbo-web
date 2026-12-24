@@ -976,6 +976,8 @@ await run({
       const wide = (x) => x.evaluate((e) => (({ x, width }) => [x, width].map(Math.round).join())(e.getBoundingClientRect()))
       const opened = (yes) => until(yes ? "open" : "folded", async () => (await title.getAttribute("aria-expanded")) === String(yes))
       const words = `Folded ${how.touch ? "p" : "d"} (${once})`
+      // Used less than a minute ago a session isn't idle, and here all of them are new.
+      await a.page.clock.setSystemTime(Date.now() + 120_000)
       await step(`1, ${name}: its name folds a folder away, with how many are in it; nothing else moves or opens`, a, async () => {
         await a.go("/sessions")
         await unfold(a)
@@ -994,6 +996,7 @@ await run({
         stage("reply", "Checkout rewrite", words)
         await until("one more", async () => Number((await title.locator(".unread").count()) && (await title.locator(".unread").innerText())) === had + 1)
         await opened(false)
+        await a.snap(`folds-${how.touch ? "phone" : "wide"}`)
       })
       await step(`3, ${name}: among those that wait it is listed all the same, and folded again among all`, a, async () => {
         await side.getByRole("tab", { name: /^Waiting/ }).or(side.getByRole("radio", { name: /^Waiting/ })).first().click()

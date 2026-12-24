@@ -22,8 +22,8 @@
 /* 左栏：搜索、筛选、项目、会话 */
 .wide .search { min-height: 40px; padding-inline: var(--in); } .wide .search > svg { width: 20px; height: 20px; }
 .wide .list .tabs button { padding: 0 8px !important; } .wide .tabs em { margin-left: 4px; }
-.wide .proj { padding: 0 var(--col) 12px; } .wide .proj header { gap: 8px; padding: 0 0 0 var(--in); } .wide .proj header span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .wide .proj header > svg:first-child { flex: none; width: 20px; height: 20px; }
-.wide .ses { height: 40px; padding: 0 var(--in) !important; } .wide .ses.has-prev { height: 56px; } .wide .ses-t .prev { line-height: 20px; } .wide .ses.has-prev .ses-t { line-height: 20px; } .wide .ses > .unread { margin-left: -4px; } .wide .proj header span { margin: 0 -8px 0 -4px; } .wide .proj header b { flex: none; }
+.wide .proj { padding: 0 var(--col) 12px; } .wide .proj-t { padding-left: var(--in) !important; } .wide .proj-t > svg { width: 20px; height: 20px; }
+.wide .ses { height: 40px; padding: 0 var(--in) !important; } .wide .ses.has-prev { height: 56px; } .wide .ses-t .prev { line-height: 20px; } .wide .ses.has-prev .ses-t { line-height: 20px; } .wide .ses > .unread { margin-left: -4px; } .wide .proj-t > span:not(.proj-a) { margin-left: -4px; } .wide .proj-t:not([aria-expanded="false"]) > span:not(.proj-a) { margin-right: -8px; }
 .wide .ses-t .prev { animation: fade .22s .06s both; }
 .wide .fold { gap: 8px; width: 100%; height: 32px; padding: 0 var(--in) !important; } .wide .fold svg { width: 20px; height: 16px; }
 

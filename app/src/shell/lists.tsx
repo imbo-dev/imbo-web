@@ -268,8 +268,13 @@ export function Directory({ s, u, dev, at }: { s: State; u: Ui; dev: Dev; at?: s
           const lost = dataOf(s.devices)?.find((d) => d.id === p.device)?.online === false
           // Looking for those that wait or work, none is hidden.
           const shut = view === "all" && s.spots.shut.includes(p.key), n = p.sessions.length + p.openings.length, news = shut ? newsOf(s, p, at) : 0
-          const name = (
+          const title = (
             <>
+              {view === "all" && (
+                <span className="proj-a">
+                  <I of={ChevronDown} size={14} />
+                </span>
+              )}
               <I of={Folder} size={15} />
               <b title={p.folder}>{p.folder}</b>
               {lost ? (
@@ -277,22 +282,25 @@ export function Directory({ s, u, dev, at }: { s: State; u: Ui; dev: Dev; at?: s
                   <I of={Unplug} size={13} /> {t("Offline|computer")}
                 </span>
               ) : (
-                <span>{p.computer}</span>
+                <span title={p.computer}>{p.computer}</span>
               )}
+              {shut && (
+                <small className="num is-in" aria-label={t("{n} sessions", { n })}>
+                  {n}
+                </small>
+              )}
+              {news > 0 && <em className="unread is-in">{news}</em>}
             </>
           )
           return (
             <section key={p.key} className="proj">
               <header data-flip={p.key}>
                 {view === "all" ? (
-                  <B cls="proj-h" aria-expanded={!shut} onClick={() => foldSpot("shut", p.key)}>
-                    <I of={ChevronDown} size={13} />
-                    {name}
-                    {shut && <small aria-label={t("{n} sessions", { n })}>{n}</small>}
-                    {news > 0 && <span className="unread">{news}</span>}
-                  </B>
+                  <button type="button" className="proj-t focus-ring" aria-expanded={!shut} onClick={() => foldSpot("shut", p.key)}>
+                    {title}
+                  </button>
                 ) : (
-                  name
+                  <div className="proj-t">{title}</div>
                 )}
                 <Ghost xs label={t("New session in {folder}", { folder: p.folder })} onClick={() => openSheet({ name: "new-session", device: p.device ?? undefined, project: p.project })}>
                   <I of={Plus} size={15} />
