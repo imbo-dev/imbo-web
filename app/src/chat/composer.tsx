@@ -32,6 +32,7 @@ import { FileArt } from "@/ui/file"
 import { closeSheet, setUi, showBeside, toast, toggleMenu, type Dev, type Ui } from "@/ui/state"
 import { Item, Line, Menu, On } from "@/ui/frame"
 import { I } from "@/ui/icons"
+import { Said } from "@/ui/text"
 import type { Subject } from "./subject"
 import { deleteWhole, matching, MentionList, namedIn, typingAt } from "./mention"
 
@@ -164,7 +165,7 @@ function Above({ s, k }: { s: State; k: ThreadKey }) {
           <I of={Reply} size={15} />
           <span>
             <b>{re.from_name}</b>
-            {quoted(re)}
+            <Said>{quoted(re)}</Said>
           </span>
           <Ghost label={t("Stop replying")} onClick={() => stopReplying(k)}>
             <I of={X} size={15} />

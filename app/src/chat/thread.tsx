@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react"
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react"
 import { ArrowDown } from "lucide-react"
 import type { Ask as Asked, Message } from "@/data/contract"
 import { bringIn, conversationOf, isMe, loadOlder, loadThread, openThread, whoOf, type Opening, type Outgoing, type State, type Thread as Loaded, type ThreadKey } from "@/data/store"
@@ -124,6 +124,8 @@ const SOON = 900
 /** A session's page fetches further back by itself while it has fewer than this to show. */
 const ENOUGH = 12
 const LIT_MS = 1400
+/** As long as a box takes to grow or close up (ui/move.tsx), and a little. */
+const FOLDS_MS = 320
 
 export function Thread({ s, u, sub, dev, slim, says, branches, empty, foot }: { s: State; u: Ui; sub: Subject; dev: Dev; slim?: boolean; says: boolean; branches?: boolean; empty?: string; foot: (bare: boolean) => ReactNode }) {
   const { key } = sub
@@ -171,6 +173,16 @@ export function Thread({ s, u, sub, dev, slim, says, branches, empty, foot }: { 
     const by = (row ? row.offsetTop - on.at : 0) + up
     if (by) el.scrollTop += by
     pin()
+  }
+  // Something long in it is opened to be read from its start: it grows down from there, though the thread stood at its end.
+  // Folded again, its key stays where it was pressed as the box closes up, and what is under it comes up to it.
+  const folding = useRef<{ key: Element; y: number; until: number }>(undefined)
+  const onFold = (e: MouseEvent) => {
+    const key = (e.target as Element).closest(".more, .nod-more")
+    if (!key) return
+    at.current.end = false
+    pin()
+    folding.current = key.ariaExpanded === "true" ? { key, y: key.getBoundingClientRect().top, until: e.timeStamp + FOLDS_MS } : undefined
   }
   const ready = !!thread
   const first = messages?.[0]?.id, picking = u.pick?.key === key
@@ -229,6 +241,8 @@ export function Thread({ s, u, sub, dev, slim, says, branches, empty, foot }: { 
       if (!gliding(el)) {
         if (was.end) el.scrollTop = el.scrollHeight
         else hold(was.high - el.clientHeight)
+        const fold = folding.current
+        if (fold?.key.isConnected && performance.now() < fold.until) (el.scrollTop += fold.key.getBoundingClientRect().top - fold.y), pin()
       }
       was.high = el.clientHeight
       was.wide = el.clientWidth
@@ -339,7 +353,7 @@ export function Thread({ s, u, sub, dev, slim, says, branches, empty, foot }: { 
   const x = sub.x, bare = !items.length && !thread?.hasMore
   return (
     <div className="t-box">
-      <div className="thread" ref={box} onScroll={onScroll} role="log" aria-label={t("Messages with {name}", { name: sub.name })} tabIndex={-1}>
+      <div className="thread" ref={box} onScroll={onScroll} onClickCapture={onFold} role="log" aria-label={t("Messages with {name}", { name: sub.name })} tabIndex={-1}>
         <div className="flow">
           {thread?.hasMore && (
             <div className="older">

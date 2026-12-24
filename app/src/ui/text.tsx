@@ -1,20 +1,24 @@
+/** @jsxImportSource react */
 import { Fragment, memo, useEffect, useState, type ReactNode } from "react"
 import { Check } from "lucide-react"
 import type { Token, Tokens } from "marked"
 import { blocksOf, isDiff, PIECES } from "@/lib/markdown"
 import type { Run } from "@/lib/highlight"
 import { t } from "@/i18n"
+import { readable } from "@/lib/visible"
 import { Copied } from "./bits"
 import { I } from "./icons"
 import { copy } from "./state"
 
 // A message's words, read as Markdown (RULE-026) and drawn with the bubble's own styles (styles/parts.css). A picture
-// written in Markdown isn't fetched: it is a link named by what describes it.
+// written in Markdown isn't fetched: it is a link named by what describes it. The words are drawn by `marked` and `Said`
+// alone, which write out what turns them around, so this file makes its elements with React's own (ui/jsx has another way).
 
 /** `mark`: what is being looked for, in lower case. `gap`: room at the very end for the time, which stands on the last line. */
 type Look = { mark?: string; gap?: boolean }
 
-const marked = (text: string, mark?: string): ReactNode => {
+const marked = (raw: string, mark?: string): ReactNode => {
+  const text = readable(raw)
   if (!mark || !text.toLowerCase().includes(mark)) return text
   const out: ReactNode[] = [], hay = text.toLowerCase()
   let at = 0
@@ -60,7 +64,7 @@ function inline(tokens: Token[] = [], look: Look, inLink = false): ReactNode[] {
       case "link":
       case "image": {
         const { href } = tk as Tokens.Link | Tokens.Image
-        if (!http(href)) return tk.raw
+        if (!http(href)) return marked(tk.raw, mark)
         const text = tk.type === "image" ? marked(tk.text || href, mark) : inline(tk.tokens, look, true)
         return inLink ? (
           <Fragment key={i}>{text}</Fragment>
@@ -108,11 +112,11 @@ const linesOf = (runs: Run[]) => {
 export function Code({ code, lang, mark }: { code: string; lang?: string; mark?: string }) {
   const [name = "", file] = lang?.trim().split(/\s+/) ?? []
   const diff = isDiff(lang), k = `code:${code}`
-  const lines = linesOf(useRuns(code, lang)), whole = lines.length === 1 && code.includes("\n")
+  const lines = linesOf(useRuns(readable(code), lang)), whole = lines.length === 1 && code.includes("\n")
   return (
     <div className="code">
       <header>
-        {file ?? name}
+        {readable(file ?? name)}
         <button type="button" className="focus-ring" aria-label={t("Copy code")} title={t("Copy code")} onClick={(e) => (e.stopPropagation(), copy(k, code))}>
           <Copied k={k} size={13} />
         </button>
@@ -198,6 +202,9 @@ function List({ list, look }: { list: Tokens.List; look: Look }) {
   })
   return list.ordered ? <ol start={list.start || 1}>{items}</ol> : <ul className={tasks ? "todo" : undefined}>{items}</ul>
 }
+
+/** A line of what someone said, or the start of it, where it isn't drawn as a message: in a list, over a reply. */
+export const Said = ({ children }: { children: string }) => <>{readable(children)}</>
 
 /** `names`: whom it names, so each @ of theirs stands out. */
 export const Text = memo(function Text({ body, names, mark, gap }: { body: string; names?: string[]; mark?: string; gap?: boolean }) {

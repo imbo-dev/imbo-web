@@ -1,0 +1,188 @@
+// What someone else writes at its worst (src/mock/hostile.ts), and what the page makes of it. Characters nobody can see are written
+// out where a name, a path or a file is drawn, and are as they came where it is compared, filled in to change, or sent back. On
+// made-up data, so it needs no server:
+//
+//     pnpm dev:mock --port 5191 & WEB_ORIGIN=http://localhost:5191 IMBO_TEST_HOME=<a folder> node tests/hostile.mjs <folder for pictures>
+//
+// What the page asks its data layer for is written down by the made-up one (src/mock).
+import assert from "node:assert/strict"
+import { readable, visible } from "../src/lib/visible.ts"
+import { run, step, until, visit } from "./kit.mjs"
+
+const RTL = "\u202E", NIL = "\u200B", MARK = /⟨U\+/
+/** Every `type` of imbo-proto/src/problem.rs. */
+const CODES = `
+invalid-request invalid-email code-invalid unauthorized key-invalid not-logged-in forbidden owner-unconfirmed
+signup-closed not-contact not-member not-owner removed-from-group not-found account-not-found recipient-not-found
+session-not-found already-contacts request-pending request-closed email-taken already-member owner-cannot-leave
+ambiguous-recipient code-expired name-required invalid-name cannot-add-self unknown-session body-invalid rate-limited
+code-locked email-send-failed unavailable server-unreachable daemon-unavailable inject-failed file-expired
+file-too-large file-hash-mismatch upload-quota-exceeded storage-full file-unreadable subscription-required
+recipient-inactive already-subscribed payment-provider-failed client-outdated blocked unblock-first account-banned
+already-reported report-closed image-invalid other-account app-store-renewing reply-not-found file-already-sent
+qr-used qr-expired qr-wrong-side unseen mention-not-here session-outdated topic-closed channel-archived main-channel
+channels-changed not-in-group link-closed forward-too-long
+`.trim().split(/\s+/)
+/** What the server says about a name that turns itself around, by the type it comes under. */
+const TURNED = [
+  ["invalid-name", "Name cannot contain control characters or ones that change the direction of text."],
+  ["invalid-name", "Group name cannot contain a slash, start with #, or contain control characters or ones that change the direction of text."],
+  ["invalid-request", "The channel's name cannot contain characters that change the direction of text."],
+  ["invalid-request", "The section's name cannot contain characters that change the direction of text."],
+  ["invalid-request", "The title cannot contain characters that change the direction of text."],
+  ["invalid-request", "What a channel is about cannot contain characters that change the direction of text."],
+].map(([type, words]) => [`/errors/${type}`, words])
+
+/** A scene fed its worst (src/mock/hostile.ts), with `asked` told every call that `names` get. */
+async function hostile(scene, ...names) {
+  const v = await visit("nobody", { w: 1280, h: 800 })
+  // The page's own module: after an edit `pnpm dev:mock` serves it under another address, and asking for the plain one makes a second.
+  await v.page.addInitScript(() => {
+    performance.setResourceTimingBufferSize(5000)
+    window.its = (path) => import(performance.getEntriesByType("resource").findLast((x) => new URL(x.name).pathname === path)?.name ?? path)
+  })
+  await v.go(`/?scene=${scene}&hostile&lang=en&theme=light`)
+  await v.page.locator(".app, main, nav").first().waitFor()
+  await v.page.evaluate(async (names) => {
+    const { mock } = await its("/src/mock/index.ts")
+    window.asked = []
+    for (const n of names) {
+      const was = mock[n]
+      mock[n] = (...x) => (window.asked.push([n, ...x]), was(...x))
+    }
+  }, names)
+  v.asked = (n) => v.page.evaluate((n) => window.asked.filter((x) => x[0] === n).map((x) => x.slice(1)), n)
+  return v
+}
+const store = (v, read) => v.page.evaluate(`its("/src/data/store.ts").then(({ getState, dataOf }) => (${read})(getState(), dataOf))`)
+
+await run({
+  async mention() {
+    const plain = await visit("nobody"), count = (v) => v.page.locator(".m .at").count()
+    await plain.go("/?scene=main&lang=en&theme=light")
+    await plain.page.locator(".m .at").first().waitFor()
+    const n = await count(plain)
+    const v = await hostile("main")
+    await step("whoever a message names stands out in it, with a name nobody can see all of", v, async () => {
+      await until(`${n} of them`, async () => (await count(v)) === n)
+      const names = await store(v, "(s) => Object.values(s.threads).flatMap((x) => x.data?.messages ?? []).flatMap((m) => m.mentions).map((x) => `@${x.name}`)")
+      const said = await v.page.locator(".m .at").allTextContents()
+      assert.ok(said.length && said.every((x) => names.some((y) => x === readable(y))), JSON.stringify([said, names]))
+    })
+  },
+  async rename() {
+    const v = await hostile("sessions", "renameAgent")
+    await step("the box to rename a session in has its name as it is, and saves what was typed after it", v, async () => {
+      await v.page.evaluate(async (title) => {
+        const { mock } = await its("/src/mock/index.ts"), { refreshList } = await its("/src/data/store.ts"), { openSheet } = await its("/src/ui/state.ts")
+        const was = mock.agents
+        mock.agents = async () => (await was()).map((x) => (x.id === "lcp" ? { ...x, title, tool_title: undefined } : x))
+        const { getState, dataOf } = await its("/src/data/store.ts")
+        // One asked for before that may still be on its way.
+        for (let i = 0; i < 20 && dataOf(getState().agents)?.find((x) => x.id === "lcp")?.title !== title; i++) await refreshList("agents")
+        openSheet({ name: "rename", agent: "lcp" })
+      }, `api${NIL}${RTL}x`)
+      const box = v.sheet().getByRole("textbox")
+      await box.waitFor()
+      assert.equal(await box.inputValue(), `api${NIL}${RTL}x`)
+      assert.ok(await v.key("Save").isDisabled())
+      await box.press("End")
+      await box.pressSequentially("2")
+      await v.key("Save").click()
+      await until("it was asked for", async () => (await v.asked("renameAgent")).length)
+      const [[id, name]] = await v.asked("renameAgent")
+      assert.equal(id, "lcp")
+      assert.equal([...name].sort().join(""), [...`api${NIL}${RTL}x2`].sort().join(""))
+    })
+  },
+  async folder() {
+    const v = await hostile("sessions", "folders", "openSession"), name = `pay${NIL}gate${RTL}way`, path = `~/work/${name}`
+    await step("a folder is asked for, and a session opened in it, by its path as it is", v, async () => {
+      await v.page.evaluate(async ([name, path]) => {
+        const { mock } = await its("/src/mock/index.ts"), { openSheet } = await its("/src/ui/state.ts"), was = mock.folders
+        const odd = { path, name, key: `k:${path}`, has_more: true, used: false }
+        mock.folders = async (d, q) => ((await was(d, q)), q.path === path ? { at: path, more: false, folders: [{ ...odd, path: `${path}/src`, name: "src", has_more: false }] } : { more: false, at: q.find === undefined ? "~/work" : undefined, folders: [odd] })
+        openSheet({ name: "new-session", device: "mini" })
+      }, [name, path])
+      await v.sheet().getByRole("textbox").first().fill("Look around")
+      await v.sheet().getByText("pay⟨U+200B⟩gate⟨U+202E⟩way").first().click()
+      await v.sheet().getByRole("button", { name: /Open|Start/ }).last().click()
+      await until("it was asked for", async () => (await v.asked("openSession")).length)
+      const [[, asked]] = await v.asked("openSession")
+      assert.equal(asked.folder, path)
+    })
+  },
+  async file() {
+    const v = await hostile("image")
+    await step("a file downloads under its name as it is, which is written out above it", v, async () => {
+      const link = v.page.locator(".viewer a[download]")
+      await link.waitFor()
+      assert.equal(await link.getAttribute("download"), await store(v, "(s) => Object.values(s.threads).flatMap((x) => x.data?.messages ?? []).flatMap((m) => m.files)[0].name"))
+      assert.match(await link.getAttribute("download"), /\u202E/)
+      assert.match(await v.page.locator(".viewer header b").textContent(), MARK)
+    })
+  },
+  async said() {
+    const v = await hostile("chats"), name = `lin${NIL}wan`, body = `a${NIL}b ${RTL}c`
+    await step("a row's name is written out in full, what was said last only where it turns around", v, async () => {
+      await v.page.evaluate(async ([name, body]) => {
+        const { mock } = await its("/src/mock/index.ts"), { refreshList } = await its("/src/data/store.ts"), was = mock.conversations
+        mock.conversations = async () => (await was()).map((c, i) => (i ? c : { ...c, kind: "temp", title: name, last: { ...c.last, body, mentions: [], files: [] } }))
+        await refreshList("conversations")
+      }, [name, body])
+      const row = v.page.locator(".row", { hasText: visible(name) }).first()
+      await row.waitFor()
+      assert.ok((await row.locator(".prev").textContent()).endsWith(readable(body)))
+    })
+  },
+  async fold() {
+    const v = await hostile("ask"), key = v.page.locator(".nod .nod-more").last(), thread = v.page.locator(".thread")
+    const top = () => thread.evaluate((x) => x.scrollTop), of = async (x) => (await x.boundingBox()).y
+    await step("15,000 characters of why leave the command and both keys in sight", v, async () => {
+      await key.waitFor()
+      for (const x of [v.page.locator(".nod pre"), v.key("Allow", true), v.key("Don't allow")]) assert.ok((await of(x)) > 0 && (await of(x)) < 800)
+      assert.ok(await v.key("Allow", true).isEnabled())
+    })
+    await step("shown in full it is read from its start: it grows down and nothing scrolls", v, async () => {
+      // So low that there is something to scroll before it is opened.
+      await v.page.setViewportSize({ width: 1280, height: 480 })
+      await until("at the end", () => thread.evaluate((x) => x.scrollTop > 0 && x.scrollHeight - x.scrollTop - x.clientHeight < 2))
+      const was = await top()
+      await key.click()
+      for (let i = 0; i < 10; i++, await v.page.waitForTimeout(50)) assert.equal(await top(), was)
+      assert.equal(await key.textContent(), "Show less")
+    })
+    await step("folded again it is as it was, the keys where the pointer is", v, async () => {
+      await key.scrollIntoViewIfNeeded()
+      const y = await of(key)
+      await key.click()
+      await v.page.waitForTimeout(400)
+      assert.ok(Math.abs((await of(key)) - y) < 2)
+      const no = await of(v.key("Don't allow"))
+      assert.ok(no > y && no < 480)
+    })
+  },
+  async words() {
+    const v = await hostile("main")
+    const worded = (lang, all) =>
+      v.page.evaluate(async ([lang, all]) => {
+        const { setLanguage } = await its("/src/i18n/index.ts"), { ApiError, messageOf, worded } = await its("/src/data/layer.ts")
+        setLanguage(lang)
+        // As online.ts makes it, then as a page shows it.
+        return all.map(([type, words]) => messageOf(new ApiError(422, type, worded(type, words))))
+      }, [lang, all])
+    const HAN = /\p{Script=Han}/u, own = "The server's own words."
+    await step(`each of the ${CODES.length} ways the server says no is told in Chinese, and in English in its own words`, v, async () => {
+      const all = CODES.map((x) => [`/errors/${x}`, own]), zh = await worded("zh", all)
+      for (const [i, x] of zh.entries()) assert.ok(HAN.test(x) && !x.includes(own), `${CODES[i]}: ${x}`)
+      for (const x of await worded("en", all)) assert.equal(x, own)
+    })
+    await step("a name that turns itself around is refused with what is wrong with it", v, async () => {
+      for (const x of await worded("zh", TURNED)) assert.match(x, /会改变文字方向的字符/)
+      assert.deepEqual(await worded("en", TURNED), TURNED.map((x) => x[1]))
+    })
+    await step("what this page says itself stays as it is", v, async () => {
+      assert.deepEqual(await worded("zh", [["said", "这条不动"], ["", "也不动"]]), ["这条不动", "也不动"])
+    })
+  },
+})

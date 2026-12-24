@@ -34,7 +34,7 @@ import { Menu } from "@/ui/frame"
 import { I } from "@/ui/icons"
 import { HOLD_MS, stays } from "@/ui/hold"
 import { attempt, copy, openSheet, setUi, toast, toggleMenu, type Dev } from "@/ui/state"
-import { endsInWords, Text } from "@/ui/text"
+import { endsInWords, Said, Text } from "@/ui/text"
 import { Files } from "./files"
 import type { Kind } from "./subject"
 
@@ -161,7 +161,7 @@ function Quote({ q, who, onOpen }: { q: InReplyTo; who?: string; onOpen?: () => 
       ) : (
         <>
           <b>{who ?? q.from_name}</b>
-          <span>{q.forward ? (q.forward === 1 ? t("[Forwarded] 1 message") : t("[Forwarded] {n} messages", { n: q.forward })) : quoted(q)}</span>
+          <span>{q.forward ? (q.forward === 1 ? t("[Forwarded] 1 message") : t("[Forwarded] {n} messages", { n: q.forward })) : <Said>{quoted(q)}</Said>}</span>
         </>
       )}
     </div>

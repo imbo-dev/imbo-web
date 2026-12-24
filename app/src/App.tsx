@@ -5,6 +5,7 @@ import { t, useLanguage } from "@/i18n"
 import { keepOver, navigate, onBack, parentOf, placeOf, talkPath, usePath, type Place } from "@/lib/router"
 import { leftIn } from "@/shell/left"
 import { admin, home, sign } from "@/shell/parts"
+import { visible } from "@/lib/visible"
 import { Failed } from "@/ui/bits"
 import { Toast } from "@/ui/frame"
 import { Ground } from "@/ui/move"
@@ -119,7 +120,7 @@ export function App() {
   useEffect(() => {
     if (s.account && unlisted) for (const key of unlisted.split(",")) void chatHere(Number(key.slice(2)))
   }, [unlisted, s.account?.id])
-  useEffect(() => void (document.title = title), [title])
+  useEffect(() => void (document.title = visible(title)), [title])
   // A file dropped where nothing takes it would open in place of the page.
   useEffect(() => {
     const stop = (e: DragEvent) => {
