@@ -56,6 +56,7 @@ node site/scripts/smoke.mjs
 
 第一次之前：
 
+- [ ] 推主仓 `imbo` 的 `v2.0.0-rc.1`、`v2.0.0` 标签之前，在主仓跑一次 `scripts/notes-check.sh`，打出「No comments left」才推：README 中英两份和 `docs/release/` 里不能留一条 `<!-- … -->`，里面写着内部分支名，推上去谁都看得到。功能合了的照注释放出来，没合的整条删掉（A）
 - [ ] 在 `main` 上 `git merge --ff-only v2`，把 `main` 快进到 `v2`，推到 GitHub。官网和网页端都在 `v2` 里（A）
 - [ ] `site/src/config/links.ts` 的 `lawDate` 写成当天，照 `December 23, 2026` 这个写法，去掉「占位」（A）
 - [ ] `site/public/.well-known/assetlinks.json` 加上安卓新钥匙的指纹。老的留着，装着旧包的手机点邀请链接还靠它（A）
