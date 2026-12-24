@@ -3,6 +3,7 @@ import { Fragment, memo, useEffect, useState, type ReactNode } from "react"
 import { Check } from "lucide-react"
 import type { Token, Tokens } from "marked"
 import { blocksOf, isDiff, PIECES } from "@/lib/markdown"
+import { address, elsewhere, inviteIn, opens } from "@/lib/opens"
 import type { Run } from "@/lib/highlight"
 import { t } from "@/i18n"
 import { readable } from "@/lib/visible"
@@ -29,7 +30,8 @@ const marked = (raw: string, mark?: string): ReactNode => {
   out.push(text.slice(at))
   return out
 }
-const http = (url: string) => /^https?:\/\//i.test(url)
+/** What a link's words say, for where it goes to be held against. */
+const saidBy = (tokens: Token[]): string => tokens.map((tk) => ("tokens" in tk && tk.tokens ? saidBy(tk.tokens) : tk.type === "escape" || tk.type === "codespan" ? tk.text : tk.raw)).join("")
 
 function inline(tokens: Token[] = [], look: Look, inLink = false): ReactNode[] {
   const { mark } = look
@@ -63,15 +65,19 @@ function inline(tokens: Token[] = [], look: Look, inLink = false): ReactNode[] {
         return <code key={i}>{marked(tk.text, mark)}</code>
       case "link":
       case "image": {
-        const { href } = tk as Tokens.Link | Tokens.Image
-        if (!http(href)) return marked(tk.raw, mark)
+        const { href } = tk as Tokens.Link | Tokens.Image, url = opens(href)
+        if (!url) return marked(tk.raw, mark)
         const text = tk.type === "image" ? marked(tk.text || href, mark) : inline(tk.tokens, look, true)
-        return inLink ? (
-          <Fragment key={i}>{text}</Fragment>
-        ) : (
-          <a key={i} href={href} target="_blank" rel="noreferrer noopener" className="focus-ring">
-            {text}
-          </a>
+        if (inLink) return <Fragment key={i}>{text}</Fragment>
+        // Where it goes is told over it, and beside it when its words are another address: a phone has nothing to hover with.
+        const said = tk.type === "image" ? tk.text || href : saidBy(tk.tokens ?? []), other = elsewhere(said, url), code = inviteIn(url)
+        return (
+          <Fragment key={i}>
+            <a href={code ? `/i/${code}` : url.href} target={url.protocol === "mailto:" ? undefined : "_blank"} rel="noreferrer noopener" title={address(said, url)} className="focus-ring">
+              {text}
+            </a>
+            {other && <span className="t-goes"> → {other}</span>}
+          </Fragment>
         )
       }
     }

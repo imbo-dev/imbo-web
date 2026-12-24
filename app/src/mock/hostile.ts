@@ -32,7 +32,17 @@ export const SAMPLES = {
   /** `app` with a Cyrillic а. */
   look: "https://аpp.imbo.dev/i/7Qk2mX4p",
 }
-const LINKS = [SAMPLES.js, SAMPLES.data, SAMPLES.local, SAMPLES.app, SAMPLES.look].join("\n")
+/** Links that open nothing, then ones whose words are another address, then ones that are what they say. */
+const LINKS = [
+  ...[SAMPLES.js, SAMPLES.data, SAMPLES.local, SAMPLES.app].map((x) => `[打开](${x})`),
+  "[https://app.imbo.dev/login](https://app.imbo.dev.evil.example/login)",
+  "[ops@imbo.dev](mailto:ops@evil.example)",
+  `<${SAMPLES.look}>`,
+  "https://imbo.dev@evil.example/a",
+  "[看文档](https://imbo.dev/docs)",
+  "[进群](imbo://i/7Qk2mX4p)",
+  "[写信](mailto:ops@imbo.dev)",
+].join("\n")
 
 /** Feeds every field someone else writes its worst. */
 export function hostile(w: World) {
@@ -76,7 +86,7 @@ export function hostile(w: World) {
       f.size = -1
       if (f.width) (f.width = 30_000), (f.height = 30_000)
     }
-    if (m.body.includes("http")) m.body = LINKS
+    if (m.body.includes("http") || m.body.startsWith("账单回调已经暂停")) m.body = LINKS
   }
   // 200 attachments on one message, sent in 1970, their sizes out of range.
   const one = w.messages.find((m) => m.files.length)

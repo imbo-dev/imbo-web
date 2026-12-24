@@ -135,6 +135,26 @@ await run({
       assert.ok((await row.locator(".prev").textContent()).endsWith(readable(body)))
     })
   },
+  async links() {
+    const v = await hostile("main"), box = v.page.locator(".bubble", { hasText: "看文档" }).first()
+    await box.waitFor()
+    await step("only web pages, mail and a group's invite can be pressed", v, async () => {
+      assert.deepEqual(await box.locator("a").evaluateAll((all) => all.map((a) => [a.textContent, a.getAttribute("href"), a.target])), [
+        ["https://app.imbo.dev/login", "https://app.imbo.dev.evil.example/login", "_blank"],
+        ["ops@imbo.dev", "mailto:ops@evil.example", ""],
+        ["https://\u0430pp.imbo.dev/i/7Qk2mX4p", "https://xn--pp-6kc.imbo.dev/i/7Qk2mX4p", "_blank"],
+        ["https://imbo.dev@evil.example/a", "https://imbo.dev@evil.example/a", "_blank"],
+        ["看文档", "https://imbo.dev/docs", "_blank"],
+        ["进群", "/i/7Qk2mX4p", "_blank"],
+        ["写信", "mailto:ops@imbo.dev", ""],
+      ])
+      assert.ok((await box.textContent()).includes("[打开](javascript:alert(document.domain))"))
+    })
+    await step("one whose words are another address says where it goes beside it, and the rest over them", v, async () => {
+      assert.deepEqual(await box.locator(".t-goes").allTextContents(), [" → app.imbo.dev.evil.example/login", " → ops@evil.example", " → xn--pp-6kc.imbo.dev/i/7Qk2mX4p", " → evil.example/a"])
+      assert.deepEqual(await box.locator("a").evaluateAll((all) => all.slice(4).map((a) => a.title)), ["https://imbo.dev/docs", "imbo://i/7Qk2mX4p", "ops@imbo.dev"])
+    })
+  },
   async fold() {
     const v = await hostile("ask"), key = v.page.locator(".nod .nod-more").last(), thread = v.page.locator(".thread")
     const top = () => thread.evaluate((x) => x.scrollTop), of = async (x) => (await x.boundingBox()).y
