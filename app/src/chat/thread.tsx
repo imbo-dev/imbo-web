@@ -86,8 +86,9 @@ function itemsOf(s: State, key: ThreadKey, th: Loaded, asks: Asked[], outbox: Ou
 
 /**
  * Bubbles as narrow as their lines: a browser makes one that wraps as wide as it may get. Each gets the least width that
- * takes no more lines, so no word is left alone on the last. They are all tried together, a layout for each halving. Not
- * those with code, a table or folded text.
+ * takes no more lines, so no word is left alone on the last, nor is cut that would fit (RULE-036): while they are tried, a
+ * bubble is at least as wide as its longest word. They are all tried together, a layout for each halving. Not those with
+ * code, a table or folded text.
  */
 export function fit(box: HTMLElement, again = false) {
   if (again) for (const el of box.querySelectorAll<HTMLElement>(".m-line > .bubble[data-w]")) (el.style.width = ""), delete el.dataset.w
@@ -109,11 +110,17 @@ export function fit(box: HTMLElement, again = false) {
   let step = (x: (typeof its)[number]) => x.hi - 2
   for (let left = its; (left = left.filter((x) => x.hi - x.lo > 1)).length; step = (x) => (x.hi + x.lo) >> 1) {
     const tried = left.map((x) => Math.max(x.lo, step(x)))
-    left.forEach((x, i) => (x.el.style.width = `${tried[i]}px`))
-    const grew = left.map((x) => x.el.offsetHeight > x.tall)
-    left.forEach((x, i) => (grew[i] ? (x.lo = tried[i]) : (x.hi = tried[i])))
+    left.forEach((x, i) => Object.assign(x.el.style, { width: `${tried[i]}px`, minWidth: "min-content", overflowWrap: "break-word" }))
+    const now = left.map((x) => [x.el.offsetHeight, x.el.offsetWidth])
+    left.forEach((x, i) => {
+      const [tall, wide] = now[i]
+      if (tall > x.tall) x.lo = tried[i]
+      // Its longest word holds it: that is the least, or all there is where the word is longer than a line.
+      else if (wide > tried[i]) x.lo = x.hi = Math.min(x.hi, wide + 1)
+      else x.hi = tried[i]
+    })
   }
-  for (const x of its) x.el.style.width = x.hi >= x.max - 1 ? "" : `${x.hi}px`
+  for (const x of its) Object.assign(x.el.style, { width: x.hi >= x.max - 1 ? "" : `${x.hi}px`, minWidth: "", overflowWrap: "" })
 }
 
 /** Where the line over the unread stands when a chat opens on it: this far under the top. */

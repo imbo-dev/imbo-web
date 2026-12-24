@@ -189,6 +189,10 @@
 .pr-none p { text-wrap: pretty; }
 .is-anon .m-face .tile > img { filter: blur(6px); } .is-anon .fwd-l i { display: inline-block; width: 34px; height: 9px; border-radius: 4px; background: var(--semantic-color-border-strong); }
 .fwd { grid-template-columns: minmax(0, 1fr); } .fwd > b { white-space: normal; overflow-wrap: anywhere; }
+/* As its bubble has it, which says for a while that no word is cut (chat/thread.tsx). */
+.bubble :is(p, li) { overflow-wrap: inherit; }
+/* Whom it answers is on one line, no longer than the bubble may get. */
+.quote { grid-template-columns: minmax(0, 1fr); } .quote b { overflow: hidden; text-overflow: ellipsis; }
 /* Safari looks for the best breaks again at the width a bubble was fitted to, and leaves its lines short of it. */
 @supports (hanging-punctuation: first) { .bubble[data-w] :is(p, li, h1, h2, h3) { text-wrap: wrap; } }
 /* A line thinner than a dot of the screen isn't drawn there either. */
