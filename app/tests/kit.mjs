@@ -4,9 +4,10 @@
 //     node tests/<script>.mjs <folder for pictures> [part…]     every part when none is named
 //
 // Takes the same variables as stage.py: IMBO_TEST_HOME, IMBO_TEST_PORT, WEB_ORIGIN (where `pnpm dev` is open), IMBO_SCRIPTS.
-// ENGINE=webkit or firefox runs them in what Safari or Firefox is made of, once `playwright install` has fetched it. Only
-// Chromium lets a script read what was copied, starts a video by itself, focuses a key that was clicked and has the touches of `phone`;
-// Firefox takes no file pasted by a script.
+// ENGINE=webkit or firefox runs them in what Safari or Firefox is made of, once `playwright install` has fetched it. There what
+// was copied is read from what the page put on the clipboard, a finger is made of events and scrolls nothing, and a step that
+// takes more than that says SKIP. Only Chromium starts a video by itself, focuses a key that was clicked and has the touches of
+// `phone`; Firefox takes no file pasted by a script.
 // What the pages logged as errors fails a run too. A step that fails leaves a picture and ends its part. Codes are read from
 // the server's log and never printed.
 import { execFileSync, spawn } from "node:child_process"
@@ -60,7 +61,24 @@ const fromLog = (email) => {
 export const once = Date.now().toString(36).slice(-4)
 export const kept = () => JSON.parse(fs.readFileSync(`${L}/stage.json`, "utf8"))
 
-const engine = process.env.ENGINE || "chromium", chrome = engine === "chromium"
+const engine = process.env.ENGINE || "chromium"
+export const chrome = engine === "chromium"
+/** What only Chromium's own tools do: the step that asks for it is left out elsewhere. */
+export class Unable extends Error {}
+export const tools = (v) => {
+  if (!chrome) throw new Unable("only in Chromium")
+  return v.page.context().newCDPSession(v.page)
+}
+/** In the page: what it copied can be read back, once the browser took it. */
+const copies = () => {
+  if (!navigator.clipboard) return
+  const its = navigator.clipboard, text = its.writeText.bind(its), write = its.write?.bind(its)
+  let last
+  its.writeText = async (x) => (await text(x), (last = [{ types: ["text/plain"], getType: async () => new Blob([x]) }]), undefined)
+  if (write) its.write = async (x) => (await write(x), (last = x), undefined)
+  its.read = async () => last ?? []
+  its.readText = async () => (await (await last?.find((x) => x.types.includes("text/plain"))?.getType("text/plain"))?.text()) ?? ""
+}
 const browser = await playwright[engine].launch(chrome ? { args: ["--use-angle=metal"] } : {})
 const failed = [], logged = new Set(), open = []
 let part = ""
@@ -75,6 +93,7 @@ async function pace() {
 export async function visit(who, { w = 1280, h = 800, touch = false, lang = "en-US", dark = false, calm = false } = {}) {
   const at = `${L}/${who}.state.json`
   const context = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: touch, ...(engine !== "firefox" && { isMobile: touch }), locale: lang, colorScheme: dark ? "dark" : "light", reducedMotion: calm ? "reduce" : "no-preference", ...(chrome && { permissions: ["clipboard-read", "clipboard-write"] }), storageState: fs.existsSync(at) ? at : undefined })
+  if (!chrome) await context.addInitScript(copies)
   context.on("request", (r) => r.url().includes("/v1/") && (paced[who] ??= []).push(Date.now()))
   const page = await context.newPage()
   page.setDefaultTimeout(8000)
@@ -84,8 +103,10 @@ export async function visit(who, { w = 1280, h = 800, touch = false, lang = "en-
     page[how] = async (...x) => (await pace(), load(...x))
   }
   // Expected: who it is before anyone signed in, and a new account that has to give a name first.
-  page.on("pageerror", (e) => logged.add(`${part}: ${e.message}`))
-  page.on("console", (m) => m.type() === "error" && !/\/v1\/(me|web\/session)$/.test(m.location().url) && logged.add(`${part}: ${m.text()}`))
+  // Safari says as much of what a page that is left was still asking for; what the server really refuses it says in other words, too.
+  const left = /due to access control checks|WebSocket connection to .* failed|ResizeObserver loop completed/
+  page.on("pageerror", (e) => (chrome || !left.test(e.message)) && logged.add(`${part}: ${e.message}`))
+  page.on("console", (m) => m.type() === "error" && !/\/v1\/(me|web\/session)$/.test(m.location().url) && (chrome || !left.test(m.text())) && logged.add(`${part}: ${m.text()} ${m.location().url}`))
   const v = {
     page,
     go: (to) => page.goto(base + to),
@@ -143,6 +164,7 @@ export async function step(what, v, run) {
     await run()
     console.log(`PASS ${part} · ${what}`)
   } catch (e) {
+    if (e instanceof Unable) return console.log(`SKIP ${part} · ${what} — ${e.message}`)
     failed.push(what)
     console.log(`FAIL ${part} · ${what} — ${brief(e.message)}`)
     await v?.snap(`fail-${part}-${failed.length}`)

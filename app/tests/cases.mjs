@@ -3,7 +3,10 @@
 import fs from "node:fs"
 import path from "node:path"
 import { agent, ALL, api, attach, box, channel, chat, clear, clip, codes, does, done, dragged, fakes, ffmpeg, field, file, finder, finds, finger, flat, found, friends, gone, group, groupMenu, hand, idOf, inside, inSight, LATE, leave, lines, list, log, MESSAGES, msg, must, named, night, none, NONE, one, opens, past, pastes, person, picture, press, rail, reach, refuses, row, seekbar, seeks, selects, sends, session, share, sideOf, sizeOf, small, still, stored, tmp, top, unfold, whole, zh } from "./acts.mjs"
-import { at, expects, going, kept, L, once, rest, run, sees, stage, step, tool, until, visit } from "./kit.mjs"
+import { at, chrome, expects, going, kept, L, once, rest, run, sees, stage, step, tool, tools, until, visit } from "./kit.mjs"
+
+/** A video the browser can't play; Safari plays what the others can't. */
+const noFilm = (name) => (chrome ? ffmpeg(name, "-i", "testsrc=duration=1:size=320x240:rate=30", "-c:v", "prores_ks", "-profile:v", "0") : file(name, "no film"))
 
 // `chat` opens one something was said in.
 if (!api("alice", "GET", "/v1/conversations").conversations.some((c) => c.peer?.id === idOf("bob"))) stage("say", "bob", "alice", "Hello")
@@ -447,7 +450,7 @@ await run({
       const over = a.page.locator(".comp .att", { hasText: "notes.txt" })
       await attach(a, file("notes.txt", "The bank answers after 31 seconds."))
       await over.waitFor()
-      must(/\d+ (B|bytes|KB)/.test(await over.innerText()), `its size in ${await over.innerText()}`)
+      await until("its size", async () => /\d+ (B|bytes|KB)/.test(await over.innerText()))
       await a.key("Remove notes.txt").click()
       await gone(over)
     })
@@ -594,7 +597,7 @@ await run({
   },
 
   async tc533() {
-    const a = await inside("alice"), z = await inside("alice", { ...hand, ...zh }), pro = ffmpeg(`T533-${once}.mov`, "-i", "testsrc=duration=1:size=320x240:rate=30", "-c:v", "prores_ks", "-profile:v", "0")
+    const a = await inside("alice"), z = await inside("alice", { ...hand, ...zh }), pro = noFilm(`T533-${once}.mov`)
     const anim = ffmpeg(`T533-${once}.gif`, "-i", "testsrc=duration=2:size=200x150:rate=10"), little = ffmpeg(`T533-little-${once}.png`, "-i", "testsrc=size=320x240:rate=1", "-frames:v", "1"), big = file(`T533-big-${once}.png`, Buffer.concat([fs.readFileSync(little), Buffer.alloc(11 << 20)]))
     const open = (to) => a.page.getByRole("dialog", { name: path.basename(to) }), shot = (to) => log(a).getByRole("button", { name: path.basename(to) }).first()
     await step("7: a video this browser can't play says so when it's opened", a, async () => {
@@ -631,7 +634,7 @@ await run({
       await a.page.keyboard.press("ArrowRight")
       await open(big).getByText("11 MB").last().waitFor()
       must((await open(big).getByRole("img", { name: path.basename(big) }).count()) === 0, "it isn't there yet")
-      const slow = await a.page.context().newCDPSession(a.page)
+      const slow = await tools(a)
       await slow.send("Network.emulateNetworkConditions", { offline: false, latency: 0, downloadThroughput: 6 << 20, uploadThroughput: -1 })
       await open(big).getByRole("button", { name: "Load image" }).click()
       await open(big).getByRole("status").getByText(/^Downloading… \d+%$/).waitFor()
@@ -742,7 +745,7 @@ await run({
       await until("it plays", () => a.page.getByRole("dialog").locator("video").evaluate((el) => el.currentTime > 0.2))
       await a.page.keyboard.press("Escape")
     })
-    const pro = ffmpeg(`T719-${once}.mov`, "-i", "testsrc=duration=1:size=320x240:rate=30", "-c:v", "prores_ks", "-profile:v", "0")
+    const pro = noFilm(`T719-${once}.mov`)
     await step("719, 2: one no frame can be taken from goes without a cover", a, async () => {
       order.length = 0
       await attach(a, pro)
@@ -892,6 +895,7 @@ await run({
     })
   },
 
+  // Something the server said that can't be drawn: a time that is none, which this page throws at.
   async tc431() {
     const a = await inside("alice"), { group, main, first } = kept(), theirs = `T431 today (${once})`, mine = `T431 (${once}) ${"a".repeat(2100 - 12 - once.length + 4)}`, card = a.sheet().locator(".shotcard"), of = (words) => card.locator(".m", { hasText: words }).first()
     const day = (back) => new Date(Date.now() - back * 86_400_000)
@@ -1301,7 +1305,7 @@ await run({
     const card = (x) => msg(a, words).locator(".filecard", { hasText: name(x) }), view = (x) => a.page.getByRole("dialog", { name: name(x) })
     const look = async (when) => {
       for (const [x, hue] of Object.entries(hues)) {
-        const at = await card(x).locator("svg.file").evaluate((el) => ({ w: el.getBoundingClientRect().width, h: el.getBoundingClientRect().height, page: getComputedStyle(el).getPropertyValue("--file-icon-page").trim().toLowerCase(), hue: el.dataset.hue ?? "" }))
+        const at = await card(x).locator("svg.file").evaluate((el) => ({ w: Math.round(el.getBoundingClientRect().width), h: Math.round(el.getBoundingClientRect().height), page: getComputedStyle(el).getPropertyValue("--file-icon-page").trim().toLowerCase(), hue: el.dataset.hue ?? "" }))
         must(at.w === 28 && at.h === 32 && (hue ? at.page === hue : !at.hue), `${x} is 28×32 and ${hue || "plain"} ${when}, not ${JSON.stringify(at)}`)
       }
     }
@@ -1862,6 +1866,7 @@ await run({
     const little = (v, name) => v.page.locator(".comp").getByRole("img", { name }), x$ = (v, name) => v.key(`Remove ${name}`)
     /** 18 across, 6 out over the picture's upper right corner, and nothing over it. */
     const corner = async (v, name) => {
+      await until("it is still", () => still(v))
       const [p, x] = await Promise.all([little(v, name).boundingBox(), x$(v, name).boundingBox()])
       must(Math.round(p.width) === 56 && Math.round(p.height) === 56, `56×56, not ${p.width}×${p.height}`)
       must(Math.round(x.width) === 18 && Math.round(x.height) === 18 && Math.abs(x.x + 18 - (p.x + 56) - 6) < 1 && Math.abs(p.y - x.y - 6) < 1, `6 out at the corner: ${JSON.stringify([p, x])}`)

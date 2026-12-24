@@ -582,7 +582,8 @@ await run({
     })
     await step("4: the dialog is in the middle, shakes rather than lose what was typed, and Escape closes one at a time", a, async () => {
       await a.go("/settings/account")
-      await press(a, "Change").click()
+      // By the keyboard: in Safari a click gives a key no focus that could come back to it.
+      await press(a, "Change").press("Enter")
       const sheet = a.page.getByRole("dialog", { name: "Change email" }), b = await place(a, sheet)
       must(Math.abs(b.x + b.width / 2 - 640) <= 1 && Math.abs(b.y + b.height / 2 - 400) <= 2, `in the middle: ${JSON.stringify(b)}`)
       await field(a, "New email").fill("some")
@@ -636,10 +637,8 @@ await run({
     }
     /** Pulls a sheet down by the bar at its top. */
     const pull = async (v, sheet) => {
-      const b = await place(v, sheet), x = b.x + b.width / 2, cdp = await v.page.context().newCDPSession(v.page), touch = (type, y) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: y === undefined ? [] : [{ x, y }] })
-      await touch("touchStart", b.y + 8)
-      for (let i = 1; i <= 12; i++) await touch("touchMove", b.y + 8 + (b.height * 0.5 * i) / 12), await rest(16)
-      await touch("touchEnd")
+      const b = await place(v, sheet), x = b.x + b.width / 2
+      await (await finger(v)).swipes([x, b.y + 8], [x, b.y + 8 + b.height * 0.5], 12)
     }
     await step("421, 4; 424, 7: on a wide window it is in the middle, and Escape closes it", a, async () => {
       await a.go(`/contacts/${idOf("carol")}`)
@@ -759,7 +758,7 @@ await run({
       await p.go(`/groups/${all[0].id}`)
       await last.waitFor()
       const bar = await p.page.getByRole("navigation").filter({ has: p.page.getByRole("button", { name: "Me", exact: true }) }).last().boundingBox()
-      const f = await finger(p)
+      const f = await finger(p, true)
       for (let i = 0; i < 3; i++) await f.swipes([38, 600], [38, 150])
       await until("it is still", () => still(p))
       const b = await add.boundingBox()

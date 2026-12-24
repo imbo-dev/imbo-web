@@ -3,7 +3,7 @@ import { execFileSync } from "node:child_process"
 import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
-import { at, kept, L, once, rest, stage, until, visit } from "./kit.mjs"
+import { at, chrome, kept, L, once, rest, stage, tools, until, visit } from "./kit.mjs"
 
 export const server = process.env.WEB_ORIGIN ?? "http://localhost:5190"
 export const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "imbo-web-"))
@@ -248,9 +248,26 @@ export async function unfold(v) {
   await v.page.locator(".ses:visible").or(more).first().waitFor()
   while (await more.count()) await more.first().click()
 }
-/** A finger on a page: real touches, as what a click stands for is the mouse's. */
-export async function finger(v) {
-  const cdp = await v.page.context().newCDPSession(v.page), touch = (type, ...on) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: on.map(([x, y]) => ({ x, y })) })
+/** In the page: what it hears of a finger, all of it where the finger came down, or what holds on to it. */
+const touched = ([type, at]) => {
+  const over = type === "touchEnd", down = type === "touchStart", its = down ? (window.finger = { el: document.elementFromPoint(...at), was: Element.prototype.setPointerCapture }) : window.finger
+  if (down)
+    Element.prototype.setPointerCapture = function () {
+      its.by = this
+    }
+  const [clientX, clientY] = (its.at = at ?? its.at), how = { bubbles: true, cancelable: true, composed: true, pointerType: "touch", pointerId: 99, isPrimary: true, clientX, clientY, buttons: over ? 0 : 1 }
+  const says = (type) => (its.by ?? its.el).dispatchEvent(new PointerEvent(type, how))
+  says(over ? "pointerup" : down ? "pointerdown" : "pointermove")
+  const one = [{ identifier: 99, target: its.el, clientX, clientY }]
+  its.el.dispatchEvent(Object.assign(new Event(type.toLowerCase(), how), { touches: over ? [] : one, changedTouches: one }))
+  if (!over) return
+  if (its.by) says("lostpointercapture")
+  Element.prototype.setPointerCapture = its.was
+}
+/** A finger on a page: real touches, as what a click stands for is the mouse's. `scrolls`: it is there to scroll the page. */
+export async function finger(v, scrolls) {
+  const cdp = (chrome || scrolls) && (await tools(v))
+  const touch = (type, ...on) => (cdp ? cdp.send("Input.dispatchTouchEvent", { type, touchPoints: on.map(([x, y]) => ({ x, y })) }) : v.page.evaluate(touched, [type, on[0]]))
   return {
     /** Stays on it until `shows` is there. */
     async holds(it, shows) {
