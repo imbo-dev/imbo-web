@@ -1017,6 +1017,16 @@ await run({
         await opened(false)
         await blog.getByRole("button", { name: /^\d+ more( idle)?$/ }).waitFor()
         await none(less)
+        // Its computer signed in again, and has another number since.
+        const all = /\/v1\/agents(\?.*)?$/
+        await a.page.route(all, async (r) => {
+          const got = await r.fetch(), json = await got.json()
+          await r.fulfill({ response: got, json: { ...json, agents: json.agents.map((x) => ({ ...x, device_id: x.device_id + 5000 })) } })
+        })
+        await a.page.reload()
+        await blog.waitFor()
+        await opened(false)
+        await a.page.unroute(all)
       })
       await step(`5, ${name}: the keyboard opens it again, and that is kept too`, a, async () => {
         await title.focus()

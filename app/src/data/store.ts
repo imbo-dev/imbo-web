@@ -204,8 +204,11 @@ function keep(patch: Kept) {
 }
 
 type Spots = { shut: string[]; more: string[] }
-/** A folder on one of my computers; without its name, so what is left in this browser after a sign-out tells nobody anything. */
-export const spotKey = (a: Pick<MyAgent, "device_id" | "project">) => `${a.device_id}/${a.project?.key ?? ""}`
+/**
+ * A folder on one of my computers; without its name, so what is left in this browser after a sign-out tells nobody anything.
+ * Each computer has keys of its own for its folders, and keeps them when it signs in again; its number is a new one then.
+ */
+export const spotKey = (a: Pick<MyAgent, "device_id" | "project">) => a.project?.key ?? `${a.device_id}`
 const spotsKey = () => `imbo.spots.${state.account?.id}`
 function keptSpots(): Spots {
   try {
