@@ -40,7 +40,7 @@ const en = {
     title: ["Three steps", "to go."],
     open: { name: "Open it", text: "Unzip it, drag Imbo into Applications and open it there. If you leave it in Downloads, it can’t update itself.", from: "Imbo", to: "Applications", alt: "The Imbo icon, dragged into the Applications folder." },
     sign: { name: "Sign in", text: "Type your email, then the 6-digit code we send you. Or scan the code with Imbo on your phone.", alt: "The Mac app asks for the 6-digit code from the email." },
-    tools: { name: "Connect your tools", text: "Imbo finds Claude Code, Codex and the rest on this Mac. Connect them, and their sessions show up in the list.", alt: "The Mac app once it’s connected: Claude Code, Codex, Cursor, opencode and Antigravity CLI, with how many sessions each has open." },
+    tools: { name: "Connect your tools", text: "Imbo finds Claude Code, Codex and the rest on this Mac, including the ones inside the Claude and ChatGPT apps. Connect them, and their sessions show up in the list.", alt: "The Mac app once it’s connected: Claude Code, Codex, Cursor, opencode and Antigravity CLI, with how many sessions each has open." },
     more: "On your phone, just sign in with the same email. On the command line, the installer signs you in and connects your tools.",
     /** 字和命令一段隔一段 */
     again: ["Already have it? Install the new one over it and you stay signed in. On the command line, run ", "imbo update", " (on Linux, ", "imbo setup", " after it), then restart the sessions you have open."],
@@ -81,7 +81,7 @@ const zh: typeof en = {
     title: ["装好以后，", "三步。"],
     open: { name: "打开", text: "双击解开，把Imbo拖进「应用程序」，再从那里打开。留在「下载」里直接开，它以后自己更新不了。", from: "Imbo", to: "应用程序", alt: "Imbo的图标被拖进「应用程序」文件夹。" },
     sign: { name: "登录", text: "填邮箱，再填发到邮箱的6位验证码。手机上已经有Imbo的话，扫一下码也行。", alt: "桌面端请你填邮件里的6位验证码。" },
-    tools: { name: "接上工具", text: "它会找到这台Mac上的Claude Code、Codex这些工具。接上以后，它们的会话就出现在列表里。", alt: "桌面端接好以后：Claude Code、Codex、Cursor、opencode、Antigravity CLI，各有几个会话开着。" },
+    tools: { name: "接上工具", text: "它会找到这台Mac上的Claude Code、Codex这些工具，装在Claude、ChatGPT这些App里的也算。接上以后，它们的会话就出现在列表里。", alt: "桌面端接好以后：Claude Code、Codex、Cursor、opencode、Antigravity CLI，各有几个会话开着。" },
     more: "手机上用同一个邮箱登录就行。命令行不用走这三步，装完它会接着带你登录、接工具。",
     again: ["已经装过的，装新的盖掉旧的就行，登录还在。命令行运行", "imbo update", "（Linux上再运行一次", "imbo setup", "），然后把开着的会话重开一次。"],
   },
