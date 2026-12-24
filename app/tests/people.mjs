@@ -2,7 +2,7 @@
 // `stage.py up` made and from nothing else: what it changes is a group or an account it made itself, and it can run again.
 import fs from "node:fs"
 import path from "node:path"
-import { api, channel, channelMenu, codes, field, friends, gone, group, groupMenu, idOf, inside, LATE, named, newCode, none, one, person, picture, press, puts, rail, server, signs, stays, tmp, top } from "./acts.mjs"
+import { api, channel, channelMenu, codes, field, friends, gone, group, groupMenu, idOf, inside, LATE, named, newCode, none, one, person, picture, press, puts, rail, server, signs, stays, still, tmp, top } from "./acts.mjs"
 import { at, expects, going, kept, L, once, rest, run, sees, stage, step, until, visit } from "./kit.mjs"
 
 await run({
@@ -233,8 +233,9 @@ await run({
     })
     await step("it is dragged to where it belongs, and Escape lets go of it rather than close the settings", a, async () => {
       await a.go(`/groups/${g.id}/settings/channels`)
-      const grip = press(a, "Move front desk with the up and down keys"), held = a.page.locator(".set-cat .is-held"), names = () => a.page.locator(".set-cat .line b").allInnerTexts()
+      const grip = press(a, "Move front desk with the up and down keys"), held = a.page.locator(".set-cat [data-lift]"), names = () => a.page.locator(".set-cat .line:not(.is-leaving) b").allInnerTexts()
       const lift = async () => {
+        await until("they are in their places", () => still(a))
         const { x, y } = await grip.boundingBox()
         await a.page.mouse.move(x + 6, y + 8)
         await a.page.mouse.down()
@@ -254,6 +255,7 @@ await run({
       await lift()
       await a.page.mouse.up()
       await until("it is first", async () => (await names())[0] === "front desk")
+      await until("it is kept", () => api("alice", "GET", `/v1/groups/${g.id}/channels`).channels[0].name === "front desk")
       await a.go(`/groups/${g.id}/settings/channels`)
       await until("it stays there", async () => (await names())[0] === "front desk")
       await a.page.keyboard.press("Escape")

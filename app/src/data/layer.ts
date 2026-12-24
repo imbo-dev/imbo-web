@@ -51,6 +51,8 @@ export type DataLayer = {
   renameSection(id: number, name: string): Promise<void>
   removeSection(id: number): Promise<void>
   /** Every channel of the group, in the order and the sections it shows them. */
+  /** All of my groups, in the order I want them in: for me alone. */
+  orderGroups(ids: number[]): Promise<void>
   orderChannels(groupId: number, order: { section: number | null; channels: number[] }[]): Promise<void>
   /** Whether a session gets what is said in a channel, a topic or a huddle: in a channel only its owner says. */
   listen(conversationId: number, sessionId: string, on: boolean): Promise<void>

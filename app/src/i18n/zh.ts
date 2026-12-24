@@ -614,6 +614,7 @@ export const zh = {
   "Can't show this kind of file": "这种文件看不了",
   "Previous": "上一个",
   "{name}, {n} unread": "{name}，{n} 条没看",
+  "{name}, {at} of {all}": "{name}，第 {at} 个，共 {all} 个",
   "Settings": "设置",
   "Jump to…": "找会话、人、频道",
   "Back to the list": "回到列表",

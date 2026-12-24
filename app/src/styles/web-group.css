@@ -13,8 +13,8 @@
 button.grip { flex: none; margin: 0 -12px 0 -6px; padding: 12px 6px !important; border-radius: var(--semantic-radius-sm); cursor: grab; touch-action: none; } .phone button.grip { padding-block: 16px !important; }
 .hash-b { flex: 1; min-width: 0; align-self: stretch; display: flex; align-items: center; gap: 12px; margin: 0 -8px 0 -6px; padding: 0 8px 0 6px !important; border-radius: var(--semantic-radius-md); font-size: inherit; } .hash-b > :is(svg, small) { flex: none; } .hash-b > svg { color: var(--semantic-color-icon-muted); } .wide .hash-b > svg:first-child { width: 20px; height: 20px; margin-right: -4px; }
 .phone .hash-b > small { font-size: var(--t-sub); } .phone .hash-b > svg:first-child { width: 20px; height: 20px; } .phone .hash-b > svg:last-child { width: 18px; height: 18px; margin-right: -6px; }
-.is-moving { user-select: none; -webkit-user-select: none; } .is-moving .grip { cursor: grabbing; } .is-moving > :not(.is-held) { transition: transform .2s cubic-bezier(.2, .8, .2, 1); } .is-moving > .is-held { position: relative; z-index: 1; background: var(--semantic-color-surface-selected); }
-@media (prefers-reduced-motion: reduce) { .is-moving > :not(.is-held) { transition: none; } }
+.set-cat:has(> [data-lift]) { user-select: none; -webkit-user-select: none; } .set-cat:has(> [data-lift]) .grip { cursor: grabbing; } .set-cat:has(> [data-lift]) > * { transform: translateY(var(--y, 0)); } .set-cat:has(> [data-lift]) > :not([data-lift]) { transition: transform .2s cubic-bezier(.2, .8, .2, 1); } .set-cat > [data-lift] { position: relative; z-index: 1; background: var(--semantic-color-surface-selected); }
+@media (prefers-reduced-motion: reduce) { .set-cat > * { transition: none !important; } }
 
 /* 找群和邀请链接 */
 .hit-end { text-align: right; } .hit .folds .oops { margin: 0 0 12px 60px; } .phone .hit .folds .oops { margin-left: 0; }

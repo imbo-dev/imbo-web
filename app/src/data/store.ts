@@ -304,7 +304,7 @@ async function load(key: ListKey, quiet = false) {
   const shown = state[key].status === "ready"
   if (!quiet || !shown) set({ [key]: LOADING })
   try {
-    const data = await fetchers[key]()
+    const got = await fetchers[key](), data = key === "groups" ? inOrder(got as Group[]) : got
     if (seq[key] !== n) return
     const blocks = key === "blocks" && dataOf(state.blocks)
     if (key === "agents" && shown) showAgents(() => data as MyAgent[])
@@ -555,6 +555,38 @@ export async function listenAll(id: number, sessions: string[]) {
   if (before) putChat(id, { listening: [...new Set([...before, ...sessions.filter((x) => !no.has(x))])] })
   if (group) await loadChannels(group)
   return no
+}
+/** How I put my groups, while the server doesn't have it so yet. */
+let wanted: number[] | undefined
+const inOrder = (groups: Group[], ids = wanted) => {
+  const at = new Map(ids?.map((id, i) => [id, i]))
+  return ids ? groups.toSorted((a, b) => (at.get(a.id) ?? ids.length) - (at.get(b.id) ?? ids.length)) : groups
+}
+/**
+ * My groups in this order from here on, wherever I am signed in (RULE-GROUP-ORDER-001). It goes out once the one before it
+ * is taken, and only the last. Throws ApiError when refused: they are then as they were.
+ */
+export async function orderGroups(ids: number[]) {
+  const put = (ids?: number[]) => {
+    const groups = dataOf(state.groups)
+    if (groups) set({ groups: ready(inOrder(groups, ids)) })
+  }
+  let was = dataOf(state.groups)?.map((g) => g.id)
+  const busy = !!wanted
+  put((wanted = ids))
+  if (busy) return
+  try {
+    for (let sent; sent !== wanted; was = sent) {
+      const next = (sent = wanted)
+      if (!(await act(() => api.orderGroups(next)))) return
+    }
+    void load("groups", true)
+  } catch (e) {
+    put(was)
+    throw e
+  } finally {
+    wanted = undefined
+  }
 }
 /** Silences a whole group for me, or lets it ring again. Throws ApiError when refused. */
 export async function muteGroup(id: number, muted: boolean) {

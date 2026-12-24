@@ -15,7 +15,7 @@ import { AddContact } from "@/people/add"
 import { ContactRows } from "@/people/contacts"
 import { PersonPage } from "@/people/person"
 import { B, BarBones, Bones, cut, Edges, Failed, Ghost, layer, Offline, Slot, Stay, Swap, TabBones, useStay } from "@/ui/bits"
-import { Place as Badge, TalkFace, Tile } from "@/ui/faces"
+import { TalkFace, Tile } from "@/ui/faces"
 import { BottomSheet } from "@/ui/frame"
 import { ChannelIcon, ChannelMark, ChannelSolid, ChatIcon, ChatSolid, I, MeIcon, MeSolid, SessionIcon, SessionSolid } from "@/ui/icons"
 import { Part } from "@/ui/part"
@@ -23,6 +23,7 @@ import type { View } from "@/ui/props"
 import { openSheet, setUi, type Sheet } from "@/ui/state"
 import { groupLine, Listed } from "./desk"
 import { NoChats, NoGroups, NoSessions } from "./empty"
+import { GroupKeys } from "./groups"
 import { ChatRows, Directory } from "./lists"
 import { Palette } from "./palette"
 import { rest, type Rest } from "./parts"
@@ -91,22 +92,15 @@ function Tabs({ s, now, group }: { s: State; now: TabId; group?: number }) {
 }
 
 /** My groups down the left, the channels of one of them beside it. */
-function Groups({ s, u, dev, g, all }: View & { g: Group; all: Group[] }) {
+function Groups({ s, u, dev, g }: View & { g: Group }) {
   return (
     <div className="pg">
       <nav className="prail" aria-label={t("Groups")}>
-        {all.map((x) => {
-          const news = newsOf(s, x)
-          return (
-            <button key={x.id} type="button" className={`rail-g focus-ring ${news.any && !news.count ? "is-new" : ""}`} aria-label={news.count ? t("{name}, {n} unread", { name: x.name, n: news.count }) : x.name} aria-current={x.id === g.id ? "page" : undefined} onClick={() => navigate(groupPath(x.id), { replace: true })}>
-              <Badge name={x.name} src={x.avatar_url} size={48} />
-              {news.count > 0 && <em className="unread">{news.count}</em>}
-            </button>
-          )
-        })}
-        <B cls="rail-add" aria-label={t("Add a group")} onClick={() => navigate("/groups/new")}>
-          <I of={Plus} size={22} />
-        </B>
+        <GroupKeys s={s} now={g.id} size={48} go={(path) => navigate(path, { replace: true })}>
+          <B cls="rail-add" aria-label={t("Add a group")} onClick={() => navigate("/groups/new")}>
+            <I of={Plus} size={22} />
+          </B>
+        </GroupKeys>
       </nav>
       <section className="pg-c" aria-label={g.name}>
         <Swap k={String(g.id)} how={cut} cls="is-full">
@@ -158,7 +152,7 @@ function Root({ s, u, dev, at, under }: View & { at: Place; under: boolean }) {
     ),
     groups: () =>
       g ? (
-        <Groups s={s} u={u} dev={dev} g={g} all={groups!} />
+        <Groups s={s} u={u} dev={dev} g={g} />
       ) : (
         <>
           <Head title={t("Channels")} />

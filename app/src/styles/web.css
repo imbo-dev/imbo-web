@@ -15,9 +15,9 @@
 
 /* 宽屏：窗口就是浏览器 */
 .win { inset: 0; width: auto; height: auto; border-radius: 0; box-shadow: none; }
-.rail { padding-top: 14px; overflow-y: auto; scrollbar-width: none; } .rail > * { flex: none; } .rail .rail-add { margin-bottom: 4px; }
-/* 手机上群的那一列：群多了自己滑，最后一个滑得出底下那条标签栏，和旁边的频道一样留 116 */
-.prail { overflow-y: auto; scrollbar-width: none; overscroll-behavior: contain; padding-bottom: 116px; } .prail > * { flex: none; }
+.rail { padding-top: 14px; } .ad-rail { overflow-y: auto; scrollbar-width: none; } .ad-rail > * { flex: none; }
+/* 群那一列自己滚（sort.css），键盘停到的那个不贴着边；手机上最后一个滑得出底下那条标签栏 */
+.rail-l { overscroll-behavior: contain; } .rail > .rail-l { scroll-padding: 12px 0 14px; } .prail > .rail-l { scroll-padding: 14px 0 116px; } .rail-g { -webkit-touch-callout: none; } .rail-g img { -webkit-user-drag: none; } .rail-l > [data-lift] { cursor: grabbing; }
 .wide .viewer header { padding-left: 24px; }
 /* 滚动条占的地方一直留着，有没有内容、开不开弹框都不会把里面的东西顶歪 */
 /* 滚动条不占宽度：里面照整列的宽度排，滚动条压在右边那 20 px 空白里 */

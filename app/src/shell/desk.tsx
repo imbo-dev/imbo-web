@@ -12,7 +12,7 @@ import { Talk } from "@/chat/talk"
 import { Look } from "@/chat/look"
 import { Viewer } from "@/chat/viewer"
 import type { Group } from "@/data/contract"
-import { callsOf, conversationOf, cutOff, dataOf, groupOf, iRun, isMe, newsOf, nowOf, pendingTotal, photoOf, questionsTotal, refreshList, retry, retryChannels, shownGroup, stayOf, waitingTotal, type Load, type State } from "@/data/store"
+import { callsOf, conversationOf, cutOff, dataOf, groupOf, iRun, isMe, nowOf, pendingTotal, photoOf, questionsTotal, refreshList, retry, retryChannels, shownGroup, stayOf, waitingTotal, type Load, type State } from "@/data/store"
 import { GroupMenu } from "@/group/menu"
 import { t } from "@/i18n"
 import { goUp, groupPath, navigate, placeOf, parentOf, personPath, setPath, type Place } from "@/lib/router"
@@ -23,12 +23,13 @@ import { PersonPage } from "@/people/person"
 import { Info } from "@/session/info"
 import { SessionMenu } from "@/session/menu"
 import { B, BarBones, Bones, Failed, Ghost, Key, Offline, Search, Swap, TabBones, Tabs } from "@/ui/bits"
-import { Avatar, Place as Badge, TalkFace, Tile } from "@/ui/faces"
+import { Avatar, TalkFace, Tile } from "@/ui/faces"
 import { CloseOver, Item, Menu, Modal } from "@/ui/frame"
 import { ChannelMark, ChatIcon, ChatSolid, I, SessionIcon, SessionSolid } from "@/ui/icons"
 import { Part } from "@/ui/part"
 import type { View } from "@/ui/props"
 import { besideShown, closeSheet, getUi, openSheet, setUi, shutSet, showBeside, toggleMenu, useBand, type Sheet } from "@/ui/state"
+import { GroupKeys } from "./groups"
 import { ChatRows, chatActs, Directory } from "./lists"
 import { Nothing } from "./nothing"
 import { Palette, PALETTE_KEYS } from "./palette"
@@ -60,18 +61,11 @@ function Rail({ s, u, at }: { s: State; u: View["u"]; at: Place }) {
       {fixed("sessions", t("Sessions"), now === "sessions" ? <I of={SessionSolid} size={22} /> : <I of={SessionIcon} size={22} />, waitingTotal(s) + questionsTotal(s))}
       {fixed("chats", t("Chats"), now === "chats" ? <I of={ChatSolid} size={22} /> : <I of={ChatIcon} size={22} />, pendingTotal(s) + callsOf(s).length)}
       <hr />
-      {dataOf(s.groups)?.map((g) => {
-        const news = newsOf(s, g), on = now === String(g.id)
-        return (
-          <button key={g.id} type="button" className={`rail-g focus-ring ${news.any && !news.count ? "is-new" : ""}`} title={g.name} aria-label={news.count ? t("{name}, {n} unread", { name: g.name, n: news.count }) : g.name} aria-current={on ? "page" : undefined} onClick={() => to(u.last[g.id] ?? groupPath(g.id))}>
-            <Badge name={g.name} src={g.avatar_url} />
-            {news.count > 0 && <em className="unread">{news.count}</em>}
-          </button>
-        )
-      })}
-      <B cls="rail-add" title={t("Add a group")} aria-label={t("Add a group")} aria-current={now === "+" ? "page" : undefined} onClick={() => navigate("/groups/new")}>
-        <I of={Plus} size={20} />
-      </B>
+      <GroupKeys s={s} now={at.tab === "groups" && at.page !== "new-group" ? at.group : undefined} go={(path, id) => to(u.last[id] ?? path)}>
+        <B cls="rail-add" title={t("Add a group")} aria-label={t("Add a group")} aria-current={now === "+" ? "page" : undefined} onClick={() => navigate("/groups/new")}>
+          <I of={Plus} size={20} />
+        </B>
+      </GroupKeys>
     </nav>
   )
 }

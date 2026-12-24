@@ -100,6 +100,7 @@ export const online = {
   createSection: async (group, name) => (await call(c.sectionOne, "POST", `/v1/groups/${group}/sections`, { name })).section,
   renameSection: async (id, name) => void (await call(any, "PATCH", `/v1/sections/${id}`, { name })),
   removeSection: (id) => call(none, "DELETE", `/v1/sections/${id}`),
+  orderGroups: (groups) => call(none, "PUT", "/v1/groups/order", { groups }),
   orderChannels: (group, order) => call(none, "PUT", `/v1/groups/${group}/channels/order`, { order }),
   listen: async (id, session, on) => {
     const path = `/v1/conversations/${id}/sessions/${encodeURIComponent(session)}`

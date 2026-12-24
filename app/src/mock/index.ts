@@ -178,6 +178,7 @@ export const mock: DataLayer = {
   createSection: (g, name) => answer(() => { const s = { id: ++made, name }; (w.sections[g] ??= []).push(s); tell("channels", undefined, g); return s }),
   renameSection: (id, name) => answer(() => { for (const l of Object.values(w.sections)) for (const s of l) if (s.id === id) s.name = name }),
   removeSection: (id) => answer(() => { for (const g of Object.keys(w.sections).map(Number)) w.sections[g] = w.sections[g].filter((s) => s.id !== id); for (const c of w.chats) if (c.section === id) c.section = undefined }),
+  orderGroups: (ids) => answer(() => { w.groups.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id)); tell("groups") }, 300),
   orderChannels: (g, order) => answer(() => { const ids = order.flatMap((o) => o.channels); for (const o of order) for (const id of o.channels) chat(id).section = o.section ?? undefined; w.chats.sort((a, b) => (a.group === g && b.group === g ? ids.indexOf(a.id) - ids.indexOf(b.id) : 0)) }),
   listen: (id, session, on) => answer(() => { if (on) current([session]); const c = chat(id), l = c.listening ?? []; c.listening = on ? [...l, session] : l.filter((x) => x !== session); if (c.sessions && !on) c.sessions = c.sessions.filter((x) => x.id !== session) }),
   openTopic: (root, o) =>

@@ -59,6 +59,7 @@ type Look = {
   tops: [HTMLElement, number][]
   flip: Map<HTMLElement, Rect>
   rows: Set<Element | null>
+  held?: Element | null
   grow: [HTMLElement, number, string | undefined, Room | null][]
   there: Map<HTMLElement, Was>
 }
@@ -73,6 +74,8 @@ function look(dev: HTMLElement): Look {
     tops: all(dev, ".thread").map((e) => [e, e.scrollTop]),
     flip: new Map((wide ? all(dev, "[data-flip], .thread") : rows).map((e) => [e, at(e)])),
     rows: new Set(rows.map((e) => e.parentElement)),
+    // By the keys, and back where it was, one of my groups goes along the others too.
+    held: dev.querySelector("[data-lift], .rail-l > :focus"),
     grow: all(dev, wide ? "[data-grow], .thread" : "[data-grow]").map((e) => [e, e.offsetHeight, e.dataset.grow, room(e.closest(".flow"))]),
     there: new Map(
       all(dev, wide ? `${OVER}, ${PART}, ${BIT}` : SMALL).map((e) => [
@@ -127,12 +130,12 @@ function leave(dev: Element, e: HTMLElement, { r, up, roll, as }: Was, dx = 0, c
 
 /**
  * The rows that changed places: they don't pass over others, but fade out where they were and in where they are. As many as
- * can keep their order among those beside them only slide.
+ * can keep their order among those beside them only slide, and so do all of those that one was dragged along.
  */
-function hops(flip: Look["flip"], at: (e: Element) => Rect) {
+function hops({ flip, held }: Look, at: (e: Element) => Rect) {
   type Row = { e: HTMLElement; was: number; y: number; n: number; up?: Row }
   const beside = new Map<Element | null, Row[]>(), out = new Set<HTMLElement>()
-  for (const [e, r] of flip) if (shown(e) && e.matches("[data-flip]")) beside.set(e.parentElement, [...(beside.get(e.parentElement) ?? []), { e, was: r.y, y: at(e).y, n: 1 }])
+  for (const [e, r] of flip) if (shown(e) && e.matches("[data-flip]") && e.parentElement !== held?.parentElement) beside.set(e.parentElement, [...(beside.get(e.parentElement) ?? []), { e, was: r.y, y: at(e).y, n: 1 }])
   for (const l of beside.values()) {
     l.sort((a, b) => a.was - b.was)
     if (l.every((x, i) => !i || x.y >= l[i - 1].y)) continue
@@ -164,7 +167,8 @@ function skin(dev: HTMLElement, old?: string) {
 
 const px = (c: CSSStyleDeclaration, k: string) => parseFloat(c.getPropertyValue(k)) || 0
 
-function settle({ dev, skin: tone, wide, flip, rows, grow, there, end, tops }: Look) {
+function settle(was: Look) {
+  const { dev, skin: tone, wide, flip, rows, held, grow, there, end, tops } = was
   if (!dev.isConnected) return
   if (tone !== dev.dataset.theme) return skin(dev, tone)
   // With the box as small as it is going to be, the messages were let down to their end already: they go there as it shrinks.
@@ -189,7 +193,7 @@ function settle({ dev, skin: tone, wide, flip, rows, grow, there, end, tops }: L
   for (const [e, top] of slid) e.scrollTop = top
   const at = ruler(dev)
   // Rows that go or change places fade a little first, then the others close up, and what is new comes last.
-  const hop = hops(flip, at), gap = hop.size || [...there].some(([e, x]) => x.up?.isConnected && !shown(e) && (!wide || e.matches("[data-flip]"))) ? 70 : 0
+  const hop = hops(was, at), gap = hop.size || [...there].some(([e, x]) => x.up?.isConnected && !shown(e) && (!wide || e.matches("[data-flip]"))) ? 70 : 0
   // Where rows give way to a new one, that one comes once they have: no two are ever on top of each other.
   const slides = new Set<Element | null>(), late = (e: Element) => (slides.has(e.parentElement) ? gap + 180 : 0)
   for (const e of hop) leave(dev, e, there.get(e)!)
@@ -206,7 +210,11 @@ function settle({ dev, skin: tone, wide, flip, rows, grow, there, end, tops }: L
     // Another width is the text folding with the window: that goes with the window, not by sliding.
     if (Math.abs(y) > 1 && Math.abs(r.w - n.w) < 1) {
       slides.add(e.parentElement)
-      e.animate([{ transform: `translateY(${y}px)` }, { transform: "translateY(0)" }], { ...SLIDE, delay: gap, composite: "add" })
+      const slide = e.animate([{ transform: `translateY(${y}px)` }, { transform: "translateY(0)" }], { ...SLIDE, duration: e.parentElement === held?.parentElement ? 200 : SLIDE.duration, delay: gap, composite: "add" })
+      if (e !== held) continue
+      // The one that goes along lies over the others until it is in its place.
+      Object.assign(e.style, { position: "relative", zIndex: "1" })
+      slide.onfinish = slide.oncancel = () => Object.assign(e.style, { position: "", zIndex: "" })
     }
   }
   if (gap) for (const e of all(dev, "[data-flip].is-in")) if (!flip.has(e)) e.getAnimations().forEach((x) => x.effect?.updateTiming({ delay: gap + 80 }))

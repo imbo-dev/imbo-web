@@ -293,12 +293,13 @@ export async function finger(v, scrolls) {
       await shows.waitFor()
       await touch("touchEnd")
     },
-    /** `held`: what is done before it is let go. */
-    async swipes(from, to, n = 8, held) {
+    /** `held`: what is done before it is let go; `stay`: how long it stays first. */
+    async swipes(from, to, n = 8, held, stay = 0) {
       await timed(0, "touchStart", from)
-      for (let i = 1; i <= n; i++, await rest(16)) await timed(i * 16, "touchMove", [0, 1].map((k) => from[k] + ((to[k] - from[k]) * i) / n))
+      await rest(stay)
+      for (let i = 1; i <= n; i++, await rest(16)) await timed(stay + i * 16, "touchMove", [0, 1].map((k) => from[k] + ((to[k] - from[k]) * i) / n))
       await held?.()
-      await timed(held ? undefined : n * 16 + 16, "touchEnd")
+      await timed(held ? undefined : stay + n * 16 + 16, "touchEnd")
     },
     /** Two fingers on either side of a point, `from` and then `to` away from it. */
     async pinches([x, y], from, to) {
