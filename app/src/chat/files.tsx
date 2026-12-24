@@ -1,7 +1,7 @@
 import { useContext, useEffect, useRef, useState } from "react"
 import { Download, Play } from "lucide-react"
 import type { FileRef } from "@/data/contract"
-import { fetchCover, fetchFile, fetchedFile, fileExpired, mediaOf, PICTURE_SHOWN_BYTES } from "@/data/store"
+import { fetchCover, fetchFile, fetchedFile, fileExpired, mediaOf, PICTURE_SHOWN_BYTES, type ThreadKey } from "@/data/store"
 import { Into } from "@/forward/said"
 import { t } from "@/i18n"
 import { fileSize } from "@/lib/format"
@@ -13,7 +13,7 @@ import { I } from "@/ui/icons"
 import { setUi, useDev } from "@/ui/state"
 
 // What came with a message (prototype/parts/4-thread.js): pictures and videos as they look, the rest as cards. Any of
-// them opens in the viewer, which goes through all of the message's.
+// them opens: a picture or a video among those of its chat (look.tsx), the rest among the message's own (viewer.tsx).
 
 /** The most a picture takes in a chat, before it is cut: across and down. */
 const MOST = { d: [360, 320], p: [252, 300] } as const
@@ -53,7 +53,7 @@ function Shot({ f, onOpen, onBroken, now, named }: { f: FileRef; onOpen?: () => 
   }, [near, f.id])
   const url = useObjectUrl(blob)
   return (
-    <button ref={ref} type="button" className="shot focus-ring" style={{ width: w }} aria-label={video ? t("Play {name}", { name: f.name }) : f.name} title={f.name} onClick={onOpen}>
+    <button ref={ref} type="button" className="shot focus-ring" data-file={f.id} style={{ width: w }} aria-label={video ? t("Play {name}", { name: f.name }) : f.name} title={f.name} onClick={onOpen}>
       <span className="pic" style={{ aspectRatio: `${w} / ${h}` }}>
         {url && <img src={url} alt="" draggable={false} onError={onBroken} />}
         {video && (
@@ -99,11 +99,11 @@ const drawn = (f: FileRef) => shows(f) && (mediaOf(f) === "video" ? !!f.cover : 
 /** Fetches what these show of themselves, for a picture that is drawn once: done when all are here, or never will be. */
 export const fetchDrawn = (files: FileRef[]) => Promise.allSettled(files.filter((f) => !fileExpired(f) && drawn(f)).map((f) => (mediaOf(f) === "video" ? fetchCover(f) : fetchFile(f))))
 
-/** `still`: in a picture to share, nothing opens, and what can't be shown goes by its name. In a record that is open they can be opened. */
-export function Files({ files, still: shown }: { files: FileRef[]; still?: boolean }) {
+/** `k`, `id`: the chat and the message they are in. `still`: in a picture to share, nothing opens, and what can't be shown goes by its name. In a record that is open they can be opened. */
+export function Files({ files, still: shown, k, id }: { files: FileRef[]; still?: boolean; k?: ThreadKey; id: number }) {
   const still = !useContext(Into) && shown
   const open = files.filter((f) => !fileExpired(f))
-  const view = (f: FileRef) => setUi({ view: { files: open, i: open.indexOf(f) } })
+  const view = (f: FileRef) => setUi({ view: { files: open, i: open.indexOf(f), at: mediaOf(f) && !broken.includes(f.id) ? { key: k, id } : undefined } })
   // What turns out not to be a picture goes with the rest.
   const [broken, setBroken] = useState<string[]>([])
   const seen = (f: FileRef) => !broken.includes(f.id) && (still ? !fileExpired(f) && drawn(f) : shows(f)), shots = files.filter(seen), rest = files.filter((f) => !seen(f))

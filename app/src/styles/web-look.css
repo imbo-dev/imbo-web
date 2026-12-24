@@ -1,0 +1,19 @@
+/* 看图、看视频，网页自己加的：真的图和视频、放大、能拖的进度、平板上跟手，和手机浏览器底下那条 */
+.look { --x: 0px; --zx: 0px; --zy: 0px; --k: 0; z-index: 60; touch-action: none; } .look.is-under { z-index: 45; } .look.on-p { --foot: calc(16px + var(--low, 0px)); }
+/* 手机上手指常落低一点：键往下多接 16 */
+.look.on-p .look-k::after { bottom: -22px; border-radius: 22px; }
+.look.on-d .look-b { opacity: calc(.92 * (1 - var(--k))); }
+.look-z { min-width: 0; min-height: 0; max-width: var(--max); overflow: visible; aspect-ratio: var(--r); } .look-z:not([style]) { visibility: hidden; } .look-z :is(img, video) { display: block; width: 100%; height: 100%; -webkit-user-drag: none; -webkit-touch-callout: none; transform-origin: 50% 50%; }
+.look.is-track .look-p { transform: translateX(calc(var(--j) * (100% + 20px) + var(--x))); animation: none; }
+/* 前后各一张先备着；不跟手的时候藏起来，轮到它才淡出来 */
+.look:not(.is-track) .look-p:not(.is-on) { visibility: hidden; animation: none; }
+.shot [data-away] { visibility: hidden; }
+.look-n .key.is-plain { --face: #363636; }
+/* 视频的封面先在那儿，压暗了再写下载到哪；宽窗口里视频不伸到进度那一行 */
+.look-p > * { grid-area: 1 / 1; } .look-z > * { transition: opacity .2s; } .look-z.is-dim > * { opacity: .3; }
+.look.on-d .look-p.is-video { bottom: 56px; } .look.on-d .look-play { top: calc(50% - 48px); }
+.look-l[role="slider"] { touch-action: none; cursor: pointer; border-radius: 2px; outline-offset: 6px; } .look-l[role="slider"]::before { content: ""; position: absolute; inset: -20px 0; } .look-l.is-held > i { transition: none; }
+.look-n .look-l > i { transition: width .2s linear; }
+.look-play.focus-ring:focus-visible, .look-k.focus-ring:focus-visible, .look-t button:focus-visible { outline-color: #fff; }
+.edge.is-look { background-color: #000; }
+@media (prefers-reduced-motion: reduce) { .look-b, .look-f, .on-d .look-p { animation-duration: 1ms; } .shot [data-away] { visibility: visible; } .is-down .is-on > .look-z { transform: translate(var(--zx), var(--zy)) scale(calc(1 - .45 * var(--k))); } }

@@ -1,4 +1,4 @@
-/* 整站样式。变量、键、气泡、提示条在 brand/（由 pnpm brand 从 brand/next 抄来）；其余几份是原型的样式，按「零件、消息、管理、状态、表单、程序、转发、宽屏、窄屏、登录」分，web.css 是网页自己的 */
+/* 整站样式。变量、键、气泡、提示条在 brand/（由 pnpm brand 从 brand/next 抄来）；其余几份是原型的样式，按「零件、消息、看图、管理、状态、表单、程序、转发、宽屏、窄屏、登录」分，web.css 是网页自己的 */
 @import "../brand/fonts/fonts.css";
 @import "../brand/tokens.css";
 @import "../brand/base.css";
@@ -7,6 +7,7 @@
 @import "../components/file-icon.css";
 @import "./parts.css";
 @import "./message.css";
+@import "./look.css";
 @import "./manage.css";
 @import "./states.css";
 @import "./forms.css";
@@ -25,3 +26,4 @@
 @import "./web-group.css";
 @import "./web-programs.css";
 @import "./web-cast.css";
+@import "./web-look.css";

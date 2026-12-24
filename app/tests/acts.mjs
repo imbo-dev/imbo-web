@@ -118,6 +118,8 @@ export const must = (ok, what) => {
   if (!ok) throw new Error(`not so: ${what}`)
 }
 
+/** Where a picture or a video is looked at, by its name. */
+export const looked = (v, name) => v.page.getByRole("dialog", { name })
 export const log = (v) => v.page.getByRole("log").first()
 export const box = (v) => v.page.getByPlaceholder(/^Message /).last()
 /** A message by what it says; the newest, as an answer has the start of what it answers in it. */
@@ -277,9 +279,19 @@ export async function finger(v, scrolls) {
       await shows.waitFor()
       await touch("touchEnd")
     },
-    async swipes(from, to, n = 8) {
+    /** `held`: what is done before it is let go. */
+    async swipes(from, to, n = 8, held) {
       await touch("touchStart", from)
       for (let i = 1; i <= n; i++, await rest(16)) await touch("touchMove", [0, 1].map((k) => from[k] + ((to[k] - from[k]) * i) / n))
+      await held?.()
+      await touch("touchEnd")
+    },
+    /** Two fingers on either side of a point, `from` and then `to` away from it. */
+    async pinches([x, y], from, to) {
+      await tools(v)
+      const both = (d) => [[x - d, y], [x + d, y]]
+      await touch("touchStart", ...both(from))
+      for (let i = 1; i <= 10; i++, await rest(16)) await touch("touchMove", ...both(from + ((to - from) * i) / 10))
       await touch("touchEnd")
     },
   }

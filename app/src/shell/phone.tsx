@@ -5,6 +5,7 @@ import { mayWrap, topicDock, TopicHead, WrapKey } from "@/channel/topic"
 import { ComposerBones, Whom } from "@/chat/composer"
 import { isHere, subjectOf, type Found, type Subject } from "@/chat/subject"
 import { Talk } from "@/chat/talk"
+import { Look } from "@/chat/look"
 import { Viewer } from "@/chat/viewer"
 import type { Group } from "@/data/contract"
 import { callsOf, chatsShown, cutOff, dataOf, folderOf, groupOf, iRun, newsOf, nowOf, pendingTotal, questionsTotal, refreshList, retry, retryChannels, stayOf, waitingTotal, type State } from "@/data/store"
@@ -427,10 +428,11 @@ export function Mobile({ s, u, dev, path }: View & { path: string }) {
         </section>
       </Stay>
       <Stay on={!!u.sheet}>{u.sheet && <Part of={rest} lost={(x) => <BottomSheet k="lost">{x}</BottomSheet>}>{({ SHEETS }) => <PhoneSheet {...x} sheet={u.sheet!} SHEETS={SHEETS} />}</Part>}</Stay>
-      <Stay on={!!u.view} ms={240}>
+      <Stay on={!!u.view && !u.view.at} ms={240}>
         {u.view && <Viewer dev={dev} view={u.view} />}
       </Stay>
-      <Edges is={u.view ? "is-view" : u.sheet ? "is-dim" : ""} />
+      <Look s={s} u={u} dev={dev} />
+      <Edges is={u.view?.at ? "is-look" : u.view ? "is-view" : u.sheet ? "is-dim" : ""} />
     </div>
   )
 }

@@ -65,7 +65,11 @@ export type Ui = {
   named: Partial<Record<ThreadKey, string>>
   /** What a topic's wrap-up says so far. */
   wrap: { id: number; text: string } | null
-  view: { files: FileRef[]; i: number } | null
+  /**
+   * What is looked at over the page: a message's files, one after another. `at`: a picture or a video, among all of its
+   * chat's; which chat, when it is one that is open, and which message. `under`: a sheet opened from it lies over it.
+   */
+  view: { files: FileRef[]; i: number; at?: { key?: ThreadKey; id: number }; under?: boolean } | null
   /** Long messages shown whole. */
   long: Record<number, boolean>
   /** What was just copied, for its tick. */

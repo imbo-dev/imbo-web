@@ -279,7 +279,14 @@ export const zh = {
   "1 more character not shown": "还有 1 个字没显示",
   // pictures and videos in messages
   "Couldn't read the picture": "图没读出来",
-  "Load image": "加载图片",
+  "Load picture": "加载图片",
+  "Load video": "加载视频",
+  "This video can't play here": "这里放不了这个视频",
+  "Pause": "暂停",
+  "Progress": "进度",
+  "Share": "分享",
+  "{name}, item {n}": "{name}，第 {n} 张",
+  "Saved to Downloads": "存到「下载」了",
   "Play {name}": "播放{name}",
   "Downloading… {percent}%": "正在下载… {percent}%",
   // reply

@@ -166,7 +166,7 @@ const SCENES: Record<string, Scene> = {
   "bare-two": bare(["me", "14:01", "字段改名那处，和导表的命令，都贴给我。"], ["it", "14:02", ORDER], ["it", "14:02", DUMP], ["me", "14:06", SEED], ["me", "14:07", block("sh", "pnpm test orders")]),
   "bare-mix": bare(["me", "14:01", "把字段改名那处贴给我。"], ["it", "14:02", `只有这一处，旧名字周五停用：\n${ORDER}`], ["me", "14:06", `照这个补一条数据：\n${SEED}`]),
   "bare-long": bare(["me", "14:01", "补记那段写成什么样？直接贴代码。"], ["it", "14:04", LONG], ["me", "14:06", "可以，先在预发跑。"]),
-  image: { path: CANARY, after: (w) => setUi({ view: { files: message(w, 8).files, i: 0 } }) },
+  image: { path: CANARY, after: (w) => setUi({ view: { files: message(w, 8).files, i: 0, at: { key: canary, id: message(w, 8).id } } }) },
   doc: { path: CANARY, after: (w) => setUi({ view: { files: message(w, 1).files, i: 0 } }) },
   offline: { path: "/sessions/refund", after: (w) => ((w.net = "busy"), send("a:refund", "refund", "顺便把上周的也对一遍。"), void setTimeout(() => ((w.net = "down"), hear(false), send("a:refund", "refund", "按银行时间补记。")), 500)) },
   topic: { path: `${CANARY}/143`, before: topic },

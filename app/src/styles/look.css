@@ -1,0 +1,26 @@
+/* 看图、看视频：整屏黑底，亮暗一样。这几个颜色只有这里用 */
+.look { --ink: #000; --kf: #363636; --kf-on: #4a4a4a; --size: 32px; --side: 16px; --foot: 50px; position: absolute; z-index: 45; inset: 0; overflow: hidden; outline: none; color: #fff; user-select: none; } .look.on-d { --size: 36px; --foot: 24px; border-radius: inherit; }
+.look-b { position: absolute; inset: 0; background: var(--ink); opacity: calc(1 - var(--k)); transition: opacity .28s; animation: fade .22s; } .look.on-d .look-b { opacity: .92; }
+/* 画面：--j 是离正在看的那张几张，--x 是横着拖了多少；--zx、--zy、--k 是往下拖 */
+.look-s { position: absolute; inset: 0; touch-action: none; } .look.on-d .look-s { inset: 44px 72px 84px; }
+.look-p { position: absolute; inset: 0; display: grid; place-items: center; container-type: size; transform: translateX(calc(var(--j) * (100% + 20px) + var(--x))); transition: transform .36s cubic-bezier(.22, 1, .36, 1); } .on-d .look-p { transform: none; animation: fade .16s; }
+.look-z { width: min(100cqw, var(--r) * 100cqh); overflow: hidden; } .on-d .look-z { width: min(100cqw, var(--r) * 100cqh, var(--max)); } .is-on > .look-z { transform: translate(var(--zx), var(--zy)) scale(calc(1 - .45 * var(--k))); transition: transform .32s cubic-bezier(.22, 1, .36, 1); }
+.look:is(.is-side, .is-down) :is(.look-p, .look-z, .look-b) { transition: none; }
+/* 下面那排键。看得见 32，按得到 44；宽窗口看得见 36 */
+.look-f { position: absolute; z-index: 1; inset: auto 0 0; padding: 0 var(--side) var(--foot); transition: opacity .2s; animation: fade .22s .06s backwards; pointer-events: none; } .look-f > * { pointer-events: auto; }
+.on-p .look-f.is-film::before { content: ""; position: absolute; z-index: -1; inset: -40px 0 0; background: linear-gradient(transparent, #000c); pointer-events: none; }
+.look-r { display: flex; align-items: center; gap: 12px; } .on-d .look-r { justify-content: center; }
+.look-k { position: relative; display: grid; place-items: center; flex: none; width: var(--size); height: var(--size); border-radius: 50%; background: var(--kf) !important; color: #fff; transition: background-color .16s, transform .16s; } .look-k::after { content: ""; position: absolute; inset: calc((var(--size) - 44px) / 2); border-radius: 50%; } .look-k:is(:hover, .is-hover) { background: var(--kf-on) !important; } .look-k:active { background: var(--kf-on) !important; transform: scale(.94); }
+.look-go { position: absolute; z-index: 1; top: calc(50% - 18px); animation: fade .22s .06s backwards; } .look-go.is-prev { left: 18px; } .look-go.is-next { right: 18px; }
+/* 横着翻，键变暗一半；往下拖，很快淡没 */
+.is-side .look-f { opacity: .5; } .is-down .look-f { opacity: calc(1 - 5 * var(--k)); transition: none; } .look.is-bare :is(.look-f, .look-go) { opacity: 0; } .look.is-bare .look-f > * { pointer-events: none; } .look.is-out { pointer-events: none; }
+/* 视频：进度和时间在那排键上面一行 */
+.look-t { display: flex; align-items: center; gap: 12px; height: 44px; margin: 0 0 8px; } .look-t button { display: grid; place-items: center; width: 44px; height: 44px; margin: 0 -8px 0 -12px; color: #fff; } .look-t button svg, .look-play svg { fill: currentColor; } .look-t time { min-width: 30px; font-size: var(--t-sub); font-variant-numeric: tabular-nums; color: #fff; } .look-t time:last-child { text-align: right; } .on-d .look-t { width: min(560px, 100%); margin: 0 auto 8px; }
+.look-l { position: relative; flex: 1; height: 4px; border-radius: 2px; background: #ffffff4d; } .look-l > i { position: absolute; inset: 0 auto 0 0; border-radius: 2px; background: #fff; transition: width .25s linear; } .look-t .look-l > i::after { content: ""; position: absolute; right: -6px; top: -4px; width: 12px; height: 12px; border-radius: 50%; background: #fff; }
+.look-play { position: absolute; z-index: 1; left: 50%; top: 50%; display: grid; place-items: center; width: 64px; height: 64px; margin: -32px; border-radius: 50%; background: var(--kf) !important; color: #fff; opacity: 0; transition: opacity .2s; } .look-play svg { margin-left: 3px; } .look-play.is-shown { opacity: 1; } .on-d .look-play { top: calc(50% - 20px); } .look:is(.is-side, .is-down) .look-play { opacity: 0; }
+/* 还没下载、下不来、放不了 */
+.look-n { display: grid; justify-items: center; gap: 8px; max-width: 280px; text-align: center; font-size: var(--t-body); line-height: 1.5; } .look-n b { font-weight: 600; overflow-wrap: anywhere; } .look-n small { font-size: var(--t-sub); color: #ffffff99; } .look-n .key { margin-top: 8px; } .look-n .look-l { width: 160px; flex: none; margin-top: 8px; }
+.look-say { position: absolute; left: 50%; bottom: calc(var(--foot) + 48px); translate: -50% 0; padding: 7px 14px; border-radius: 18px; background: var(--kf); font-size: var(--t-sub); white-space: nowrap; } .is-film .look-say { bottom: calc(var(--foot) + 100px); }
+/* 正在看的那张，消息里的小图先空着：它就是从那儿出来的 */
+.shot.is-away { visibility: hidden; }
+@media (prefers-reduced-motion: reduce) { .look-p, .is-on > .look-z { transition: none; } .is-on > .look-z { transform: none; } .shot.is-away { visibility: visible; } }

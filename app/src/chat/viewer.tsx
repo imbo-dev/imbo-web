@@ -15,8 +15,8 @@ import { I } from "@/ui/icons"
 import { setUi, toast, type Dev, type Ui } from "@/ui/state"
 import { Code, Text } from "@/ui/text"
 
-// Looking at a message's files, one after another, over the whole window: pictures, videos, documents the browser can
-// show and text. Anything else can be saved.
+// Looking at a message's files, one after another, over the whole window: documents the browser can show and text, and the
+// pictures and videos beside them. Anything else can be saved. A picture or a video that is opened itself is look.tsx's.
 
 const shut = () => setUi({ view: null })
 const step = (d: number) => setUi((u) => (u.view && u.view.files[u.view.i + d] ? { view: { ...u.view, i: u.view.i + d } } : {}))
@@ -27,8 +27,8 @@ const showsAs = (f: FileRef) => (mediaOf(f) === "video" && !pictureTooBig(f.cove
 const tooBig = (f: FileRef) => !!mediaOf(f) && pictureTooBig(mediaOf(f) === "video" ? (f.cover ?? {}) : f)
 
 /** As a file for the phone's own sheet of apps; without its bytes, to see whether that takes such a file. */
-const asFile = (f: FileRef, blob?: Blob) => new File(blob ? [blob] : [], f.name, { type: typeOf(f) })
-async function share(f: FileRef) {
+export const asFile = (f: FileRef, blob?: Blob) => new File(blob ? [blob] : [], f.name, { type: typeOf(f) })
+export async function share(f: FileRef) {
   try {
     await navigator.share({ files: [asFile(f, fetchedFile(f) ?? (await fetchFile(f)))] })
   } catch (e) {
@@ -37,13 +37,16 @@ async function share(f: FileRef) {
 }
 
 type Got = { kind: "wait" } | { kind: "fetch"; share: number } | { kind: "here"; blob: Blob } | { kind: "error"; why: string }
-/** Fetched while it is looked at; going on to another stops it. A big picture and a video wait to be asked for. */
-function useFile(f: FileRef, start: boolean) {
+/** Fetched while it is looked at, once `start` is so; going on to another stops it. A big picture and a video wait to be asked for. */
+export function useFile(f: FileRef, start: boolean) {
   const [got, setGot] = useState<Got>(() => {
     const blob = fetchedFile(f)
     return blob ? { kind: "here", blob } : start ? { kind: "fetch", share: 0 } : { kind: "wait" }
   })
   const on = got.kind === "fetch"
+  useEffect(() => {
+    if (start) setGot((was) => (was.kind === "wait" ? { kind: "fetch", share: 0 } : was))
+  }, [start])
   useEffect(() => {
     if (!on) return
     const stop = new AbortController()
@@ -158,7 +161,7 @@ function Slide({ f, far, opened }: { f: FileRef; far: { current: boolean }; open
       <None f={f} say={fileSize(f.size)}>
         <Key look="plain" onClick={() => setGot({ kind: "fetch", share: 0 })}>
           <I of={as === "video" ? Play : Download} size={16} />
-          {as === "video" ? t("Play") : t("Load image")}
+          {as === "video" ? t("Play") : t("Load picture")}
         </Key>
       </None>
     )

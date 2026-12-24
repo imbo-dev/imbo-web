@@ -232,8 +232,8 @@ await run({
       await sends(a, `And this (${once})`)
       await play(bad).click()
       const view = a.page.getByRole("dialog", { name: bad })
-      await view.getByRole("link", { name: "Download" }).first().waitFor()
-      await view.locator("video").waitFor({ state: "detached" })
+      await view.getByRole("button", { name: "Save to Downloads" }).first().waitFor()
+      await view.locator(".is-on video").waitFor({ state: "detached" })
     })
   },
 
@@ -315,15 +315,15 @@ await run({
     await step("one opens large, and the arrows go through them", a, async () => {
       // By the keyboard: a click leaves no focus on it in Safari.
       await shots.nth(1).press("Enter")
-      await view(1).getByText("2 / 3").waitFor()
+      await view(1).waitFor()
       await a.page.keyboard.press("ArrowRight")
-      await view(2).getByText("3 / 3").waitFor()
+      await view(2).waitFor()
       must((await view(2).getByRole("button", { name: "Next" }).count()) === 0, "nothing after the last")
       await view(2).getByRole("button", { name: "Previous" }).click()
       await view(1).waitFor()
     })
     await step("a double click brings it closer and back", a, async () => {
-      const img = view(1).getByRole("img", { name: names[1] }).first(), scale = (n) => until(`${n} times as large`, () => img.evaluate((el, n) => el.style.transform.endsWith(`scale(${n})`), n))
+      const img = view(1).getByRole("img", { name: names[1] }).first(), scale = (n) => until(`${n} times as large`, () => img.evaluate((el, n) => new DOMMatrix(el.style.transform).a === n, n))
       await img.dblclick()
       await scale(2.5)
       await img.dblclick()

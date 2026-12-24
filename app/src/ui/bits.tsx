@@ -204,7 +204,7 @@ export const layer = (x: Layer) => (
 export const Stay = ({ on, k = "x", ms = 480, children }: { on: boolean; k?: string; ms?: number; children: ReactNode }) => useStay(on ? [{ key: k, node: children }] : [], ms).map(layer)
 
 /** What Safari colours its bars by, above and below the page: what lies over the page changes them too. */
-export const Edges = ({ is }: { is: "" | "is-dim" | "is-view" }) => (
+export const Edges = ({ is }: { is: "" | "is-dim" | "is-view" | "is-look" }) => (
   <>
     <i className={`edge ${is}`} />
     <i className={`edge is-low ${is}`} />

@@ -62,7 +62,7 @@ function settled(s: State, u: Ui, dev: Dev, path: string, search: string) {
 function escape(u: Ui, at: Place | undefined) {
   if (u.menu) closeMenu()
   else if (u.palette !== null) setUi({ palette: null })
-  else if (u.view) setUi({ view: null })
+  else if (u.view && !(u.view.under && u.sheet)) setUi({ view: null })
   else if (u.sheet) closeSheet()
   else if (at?.set && getState().account) shutSet()
   else if (u.pick) unpick()

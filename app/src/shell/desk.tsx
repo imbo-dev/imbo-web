@@ -9,6 +9,7 @@ import { seek } from "@/chat/pick"
 import { isHere, subjectOf, type Found, type Subject } from "@/chat/subject"
 import { ComposerBones } from "@/chat/composer"
 import { Talk } from "@/chat/talk"
+import { Look } from "@/chat/look"
 import { Viewer } from "@/chat/viewer"
 import type { Group } from "@/data/contract"
 import { callsOf, conversationOf, cutOff, dataOf, groupOf, iRun, isMe, newsOf, nowOf, pendingTotal, photoOf, questionsTotal, refreshList, retry, retryChannels, shownGroup, stayOf, waitingTotal, type Load, type State } from "@/data/store"
@@ -533,7 +534,8 @@ export function Desk({ s, u, dev, at: named, over }: View & { at: Place; over?: 
       {over && <Part of={rest} lost={lostOver(shutSet)}>{({ Settings, GroupSet }) => (over.tab === "me" ? <Settings s={s} u={u} dev={dev} part={over.set!} /> : g && <GroupSet s={s} u={u} dev={dev} g={g} part={over.set!} />)}</Part>}
       {u.sheet && <Part of={rest} lost={lostOver(closeSheet)}>{({ SHEETS }) => <Dialog s={s} u={u} dev={dev} sheet={u.sheet!} SHEETS={SHEETS} />}</Part>}
       {u.palette !== null && <Palette s={s} q={u.palette} dev={dev} />}
-      {u.view && <Viewer dev={dev} view={u.view} />}
+      {u.view && !u.view.at && <Viewer dev={dev} view={u.view} />}
+      <Look s={s} u={u} dev={dev} />
     </div>
   )
 }

@@ -2,7 +2,7 @@
 // case's number, `tc362`, and a step says which of the case's it is. Each part puts back what it changed of alice's.
 import fs from "node:fs"
 import path from "node:path"
-import { agent, ALL, api, attach, box, channel, chat, clear, clip, codes, does, done, dragged, fakes, ffmpeg, field, file, finder, finds, finger, flat, found, friends, gone, group, groupMenu, hand, idOf, inside, inSight, LATE, leave, lines, list, log, MESSAGES, msg, must, named, night, none, NONE, one, opens, past, pastes, person, picture, press, rail, reach, refuses, row, seekbar, seeks, selects, sends, session, share, sideOf, sizeOf, small, still, stored, tmp, top, unfold, whole, zh } from "./acts.mjs"
+import { agent, ALL, api, attach, box, channel, chat, clear, clip, codes, does, done, dragged, fakes, ffmpeg, field, file, finder, finds, finger, flat, found, friends, gone, group, groupMenu, hand, idOf, inside, inSight, LATE, leave, lines, list, log, looked, MESSAGES, msg, must, named, night, none, NONE, one, opens, past, pastes, person, picture, press, rail, reach, refuses, row, seekbar, seeks, selects, sends, session, share, sideOf, sizeOf, small, still, stored, tmp, top, unfold, whole, zh } from "./acts.mjs"
 import { at, chrome, expects, going, kept, L, once, rest, run, sees, stage, step, tool, tools, until, visit } from "./kit.mjs"
 
 /** A video the browser can't play; Safari plays what the others can't. */
@@ -531,46 +531,6 @@ await run({
     })
   },
 
-  async tc558() {
-    const a = await inside("alice"), name = `T558-${once}.png`, img = a.page.getByRole("dialog", { name }).getByRole("img", { name }).first(), open = a.page.getByRole("dialog", { name })
-    await step("1: a press on the picture leaves it open", a, async () => {
-      await chat(a, "bob")
-      await attach(a, file(name, await picture(a, "#3a3")))
-      await sends(a, `T558 (${once})`)
-      await msg(a, `T558 (${once})`).getByRole("button", { name }).click()
-      await img.waitFor()
-      await until("it is still", () => still(a))
-      await img.click()
-      await rest(300)
-      must(await open.isVisible(), "it is still open")
-    })
-    await step("3: pressed on it and let go beside it, too", a, async () => {
-      const b = await img.boundingBox()
-      await a.page.mouse.move(b.x + b.width / 2, b.y + b.height / 2)
-      await a.page.mouse.down()
-      await a.page.mouse.move(b.x - 60, b.y + b.height / 2, { steps: 6 })
-      await a.page.mouse.up()
-      await rest(300)
-      must(await open.isVisible(), "it is still open")
-    })
-    await step("4: close up, it is moved by dragging it", a, async () => {
-      const b = await img.boundingBox(), at = () => img.evaluate((el) => el.style.transform)
-      await img.dblclick()
-      await until("closer", async () => (await at()).endsWith("scale(2.5)"))
-      await until("it is still", () => still(a))
-      const was = await at()
-      await a.page.mouse.move(b.x + b.width / 2, b.y + b.height / 2)
-      await a.page.mouse.down()
-      await a.page.mouse.move(b.x + b.width / 2 + 80, b.y + b.height / 2 + 30, { steps: 6 })
-      must((await at()) !== was, `it went along: ${await at()}`)
-      await a.page.mouse.up()
-      await rest(300)
-      must(await open.isVisible(), "it is still open")
-      await a.page.keyboard.press("Escape")
-      await gone(open)
-    })
-  },
-
   async tc572() {
     const tall = (v) => box(v).evaluate((el) => parseFloat(el.style.height)), a = await inside("alice"), p = await inside("alice", { ...hand, ...zh })
     await step("5: another chat's box is empty and low", a, async () => {
@@ -605,10 +565,10 @@ await run({
       await attach(a, pro)
       await sends(a, `T533 prores (${once})`)
       await shot(pro).click()
-      await open(pro).getByText("Can't show this kind of file").waitFor()
-      await open(pro).getByText("Save it and open it in another app.").waitFor()
-      await open(pro).getByRole("link", { name: "Download" }).waitFor()
-      await none(open(pro).locator("video"))
+      await open(pro).getByText("This video can't play here").waitFor()
+      const [saved] = await Promise.all([a.page.waitForEvent("download"), open(pro).getByRole("button", { name: "Save to Downloads" }).first().click()])
+      must(saved.suggestedFilename() === path.basename(pro), `saved as ${saved.suggestedFilename()}`)
+      await none(open(pro).locator("video, .look-t"))
       await a.page.keyboard.press("Escape")
     })
     await step("8: a picture that moves does so in the chat and large", a, async () => {
@@ -636,7 +596,7 @@ await run({
       must((await open(big).getByRole("img", { name: path.basename(big) }).count()) === 0, "it isn't there yet")
       const slow = await tools(a)
       await slow.send("Network.emulateNetworkConditions", { offline: false, latency: 0, downloadThroughput: 6 << 20, uploadThroughput: -1 })
-      await open(big).getByRole("button", { name: "Load image" }).click()
+      await open(big).getByRole("button", { name: "Load picture" }).click()
       await open(big).getByRole("status").getByText(/^Downloading… \d+%$/).waitFor()
       await open(big).getByRole("img", { name: path.basename(big) }).waitFor({ timeout: 20_000 })
       await slow.detach()
@@ -646,8 +606,8 @@ await run({
       await z.go(`/chats/p${idOf("bob")}`)
       await log(z).getByRole("button", { name: path.basename(pro) }).first().click()
       const it = z.page.getByRole("dialog", { name: path.basename(pro) })
-      await it.getByText("这种文件看不了").waitFor()
-      await it.getByText("存下来用别的软件打开。").waitFor()
+      await it.getByText("这里放不了这个视频").waitFor()
+      await it.getByRole("button", { name: "存到「下载」" }).first().waitFor()
     })
   },
 
@@ -1845,39 +1805,432 @@ await run({
     })
   },
 
-  async tc715() {
-    const a = await inside("alice"), p = await inside("alice", hand), names = ["one", "two", "three"].map((x) => `T715-${x}-${once}.png`), words = `T715 (${once})`
-    const shot = (v, i) => msg(v, words).getByRole("button", { name: names[i] }), view = (v, i) => v.page.getByRole("dialog", { name: names[i] })
-    await step("3: before the first there is none", a, async () => {
-      await chat(a, "bob")
-      const all = []
-      for (const [i, colour] of ["#c33", "#3a3", "#33c"].entries()) all.push(file(names[i], await picture(a, colour)))
-      await attach(a, ...all)
-      await sends(a, words)
-      await shot(a, 1).click()
-      await view(a, 1).getByRole("button", { name: "Previous" }).click()
-      await view(a, 0).getByText("1 / 3").waitFor()
-      await none(view(a, 0).getByRole("button", { name: "Previous" }))
-      await a.page.keyboard.press("ArrowLeft")
-      await rest(200)
-      must(await view(a, 0).isVisible(), "still the first")
-      await a.page.keyboard.press("ArrowRight")
-      await view(a, 1).getByText("2 / 3").waitFor()
+  // ── Pictures and videos, looked at (RULE-LOOK-001 to 003, RULE-025) ─────────
+
+  async look5() {
+    const a = await inside("alice"), who = await person("look"), names = ["white", "red"].map((x) => `L5-${x}-${once}.png`), open = looked(a, names[0]), bar = open.locator(".look-r"), shot = (v) => msg(v, `L5 (${once})`).getByRole("button", { name: names[0] })
+    friends("alice", who)
+    stage("say", who, "alice", `L5 hello (${once})`)
+    const here = `/chats/p${idOf(who)}`
+    await step("1: the whole window is black, by day and by night, and nothing is written on it", a, async () => {
+      await a.go(here)
+      await attach(a, file(names[0], await picture(a, "#fff")))
+      await sends(a, `L5 (${once})`)
+      for (const colorScheme of ["dark", "light"]) {
+        await a.page.emulateMedia({ colorScheme })
+        await shot(a).click()
+        await open.locator(".look-z img").waitFor()
+        await until("it is still", () => still(a))
+        const b = await open.locator(".look-b").evaluate((el) => ((c, b) => [c.backgroundColor, c.opacity, b.x, b.y, b.width, b.height].join())(getComputedStyle(el), el.getBoundingClientRect()))
+        must(b === "rgb(0, 0, 0),0.92,0,0,1280,800", `black over all of it, not ${b}`)
+        must((await open.evaluate((el) => [...el.querySelectorAll("*")].filter((x) => !x.matches(".sr") && [...x.childNodes].some((n) => n.nodeType === 3 && n.data.trim())).length)) === 0, "no words")
+        if (colorScheme === "dark") await a.page.keyboard.press("Escape").then(() => gone(open))
+      }
+    })
+    await step("2: the keys are in the middle below, in their order", a, async () => {
+      const keys = await bar.getByRole("button").evaluateAll((l) => l.map((x) => ((b, c) => ({ name: x.ariaLabel, w: b.width, h: b.height, x: b.x, low: innerHeight - b.bottom, bg: c.backgroundColor }))(x.getBoundingClientRect(), getComputedStyle(x))))
+      must(keys.map((k) => k.name).filter((n) => n !== "Share").join() === "Forward,Save to Downloads,Close", `in that order: ${keys.map((k) => k.name)}`)
+      must(keys.every((k) => k.w === 36 && k.h === 36 && k.low === 24 && k.bg === "rgb(54, 54, 54)"), `36, 24 from the edge: ${JSON.stringify(keys)}`)
+      must(keys.every((k, i) => !i || k.x - keys[i - 1].x === 48) && Math.abs(keys[0].x + keys.at(-1).x + 36 - 1280) <= 1, `12 between them, in the middle: ${keys.map((k) => k.x)}`)
+      await a.snap("look-wide")
+    })
+    await step("3: who can't see it hears its name, who sent it, when, and which it is", a, async () => {
+      must(new RegExp(`^${names[0]}, You, .*\\d\\d:\\d\\d, item 1$`).test(await open.getAttribute("aria-label")), `all four, not ${await open.getAttribute("aria-label")}`)
+      must((await open.locator(".look-z").getAttribute("title")) === names[0], "and under the pointer its name")
+    })
+    await step("4: saved, the key is a tick for a while, and says where it went", a, async () => {
+      const [saved] = await Promise.all([a.page.waitForEvent("download"), bar.getByRole("button", { name: "Save to Downloads" }).click()])
+      must(saved.suggestedFilename() === names[0], `saved as ${saved.suggestedFilename()}`)
+      const said = open.getByText("Saved to Downloads", { exact: true })
+      await said.waitFor()
+      await gone(said, 2600)
+      must(await open.isVisible(), "it is still open")
+    })
+    await step("5: forwarded from here, the sheet comes over it, and Escape closes only that", a, async () => {
+      await bar.getByRole("button", { name: "Forward" }).click()
+      const sheet = a.page.locator(".scrim").getByRole("dialog")
+      await sheet.waitFor()
+      await until("the sheet can be reached", () => sheet.evaluate((el) => ((b) => el.contains(document.elementFromPoint(b.x + b.width / 2, b.y + 20)))(el.getBoundingClientRect())))
+      await a.page.keyboard.press("Escape")
+      await gone(sheet)
+      must(await open.isVisible(), "the picture is still open")
+      await a.page.keyboard.press("Escape")
+      await gone(open)
+    })
+    /** Opens it and holds what moves at its start: where the large one begins, and how. */
+    const starts = (v) =>
+      shot(v).evaluate(async (el) => {
+        const small = el.querySelector(".pic").getBoundingClientRect()
+        el.click()
+        while (!document.querySelector(".is-on .look-z")?.getAnimations().length) await new Promise(requestAnimationFrame)
+        const z = document.querySelector(".is-on .look-z"), a = z.getAnimations().find((x) => !(x instanceof CSSAnimation || x instanceof CSSTransition))
+        a.pause()
+        a.currentTime = 0
+        const b = z.getBoundingClientRect(), off = [b.x + b.width / 2 - small.x - small.width / 2, b.y + b.height / 2 - small.y - small.height / 2].map(Math.abs), wide = Math.abs(b.width - small.width)
+        const now = { ms: a.effect.getComputedTiming().duration, fades: "opacity" in a.effect.getKeyframes()[0], off: Math.max(...off, wide), empty: getComputedStyle(el.querySelector(".pic img")).visibility }
+        a.play()
+        return now
+      })
+    await step("6: it grows out of the small one, which is away until it is back", a, async () => {
+      const s = await starts(a)
+      must(s.ms === 340 && !s.fades && s.off < 2 && s.empty === "hidden", `from there: ${JSON.stringify(s)}`)
+      await a.page.keyboard.press("Escape")
+      await gone(open)
+      must(await shot(a).locator("img").evaluate((el) => getComputedStyle(el).visibility === "visible"), "it is there again")
+    })
+    const c = await inside("alice", { calm: true })
+    await step("7: with less motion it only fades", c, async () => {
+      await c.go(here)
+      await shot(c).locator("img").waitFor()
+      const s = await starts(c)
+      must(s.fades && s.empty === "visible", `it fades: ${JSON.stringify(s)}`)
+      await c.page.keyboard.press("Escape")
+      await gone(looked(c, names[0]))
+    })
+    const p = await inside("alice", hand)
+    await step("8: on a phone it is all black, Close is on the left and the others on the right", p, async () => {
+      await p.go(here)
+      await shot(p).click()
+      const on = looked(p, names[0])
+      await on.locator(".look-z img").waitFor()
+      await until("it is still", () => still(p))
+      must((await on.locator(".look-b").evaluate((el) => getComputedStyle(el).opacity)) === "1", "nothing shows through")
+      const keys = await on.locator(".look-r").getByRole("button").evaluateAll((l) => l.map((x) => ((b) => ({ name: x.ariaLabel, w: b.width, x: b.x, right: innerWidth - b.right, low: innerHeight - b.bottom, reach: getComputedStyle(x, "::after").width }))(x.getBoundingClientRect())))
+      must(keys.map((k) => k.name).filter((n) => n !== "Share").join() === "Close,Forward,Save to Downloads", `in that order: ${keys.map((k) => k.name)}`)
+      must(keys.every((k) => k.w === 32 && k.low === 16 && k.reach === "44px") && keys[0].x === 16 && keys.at(-1).right === 16, `32, 16 from the edges, pressed on 44: ${JSON.stringify(keys)}`)
+      await p.snap("look-phone")
+      await on.getByRole("button", { name: "Close" }).click()
+      await gone(on)
+    })
+    await step("9: one that can't be fetched says why, and is there once it can", a, async () => {
+      expects(a, /\/v1\/files\//)
+      await a.page.route(/\/v1\/files\/[^/]+$/, (r) => r.abort())
+      await attach(a, file(names[1], Buffer.concat([await picture(a, "#c33"), Buffer.alloc(11 << 20)])))
+      await sends(a, `L5 big (${once})`)
+      await a.page.reload()
+      const on = looked(a, names[1])
+      await msg(a, `L5 big (${once})`).getByRole("button", { name: names[1] }).click()
+      await on.getByRole("alert").getByRole("button", { name: "Try again" }).waitFor()
+      must((await on.locator(".look-r").getByRole("button").evaluateAll((l) => l.map((x) => x.ariaLabel).join())) === "Forward,Close", "only those two")
+      await a.page.unroute(/\/v1\/files\/[^/]+$/)
+      await on.getByRole("button", { name: "Try again" }).click()
+      await on.getByRole("img", { name: names[1] }).waitFor({ timeout: 20_000 })
+      await on.getByRole("button", { name: "Save to Downloads" }).waitFor()
       await a.page.keyboard.press("Escape")
     })
-    await step("5: on a phone a finger goes through them, and down closes", p, async () => {
-      const f = await finger(p)
-      await chat(p, "bob")
-      await shot(p, 0).click()
-      await view(p, 0).waitFor()
+  },
+
+  async look6() {
+    const a = await inside("alice"), who = await person("shut"), name = `L6-${once}.png`, open = looked(a, name), img = open.getByRole("img", { name }), shot = (v) => msg(v, `L6 (${once})`).getByRole("button", { name }), here = `/chats/p${idOf(who)}`
+    friends("alice", who)
+    stage("say", who, "alice", `L6 hello (${once})`)
+    const opened = async (v = a) => {
+      await shot(v).click()
+      await looked(v, name).locator(".look-z img").waitFor()
+      await until("it is still", () => still(v))
+    }
+    const shape = (x) => x.evaluate((el) => ((m) => ({ k: Math.round(m.a * 100) / 100, x: m.e, y: m.f }))(new DOMMatrix(getComputedStyle(el).transform)))
+    await step("1: a press on the picture closes it", a, async () => {
+      await a.go(here)
+      await attach(a, ffmpeg(name, "-i", "testsrc=size=1600x1000:rate=1", "-frames:v", "1"))
+      await sends(a, `L6 (${once})`)
+      await opened()
+      await img.click()
+      await gone(open, 1000)
+    })
+    await step("2: so does one beside it", a, async () => {
+      await opened()
+      await a.page.mouse.click(85, 400)
+      await gone(open, 1000)
+    })
+    await step("3: pressed on it and let go beside it, it stays", a, async () => {
+      await opened()
+      const b = await img.boundingBox()
+      await a.page.mouse.move(b.x + b.width / 2, b.y + b.height / 2)
+      await a.page.mouse.down()
+      await a.page.mouse.move(b.x - 15, b.y + b.height / 2, { steps: 6 })
+      await a.page.mouse.up()
+      await rest(500)
+      must(await open.isVisible(), "it is still open")
+    })
+    await step("4: twice brings it closer, about where it was pressed; then one press leaves it open and a drag moves it", a, async () => {
+      const b = await img.boundingBox(), [px, py] = [b.x + b.width / 4, b.y + b.height / 4]
+      await a.page.mouse.dblclick(px, py)
+      await until("2.5 times as large", async () => (await shape(img)).k === 2.5)
+      await until("it is still", () => still(a))
+      const c = await img.boundingBox()
+      must(Math.abs((px - c.x) / c.width - 0.25) < 0.02 && Math.abs((py - c.y) / c.height - 0.25) < 0.02, "what was pressed is still under the pointer")
+      await a.page.mouse.click(px, py)
+      await rest(500)
+      must(await open.isVisible(), "it is still open")
+      const was = await shape(img)
+      await a.page.mouse.move(640, 400)
+      await a.page.mouse.down()
+      await a.page.mouse.move(610, 380, { steps: 6 })
+      await a.page.mouse.up()
+      must((await shape(img)).y !== was.y, `it went along: ${JSON.stringify(await shape(img))}`)
+      await a.page.mouse.dblclick(640, 400)
+      await until("as large as before", async () => (await shape(img)).k === 1)
+      must(await open.isVisible(), "and still open")
+    })
+    await step("5: Escape and the browser's Back close it, and the chat stays", a, async () => {
+      const at = a.page.url()
+      await a.page.keyboard.press("Escape")
+      await gone(open)
+      await opened()
+      await a.page.goBack()
+      await gone(open)
+      must(a.page.url() === at, "still in the chat")
+    })
+    const p = await inside("alice", hand), on = looked(p, name), z = on.locator(".is-on > .look-z"), f = await finger(p)
+    await step("6: on a phone, pulled down a little it goes back to where it was", p, async () => {
+      await p.go(here)
+      await opened(p)
+      await f.swipes([195, 380], [197, 440], 30)
+      await until("it is back", async () => ((s) => s.k === 1 && !s.x && !s.y)(await shape(z)))
+      must((await on.locator(".look-b").evaluate((el) => getComputedStyle(el).opacity)) === "1" && (await on.locator(".look-f").evaluate((el) => getComputedStyle(el).opacity)) === "1", "black again, with its keys")
+    })
+    await step("7: pulled down far it gets smaller, the chat shows through, and it closes", p, async () => {
+      let seen
+      await f.swipes([195, 380], [205, 580], 12, async () => (seen = { k: (await shape(z)).k, b: Number(await on.locator(".look-b").evaluate((el) => getComputedStyle(el).opacity)), keys: Number(await on.locator(".look-f").evaluate((el) => getComputedStyle(el).opacity)) }))
+      must(seen.k < 0.85 && seen.b < 0.7 && seen.keys === 0, `while it is held: ${JSON.stringify(seen)}`)
+      await gone(on)
+    })
+    await step("8: a flick down closes it too", p, async () => {
+      await opened(p)
+      await f.swipes([195, 380], [196, 450], 4)
+      await gone(on)
+    })
+    await step("9: two fingers bring it four times as close at the most, and a little leaves it as it was", p, async () => {
+      const large = on.getByRole("img", { name })
+      await opened(p)
+      await f.pinches([195, 422], 60, 63)
+      await until("as it was", async () => (await shape(large)).k === 1)
+      await f.pinches([195, 422], 30, 170)
+      await until("four times", async () => (await shape(large)).k === 4)
       await until("it is still", () => still(p))
-      for (const name of ["Next", "Previous"]) must(!(await view(p, 0).getByRole("button", { name }).isVisible().catch(() => false)), `no ${name}`)
-      await f.swipes([300, 400], [80, 405])
-      await view(p, 1).getByText("2 / 3").waitFor()
-      await f.swipes([80, 400], [300, 405])
-      await view(p, 0).getByText("1 / 3").waitFor()
-      await f.swipes([200, 300], [205, 520])
-      await gone(p.page.getByRole("dialog"))
+      await f.swipes([200, 400], [320, 402], 30)
+      await rest(500)
+      const b = await large.boundingBox()
+      must(await on.isVisible(), "dragged, it is still open")
+      must(b.x <= 0.5 && b.x + b.width >= 389.5, `its edges are at the window's or beyond: ${b.x}, ${b.x + b.width}`)
+      await on.getByRole("button", { name: "Close" }).click()
+      await gone(on)
+    })
+    await step("10: beside the keys and under them nothing closes it; a key is pressed a little under it, too", p, async () => {
+      await opened(p)
+      const b = await on.getByRole("button", { name: "Close" }).boundingBox()
+      for (const [x, y] of [[195, b.y + b.height / 2], [90, b.y + b.height + 14]]) await p.page.touchscreen.tap(x, y)
+      await rest(500)
+      must(await on.isVisible(), "it is still open")
+      await p.page.touchscreen.tap(b.x + b.width / 2, b.y + b.height + 14)
+      await gone(on)
+    })
+    const c = await inside("alice", { ...hand, calm: true }), g = await finger(c)
+    await step("11: with less motion it goes along with the finger all the same", c, async () => {
+      await c.go(here)
+      await opened(c)
+      let y
+      await g.swipes([195, 380], [196, 460], 20, async () => (y = (await shape(looked(c, name).locator(".is-on > .look-z"))).y))
+      must(y > 50, `it went down with it: ${y}`)
+    })
+  },
+
+  async look7() {
+    const a = await inside("alice"), who = await person("film"), ext = process.env.ENGINE === "webkit" ? "mp4" : "webm", name = `L7-${once}.${ext}`, open = looked(a, name), film = open.locator("video"), here = `/chats/p${idOf(who)}`
+    const clip = ffmpeg(name, "-i", "testsrc=duration=9:size=640x360:rate=20", ...(ext === "mp4" ? ["-c:v", "libx264", "-pix_fmt", "yuv420p"] : ["-c:v", "libvpx", "-b:v", "400k"])), shot = msg(a, `L7 (${once})`).getByRole("button", { name })
+    friends("alice", who)
+    stage("say", who, "alice", `L7 hello (${once})`)
+    const now = () => film.evaluate((el) => el.currentTime), runs = () => film.evaluate((el) => !el.paused), bare = () => open.locator(".look-f").evaluate((el) => getComputedStyle(el).opacity === "0"), middle = open.locator(".look-play")
+    const plays = async () => {
+      await open.locator(".look-t").waitFor()
+      // Only Chromium starts it by itself in here.
+      if (!chrome && !(await runs())) await middle.click()
+      await until("it plays", async () => (await runs()) && (await now()) > 0.1)
+    }
+    await step("1: it plays as it is opened, with how far it is over the keys", a, async () => {
+      await a.go(here)
+      await attach(a, clip)
+      await sends(a, `L7 (${once})`)
+      await shot.click()
+      await plays()
+      must((await film.getAttribute("controls")) === null, "none of the browser's own")
+      await open.getByRole("button", { name: "Pause" }).waitFor()
+      must((await open.locator("time").last().innerText()) === "0:09", `how long it is, not ${await open.locator("time").last().innerText()}`)
+      const [t, r, v] = await Promise.all([open.locator(".look-t"), open.locator(".look-r"), film].map((x) => x.boundingBox()))
+      must(t.y + t.height <= r.y && v.y + v.height <= t.y, `over the keys and under the picture: ${[v.y + v.height, t.y, r.y]}`)
+      await a.snap("look-film")
+    })
+    await step("2: three seconds later all that goes; a press on the picture brings it back and closes nothing", a, async () => {
+      await until("they are gone", bare, 5000)
+      const b = await film.boundingBox()
+      await a.page.mouse.move(b.x + 200, b.y + 200)
+      await until("they are back", async () => !(await bare()))
+      await a.page.mouse.click(b.x + 200, b.y + 200)
+      await until("they are gone", bare)
+      await rest(400)
+      must((await open.isVisible()) && (await runs()), "it is open, and plays on")
+    })
+    await step("3: stopped, it has a key in the middle, and nothing goes", a, async () => {
+      await a.page.mouse.move(400, 300)
+      await open.getByRole("button", { name: "Pause" }).click()
+      await until("it stands", async () => !(await runs()))
+      await a.page.mouse.move(420, 320)
+      await rest(3600)
+      must(!(await bare()) && (await middle.evaluate((el) => getComputedStyle(el).opacity === "1")), "all of it is there")
+    })
+    await step("4: how far it is can be dragged, and with the arrows", a, async () => {
+      const line = open.getByRole("slider", { name: "Progress" }), b = await line.boundingBox(), y = b.y + b.height / 2
+      await a.page.mouse.move(b.x + 10, y)
+      await a.page.mouse.down()
+      await a.page.mouse.move(b.x + b.width * 0.7, y, { steps: 5 })
+      must((await open.locator("time").first().innerText()) === "0:06", `the time goes along, not ${await open.locator("time").first().innerText()}`)
+      await a.page.mouse.up()
+      must(Math.abs((await now()) - 6.3) < 0.3, `where it was let go, not ${await now()}`)
+      await line.press("ArrowLeft")
+      await until("five seconds back", async () => Math.abs((await now()) - 1.3) < 0.3)
+      await line.press("Space")
+      await until("the space bar starts it", runs)
+      await line.press("Space")
+      await until("and stops it", async () => !(await runs()))
+      must(await open.isVisible(), "still the same one")
+    })
+    await step("5: at its end it stands there with its keys, and starts again from there", a, async () => {
+      await film.evaluate((el) => (el.currentTime = 8.2))
+      await middle.click()
+      await until("it is over", () => film.evaluate((el) => el.ended), 6000)
+      must(!(await bare()) && (await open.locator("time").first().innerText()) === "0:09", "the keys, and all of its time")
+      await middle.click()
+      await until("from the start", async () => (await runs()) && (await now()) < 3)
+    })
+    await step("6: forwarding it, or leaving for another tab, stops it", a, async () => {
+      await open.getByRole("button", { name: "Forward" }).click()
+      await until("it stands", async () => !(await runs()))
+      await a.page.keyboard.press("Escape")
+      await gone(a.page.locator(".scrim"))
+      await middle.click()
+      await until("it plays", runs)
+      await a.page.evaluate(() => {
+        Object.defineProperty(document, "hidden", { configurable: true, value: true })
+        document.dispatchEvent(new Event("visibilitychange"))
+        delete document.hidden
+      })
+      await until("it stands", async () => !(await runs()))
+      await a.page.keyboard.press("Escape")
+      await gone(open)
+    })
+  },
+
+  async look8() {
+    const a = await inside("alice"), who = await person("walk"), ext = process.env.ENGINE === "webkit" ? "mp4" : "webm", names = [...["one", "two"].map((x) => `L8-${x}-${once}.png`), `L8-${once}.${ext}`, `L8-three-${once}.png`], here = `/chats/p${idOf(who)}`
+    const clip = ffmpeg(names[2], "-i", "testsrc=duration=4:size=320x180:rate=20", ...(ext === "mp4" ? ["-c:v", "libx264", "-pix_fmt", "yuv420p"] : ["-c:v", "libvpx"]))
+    friends("alice", who)
+    stage("say", who, "alice", `L8 hello (${once})`)
+    const shot = (v, i) => log(v).getByRole("button", { name: names[i] }).first(), is = (v, i) => looked(v, names[i]).and(v.page.getByRole("dialog", { name: `item ${i + 1}` })).waitFor()
+    const stands = (v) => v.page.locator(".is-on video").evaluate((el) => el.paused && el.currentTime === 0)
+    await step("1: the arrows and the round keys go through all of the chat's, what isn't one left out", a, async () => {
+      await a.go(here)
+      await attach(a, ...(await Promise.all(["#c33", "#3a3"].map(async (c, i) => file(names[i], await picture(a, c))))))
+      await sends(a, `L8 a (${once})`)
+      await attach(a, clip)
+      await sends(a, `L8 b (${once})`)
+      await attach(a, file(`L8-${once}.txt`, "Four refunds failed."))
+      await sends(a, `L8 text (${once})`)
+      await attach(a, file(names[3], await picture(a, "#33c")))
+      await sends(a, `L8 c (${once})`)
+      await shot(a, 1).click()
+      await is(a, 1)
+      await a.page.keyboard.press("ArrowRight")
+      await is(a, 2)
+      await a.page.locator(".is-on video").waitFor()
+      must(await stands(a), "the video stands at its start")
+      await a.page.getByRole("dialog").getByRole("button", { name: "Next" }).click()
+      await is(a, 3)
+      await none(a.page.getByRole("dialog").getByRole("button", { name: "Next" }))
+      await a.page.keyboard.press("ArrowRight")
+      await rest(200)
+      await is(a, 3)
+      for (const i of [2, 1, 0]) await a.page.keyboard.press("ArrowLeft").then(() => is(a, i))
+      await none(a.page.getByRole("dialog").getByRole("button", { name: "Previous" }))
+    })
+    await step("2: what is forwarded is the message of the one that is looked at", a, async () => {
+      await a.page.getByRole("dialog").getByRole("button", { name: "Forward" }).click()
+      await a.page.locator(".scrim").getByText(`L8 a (${once})`).waitFor()
+      await a.page.keyboard.press("Escape")
+      await gone(a.page.locator(".scrim"))
+      await is(a, 0)
+    })
+    await step("3: another that comes in meanwhile moves nothing, and is there to go to", a, async () => {
+      const late = `L8-late-${once}.png`
+      const w = await inside(who)
+      await w.go(`/chats/p${idOf("alice")}`)
+      await attach(w, file(late, await picture(a, "#999")))
+      await sends(w, `L8 late (${once})`)
+      await msg(a, `L8 late (${once})`).waitFor({ state: "attached" })
+      await is(a, 0)
+      for (const i of [1, 2, 3]) await a.page.keyboard.press("ArrowRight").then(() => is(a, i))
+      await a.page.keyboard.press("ArrowRight")
+      await looked(a, late).waitFor()
+      await a.page.keyboard.press("Escape")
+    })
+    const p = await inside("alice", hand), f = await finger(p)
+    const left = (y = 400) => f.swipes([230, y], [185, y + 4], 3), right = (y = 400) => f.swipes([170, y], [215, y + 4], 3)
+    await step("4: on a phone a short flick goes on, and three quick ones go on three times", p, async () => {
+      await p.go(here)
+      await shot(p, 0).scrollIntoViewIfNeeded()
+      await shot(p, 0).click()
+      await is(p, 0)
+      await until("it is still", () => still(p))
+      await none(p.page.getByRole("dialog").getByRole("button", { name: /^(Next|Previous)$/ }))
+      await left()
+      await is(p, 1)
+      await until("it is still", () => still(p))
+      await right()
+      await is(p, 0)
+      await until("it is still", () => still(p))
+      for (const _ of [1, 2, 3]) await left()
+      await is(p, 3)
+    })
+    await step("5: a slow one goes back unless it went past the middle; one that went more to the side than down goes on", p, async () => {
+      await until("it is still", () => still(p))
+      await f.swipes([100, 400], [180, 403], 40)
+      await until("it is back", () => still(p))
+      await is(p, 3)
+      await f.swipes([60, 400], [280, 403], 40)
+      await is(p, 2)
+      await until("it is still", () => still(p))
+      await f.swipes([230, 400], [180, 455], 4)
+      await is(p, 3)
+    })
+    await step("6: before the first it goes a third of the way with the finger, and the keys are half as bright", p, async () => {
+      for (const i of [2, 1, 0]) {
+        await until("it is still", () => still(p))
+        await right()
+        await is(p, i)
+      }
+      await until("it is still", () => still(p))
+      let seen
+      await f.swipes([100, 400], [208, 403], 20, async () => {
+        await rest(260)
+        seen = await p.page.evaluate(() => ({ x: new DOMMatrix(getComputedStyle(document.querySelector(".look-p.is-on")).transform).m41, keys: getComputedStyle(document.querySelector(".look-f")).opacity }))
+      })
+      must(seen.x > 20 && seen.x < 36 && seen.keys === "0.5", `three tenths of it: ${JSON.stringify(seen)}`)
+      await until("it is back", async () => (await still(p)) && (await p.page.evaluate(() => new DOMMatrix(getComputedStyle(document.querySelector(".look-p.is-on")).transform).m41 === 0)))
+      await is(p, 0)
+      await p.page.getByRole("button", { name: "Close" }).click()
+    })
+    await step("7: older ones come in on the way there", a, async () => {
+      // As if a page of the chat had two messages.
+      await a.page.route(/\/v1\/conversations\/\d+\/messages(\?.*)?$/, (r) => (r.request().method() === "GET" ? r.continue({ url: ((u) => (u.searchParams.set("limit", "2"), u.href))(new URL(r.request().url())) }) : r.fallback()))
+      await a.page.reload()
+      await shot(a, 3).click()
+      await looked(a, names[3]).waitFor()
+      for (const i of [2, 1, 0]) {
+        await a.page.getByRole("dialog").getByRole("button", { name: "Previous" }).waitFor()
+        await a.page.keyboard.press("ArrowLeft")
+        await looked(a, names[i]).waitFor()
+      }
+      await none(a.page.getByRole("dialog").getByRole("button", { name: "Previous" }))
     })
   },
 

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react"
 import { CircleCheck, MessagesSquare } from "lucide-react"
 import type { Conversation } from "@/data/contract"
 import { messageOf } from "@/data/layer"
-import { closedTopics, dataOf, fileExpired, loadOlder, loadThread, type ThreadKey } from "@/data/store"
+import { closedTopics, dataOf, fileExpired, loadOlder, loadThread, mediaOf, type ThreadKey } from "@/data/store"
 import { FileCard } from "@/chat/files"
 import { t } from "@/i18n"
 import { dayLabel, sameDay, shortDate } from "@/lib/format"
@@ -88,13 +88,13 @@ export function FileList({ s, c }: View & { c: Conversation }) {
   if (l.status === "error") return <div className="mems"><Failed why={l.error.message} again={() => void loadThread(key)} /></div>
   if (l.status === "loading") return <Bones kind="list" n={6} />
   const { messages, hasMore, older } = l.data
-  const all = messages.toReversed().flatMap((m) => m.files.map((f) => ({ f, at: m.created_at }))), files = all.map((x) => x.f).filter((f) => !fileExpired(f)), since = messages[0] ? shortDate(messages[0].created_at) : ""
+  const all = messages.toReversed().flatMap((m) => m.files.map((f) => ({ f, id: m.id, at: m.created_at }))), files = all.map((x) => x.f).filter((f) => !fileExpired(f)), since = messages[0] ? shortDate(messages[0].created_at) : ""
   return (
     <div className="mems">
-      {all.map(({ f, at }, i) => (
+      {all.map(({ f, id, at }, i) => (
         <div key={`${f.id}/${i}`} className="mem-f1">
           {!(i && sameDay(at, all[i - 1].at)) && <h4>{dayLabel(at)}</h4>}
-          <FileCard f={f} onOpen={() => setUi({ view: { files, i: files.indexOf(f) } })} />
+          <FileCard f={f} onOpen={() => setUi({ view: { files, i: files.indexOf(f), at: mediaOf(f) ? { key, id } : undefined } })} />
         </div>
       ))}
       {!all.length && <p className="mem-none">{hasMore ? t("No files since {date}.", { date: since }) : t("No files in this channel yet.")}</p>}

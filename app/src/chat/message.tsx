@@ -464,7 +464,7 @@ const Row = ({ s, m, k, kind, dev, first, last, out, slim, still, picked, going,
               {!said && quote}
               {code && words}
               {m.forward && <ForwardCard s={s} m={m} dev={dev} still={still} time={said ? undefined : time} />}
-              <Files files={m.files} still={still} />
+              <Files files={m.files} still={still} k={still || out ? undefined : k} id={m.id} />
               {!said && (!m.forward || (code && long)) && (
                 <div className="m-foot">
                   {code && more}
