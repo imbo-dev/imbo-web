@@ -579,7 +579,7 @@ await run({
   },
 
   async lost() {
-    const a = await visit("alice"), file = /\/src\/shell\/rest/, said = a.page.getByText("This page couldn't be loaded.")
+    const a = await visit("alice"), file = /\/(src\/shell|assets)\/rest/, said = a.page.getByText("This page couldn't be loaded.")
     await a.enter()
     expects(a, /ERR_FAILED/)
     await a.page.route(file, (r) => r.abort())

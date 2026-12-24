@@ -464,7 +464,7 @@ await run({
       await a.go(`/groups/${group}/${channel}`)
       await box(a).click()
       await a.page.keyboard.type("@")
-      await names.waitFor()
+      await names.getByRole("option", { name: /Payments API/ }).waitFor()
       const every = await all.allInnerTexts(), is = (i) => until(`number ${i + 1} is picked`, async () => (await on.innerText()) === every.at(i))
       must(every.length >= 4 && !every.some((x) => /alice/.test(x)), `sessions and people but me: ${every}`)
       await is(0)
@@ -751,7 +751,7 @@ await run({
       await a.page.context().setOffline(false)
       await stored(a, stays).waitFor({ timeout: 15_000 })
       await banner.waitFor({ state: "detached", timeout: 15_000 })
-      must((await log(a).getByText(stays).count()) === 1 && (await log(a).getByText(dropped).count()) === 0, "the one that was kept, once")
+      await until("the one that was kept, once", async () => (await log(a).getByText(stays).count()) === 1 && (await log(a).getByText(dropped).count()) === 0)
     })
     await step("one whose answer got lost is asked for again and stored once", a, async () => {
       let asked = 0
@@ -1217,14 +1217,16 @@ await run({
   },
 
   async phone() {
-    const p = await visit("alice", { w: 390, h: 844, touch: true }), words = `Held (${once})`
+    const p = await visit("alice", { w: 390, h: 844, touch: true }), words = `Held (${once})`, bob = p.page.locator(".rows .row", { has: p.page.getByText("bob", { exact: true }) }).first()
     await p.enter()
     stage("say", "bob", "alice", `${words} ${"wide".repeat(30)}`)
     // Real touches: what a click stands for is the mouse's. When each one came can only be told in Chromium.
     const cdp = chrome && (await tools(p)), { holds, swipes } = await finger(p)
     const touch = (type, x, y, timestamp) => (cdp ? cdp.send("Input.dispatchTouchEvent", { type, touchPoints: x === undefined ? [] : [{ x, y }], timestamp }) : tools(p))
     await step("a message that is held has its menu, and a long word stays on the screen", p, async () => {
-      await chat(p, "bob")
+      // From the list: Back has somewhere to go.
+      await p.go("/chats")
+      await bob.click()
       await msg(p, words).waitFor()
       await until("nothing is wider than the screen", async () => {
         const b = await msg(p, words).locator(".bubble").boundingBox()
@@ -1295,7 +1297,7 @@ await run({
       const at = p.page.url()
       // From the list, in the same page: what was loaded before it is out of its reach.
       await p.key("Back").click()
-      await p.page.locator(".rows .row", { has: p.page.getByText("bob", { exact: true }) }).first().click()
+      await bob.click()
       await until("the chat has slid in", async () => p.page.url() === at && (await msg(p, words).locator(".bubble").boundingBox())?.x < 60 && (await still(p)))
       await holds(msg(p, words).locator(".bubble"), p.sheet().getByRole("button", { name: "Reply" }))
       await p.page.evaluate(() => {
@@ -1401,21 +1403,29 @@ await run({
     })
     await step("the key to the latest says how many are new", a, () => a.key("Jump to latest, 28 new messages", true).waitFor())
     await step("older ones come in over what is read, which stays where it is", a, async () => {
+      // They take a while to come, so what was the first one is in sight right after.
+      const old = /\/messages\?.*\bbefore=/
+      await a.page.route(old, async (r) => (await new Promise((f) => setTimeout(f, 700)), r.continue().catch(() => {})))
       const moved = await log(a).evaluate(async (el) => {
-        const drawn = () => new Promise((f) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(f))))
-        const rows = () => [...el.querySelectorAll("[data-msg]")], top = (x) => x.getBoundingClientRect().top - el.getBoundingClientRect().top
-        const was = rows().length, off = []
-        for (let i = 0; i < 200 && el.scrollTop > 0; i++) {
-          const row = rows().find((x) => top(x) + x.offsetHeight > 0), at = top(row)
-          for (let n = 0; n < 4; n++) await drawn()
-          const by = top(el.querySelector(`[data-msg="${row.dataset.msg}"]`)) - at
-          if (Math.abs(by) > 1) off.push(Math.round(by))
+        // Where one ends as it is painted: between two frames it can be elsewhere, and the first one loses the name over it.
+        const drawn = (id) => new Promise((f) => {
+          const o = new IntersectionObserver(([x]) => (o.disconnect(), f(x.boundingClientRect.bottom)))
+          o.observe(el.querySelector(`[data-msg="${id}"]`))
+        })
+        const rows = () => [...el.querySelectorAll("[data-msg]")], was = rows().length, off = []
+        for (let i = 0; i < 200 && (el.scrollTop > 0 || rows().length === was); i++) {
+          const top = el.getBoundingClientRect().top, { msg } = rows().find((x) => x.getBoundingClientRect().bottom > top).dataset, at = await drawn(msg)
+          for (let n = 0; n < 8; n++) {
+            const by = Math.round((await drawn(msg)) - at)
+            if (by) off.push(`${msg}: ${by}`)
+          }
           el.scrollTop -= 120
         }
         return { more: rows().length - was, off }
       })
+      await a.page.unroute(old)
       must(moved.more > 0, "older ones came in")
-      must(!moved.off.length, `nothing moved: ${moved.off}`)
+      must(!moved.off.length, `nothing moved: ${moved.off.join(", ")}`)
     })
   },
 })

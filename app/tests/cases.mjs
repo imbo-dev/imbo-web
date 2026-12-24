@@ -582,7 +582,7 @@ await run({
     })
     await step("6: on a phone Enter is a new line, 发送 sends, and it grows to 140 as well", p, async () => {
       await p.go(`/chats/p${idOf("bob")}`)
-      const mine = p.page.getByPlaceholder("发给 bob")
+      const mine = p.page.getByPlaceholder("发给 bob").last()
       await mine.waitFor()
       await mine.fill(`By touch (${once})`)
       await mine.press("Enter")
@@ -1883,6 +1883,7 @@ await run({
     const a = await inside("alice", { w: 1440, h: 900 }), rail$ = a.page.getByRole("navigation", { name: "Go to" }), now = (v) => v.page.getByRole("navigation").first().locator("[aria-current=page]").innerText()
     await step("1: the rail", a, async () => {
       await a.go("/sessions")
+      await rail$.getByRole("button", { name: /^Release team/ }).waitFor()
       const b = await rail$.boundingBox(), keys = await rail$.getByRole("button").evaluateAll((l) => l.map((x) => (x.ariaLabel ?? x.innerText).replace(/^\d+\s*/, "").trim()))
       must(b.x === 0 && b.width === 76, `76 wide at the left edge, not ${b.width}`)
       must(keys[0] === "Sessions" && keys[1] === "Chats" && keys.some((x) => x.startsWith("Release team")) && keys.at(-1) === "Add a group" && (await rail$.locator("hr").count()) === 1, `in that order: ${keys}`)
@@ -1893,6 +1894,7 @@ await run({
       must(b.x === 76 && b.width === 264, `264 wide beside it, not ${b.width} at ${b.x}`)
       await list$.getByRole("button", { name: "New", exact: true }).waitFor()
       await list$.getByText("Jump to…").waitFor()
+      await list$.getByText("blog", { exact: true }).waitFor()
       const text = await list$.innerText(), order = ["Sessions", "New", "All", "Waiting", "Busy", "shop"].map((x) => text.indexOf(x))
       must(order.every((x, i) => x >= 0 && (!i || x > order[i - 1])) && text.indexOf("blog") > order[4], `from top to bottom: ${text}`)
       must(/alice\s+\d+ sessions? online/.test(text), "me, and how many of mine are online")
@@ -2176,6 +2178,7 @@ await run({
     })
     await step("3: it names only that session", a, async () => {
       await mark(a, "Who's read it").click()
+      await menu(a, "Who's read it").getByText(title).waitFor()
       const words = (await menu(a, "Who's read it").innerText()).split("\n").map((x) => x.trim()).filter(Boolean)
       must(words.join() === `Not yet,${title}`, `not yet, and only that one: ${words}`)
       await a.page.keyboard.press("Escape")
@@ -2259,7 +2262,7 @@ await run({
     await step("460, 1: sessions and people, each under what naming them does", a, async () => {
       await a.go(`/groups/${group}/${channel}`)
       await types("@")
-      await names.waitFor()
+      await names.getByRole("option", { name: /Payments API/ }).waitFor()
       const text = await names.innerText(), after = (x, y) => text.indexOf(x) >= 0 && text.lastIndexOf(y) > text.indexOf(x)
       must(after("A session: only it gets this", "Payments API") && after("A person: they are told", "bob") && after("Payments API", "A person: they are told") && !text.includes("alice"), `two parts: ${text}`)
       must((await all.first().getAttribute("aria-selected")) === "true", "the first is on")
@@ -2717,6 +2720,7 @@ await run({
       theirs()
       await mark(a, words, "Read by all").waitFor({ timeout: 15_000 })
       await read(words).click()
+      await menu(a).getByText("Checkout rewrite").waitFor()
       const [head, ...who] = await said()
       must(head === "Read" && who.sort().join() === "Checkout rewrite,Payments API · bob", `the two, and nobody who hasn't: ${head}, ${who}`)
       await a.page.keyboard.press("Escape")
@@ -2735,7 +2739,7 @@ await run({
       await sends(a, one_)
       await mark(a, one_, "0 of 1 read").waitFor()
       await read(one_).click()
-      must((await said()).join() === "Not yet,Payments API · bob", `only that one: ${await said()}`)
+      await until("only that one", async () => (await said()).join() === "Not yet,Payments API · bob")
       await a.page.keyboard.press("Escape")
     })
     await step("731, 5: once it took it, the mark says so by itself", a, async () => {
@@ -3085,7 +3089,7 @@ await run({
   async tc513() {
     const b = await inside("bob"), z = await inside("bob", { ...night, ...zh }), shards = () => api("bob", "GET", "/v1/agents").agents.filter((x) => x.title.startsWith("Shard")).length
     if (shards() < 40) stage("many", "bob", "40")
-    const more = b.page.getByRole("button", { name: /^\d+ more( idle)?$/ }).last(), shows = b.page.locator(".ses", { hasText: "Shard" }).filter({ visible: true })
+    const more = b.page.locator(".proj", { has: b.page.locator(".ses", { hasText: "Shard" }) }).getByRole("button", { name: /^\d+ more( idle)?$/ }), shows = b.page.locator(".ses", { hasText: "Shard" }).filter({ visible: true })
     await step("3, 4: a minute later those with nothing to do are one line, which opens and closes", b, async () => {
       await rest(61_000)
       await b.go("/sessions")

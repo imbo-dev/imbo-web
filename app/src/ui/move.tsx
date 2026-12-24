@@ -200,6 +200,9 @@ function settle({ dev, skin: tone, wide, flip, rows, grow, there, end, tops }: L
       continue
     }
     const n = at(e), y = r.y - n.y
+    // Older messages came in over it, and who said it went from its top: its words stand where they did.
+    const up = e.previousElementSibling as HTMLElement | null
+    if (e.dataset.msg && up && !flip.has(up) && Math.abs(y + r.h - n.h) < 1) continue
     // Another width is the text folding with the window: that goes with the window, not by sliding.
     if (Math.abs(y) > 1 && Math.abs(r.w - n.w) < 1) {
       slides.add(e.parentElement)

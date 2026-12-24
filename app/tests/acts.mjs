@@ -137,7 +137,8 @@ export async function chat(v, name) {
 }
 /** Whether all that moves has come to rest; what goes on for good, as a wait does, and what goes with the scrolling don't count. */
 export const still = (v) => v.page.evaluate(() => document.getAnimations().every((a) => a.timeline !== document.timeline || a.playState !== "running" || a.effect.getComputedTiming().endTime === Infinity))
-export const attach = (v, ...files) => v.page.locator('.comp input[type="file"]').setInputFiles(files)
+/** Not that of the page that is still going. */
+export const attach = (v, ...files) => v.page.locator('.comp input[type="file"]:not([inert] input)').setInputFiles(files)
 /** `n` lines, more than 12 of which are measured; over 16 fold. */
 export const lines = (name, n) => [`${name} (${once})`, ...Array.from({ length: n - 1 }, (_, i) => `${name} ${i + 2} of ${once}`)].join("\n")
 export const clip = (v) => v.page.evaluate(() => navigator.clipboard.readText())
@@ -310,15 +311,25 @@ export const dragged = (v, ...names) =>
     for (const name of names) d.items.add(new File(["Four refunds failed."], name, { type: "text/plain" }))
     return d
   }, names)
-/** Selects words of a message with the mouse's own means. */
-export const selects = (m, words) =>
-  m.locator("p").first().evaluate((p, words) => {
-    const text = p.firstChild, from = text.data.indexOf(words), part = document.createRange()
-    part.setStart(text, from)
-    part.setEnd(text, from + words.length)
+/** Selects words of a message with the mouse: Firefox tells a selection that a script made from one that a hand did. */
+export async function selects(m, words) {
+  const p = m.locator("p").first(), { mouse } = m.page(), more = m.getByRole("button", { name: "Show more" })
+  if (await more.count()) {
+    await more.click()
+    await until("it is still", () => still({ page: m.page() }))
+  }
+  await p.scrollIntoViewIfNeeded()
+  const [from, to] = await p.evaluate((p, words) => {
     getSelection().removeAllRanges()
-    getSelection().addRange(part)
+    const text = p.firstChild, at = text.data.indexOf(words), part = document.createRange()
+    const side = (i, end) => (part.setStart(text, i), part.setEnd(text, i + 1), ((b) => [end ? b.right - 1 : b.left + 1, b.y + b.height / 2])(part.getBoundingClientRect()))
+    return [side(at), side(at + words.length - 1, true)]
   }, words)
+  await mouse.move(...from)
+  await mouse.down()
+  await mouse.move(...to, { steps: 4 })
+  await mouse.up()
+}
 /** Leaves 56 messages of carol's in General, which takes two minutes: a chat takes 30 in one. */
 export async function past() {
   const { main } = kept(), said = () => api("alice", "GET", `/v1/conversations/${main}/messages?limit=100`).messages.filter((m) => m.body.startsWith("Past ")).length

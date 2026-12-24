@@ -1,3 +1,6 @@
+/** The words that are selected. Firefox says there are none when a pointer selected them on a page that can't be selected around them. */
+export const wordsIn = (sel: Selection) => sel.toString() || sel.getRangeAt(0).toString()
+
 /** What a line starts with that isn't drawn as text, the address of a link, and the marks around words. */
 const MARKS = /^[ \t]*(?:[-*+>]|\d+[.)]|#+)(?: \[[ xX]\])?[ \t]+|\]\([^)\s]*\)|[\s*_~`|\\[\]:-]/my
 /** The stretch of `body` that reads as `shown` once it's drawn: what's selected across bold words or a link is without their marks. */

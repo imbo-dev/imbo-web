@@ -184,9 +184,7 @@ export async function tool(v, words, name) {
   // The messages may still be on their way to where they stay, and leave the pointer beside the line.
   for (let i = 0; i < 20; i++) {
     await line.hover()
-    if (await key.click({ timeout: 300 }).then(() => true, () => false)) return
-    // It was pressed, and what came of it took longer than that to draw.
-    if (!(await key.count())) return
+    if (await key.click({ trial: true, timeout: 300 }).then(() => true, () => false)) break
   }
   await key.click()
 }

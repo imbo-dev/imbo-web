@@ -156,7 +156,8 @@ export function Thread({ s, u, sub, dev, slim, says, branches, empty, foot }: { 
   if (known === undefined && thread) setKnown(newest)
 
   /** It stands at its end; or else on a message at its top, and where that was, for what comes in or changes over it. */
-  const at = useRef({ end: true, top: 0, on: undefined as { id?: string; at: number } | undefined, first: undefined as number | undefined, high: 0, wide: 0, picking: false, placed: undefined as number | undefined })
+  const at = useRef({ end: true, top: 0, on: undefined as { id?: string; at: number; low: number } | undefined, first: undefined as number | undefined, high: 0, wide: 0, picking: false, placed: undefined as number | undefined })
+  const stand = (row?: HTMLElement) => void (at.current.on = row && { id: row.dataset.msg, at: row.offsetTop, low: row.offsetTop + row.offsetHeight })
   const pin = () => {
     const el = box.current!, rows = el.querySelectorAll<HTMLElement>("[data-msg]")
     let lo = 0, hi = rows.length
@@ -165,14 +166,27 @@ export function Thread({ s, u, sub, dev, slim, says, branches, empty, foot }: { 
       if (rows[mid].offsetTop + rows[mid].offsetHeight > el.scrollTop) hi = mid
       else lo = mid + 1
     }
-    at.current.on = rows[lo] && { id: rows[lo].dataset.msg, at: rows[lo].offsetTop }
+    stand(rows[lo])
   }
   /** What shows stays where it is as what is over it changes: a browser that does so by itself (web.css: not here) is off now and then. */
   const hold = (up = 0) => {
-    const el = box.current!, { on } = at.current, row = on && el.querySelector<HTMLElement>(`[data-msg="${on.id}"]`)
+    const el = box.current
+    // Told of a size once more as it goes.
+    if (!el) return
+    const { on } = at.current, row = on && el.querySelector<HTMLElement>(`[data-msg="${on.id}"]`)
     const by = (row ? row.offsetTop - on.at : 0) + up
     if (by) el.scrollTop += by
     pin()
+  }
+  /**
+   * Older ones came in over it. By its lower edge: who said it is written over the first of them now. And it is what the
+   * thread stands on until the next scroll: one of those that came may be over it in sight, and fold only after this.
+   */
+  const under = () => {
+    const el = box.current!, { on } = at.current, row = on && el.querySelector<HTMLElement>(`[data-msg="${on.id}"]`)
+    if (!row) return pin()
+    el.scrollTop += row.offsetTop + row.offsetHeight - on.low
+    stand(row)
   }
   // Something long in it is opened to be read from its start: it grows down from there, though the thread stood at its end.
   // Folded again, its key stays where it was pressed as the box closes up, and what is under it comes up to it.
@@ -198,7 +212,7 @@ export function Thread({ s, u, sub, dev, slim, says, branches, empty, foot }: { 
       fit(el, true)
       el.classList.remove("is-fitting")
     }
-    if (was.first !== undefined && first !== undefined && first < was.first) hold()
+    if (was.first !== undefined && first !== undefined && first < was.first) under()
     was.first = first
   })
   // As it opens: on what is unread, or on the newest.
