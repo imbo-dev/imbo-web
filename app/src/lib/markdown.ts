@@ -6,6 +6,11 @@ import { Reader } from "./reader"
 
 const read = new Map<string, Token[]>()
 const KEPT = 400
+/** Nothing but code: it is drawn by itself, without a bubble. */
+export const onlyCode = (body: string) => /^\s*(```|~~~)/.test(body) && blocksOf(body).every((b) => b.type === "code" || b.type === "space")
+/** How many lines of code it has. */
+export const codeLines = (body: string) => blocksOf(body).reduce((n, b) => (b.type === "code" ? n + (b as Tokens.Code).text.split("\n").length : n), 0)
+
 /**
  * The message's blocks: paragraphs, headings, lists, quotes, code, tables and rules. A line break in a paragraph stays one.
  * `names`: whom it names; each @ and name of theirs in its words is a token of its own, `mention`.
@@ -69,10 +74,17 @@ export function plain(body: string, limit = 160): string {
   return [...out.join("").replace(/\s+/g, " ").trim()].slice(0, limit).join("")
 }
 const ENDS = new Set(["paragraph", "heading", "blockquote", "code"])
-/** What a reply shows of what it answers. A part taken from across bold words has only one side of their marks: that isn't shown. */
+/** A mark that opens or closes code, in words whose line breaks are spaces. */
+const FENCE = /(?:^| )(?:`{3,}|~{3,})[^\s`~]*(?= |$)/
+/**
+ * What a reply shows of what it answers. The server has the start of it on one line, which may end before its code does:
+ * every second piece between the marks is code, shown as it is. A part taken from across bold words has only one side of
+ * their marks: that isn't shown.
+ */
 export function quoted(q: { text?: string; preview?: string }) {
-  const line = plain(q.text ?? q.preview ?? "")
-  return line.split("**").length % 2 ? line : line.replace("**", "")
+  const words = q.text ?? q.preview ?? "", pieces = words.includes("\n") ? [words] : words.split(FENCE)
+  const said = (line: string) => (line.split("**").length % 2 ? line : line.replace("**", ""))
+  return pieces.map((x, i) => (i % 2 ? x.replace(/\s+/g, " ").trim() : said(plain(x)))).filter(Boolean).join(" ")
 }
 
 /**

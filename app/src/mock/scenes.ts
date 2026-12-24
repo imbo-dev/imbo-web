@@ -119,6 +119,21 @@ const linkOf = (id: number, group: number, by: "me" | "zhou", left: number, join
 }
 const set = (...part: string[]) => ["/settings", ...part].join("/")
 
+/** What is only code stands without a bubble: these alone are in the chat with a session. `re`: which of them it answers. */
+const block = (name: string, ...lines: string[]) => [`\`\`\`${name}`, ...lines, "```"].join("\n")
+const HERO = block("tsx ProductHero.tsx", "<Image", "  src={cover}", '  sizes="(max-width: 640px) 100vw, 640px"', "  priority", "/>"), SEED = block("ts seed.ts", 'const order = { customer_id: "c_208", total: 86.5 }')
+const ORDER = block("diff orders.ts", "  type Order = {", "-   user_id: string", "+   customer_id: string", "    total: number", "  }"), DUMP = block("sh", "pg_dump shop_staging \\", "  --table orders > orders.sql")
+const LONG = block("ts refund.ts", "export async function backfill(day: string) {", "  const rows = await bank.refunds(day)", "  const ours = await db.refunds.on(day)", "  const late = rows.filter((r) => !ours.has(r.no))", "  for (const r of late) {", "    await db.refunds.update({", "      no: r.no,", '      state: "done",', "      paidAt: r.at,", '      source: "bank",', "    })", '    await audit.log("refund.backfill", r.no)', "  }", "  return { day, fixed: late.length }", "}", "", 'await backfill("2026-12-21")', 'await backfill("2026-12-22")')
+const bare = (...list: [from: "me" | "it", time: string, body: string, re?: number][]): Scene => ({
+  path: "/sessions/checkout",
+  before: (w) => {
+    const its = w.messages.filter((m) => [m.from.agent?.id, m.to?.id].includes("checkout") && m.conversation.kind === "direct"), of = (from: string) => its.find((m) => !m.from.agent === (from === "me"))!
+    const now = list.map(([from, time, body], i) => ({ ...of(from), id: 1900 + i, body, created_at: at(time), files: [], mentions: [], quote: undefined, receipts: from === "me" ? { read: 1, total: 1 } : undefined }) as World["messages"][number])
+    for (const [i, [, , , re]] of list.entries()) if (re !== undefined) now[i].quote = { id: now[re].id, from_name: list[re][0] === "me" ? PEOPLE.me.name : "结账页改版", preview: now[re].body.replaceAll("\n", " ").slice(0, 80) }
+    w.messages = [...w.messages.filter((m) => !its.includes(m)), ...now]
+  },
+})
+
 /** A new account: nobody and nothing yet. */
 function fresh(w: World) {
   w.chats = []
@@ -147,6 +162,10 @@ const SCENES: Record<string, Scene> = {
     before: () => keepLater(canary, "@billing 先恢复回调，数据在附件里。"),
     after: (w) => (replyTo(canary, message(w, 10)), attach(canary, [new File(["x".repeat(2150)], "灰度观察-1408.md"), new File(["x".repeat(38000)], "错误率.csv")])),
   },
+  "bare-quote": bare(["me", "14:01", "头图那段改成什么样了？直接贴代码。"], ["it", "14:02", HERO, 0], ["me", "14:06", SEED, 1]),
+  "bare-two": bare(["me", "14:01", "字段改名那处，和导表的命令，都贴给我。"], ["it", "14:02", ORDER], ["it", "14:02", DUMP], ["me", "14:06", SEED], ["me", "14:07", block("sh", "pnpm test orders")]),
+  "bare-mix": bare(["me", "14:01", "把字段改名那处贴给我。"], ["it", "14:02", `只有这一处，旧名字周五停用：\n${ORDER}`], ["me", "14:06", `照这个补一条数据：\n${SEED}`]),
+  "bare-long": bare(["me", "14:01", "补记那段写成什么样？直接贴代码。"], ["it", "14:04", LONG], ["me", "14:06", "可以，先在预发跑。"]),
   image: { path: CANARY, after: (w) => setUi({ view: { files: message(w, 8).files, i: 0 } }) },
   doc: { path: CANARY, after: (w) => setUi({ view: { files: message(w, 1).files, i: 0 } }) },
   offline: { path: "/sessions/refund", after: (w) => ((w.net = "busy"), send("a:refund", "refund", "顺便把上周的也对一遍。"), void setTimeout(() => ((w.net = "down"), hear(false), send("a:refund", "refund", "按银行时间补记。")), 500)) },

@@ -26,7 +26,7 @@ import { ForwardCard } from "@/forward/card"
 import { t } from "@/i18n"
 import { widthOf } from "@/lib/chars"
 import { clock, dateTime } from "@/lib/format"
-import { plain, quoted } from "@/lib/markdown"
+import { codeLines, onlyCode, plain, quoted } from "@/lib/markdown"
 import { groupPath, navigate, personPath, sessionPath } from "@/lib/router"
 import { Copied, Read, Tick } from "@/ui/bits"
 import { Avatar, Member, Name } from "@/ui/faces"
@@ -314,18 +314,31 @@ export type MsgProps = {
   says?: boolean
 }
 
+/** Code by itself is folded when it has more lines than this. */
+const LINES = 16
+/** Where folded code ends when a block of which not even two lines would show starts there: with the one before it. */
+function endOf(el: HTMLElement) {
+  const blocks = [...el.children] as HTMLElement[], from = blocks[0].offsetTop, max = parseFloat(getComputedStyle(el).maxHeight)
+  const foot = (x: HTMLElement) => x.offsetTop + x.offsetHeight - from
+  const at = blocks.findIndex((x) => foot(x) > max), lines = blocks[at]?.querySelectorAll<HTMLElement>("pre > span")
+  return at > 0 && foot(lines[Math.min(lines.length, 2) - 1]) > max ? foot(blocks[at - 1]) : undefined
+}
+
 const Row = ({ s, m, k, kind, dev, first, last, out, slim, still, picked, going, seen, whole, quoted, mark, hit, lit, fresh, branches, says }: MsgProps) => {
   const row = useRef<HTMLDivElement>(null), inner = useRef<HTMLDivElement>(null)
   const side = sideOf(s, m, k), mine = isMe(s, m.from.account_id)
   const head = first ? headOf(s, m, k) : undefined
   const body = wordsOf(m), names = m.mentions.flatMap((x) => x.name || [])
-  const said = !!body || !!m.quote
+  // Only code, pictures, videos, files or a record: they stand by themselves, what they answer above them and the time below.
+  const code = onlyCode(body), cards = (m.files.length > 0 || !!m.forward) && readable(m), extra = code || cards
+  const said = !code && (!!body || (!!m.quote && !cards))
   const topic = still || k !== `c:${m.conversation.id}` ? undefined : m.topic
   const fail = out && failureOf(s, k, out)
   const picking = picked !== undefined
 
-  // Text taller than 16 lines shows its start until asked for the rest (RULE-034). Only what could be that long is measured.
-  const could = !still && (body.length > 300 || (body.match(/\n/g)?.length ?? 0) > 12)
+  // Text taller than 16 lines shows its start until asked for the rest (RULE-034), and so does code by itself with more
+  // lines than that (RULE-BARE-001). Only what could be that tall is measured.
+  const could = !still && !code && (body.length > 300 || (body.match(/\n/g)?.length ?? 0) > 12)
   const [tall, setTall] = useState(false)
   useLayoutEffect(() => {
     const el = inner.current
@@ -339,7 +352,9 @@ const Row = ({ s, m, k, kind, dev, first, last, out, slim, still, picked, going,
     style.width = width
     if (gap) gap.style.display = ""
   }, [could, body])
-  const long = tall && could
+  const long = code ? !still && codeLines(body) > LINES : tall && could, folded = long && !whole
+  const [end, setEnd] = useState<number>()
+  useLayoutEffect(() => setEnd(folded && code ? endOf(inner.current!) : undefined), [folded, code, body])
 
   // What others said has a mark only until my sessions have read it; its place then stays, so nothing moves.
   const counted = !still && !!m.receipts && (mine || m.receipts.read < m.receipts.total)
@@ -364,7 +379,7 @@ const Row = ({ s, m, k, kind, dev, first, last, out, slim, still, picked, going,
       )
     ) : null
 
-  const extra = (m.files.length > 0 || !!m.forward) && readable(m), under = extra || !!topic
+  const under = extra || !!topic
   const inLine = !long && !!m.body && endsInWords(body, names)
   // Its width was fitted to what was in it (thread.tsx): something else in it, it is fitted again.
   useLayoutEffect(() => {
@@ -379,6 +394,19 @@ const Row = ({ s, m, k, kind, dev, first, last, out, slim, still, picked, going,
       {clock(m.created_at)}
       {state}
     </time>
+  )
+  const quote = m.quote && <Quote q={m.quote} who={quoted} onOpen={still || out ? undefined : () => jump(k, m.quote!.id)} />
+  const more = long && (
+    <button type="button" className="more focus-ring" aria-expanded={!!whole} onClick={() => setUi((u) => ({ long: { ...u.long, [m.id]: !whole } }))}>
+      {whole ? t("Show less") : t("Show more")}
+    </button>
+  )
+  const words = (
+    <div ref={inner} className={`${code ? "code-long" : ""} ${folded ? "is-long" : ""}`} style={end === undefined ? undefined : { maxHeight: end }} data-grow={long ? String(!!whole) : undefined}>
+      {!code && quote}
+      {!!body && <Text body={body} names={names} mark={mark} gap={inLine} />}
+      {!code && more}
+    </div>
   )
   const tools = !still && dev === "d" && (out ? !!fail || waits : true) && <Tools s={s} m={m} k={k} kind={kind} slim={slim} branches={branches} says={says} out={out} box={inner} />
   const face = kind !== "s" && (
@@ -421,15 +449,7 @@ const Row = ({ s, m, k, kind, dev, first, last, out, slim, still, picked, going,
           <div className="m-line">
             <div className={`bubble is-${side === "other" ? "x" : side} ${first ? "" : "is-join-top"} ${last && !under ? "is-tail" : "is-join-bottom"} ${state ? "has-mark" : ""}`}>
               {head && <Who h={head} />}
-              <div ref={inner} className={long && !whole && !still ? "is-long" : ""} data-grow={long ? String(!!whole) : undefined}>
-                {m.quote && <Quote q={m.quote} who={quoted} onOpen={still || out ? undefined : () => jump(k, m.quote!.id)} />}
-                {!!body && <Text body={body} names={names} mark={mark} gap={inLine} />}
-                {long && (
-                  <button type="button" className="more focus-ring" aria-expanded={!!whole} onClick={() => setUi((u) => ({ long: { ...u.long, [m.id]: !whole } }))}>
-                    {whole ? t("Show less") : t("Show more")}
-                  </button>
-                )}
-              </div>
+              {words}
               {time}
             </div>
             {fail && <Again {...fail.again} />}
@@ -439,18 +459,21 @@ const Row = ({ s, m, k, kind, dev, first, last, out, slim, still, picked, going,
         )}
         {extra && (
           <div className="m-line">
-            <div className="m-extra">
+            <div className={said ? "m-extra" : "m-cards"}>
+              {!said && quote}
+              {code && words}
               {m.forward && <ForwardCard s={s} m={m} dev={dev} still={still} time={said ? undefined : time} />}
               <Files files={m.files} still={still} />
+              {!said && (!m.forward || (code && long)) && (
+                <div className="m-foot">
+                  {code && more}
+                  {!m.forward && time}
+                </div>
+              )}
             </div>
             {!said && fail && <Again {...fail.again} />}
             {!said && seen && <SeenBy m={m} />}
             {!said && tools}
-          </div>
-        )}
-        {!said && !m.forward && (
-          <div className="m-after">
-            {time}
           </div>
         )}
         {fail && <small className="why">{fail.why}</small>}

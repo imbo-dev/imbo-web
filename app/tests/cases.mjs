@@ -968,6 +968,121 @@ await run({
     })
   },
 
+  async bare() {
+    const fence = "```", code = (name, ...lines) => [`${fence}ts ${name}`, ...lines, fence].join("\n")
+    const long = (tag) => code(`long-${tag}.ts`, `// long ${tag}, and a line that is wider than any bubble, ${"on and on ".repeat(8)}`, ...Array.from({ length: 24 }, (_, i) => `const row${i} = await read(${i})`))
+    for (const [name, how] of [["on a wide screen", {}], ["on a phone", { ...hand, dark: true }]]) {
+      const v = await inside("alice", how), tag = `${how.touch ? "p" : "d"}${once}`, box_ = (x) => x.boundingBox()
+      const asked = `Paste it (${tag})`, near = (x, y, what) => must(Math.abs(x - y) <= 1, `${what}: ${x} and ${y}`)
+      /** The time is under the card, at its right edge, and nothing of a bubble is around them. */
+      const plain = async (m, card) => {
+        let c, t
+        await until("the time is 4 under the card and ends where it does", async () => {
+          c = await box_(card)
+          t = await box_(m.locator(".m-foot"))
+          return Math.abs(t.x + t.width - c.x - c.width) <= 1 && Math.abs(t.y - c.y - c.height - 4) <= 1
+        })
+        const blocks = await Promise.all((await m.locator(".code").all()).map(box_))
+        if (blocks.length) near(Math.max(...blocks.map((x) => x.x + x.width)), c.x + c.width, "it is as wide as the widest of its blocks")
+        await none(m.locator(".bubble"))
+        return c
+      }
+      await step(`1, ${name}: only code has no bubble, its time is under it; blocks of one message are 4 apart, messages 8`, v, async () => {
+        stage("say", "bob", "alice", asked)
+        stage("say", "bob", "alice", code(`one-${tag}.ts`, `// one ${tag}`, "const a = 1"))
+        stage("say", "bob", "alice", `${code(`two-${tag}.ts`, `// two ${tag}`, "const b = 2")}\n\n${code("sh", "pnpm test")}`)
+        await chat(v, "bob")
+        const one_ = msg(v, `one ${tag}`), two = msg(v, `two ${tag}`), blocks = two.locator(".code")
+        await two.waitFor()
+        await still(v)
+        await plain(one_, one_.locator(".code"))
+        await plain(two, two.locator(".code-long"))
+        const [x, y] = [await box_(blocks.nth(0)), await box_(blocks.nth(1))]
+        near(y.y, x.y + x.height + 4, "its blocks are 4 apart")
+        near(await box_(two).then((b) => b.y), await box_(one_).then((b) => b.y + b.height + 8), "the next message is 8 under it")
+      })
+      await step(`2, ${name}: words and code stay in one bubble`, v, async () => {
+        const m = `Try this (${tag})\n${code("mixed.ts", "const c = 3")}`
+        stage("say", "bob", "alice", m)
+        await msg(v, `Try this (${tag})`).locator(".bubble .code").waitFor()
+        await none(msg(v, `Try this (${tag})`).locator(".m-foot"))
+      })
+      await step(`3, ${name}: long code is folded, "Show more" is on the line of its time`, v, async () => {
+        stage("say", "bob", "alice", long(tag))
+        const m = msg(v, `long ${tag}`), card = m.locator(".code-long"), more = m.getByRole("button", { name: "Show more" }), less = m.getByRole("button", { name: "Show less" })
+        await more.waitFor()
+        near((await box_(card)).height, 262, "how much of it shows")
+        await plain(m, card)
+        const [k, t] = [await box_(more), await box_(m.locator(".m-foot time"))]
+        must(k.x + k.width < t.x && Math.abs(k.y + k.height / 2 - t.y - t.height / 2) <= 2, "they are on one line")
+        await v.snap(`bare-long-${tag[0]}`)
+        await more.click()
+        await until("all of it shows", async () => (await box_(card)).height > 400)
+        await plain(m, card)
+        await less.click()
+        await until("it is folded again", async () => Math.round((await box_(card)).height) === 262)
+      })
+      await step(`3, ${name}: 16 lines are not folded; what no two lines of would show starts under the fold`, v, async () => {
+        const some = (n, what) => Array.from({ length: n }, (_, i) => `const ${what}${i} = ${i}`)
+        stage("say", "bob", "alice", code(`all-${tag}.ts`, ...some(16, `all${tag}`)))
+        stage("say", "bob", "alice", `${code(`up-${tag}.ts`, ...some(8, `up${tag}`))}\n\n${code(`down-${tag}.ts`, ...some(12, `down${tag}`))}`)
+        const all = msg(v, `all${tag}0`), two = msg(v, `up${tag}0`), more = two.getByRole("button", { name: "Show more" })
+        await more.waitFor()
+        await none(all.locator(".more"))
+        must((await box_(all.locator(".code"))).height > 330, "all of its lines show")
+        await until("it ends with the block before", () => two.locator(".code-long").evaluate((el) => Math.abs(el.getBoundingClientRect().bottom - el.firstElementChild.getBoundingClientRect().bottom) <= 1))
+        await plain(two, two.locator(".code-long"))
+        await more.click()
+        await until("both show", async () => (await box_(two.locator(".code-long"))).height > 400)
+      })
+      await step(`4, ${name}: an answer that is only code has what it answers over it, at its left edge`, v, async () => {
+        if (how.touch) {
+          const f = await finger(v)
+          await msg(v, asked).scrollIntoViewIfNeeded()
+          await f.holds(msg(v, asked).locator(".bubble"), v.sheet().getByRole("button", { name: "Reply", exact: true }))
+          await v.sheet().getByRole("button", { name: "Reply", exact: true }).click()
+        } else await tool(v, asked, "Reply")
+        await v.page.locator(".comp .re").waitFor()
+        await box(v).fill(code(`mine-${tag}.ts`, `// mine ${tag}`, `const order = { total: 86.5, why: "${"far ".repeat(20)}" }`))
+        await press(v, "Send").click()
+        const m = stored(v, `mine ${tag}`), card = m.locator(".code"), quote = m.locator(".quote")
+        await m.waitFor()
+        await until("it has come to rest", () => still(v))
+        const c = await plain(m, card), q = await box_(quote)
+        near(q.x, c.x, "they start at the same edge")
+        near(c.y, q.y + q.height + 6, "it is 6 over the card")
+        near((await box_(m.locator(".m-body"))).x + (await box_(m.locator(".m-body"))).width, c.x + c.width, "mine is at the right")
+        await v.snap(`bare-quote-${tag[0]}`)
+        await quote.click()
+        await v.page.locator(".m.is-lit", { hasText: asked }).waitFor()
+      })
+      await step(`5, ${name}: a picture and a file have no bubble either`, v, async () => {
+        await attach(v, file(`shot-${tag}.png`, await picture(v, "#4a7")))
+        await press(v, "Send").click()
+        const shot = v.page.locator('.m[data-msg]:not([data-msg^="-"])', { has: v.page.getByRole("button", { name: `shot-${tag}.png` }) }).last()
+        await shot.locator("img").waitFor()
+        await attach(v, file(`notes-${tag}.md`, "# Notes\n"))
+        await press(v, "Send").click()
+        const doc = stored(v, `notes-${tag}.md`)
+        await doc.waitFor()
+        await until("it has come to rest", () => still(v))
+        await plain(shot, shot.locator(".shot"))
+        await plain(doc, doc.locator(".filecard"))
+        await v.snap(`bare-files-${tag[0]}`)
+      })
+      await step(`6, ${name}: one that is jumped to is framed at its card`, v, async () => {
+        if (how.touch) return
+        await tool(v, `mine ${tag}`, "Reply")
+        await v.page.locator(".comp .re").waitFor()
+        await sends(v, `About that (${tag})`)
+        await msg(v, `About that (${tag})`).locator(".quote").click()
+        const m = v.page.locator(".m.is-lit", { has: v.page.locator(".code") }).last()
+        await m.waitFor()
+        await until("the card is framed", () => m.locator(".code").evaluate((e) => getComputedStyle(e).outlineStyle === "solid"))
+      })
+    }
+  },
+
   async folds() {
     for (const [name, how] of [["on a wide screen", {}], ["on a phone", hand]]) {
       const a = await inside("alice", how), side = a.page.locator(".dir")

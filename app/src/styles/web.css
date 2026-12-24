@@ -88,6 +88,11 @@
 .talk { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .m.is-lit .bubble, .m.is-lit .nod { animation: lit 1.6s .1s linear; } @keyframes lit { 0%, 60% { outline: 2px solid var(--semantic-color-action-primary); outline-offset: 2px; } 100% { outline: 2px solid transparent; outline-offset: 2px; } }
 .m-extra { display: grid; gap: 6px; justify-items: start; min-width: 0; } .m:is(.is-own, .is-agent) .m-extra { justify-items: end; }
+/* 只有代码的：几块各自摆着；跳到它、找到它时，框描在卡片上 */
+.code-long { max-width: min(100%, var(--bw, 500px)); display: grid; grid-auto-rows: max-content; gap: 4px; justify-items: inherit; } .code-long > .code { min-width: 120px; max-width: var(--bw, 500px); }
+.m.is-lit .m-cards > :not(.m-foot, .quote, .code-long), .m.is-lit .code-long > .code { border-radius: var(--semantic-radius-lg); animation: lit 1.6s .1s linear; } .m.is-hit .code-long > .code { outline: 2px solid #ffc400; outline-offset: -2px; }
+/* 存成图里没法左右滚：太宽的代码折行 */
+.shotcard .code pre { overflow: visible; white-space: pre-wrap; overflow-wrap: anywhere; } .shotcard .code pre > span { height: auto; }
 .m-after { display: flex; align-items: center; gap: 8px; min-height: 20px; } .m-after time { display: flex; align-items: center; gap: 3px; padding: 0 4px; font-size: var(--t-micro); line-height: 16px; font-variant-numeric: tabular-nums; color: var(--semantic-color-text-tertiary); } .m-after time :is(button, i) { position: relative; display: grid; } .m-after time .readmark { color: inherit; } .m:is(.is-own, .is-agent) .m-after { justify-content: flex-end; }
 .m-note { padding: 0 4px; font-size: var(--t-sub); color: var(--semantic-color-text-tertiary); } .m-who { display: grid; border-radius: 10px; }
 .quote span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; white-space: normal; }
@@ -220,4 +225,4 @@
 /* 倒计时少一位数，旁边那个键不挪 */
 .mail-more .link:first-child { min-width: 96px; text-align: start; font-variant-numeric: tabular-nums; } .mail-more:lang(en) .link:first-child { min-width: 128px; }
 /* 行太多的代码合成一整块，不再一行一格 */
-.code pre > span.is-whole { height: auto; }
+.code header { gap: 8px; } .code pre > span.is-whole { height: auto; }

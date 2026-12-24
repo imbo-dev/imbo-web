@@ -9,7 +9,7 @@ import type { Message } from "@/data/contract"
 import { dataOf, type State } from "@/data/store"
 import { t } from "@/i18n"
 import { longDate, sameDay, shortDate } from "@/lib/format"
-import { namesAt } from "@/lib/markdown"
+import { namesAt, onlyCode } from "@/lib/markdown"
 import { Done, Key, Switch } from "@/ui/bits"
 import { TalkFace, Tile } from "@/ui/faces"
 import { Line } from "@/ui/frame"
@@ -28,12 +28,13 @@ const AREA = 16_777_216
 const SIDE = 16_384
 const LINGER = 900
 
-/** A long message by its start, with how much isn't there. */
+/** A long message by its start, with how much isn't there; in one that is only code, as its last line. */
 function short(body: string) {
   const all = Array.from(body)
   if (all.length <= LONG) return body
   const start = all.slice(0, LONG).join(""), n = all.length - LONG
-  return `${start}…${(start.match(/^\s*```/gm)?.length ?? 0) % 2 ? "\n```" : ""}\n\n*${n === 1 ? t("1 more character not shown") : t("{n} more characters not shown", { n })}*`
+  const rest = n === 1 ? t("1 more character not shown") : t("{n} more characters not shown", { n }), open = (start.match(/^\s*```/gm)?.length ?? 0) % 2
+  return open && onlyCode(body) ? `${start}…\n\n${rest}\n\`\`\`` : `${start}…${open ? "\n```" : ""}\n\n*${rest}*`
 }
 /** Code, which keeps the @ it has. */
 const CODE = /(```[\s\S]*?(?:```|$)|`[^`\n]+`)/

@@ -14,7 +14,7 @@ registerHooks({
     return { format: "module", source: ts.transpileModule(readFileSync(new URL(url), "utf8"), { compilerOptions: { module: "esnext", target: "esnext" } }).outputText, shortCircuit: true }
   },
 })
-const { blocksOf, plain } = await import("../src/lib/markdown.ts"), { runsOf } = await import("../src/lib/highlight.ts")
+const { blocksOf, plain, quoted } = await import("../src/lib/markdown.ts"), { runsOf } = await import("../src/lib/highlight.ts")
 
 const inside = (tokens) => tokens.flatMap((tk) => [...(tk.tokens ?? []), ...(tk.items ?? [])])
 /** 套了几层：引用、列表、加粗、斜体、删除线，套在一起一共。 */
@@ -177,4 +177,15 @@ test("不管读的时候因为什么抛错，整条照原文", () => {
   } finally {
     Tokenizer.prototype.list = list
   }
+})
+
+test("回复一段代码，引用里看得到代码：服务端给的一行没到收尾也一样，语言名不算", () => {
+  const says = (preview, line) => assert.equal(quoted({ preview }), line)
+  says("```ts a.ts // x const y = `k` ```", "a.ts // x const y = `k`")
+  says("```ts a.ts // x const y =", "a.ts // x const y =")
+  says("Try **this**: ```sh pnpm  test -- *.mjs", "Try this: pnpm test -- *.mjs")
+  says("One ``` a * b * c ``` then *two*", "One a * b * c then two")
+  says("See `a` and ```b```", "See a and b")
+  says("half of **bold", "half of bold")
+  assert.equal(quoted({ text: "```ts\nconst y\n```\nand" }), "const y and")
 })
