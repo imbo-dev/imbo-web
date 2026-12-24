@@ -21,41 +21,46 @@ export const hear = (answered: boolean) => heard?.(answered)
 function refused(r: Response, json: unknown) {
   const p = c.problem.safeParse(json)
   const retry = Number(r.headers.get("retry-after")) || undefined
-  return new ApiError(r.status, p.success ? p.data.type : "unknown", (p.success && worded(p.data.type, p.data.detail ?? p.data.title)) || noAnswer(), retry, p.data?.reason, p.data?.attempts_left, p.data?.sessions)
+  // Answered, but by what stands in front of the server: the connection is fine.
+  return new ApiError(r.status, p.success ? p.data.type : "unknown", (p.success && worded(p.data.type, p.data.detail ?? p.data.title)) || t("The server didn't answer. Try again in a moment."), retry, p.data?.reason, p.data?.attempts_left, p.data?.sessions)
 }
-const lost = () => new ApiError(0, "network", noAnswer())
+/** `timeout`: it was on its way for `ANSWER_MS`, and the server may have done what it says. */
+const lost = (e?: unknown) => new ApiError(0, e instanceof DOMException && e.name === "TimeoutError" ? "timeout" : "network", noAnswer())
 
-/** How long what is asked for may take, to the end of the answer. */
-const ANSWER_MS = 20_000
+/** How long an answer may take, to its end; what carries a picture or a file takes as long as it takes. */
+const ANSWER_MS = 30_000
 /** All that a page can still be sending as it goes is 64 KB, or the browser sends none of it: a long message waits in the page's own box. */
 const SMALL = 2_000
 
+/** What came, and what is in it. A body cut off on the way is no answer, not a wrong one. */
+async function ask(path: string, how: RequestInit) {
+  try {
+    const r = await fetch(API + path, how)
+    const json: unknown = r.status === 204 ? undefined : await r.json().catch((e) => {
+      if (r.ok) throw e
+    })
+    return { r, json }
+  } catch (e) {
+    throw lost(e)
+  }
+}
+
 /** `body` goes as JSON, except a Blob (a picture or a file), which goes as is with its own type, or `headers` when given. */
 async function call<T extends z.ZodType>(schema: T, method: string, path: string, body?: unknown, headers?: Record<string, string>): Promise<z.infer<T>> {
-  let r: Response
   const raw = body instanceof Blob, sent = body === undefined || raw ? undefined : JSON.stringify(body)
-  try {
-    r = await fetch(API + path, {
-      method,
-      credentials: "include",
-      // What was just changed gets there though the page is reloaded or closed.
-      keepalive: method !== "GET" && !raw && (sent?.length ?? 0) < SMALL,
-      headers: { ...always(), ...(headers ?? (body === undefined ? {} : { "content-type": raw ? body.type : "application/json" })) },
-      body: raw ? body : sent,
-      signal: method === "GET" ? AbortSignal.timeout(ANSWER_MS) : undefined,
-    })
-  } catch {
-    hear(false)
-    throw lost()
+  const how: RequestInit = {
+    method,
+    credentials: "include",
+    // What was just changed gets there though the page is reloaded or closed.
+    keepalive: method !== "GET" && !raw && (sent?.length ?? 0) < SMALL,
+    headers: { ...always(), ...(headers ?? (body === undefined ? {} : { "content-type": raw ? body.type : "application/json" })) },
+    body: raw ? body : sent,
+    signal: raw ? undefined : AbortSignal.timeout(ANSWER_MS),
   }
-  let json: unknown
-  if (r.status !== 204)
-    try {
-      json = await r.json()
-    } catch {
-      // A body cut off on the way (the page navigated, the connection dropped) is no answer, not a wrong one.
-      if (r.ok) throw lost()
-    }
+  const { r, json } = await ask(path, how)
+    // Only asking can be done twice; both have the same time together.
+    .catch((e: ApiError) => (method === "GET" && e.type === "network" ? ask(path, how) : Promise.reject(e)))
+    .catch((e: ApiError) => (hear(false), Promise.reject(e)))
   // What stands in front of the server answers with these when the server itself doesn't.
   hear(![502, 503, 504].includes(r.status) || c.problem.safeParse(json).success)
   if (!r.ok) throw refused(r, json)

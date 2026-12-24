@@ -97,6 +97,7 @@ export const zh = {
   "{n} d ago": "{n} 天前",
   // errors
   "Imbo didn't answer. Check your connection and try again.": "Imbo 没有回应，检查一下网络再试。",
+  "The server didn't answer. Try again in a moment.": "服务器这会儿没答上来，过一会儿再试。",
   // validation
   "Enter an email address like name@example.com.": "请输入邮箱地址，例如 name@example.com。",
   "Enter a name.": "请输入名字。",

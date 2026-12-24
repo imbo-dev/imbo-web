@@ -3638,7 +3638,7 @@ await run({
       await v.sheet().getByText(`Renamed ${once}`).first().waitFor()
     })
   },
-  // About a minute and a half: what is waited for takes that long.
+  // About two and a half minutes: what is waited for takes that long.
   async slow() {
     const a = await inside("alice"), { agents } = kept(), id = agents["Release notes"], other = "Faster first screen", lists = /\/v1\/(conversations|agents|groups)(\?|$)/
     const ses = (name) => a.page.getByRole("region", { name: "Sessions", exact: true }).locator(".ses", { hasText: name }).first()
@@ -3658,9 +3658,9 @@ await run({
     const goes = async (to, wait) => (await a.page.goto("about:blank"), await rest(300), (ms = wait), (most = 0), (out = {}), await a.go(to))
     // With something unread it isn't folded away with the idle ones.
     stage("reply", other, `At first (${once})`)
-    await step("1: lists that take 15 seconds are there once they came", a, async () => {
-      await goes(`/sessions/${id}`, 15_000)
-      await ses(other).waitFor({ timeout: 25_000 })
+    await step("1: lists that take 25 seconds are there once they came", a, async () => {
+      await goes(`/sessions/${id}`, 25_000)
+      await ses(other).waitFor({ timeout: 35_000 })
       await a.page.locator(".rail-l .rail-g").first().waitFor({ timeout: 5000 })
       must(most === 1, `one of each is on its way at a time: ${most}`)
     })
@@ -3690,10 +3690,10 @@ await run({
       await does(a, "carol", "Unpin")
       await until("no more", async () => !(await first()) && !pins())
     })
-    await step("4: with no answer for 20 seconds it says so, until it is tried again", a, async () => {
+    await step("4: with no answer for 30 seconds it says so, until it is tried again", a, async () => {
       await goes("/sessions", 90_000)
       const says = a.page.getByRole("region", { name: "Sessions", exact: true }).getByText("Imbo didn't answer. Check your connection and try again.")
-      await says.waitFor({ timeout: 25_000 })
+      await says.waitFor({ timeout: 35_000 })
       for (const end = Date.now() + 12_000; Date.now() < end; await rest(100)) must(await says.isVisible(), "it goes on saying so")
       ms = 0
       await a.key("Try again", true).click()
@@ -3735,13 +3735,13 @@ await run({
       const me = /\/v1\/me$/, never = () => {}
       await a.page.route(me, never)
       await goes("/sessions", 0)
-      await a.page.getByText("Imbo didn't answer. Check your connection and try again.").waitFor({ timeout: 25_000 })
+      await a.page.getByText("Imbo didn't answer. Check your connection and try again.").waitFor({ timeout: 35_000 })
       await a.page.unroute(me, never)
       await a.key("Try again", true).click()
       await ses(other).waitFor({ timeout: 5000 })
     })
     await step("8: one lost at once as the page opens is asked for again before it says so", a, async () => {
-      const me = /\/v1\/me$/, says = a.page.getByText("Imbo didn't answer. Check your connection and try again.")
+      const me = /\/v1\/me$/, says = a.page.getByText("The server didn't answer. Try again in a moment.")
       let n = 0
       await a.page.route(me, (r) => (n++ ? r.continue() : r.fulfill({ status: 502, contentType: "text/html", body: "<h1>502 Bad Gateway</h1>" })))
       await goes("/sessions", 0)
@@ -3777,6 +3777,29 @@ await run({
       await gone(one, 15_000)
       must(most === 1, `one of each is on its way at a time: ${most}`)
       await a.page.unroute(others, holds)
+    })
+    await step("11: what is asked for and cut off on its way is asked for once more; cut off again, it says so at once", a, async () => {
+      const pages = /\/v1\/conversations\/\d+\/messages(\?|$)/, older = a.page.getByText("Couldn't load earlier messages. Tap to try again")
+      const up = () => log(a).evaluate((el) => (el.scrollTop = 0))
+      let n = 0, cuts = 1
+      // There is a page before the first, whatever has been said.
+      await a.page.route(pages, async (r) => {
+        if (r.request().url().includes("before=")) return ++n > cuts ? r.continue() : r.abort("connectionreset")
+        const was = await r.fetch()
+        await r.fulfill({ response: was, json: { ...(await was.json()), has_more: true } })
+      })
+      await goes("/chats", 0)
+      await chat(a, "bob")
+      await until("it is asked for twice", async () => (await up(), n === 2))
+      await rest(1500)
+      must(n === 2 && !(await older.count()), `asked ${n} times`)
+      n = 0
+      cuts = 9
+      await goes("/chats", 0)
+      await chat(a, "bob")
+      await until("it says so", async () => (await up(), await older.count()))
+      must(n === 2, `asked ${n} times`)
+      await a.page.unroute(pages)
     })
   },
   async plugged() {
