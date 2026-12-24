@@ -702,6 +702,8 @@ await run({
     })
     await step("424, 5: and so do the one for a group and a group's settings", p, async () => {
       await p.go(`/groups/${kept().group}`)
+      // With many groups the key is at the end of a list that goes on under the tabs.
+      await p.page.locator(".prail").evaluate((el) => el.scrollTo(0, el.scrollHeight))
       must((await from(p, () => p.key("Add a group").click())) > 100, "the first one from the right")
       await field(p, "Group name or ID").waitFor()
       await press(p, "Back").click()
