@@ -2,7 +2,7 @@
 // case's number, `tc362`, and a step says which of the case's it is. Each part puts back what it changed of alice's.
 import fs from "node:fs"
 import path from "node:path"
-import { agent, ALL, api, attach, box, channel, chat, clear, clip, codes, does, done, dragged, fakes, ffmpeg, field, file, finder, finds, finger, flat, found, friends, gone, group, groupMenu, hand, idOf, inside, inSight, LATE, leave, lines, list, log, looked, MESSAGES, msg, must, named, night, none, NONE, one, opens, past, pastes, person, picture, press, puts, rail, reach, refuses, row, seekbar, seeks, selects, sends, session, share, sideOf, sizeOf, small, still, stored, tmp, top, unfold, whole, zh } from "./acts.mjs"
+import { agent, ALL, api, attach, box, channel, chat, clear, clip, codes, does, done, dragged, fakes, far, ffmpeg, field, file, finder, finds, finger, flat, found, friends, gone, group, groupMenu, hand, idOf, inside, inSight, LATE, leave, lines, list, log, looked, MESSAGES, msg, must, named, night, none, NONE, one, opens, past, pastes, person, picture, press, puts, rail, reach, refuses, row, seekbar, seeks, selects, sends, session, share, sideOf, sizeOf, small, still, stored, tmp, top, unfold, whole, zh } from "./acts.mjs"
 import { at, chrome, expects, going, kept, L, once, rest, run, sees, stage, step, tool, tools, until, visit } from "./kit.mjs"
 
 /** A video the browser can't play; Safari plays what the others can't. */
@@ -3599,6 +3599,52 @@ await run({
       await whole(p, field(p, "Name"))
       await whole(p, p.sheet().getByRole("button", { name: "Save", exact: true }))
       await flat(p)
+    })
+  },
+
+  // ── What a page would miss, or lose ────────────────────────────────────────
+
+  async missed() {
+    const who = await person("miss"), it = await far(), v = await inside(who)
+    await step("changed elsewhere before the page could be told, it shows once it can", v, async () => {
+      it.live = 4000 * (process.env.PATIENCE ?? 1)
+      await v.page.goto(`${it.url}/settings/account`)
+      await v.sheet().getByText(named(who)).first().waitFor()
+      await v.page.waitForLoadState("networkidle")
+      must(!it.up, "it can't be told yet")
+      api(who, "PATCH", "/v1/me", { name: `Renamed ${once}` })
+      await until("it can be told", () => it.up, it.live)
+      await v.sheet().getByText(`Renamed ${once}`).first().waitFor()
+    })
+  },
+  async lost() {
+    const who = await person("lost"), [c, d] = ["Cello", "Drum"].map((x) => group(who, `${x} ${once}`)), it = await far()
+    const v = await inside(who), p = await inside(who, hand), mine = () => api(who, "GET", "/v1/groups").groups
+    const down = () => v.page.locator(".rail-l .rail-g").evaluateAll((l) => l.map((e) => e.ariaLabel.split(" ")[0]).join())
+    await step("a switch turned stays so, though the page is closed at once", p, async () => {
+      await p.page.goto(`${it.url}/groups/${c.id}/settings`)
+      const muted = (checked) => p.page.getByRole("switch", { name: "Mute the whole group", checked })
+      await muted(false).waitFor()
+      it.writes = 1500
+      await muted(false).click()
+      await muted(true).waitFor()
+      must(!mine().find((g) => g.id === c.id).muted, "the server doesn't have it yet")
+      await p.page.close()
+      await until("the server has it", () => mine().find((g) => g.id === c.id).muted)
+    })
+    await step("the order I put my groups in is kept, though the page is opened again at once", v, async () => {
+      it.writes = 0
+      await v.page.goto(`${it.url}/groups/${c.id}`)
+      await until("both are there", async () => (await down()) === "Cello,Drum")
+      await v.page.waitForLoadState("networkidle")
+      it.writes = 1500
+      await v.page.locator(`.rail-l .rail-g[aria-label^="${c.name}"]`).focus()
+      await v.page.keyboard.press("Alt+ArrowDown")
+      await until("it went down", async () => (await down()) === "Drum,Cello")
+      must(mine()[0].name === c.name, "the server doesn't have it yet")
+      await v.page.reload()
+      await until("the server has it", () => mine()[0].name === d.name)
+      await until("so has the page", async () => (await down()) === "Drum,Cello")
     })
   },
 

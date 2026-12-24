@@ -1449,8 +1449,11 @@ function doing({ agent_id, ...now }: Activity) {
 
 // The server says what changed as it happens; the polls below stay as a fallback.
 let live: (() => void) | undefined
+/** What the page began with is here, or didn't come. */
+let begun: Promise<unknown> = Promise.resolve()
 function connect() {
-  if (!live && state.account) live = api.events(changed, doing)
+  // All of it is asked for again when the first answers are here: asked twice at once, the first would count for nothing.
+  if (!live && state.account) live = api.events((change) => (change.area === "all" ? void begun.then(() => changed(change)) : changed(change)), doing)
 }
 function disconnect() {
   live?.()
@@ -1515,9 +1518,7 @@ function begin(account: Account, isNew = false) {
   drafts.clear()
   for (const [key, text] of Object.entries(written)) drafts.set(key as ThreadKey, text)
   set({ group, folded, spots: keptSpots(), removed, outbox: unsent(outbox), drafted: Object.fromEntries([...drafts].filter(([, text]) => text.trim())) })
-  for (const key of Object.keys(fetchers) as ListKey[]) load(key)
-  loadRequests()
-  loadPrograms()
+  begun = Promise.all([...(Object.keys(fetchers) as ListKey[]).map((key) => load(key)), loadRequests(), loadPrograms()])
   settled = undefined
   void wipe()
   startPolling()
