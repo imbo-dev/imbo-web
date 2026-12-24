@@ -8,6 +8,7 @@
 // was copied is read from what the page put on the clipboard, a finger is made of events and scrolls nothing, and a step that
 // takes more than that says SKIP. Only Chromium starts a video by itself, focuses a key that was clicked and has the touches of
 // `phone`; Firefox takes no file pasted by a script.
+// PATIENCE=3 waits three times as long for what doesn't come, on a computer that has other things to do.
 // What the pages logged as errors fails a run too. A step that fails leaves a picture and ends its part. Codes are read from
 // the server's log and never printed.
 import { execFileSync, spawn } from "node:child_process"
@@ -44,9 +45,10 @@ export function going(...args) {
   }
 }
 export const rest = (ms) => new Promise((r) => setTimeout(r, ms))
+const patience = Number(process.env.PATIENCE ?? 1)
 /** Waits until `look` gives something true. */
 export async function until(what, look, ms = 8000) {
-  for (const end = Date.now() + ms; Date.now() < end; await rest(100)) if (await look()) return
+  for (const end = Date.now() + ms * patience; Date.now() < end; await rest(100)) if (await look()) return
   throw new Error(`never: ${what}`)
 }
 const mails = (to) => [...fs.readFileSync(`${L}/server.log`, "utf8").matchAll(/mail-log-only code=(\d{6}) email=(\S+)$/gm)].filter((m) => m[2] === to)
@@ -63,6 +65,10 @@ export const kept = () => JSON.parse(fs.readFileSync(`${L}/stage.json`, "utf8"))
 
 const engine = process.env.ENGINE || "chromium"
 export const chrome = engine === "chromium"
+/** Files a script pastes: the browser hands the page none of them. */
+export const takes = () => {
+  if (engine === "firefox") throw new Unable("Firefox takes no file pasted by a script")
+}
 /** What only Chromium's own tools do: the step that asks for it is left out elsewhere. */
 export class Unable extends Error {}
 export const tools = (v) => {
@@ -96,7 +102,7 @@ export async function visit(who, { w = 1280, h = 800, touch = false, lang = "en-
   if (!chrome) await context.addInitScript(copies)
   context.on("request", (r) => r.url().includes("/v1/") && (paced[who] ??= []).push(Date.now()))
   const page = await context.newPage()
-  page.setDefaultTimeout(8000)
+  page.setDefaultTimeout(8000 * patience)
   // Each asks for a dozen things.
   for (const how of ["goto", "reload"]) {
     const load = page[how].bind(page)

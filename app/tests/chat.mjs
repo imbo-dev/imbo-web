@@ -3,7 +3,7 @@
 // and all of alice's sessions are one chat there: a new part that says a lot goes to one that is quiet.
 import fs from "node:fs"
 import { attach, box, chat, clip, does, ffmpeg, file, finder, finds, finger, found, inSight, leave, lines, list, log, msg, must, picture, row, seekbar, seeks, sends, still, stored } from "./acts.mjs"
-import { at, chrome, expects, kept, once, rest, run, sees, stage, step, tool, tools, until, visit } from "./kit.mjs"
+import { at, chrome, expects, kept, once, rest, run, sees, stage, step, takes, tool, tools, until, visit } from "./kit.mjs"
 
 await run({
   async words() {
@@ -143,6 +143,7 @@ await run({
       await view.getByRole("button", { name: "Close" }).click()
     })
     await step("a picture that is pasted goes too, without a word", a, async () => {
+      takes()
       const data = (await picture(a, "#c33")).toString("base64")
       await box(a).evaluate(
         (el, [name, data]) => {

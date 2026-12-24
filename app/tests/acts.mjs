@@ -3,7 +3,7 @@ import { execFileSync } from "node:child_process"
 import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
-import { at, chrome, kept, L, once, rest, stage, tools, until, visit } from "./kit.mjs"
+import { at, chrome, kept, L, once, rest, stage, takes, tools, until, visit } from "./kit.mjs"
 
 export const server = process.env.WEB_ORIGIN ?? "http://localhost:5190"
 export const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "imbo-web-"))
@@ -290,8 +290,9 @@ export const sideOf = (m) =>
     return a.left - b.left < b.right - a.right ? "left" : "right"
   })
 /** Pastes into the box, as the browser does: files by their names, and words. */
-export const pastes = (v, files, words) =>
-  box(v).evaluate(
+export function pastes(v, files, words) {
+  if (files.length) takes()
+  return box(v).evaluate(
     (el, [files, words]) => {
       const d = new DataTransfer()
       for (const [name, type, data] of files) d.items.add(new File([Uint8Array.from(atob(data), (c) => c.charCodeAt(0))], name, { type }))
@@ -301,6 +302,7 @@ export const pastes = (v, files, words) =>
     },
     [files, words],
   )
+}
 /** Files that are dragged; `where` is what they are over. */
 export const dragged = (v, ...names) =>
   v.page.evaluateHandle((names) => {
