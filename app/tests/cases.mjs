@@ -1757,6 +1757,7 @@ await run({
       must((await who.first().getAttribute("aria-pressed")) === "true", "its key is pressed in")
     })
     await step("2: who listens, which of mine don't, and the people; only mine have a switch", a, async () => {
+      await side.getByText("Release notes").waitFor()
       const text = await side.innerText(), after = (x, y) => text.indexOf(y) > text.indexOf(x) && text.indexOf(x) >= 0
       must(after("Listening", "Checkout rewrite") && after("Listening", "Payments API") && after("Not listening here", "Release notes") && ["alice", "bob", "carol"].every((x) => after("People", x)), `in three parts: ${text}`)
       const names = await side.getByRole("switch").evaluateAll((l) => l.map((x) => x.ariaLabel ?? x.textContent))
