@@ -18,6 +18,19 @@ const MOST = { "[": 1000, "`": 4000 }
 /** In a tag marked tries every way to share out a run of spaces, so one with this many isn't a tag. */
 const GAP = /\s{320}/
 
+/** How many marks may stand on one letter: hundreds of them reach over whoever is named above. Vietnamese has two, Hebrew and Arabic up to four. */
+const STACK = 4
+/** What a letter can carry: marks, and what nobody sees, which doesn't end the letter. */
+const CARRIED = /[\p{M}\u00AD\u061C\u115F\u1160\u180E\u200B-\u200F\u202A-\u202E\u2060-\u206F\u3164\uFEFF\uFFA0\u{E0000}-\u{E0FFF}]{5,}/gu
+/** The marks that aren't counted: nobody sees them (joiners, variants), or, in Tibetan, Burmese and Tai Tham, a letter often has more of them and they don't pile up. */
+const FREE = /[^\p{M}]|[\u034F\u180B-\u180F\uFE00-\uFE0F\u{E0100}-\u{E01EF}\u0F00-\u0FFF\u1000-\u109F\uA9E0-\uA9FF\uAA60-\uAA7F\u1A20-\u1AAF]/u
+/** `text` with no more than STACK marks on any letter. */
+export const level = (text: string) =>
+  text.replace(CARRIED, (all) => {
+    let high = 0
+    return [...all].filter((c) => FREE.test(c) || ++high <= STACK).join("")
+  })
+
 class Marks extends Tokenizer {
   /** How many are open around what is read now. */
   deep = 0
@@ -168,6 +181,7 @@ export class Reader extends Lexer {
     marks.rules = { ...marks.rules, other: Object.create(other, { leadingSpaceTab: asked(other.leadingSpaceTab), nestedBlockMarker: asked(other.nestedBlockMarker) }) }
   }
   override lex(src: string): TokensList {
+    src = level(src)
     this.marks.left = Math.max(LEAST, src.length * TIMES)
     this.marks.gaps = GAP.test(src)
     this.marks.until = Date.now() + LONGEST + src.length * EACH

@@ -14,7 +14,7 @@ registerHooks({
     return { format: "module", source: ts.transpileModule(readFileSync(new URL(url), "utf8"), { compilerOptions: { module: "esnext", target: "esnext" } }).outputText, shortCircuit: true }
   },
 })
-const { blocksOf, plain, quoted } = await import("../src/lib/markdown.ts"), { runsOf } = await import("../src/lib/highlight.ts")
+const { asWritten, blocksOf, plain, quoted } = await import("../src/lib/markdown.ts"), { runsOf } = await import("../src/lib/highlight.ts")
 
 const inside = (tokens) => tokens.flatMap((tk) => [...(tk.tokens ?? []), ...(tk.items ?? [])])
 /** 套了几层：引用、列表、加粗、斜体、删除线，套在一起一共。 */
@@ -188,4 +188,27 @@ test("回复一段代码，引用里看得到代码：服务端给的一行没�
   says("See `a` and ```b```", "See a and b")
   says("half of **bold", "half of bold")
   assert.equal(quoted({ text: "```ts\nconst y\n```\nand" }), "const y and")
+})
+
+// 一个字上叠几百个附加符号，会盖住上面那行名字，看着像别人说的。量过哪些会叠高：WebKit 和 Chrome 里有 407 个，不只拉丁文那几段。
+test("一个字最多叠 4 个附加符号，夹着看不见的字也不重新数", () => {
+  const shown = (body) => blocksOf(body)[0].tokens.map((tk) => tk.text).join("")
+  for (const mark of ["\u0301", "\u20DD", "\u06DA", "\u08F0", "\u0951", "\u1CD0", "\u302A", "\u{11D31}"]) {
+    assert.equal(shown(`张${mark.repeat(300)}三`), `张${mark.repeat(4)}三`)
+    for (const gap of ["\u200B", "\u2060", "\u034F", "\uFE0F", "\u{E0100}", "\u102D"]) {
+      const seen = shown(`张${(mark.repeat(4) + gap).repeat(75)}三`)
+      assert.equal(seen.split(mark).length - 1, 4, `夹着 U+${gap.codePointAt(0).toString(16)}`)
+    }
+  }
+  const pile = "e" + "\u0301\u0323\u0489".repeat(100), few = "e\u0301\u0323\u0489\u0301"
+  assert.equal(plain(`**${pile}**好`), `${few}好`)
+  assert.equal(blocksOf(`\`\`\`\n${pile}\n\`\`\``)[0].text, few)
+  // 太多了照原文写的那种也一样
+  const long = "- a\n".repeat(5001) + pile
+  assert.ok(shown(long).endsWith(few))
+  assert.ok(asWritten(long))
+})
+
+test("平常的字一个不少：声调、注音、经文、表情、一个字带五六个符号的缅文和藏文", () => {
+  for (const body of ["Việt Nam e\u0302\u0301", "ที่นี่", "בְּרֵאשִׁ֖ית", "ٱللَّهِ", "မြွှို့ မြွှို့", "ཧཱུྃ ཀྵྨླྺྃ", "👩🏽‍❤️‍👨🏻 1️⃣ 🏴\u{E0067}\u{E0062}\u{E0065}\u{E006E}\u{E0067}\u{E007F}", "か゛き゚", "क्षि॒"]) assert.equal(blocksOf(body)[0].raw, body)
 })

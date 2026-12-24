@@ -12,6 +12,8 @@ const OPEN = "\u2066"
 const BLANK = "\u200B\u200C\u200D\uFEFF"
 /** 300 marks on one letter: they draw over whatever is above and below. */
 const PILE = `a${"\u0351\u0362\u0489".repeat(100)}`
+/** The same on every letter that is said, right under who says it: marks that go up highest, some with a joiner after every fourth. */
+const PILES = [..."两点开始灰度，各自盯住自己那块"].map((c, i) => c + `${"\u06DA\u1CD0\u0301\u0951".charAt(i % 4).repeat(4)}${i % 2 ? "\u2060" : ""}`.repeat(75)).join("")
 
 export const SAMPLES = {
   /** Reads as `照片jpg.exe`. */
@@ -27,6 +29,7 @@ export const SAMPLES = {
   blank: BLANK.repeat(8),
   gapName: "周\u200B牧",
   pile: PILE,
+  piles: PILES,
   js: "javascript:alert(document.domain)",
   data: "data:text/html;base64,PHNjcmlwdD5hbGVydCgxKTwvc2NyaXB0Pg==",
   local: "file:///etc/passwd",
@@ -90,6 +93,7 @@ export function hostile(w: World) {
       if (f.width) (f.width = 30_000), (f.height = 30_000)
     }
     if (m.body.includes("http") || m.body.startsWith("账单回调已经暂停")) m.body = LINKS
+    if (m.body.startsWith("两点开始灰度")) m.body = PILES
   }
   // 200 attachments on one message, sent in 1970, their sizes out of range.
   const one = w.messages.find((m) => m.files.length)
