@@ -1039,6 +1039,20 @@ await run({
         await opened(true)
       })
     }
+    const o = await inside("alice"), asks = going("ask", "pnpm", "test"), title = o.page.locator(".proj", { has: o.page.getByText("web", { exact: true }) }).locator(".proj-t"), counts = (n) => until(`${n} on its folder`, async () => (await title.locator(".unread").count()) === n && (!n || (await title.locator(".unread").innerText()) === String(n)))
+    await step("7: the one that is open counts while it waits for my OK, and not for what it says", o, async () => {
+      await asks.said("asked")
+      await o.go("/sessions")
+      await o.key(/Release checks.*Wants to run a command/).click()
+      await o.key("Allow").waitFor()
+      await title.click()
+      await until("folded", async () => (await title.getAttribute("aria-expanded")) === "false")
+      await counts(1)
+      await o.key("Allow").click()
+      await asks.said("'behavior': 'allow'")
+      await counts(0)
+      await title.click()
+    })
     const who = `folds-${once}`, v = await visit(who), kept = () => v.page.evaluate(() => Object.keys(localStorage).filter((k) => /^imbo\.(spots|kept)\./.test(k)).sort().join())
     await step("6: a sign-out leaves it, for each account by itself, and nothing else", v, async () => {
       await v.enter()

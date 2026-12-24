@@ -2357,7 +2357,9 @@ export const questionsTotal = (s: State) => s.programs.reduce((n, p) => n + ques
 /** What a session waits for me to allow, oldest first. */
 export const openAsks = (s: State, agentId: string) => s.asks.filter((a) => a.agent_id === agentId && !a.answered_at && !a.ended_at).reverse()
 /** A session waits for me: it said something I haven't read, asks me to allow something, or is stuck at its computer. */
-export const waitsForMe = (s: State, a: MyAgent) => (a.online && a.state === "stuck") || a.unread > 0 || openAsks(s, a.id).length > 0
+export const waitsForMe = (s: State, a: MyAgent) => a.unread > 0 || stopped(s, a)
+/** It goes on only once I did something: said OK, or got it going again. */
+export const stopped = (s: State, a: MyAgent) => (a.online && a.state === "stuck") || openAsks(s, a.id).length > 0
 /** What the Sessions tab counts. */
 export const waitingTotal = (s: State) => (dataOf(s.agents) ?? []).filter((a) => waitsForMe(s, a)).length
 /** What a session is at now; `asks`: it stopped for my OK, so it isn't busy; `unknown`: its tool doesn't say. */

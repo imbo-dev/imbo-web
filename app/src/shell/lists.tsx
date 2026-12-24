@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { Bell, BellOff, ChevronDown, ChevronRight, CircleMinus, Folder, MessageSquareDot, MessageSquareText, Pin, PinOff, Plus, Unplug } from "lucide-react"
 import type { Conversation, MyAgent } from "@/data/contract"
-import { conversationTitle, chatsShown, cutOff, dataOf, folderOf, foldSpot, isMe, markChatRead, nowOf, openingsShown, questionsOf, questionsTotal, removeChat, setChatPrefs, silenced, spotKey, titleFrom, waitsForMe, type Opening, type State } from "@/data/store"
+import { conversationTitle, chatsShown, cutOff, dataOf, folderOf, foldSpot, isMe, markChatRead, nowOf, openingsShown, questionsOf, questionsTotal, removeChat, setChatPrefs, silenced, spotKey, stopped, titleFrom, waitsForMe, type Opening, type State } from "@/data/store"
 import { t } from "@/i18n"
 import { eventOf } from "@/lib/events"
 import { shortWhen, since } from "@/lib/format"
@@ -227,8 +227,8 @@ function Knock({ s }: { s: State }) {
 }
 
 const VIEWS = ["all", "wait", "busy"] as const
-/** What a folder that is folded away still says: how many messages in it I haven't read, and one for each other session that waits for me. */
-const newsOf = (s: State, p: Spot, at?: string) => p.sessions.reduce((n, a) => n + (a.id === at ? 0 : a.unread || +waitsForMe(s, a)), 0)
+/** What a folder that is folded away still says: how many messages in it I haven't read, but for those of the one that is open, and one for each other session that stopped. */
+const newsOf = (s: State, p: Spot, at?: string) => p.sessions.reduce((n, a) => n + ((a.id === at ? 0 : a.unread) || +stopped(s, a)), 0)
 /** Those that wait for me, work or were just used show; the rest of each folder are one line that unfolds. A folder is folded away by its name. */
 export function Directory({ s, u, dev, at }: { s: State; u: Ui; dev: Dev; at?: string }) {
   useClock()
