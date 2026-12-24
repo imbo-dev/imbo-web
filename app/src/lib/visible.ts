@@ -24,13 +24,32 @@ const mark = (c: string) => `⟨U+${c.codePointAt(0)!.toString(16).toUpperCase()
 export function visible(text: string): string {
   if (!/[\p{Cc}\p{Cf}\u00AD\u115F\u1160\u180E\u200B\u2028-\u202E\u2060-\u206F\u3164\uFEFF\uFFA0]/u.test(text)) return text
   const all = Array.from(text)
+  const flag = inFlag(all)
   return all
     .map((c, i) => {
       // Emoji and several scripts are written with the joiners; next to an ASCII character they join nothing.
       const joinsNothing = (c === "\u200C" || c === "\u200D") && (ascii(all[i - 1]) || ascii(all[i + 1]))
-      return unseen(c) || joinsNothing ? mark(c) : c
+      return (unseen(c) || joinsNothing) && !flag[i] ? mark(c) : c
     })
     .join("")
+}
+
+/**
+ * Which characters belong to a flag — 🏴 and the tag letters that say which one, up to the tag that ends it
+ * (🏴󠁧󠁢󠁥󠁮󠁧󠁿, 🏴󠁧󠁢󠁳󠁣󠁴󠁿). The same tags anywhere else hide text, and are written out.
+ */
+function inFlag(all: string[]): boolean[] {
+  const keep = all.map(() => false)
+  const tag = (c?: string) => c !== undefined && c >= "\u{E0020}" && c <= "\u{E007E}"
+  for (let i = 0; i < all.length; i++) {
+    if (all[i] !== "\u{1F3F4}") continue
+    let end = i + 1
+    while (tag(all[end])) end++
+    if (end === i + 1 || all[end] !== "\u{E007F}") continue
+    for (let n = i; n <= end; n++) keep[n] = true
+    i = end
+  }
+  return keep
 }
 
 /** What someone reads to tell one thing from another, or to allow it: all of it written out. */
