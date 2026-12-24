@@ -8,12 +8,14 @@ import { shortWhen, since } from "@/lib/format"
 import { chatPath, navigate, sessionPath, setPath } from "@/lib/router"
 import { waitLine } from "@/lib/session-line"
 import { gist } from "@/chat/message"
+import { visible } from "@/lib/visible"
 import { B, Cut, Fold, Ghost, sideOf, Swap, Tabs } from "@/ui/bits"
 import { AppTile, TalkFace, Tile } from "@/ui/faces"
 import { glide } from "@/ui/glide"
 import { useHold } from "@/ui/hold"
 import { I } from "@/ui/icons"
 import { attempt, openSheet, setUi, toast, toggleMenu, type Dev, type Ui } from "@/ui/state"
+import { Said } from "@/ui/text"
 
 // The two long lists (prototype/parts/5-lists.js): the chats, and my sessions under the folders they were opened in. A
 // group's channels are channel/channels.tsx, the contacts people/.
@@ -81,12 +83,12 @@ function ChatRow({ s, c, dev, on }: { s: State; c: Conversation; dev: Dev; on: b
         draft ? (
           <>
             <em>{t("Draft: ")}</em>
-            {draft}
+            <Said>{draft}</Said>
           </>
         ) : who ? (
-          t("{who}: {text}", { who, text: says })
+          <Said>{t("{who}: {text}", { who: visible(who), text: says })}</Said>
         ) : (
-          says
+          <Said>{says}</Said>
         )
       }
       right={
@@ -188,7 +190,7 @@ function Session({ s, a, dev, on }: { s: State; a: MyAgent; dev: Dev; on: boolea
       <Tile of={a} tool={a.tool} size={dev === "p" ? 40 : 28} busy={working(s, a)} off={now === "off" && !cut} />
       <span className="ses-t">
         {a.title}
-        {line && <span className={`prev ${line.tone === "stuck" ? "is-warn" : line.tone === "asks" ? "is-ask" : ""}`}>{line.text}</span>}
+        {line && <span className={`prev ${line.tone === "stuck" ? "is-warn" : line.tone === "asks" ? "is-ask" : ""}`}>{line.tone === "said" ? <Said>{line.text}</Said> : line.text}</span>}
       </span>
       {a.unread > 0 && !on ? <span className="unread">{a.unread}</span> : <small>{when}</small>}
     </B>

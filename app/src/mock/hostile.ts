@@ -23,6 +23,7 @@ export const SAMPLES = {
   rtlName: `${RTL}林晚`,
   openName: `${OPEN}周牧`,
   blank: BLANK.repeat(8),
+  gapName: "周\u200B牧",
   pile: PILE,
   js: "javascript:alert(document.domain)",
   data: "data:text/html;base64,PHNjcmlwdD5hbGVydCgxKTwvc2NyaXB0Pg==",
@@ -47,7 +48,10 @@ export function hostile(w: World) {
       else if (["name", "title", "device_name", "from_name"].includes(k)) (x as Record<string, unknown>)[k] = names[n++ % names.length]
     }
   }
+  const named = w.messages.flatMap((m) => m.mentions.map((x) => ({ m, x, was: x.name })))
   walk(w)
+  // Whom a message names is still named in its words, by a name that isn't all to be seen.
+  for (const { m, x, was } of named) if (was) (m.body = m.body.replaceAll(`@${was}`, `@${SAMPLES.gapName}`)), (x.name = SAMPLES.gapName)
 
   // The card that asks to allow a command, and the files it would change.
   for (const a of w.asks) {
@@ -59,11 +63,10 @@ export function hostile(w: World) {
   }
   for (const j of w.jobs) {
     if (j.content.command) j.content.command = SAMPLES.command
-    if (j.content.question) j.content.question = `${RTL}${j.content.question}`
-    if (j.content.task) j.content.task = `${OPEN}${j.content.task}`
     // The same 15,000 characters on a job's card: what it asks, and what the job itself is.
-    j.content.question = `为什么要这么做，${"它只看不改，跑完会把结果贴回来。".repeat(700)}`
-    j.content.note = j.content.note && `${j.content.note}${"。再说一遍".repeat(2000)}`
+    if (j.content.question) j.content.question = `${RTL}${j.content.question}${"它只看不改，跑完会把结果贴回来。".repeat(700)}`
+    if (j.content.task) j.content.task = `${OPEN}${j.content.task}`
+    if (j.content.note) j.content.note = `${RTL}${j.content.note}${"。再说一遍".repeat(2000)}`
   }
 
   // Attachments, links and numbers in what was said.

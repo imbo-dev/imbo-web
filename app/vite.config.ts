@@ -4,6 +4,9 @@ import { fileURLToPath } from "node:url"
 
 export default defineConfig({
   plugins: [react()],
+  // What it draws is made in src/ui/jsx. Said here and not to the plugin, which would pack it ahead with what comes from npm,
+  // and `pnpm dev` would go on with the old one after a change to it.
+  oxc: { jsx: { importSource: "@/ui/jsx" } },
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
   // Pictures and fonts stay files of their own: written into the styles they would hold up the first page.
   build: { assetsInlineLimit: 0 },

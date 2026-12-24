@@ -11,6 +11,7 @@ import { B, Bones, Failed, Key, Oops } from "@/ui/bits"
 import { I } from "@/ui/icons"
 import type { View } from "@/ui/props"
 import { setUi } from "@/ui/state"
+import { Said } from "@/ui/text"
 
 // Beside a channel: the topics opened from it, and the files sent in it (prototype/parts/7-channels.js, screens/d-main.js).
 
@@ -27,7 +28,7 @@ function Part({ name, n, list }: { name: string; n?: number; list: Conversation[
           <I of={x.state === "closed" ? CircleCheck : MessagesSquare} size={16} />
           <span>
             <b>{x.title || t("Untitled topic")}</b>
-            <small>{x.closed?.body ?? (x.messages === 1 ? t("1 message") : t("{n} messages", { n: x.messages ?? 0 }))}</small>
+            <small>{x.closed?.body ? <Said>{x.closed.body}</Said> : x.messages === 1 ? t("1 message") : t("{n} messages", { n: x.messages ?? 0 })}</small>
           </span>
         </B>
       ))}

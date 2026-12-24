@@ -90,8 +90,8 @@ function Edits({ files, more = 0, onFold }: { files: NonNullable<Asked["content"
   useLayoutEffect(() => onFold?.("files", long && !all), [long, all, onFold])
   return (
     <ul data-grow={long ? String(all) : undefined}>
-      {(all ? files : files.slice(0, FILES)).map((f) => (
-        <li key={f.path}>
+      {(all ? files : files.slice(0, FILES)).map((f, i) => (
+        <li key={i}>
           <Path of={f.path} />
           {f.added !== undefined && <i className="p">+{f.added}</i>}
           {!!f.removed && <i className="m">−{f.removed}</i>}

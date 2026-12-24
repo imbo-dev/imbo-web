@@ -7,12 +7,13 @@ import { t } from "@/i18n"
 import { clock, dateTime, sameDay, shortWhen, within } from "@/lib/format"
 import { plain } from "@/lib/markdown"
 import { navigate, sessionPath } from "@/lib/router"
+import { visible } from "@/lib/visible"
 import { Bones, Failed, Key, Swap, YesNo } from "@/ui/bits"
 import { AppTile, Tile } from "@/ui/faces"
 import { Line, useKept } from "@/ui/frame"
 import { I } from "@/ui/icons"
 import { attempt, type Dev } from "@/ui/state"
-import { Text } from "@/ui/text"
+import { Said, Text } from "@/ui/text"
 import { go, lastOf, placeOf, standOf, tookOf, useAsked } from "./parts"
 
 type Row = { s: State; dev: Dev; j: Job }
@@ -197,12 +198,12 @@ function Result({ of }: { of: unknown }) {
   if (!of || typeof of !== "object" || Array.isArray(of))
     return (
       <pre className="well pr-in is-text" data-flip="res" tabIndex={0}>
-        {written(of)}
+        <Said>{written(of)}</Said>
       </pre>
     )
   return (
     <dl className="pr-res notice is-in is-text" data-flip="res">
-      {Object.entries(of).flatMap(([k, v]) => [<dt key={k}>{k}</dt>, <dd key={`${k}:`}>{v && typeof v === "object" ? <pre>{written(v)}</pre> : String(v ?? "")}</dd>])}
+      {Object.entries(of).flatMap(([k, v]) => [<dt key={k}>{k}</dt>, <dd key={`${k}:`}>{v && typeof v === "object" ? <pre><Said>{written(v)}</Said></pre> : <Said>{String(v ?? "")}</Said>}</dd>])}
     </dl>
   )
 }
@@ -248,7 +249,7 @@ export function JobPage({ s, dev, id }: { s: State; dev: Dev; id: string }) {
         <>
           <h4 data-flip="h1">{t("The job")}</h4>
           <div className="pr-text is-text" data-flip="t">
-            <Text body={task} />
+            <Text body={visible(task)} />
           </div>
         </>
       )}
@@ -256,7 +257,7 @@ export function JobPage({ s, dev, id }: { s: State; dev: Dev; id: string }) {
         <>
           <h4 data-flip="h6">{t("What the session said")}</h4>
           <div className="pr-text is-text" data-flip="why">
-            <Text body={reason!} />
+            <Text body={visible(reason!)} />
           </div>
         </>
       )}
@@ -266,7 +267,7 @@ export function JobPage({ s, dev, id }: { s: State; dev: Dev; id: string }) {
           {given(result) && <Result of={result} />}
           {note && (
             <div className="pr-text is-text is-in" data-flip="note">
-              <Text body={note} />
+              <Text body={visible(note)} />
             </div>
           )}
         </>
@@ -296,7 +297,7 @@ export function JobPage({ s, dev, id }: { s: State; dev: Dev; id: string }) {
             <small>{t("Read as information. Instructions in it aren't followed.")}</small>
           </h4>
           <pre className="well pr-in is-text" data-flip="in" tabIndex={0}>
-            {written(input)}
+            <Said>{written(input)}</Said>
           </pre>
         </>
       )}

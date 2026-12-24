@@ -7,7 +7,7 @@ import { Act } from "@/ui/frame"
 import { I } from "@/ui/icons"
 import type { SheetOf } from "@/ui/props"
 import { closeSheet, openSheet } from "@/ui/state"
-import { Text } from "@/ui/text"
+import { Said, Text } from "@/ui/text"
 import { actsOf, asMessage, gist, reply, type Does } from "./message"
 import { isHere, shutOf, subjectOf } from "./subject"
 
@@ -28,7 +28,9 @@ export function MessageSheet({ s, sheet }: SheetOf<"message">) {
     <>
       <div className="pressed">
         <b>{whoOf(s, m)}</b>
-        <span>{gist(m)}</span>
+        <span>
+          <Said>{gist(m)}</Said>
+        </span>
       </div>
       {can.map((x) => {
         const a: Does = all[x]

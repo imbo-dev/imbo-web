@@ -1,6 +1,6 @@
 // Characters nobody can see, and ones that turn the rest of the line around: written out, so what is on screen is
-// what is really there. The same two steps as the command line's `visible` and `unseen` (imbo/src/adapters/mod.rs),
-// kept in step with them.
+// what is really there. The same as `visible` and `readable` in the server's imbo-proto/src/text.rs, and the same samples
+// (tests/visible.mjs). Only what is drawn goes through here (ui/jsx): what is kept, compared or sent back stays as it came.
 
 /** Can't be seen on its own, or turns what follows around. Line breaks and tabs can. */
 function unseen(c: string) {
@@ -52,40 +52,12 @@ function inFlag(all: string[]): boolean[] {
   return keep
 }
 
-/** What someone reads to tell one thing from another, or to allow it: all of it written out. */
-const NAMED = new Set(["name", "title", "path", "from_name", "device_name", "tool_title", "project_name", "folder", "question", "command", "task", "note", "answer", "why", "reason", "text", "preview", "label", "email"])
-/** Their own writing, where only what turns the rest around is written out. */
-const WRITTEN = new Set(["body"])
-
 /**
- * Everything that came from outside, with the characters nobody can see written out: names, file names, commands,
- * questions and notes in full (`visible`), what someone wrote in a message only where it turns the rest around
- * (`readable`). Walks what the server and the made-up data both hand over, so neither gets to the screen unread.
+ * What someone wrote in a message, as it is drawn: only what turns the rest around, and control characters, are written
+ * out. The rest that can't be seen is how people write (joiners, marks that lean a line, what a web page left in).
  */
-export function shown<T>(from: T): T {
-  if (typeof from === "string") return from as T
-  if (!from || typeof from !== "object") return from
-  if (Array.isArray(from)) {
-    from.forEach((x, i) => (from[i] = shown(x)))
-    return from
-  }
-  for (const [k, v] of Object.entries(from)) {
-    if (typeof v === "string") {
-      if (NAMED.has(k)) (from as Record<string, unknown>)[k] = visible(v)
-      else if (WRITTEN.has(k)) (from as Record<string, unknown>)[k] = readable(v)
-    } else shown(v)
-  }
-  return from
-}
-
-/** Only what turns the rest around, and control characters: for a message body, where the rest is someone's own writing. */
 export function readable(text: string): string {
-  return Array.from(text)
-    .map((c) => {
-      const n = c.codePointAt(0)!
-      const turns = (n >= 0x202a && n <= 0x202e) || (n >= 0x2066 && n <= 0x2069) || n === 0x200e || n === 0x200f || n === 0x61c
-      const control = c !== "\n" && c !== "\t" && (n < 0x20 || (n >= 0x7f && n <= 0x9f))
-      return turns || control ? mark(c) : c
-    })
-    .join("")
+  if (!MOVES.test(text)) return text
+  return text.replaceAll("\r\n", "\n").replace(MOVED, mark)
 }
+const MOVES = /[\0-\x08\x0B-\x1F\x7F-\x9F\u202A-\u202E\u2066-\u2069]/, MOVED = new RegExp(MOVES, "g")

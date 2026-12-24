@@ -5,6 +5,7 @@ import type { Conversation, Someone } from "@/data/contract"
 import { conversationTitle, isMe, photoOf, type State } from "@/data/store"
 import { charsOf } from "@/lib/chars"
 import { toolName } from "@/lib/format"
+import { visible } from "@/lib/visible"
 import { I } from "./icons"
 
 // Faces: a session's is square, one of 160 drawings with its tool's logo in the corner and a blue bubble while it's busy;
@@ -97,7 +98,7 @@ export const Name = ({ of, children }: { of: Drawn; children: string }) => (
   </b>
 )
 
-const initial = (name: string) => charsOf(name.trim())[0]?.toUpperCase()
+const initial = (name: string) => charsOf(visible(name).trim())[0]?.toUpperCase()
 export function Avatar({ name, src, size = 40, online }: { name: string; src?: string; size?: number; online?: boolean }) {
   const face = (
     <span className="avatar" style={size$(size, { fontSize: Math.round(size * 0.4) })}>
@@ -124,7 +125,7 @@ export const AppTile = ({ id, name, src, size = 40, off }: { id: string; name: s
 )
 
 /** Two letters stand for a group without a picture. */
-const letters = (name: string) => charsOf(name.trim()).slice(0, 2).join("")
+const letters = (name: string) => charsOf(visible(name).trim()).slice(0, 2).join("")
 export const Place = ({ name, src, size = 44 }: { name: string; src?: string; size?: number }) => (
   <span className={`place ${src ? "" : "is-word"}`} style={size$(size)}>
     <Pic src={src} or={letters(name)} />

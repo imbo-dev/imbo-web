@@ -1,6 +1,5 @@
 import { z } from "zod"
 import * as c from "./contract"
-import { shown as unhide } from "@/lib/visible"
 import { currentLang, t } from "@/i18n"
 import { ApiError, noAnswer, worded, type DataLayer } from "./layer"
 import { API } from "./server"
@@ -214,9 +213,9 @@ export const online = {
         } catch {
           return
         }
-        const p = c.changed.safeParse(unhide(frame))
+        const p = c.changed.safeParse(frame)
         if (p.success) return changed(p.data)
-        const a = c.activity.safeParse(unhide(frame))
+        const a = c.activity.safeParse(frame)
         if (a.success) activity(a.data)
       }
       // Also when it couldn't connect at all.

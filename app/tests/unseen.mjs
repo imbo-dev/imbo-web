@@ -1,0 +1,114 @@
+// Names, paths and files whose characters nobody can see, all the way through the page: written out where they are drawn, and as
+// they came where they are compared, filled in to change, or sent back. On made-up data, so it needs no server:
+//
+//     pnpm dev:mock --port 5191 & WEB_ORIGIN=http://localhost:5191 IMBO_TEST_HOME=<a folder> node tests/unseen.mjs <folder for pictures>
+//
+// What the page asks its data layer for is written down by the made-up one (src/mock).
+import assert from "node:assert/strict"
+import { readable, visible } from "../src/lib/visible.ts"
+import { run, step, until, visit } from "./kit.mjs"
+
+const RTL = "\u202E", NIL = "\u200B", MARK = /⟨U\+/
+/** A scene fed its worst (src/mock/hostile.ts), with `asked` told every call that `names` get. */
+async function hostile(scene, ...names) {
+  const v = await visit("nobody", { w: 1280, h: 800 })
+  // The page's own module: after an edit `pnpm dev:mock` serves it under another address, and asking for the plain one makes a second.
+  await v.page.addInitScript(() => {
+    performance.setResourceTimingBufferSize(5000)
+    window.its = (path) => import(performance.getEntriesByType("resource").findLast((x) => new URL(x.name).pathname === path)?.name ?? path)
+  })
+  await v.go(`/?scene=${scene}&hostile&lang=en&theme=light`)
+  await v.page.locator(".app, main, nav").first().waitFor()
+  await v.page.evaluate(async (names) => {
+    const { mock } = await its("/src/mock/index.ts")
+    window.asked = []
+    for (const n of names) {
+      const was = mock[n]
+      mock[n] = (...x) => (window.asked.push([n, ...x]), was(...x))
+    }
+  }, names)
+  v.asked = (n) => v.page.evaluate((n) => window.asked.filter((x) => x[0] === n).map((x) => x.slice(1)), n)
+  return v
+}
+const store = (v, read) => v.page.evaluate(`its("/src/data/store.ts").then(({ getState, dataOf }) => (${read})(getState(), dataOf))`)
+
+await run({
+  async mention() {
+    const plain = await visit("nobody"), count = (v) => v.page.locator(".m .at").count()
+    await plain.go("/?scene=main&lang=en&theme=light")
+    await plain.page.locator(".m .at").first().waitFor()
+    const n = await count(plain)
+    const v = await hostile("main")
+    await step("whoever a message names stands out in it, with a name nobody can see all of", v, async () => {
+      await until(`${n} of them`, async () => (await count(v)) === n)
+      const names = await store(v, "(s) => Object.values(s.threads).flatMap((x) => x.data?.messages ?? []).flatMap((m) => m.mentions).map((x) => `@${x.name}`)")
+      const said = await v.page.locator(".m .at").allTextContents()
+      assert.ok(said.length && said.every((x) => names.some((y) => x === readable(y))), JSON.stringify([said, names]))
+    })
+  },
+  async rename() {
+    const v = await hostile("sessions", "renameAgent")
+    await step("the box to rename a session in has its name as it is, and saves what was typed after it", v, async () => {
+      await v.page.evaluate(async (title) => {
+        const { mock } = await its("/src/mock/index.ts"), { refreshList } = await its("/src/data/store.ts"), { openSheet } = await its("/src/ui/state.ts")
+        const was = mock.agents
+        mock.agents = async () => (await was()).map((x) => (x.id === "lcp" ? { ...x, title, tool_title: undefined } : x))
+        const { getState, dataOf } = await its("/src/data/store.ts")
+        // One asked for before that may still be on its way.
+        for (let i = 0; i < 20 && dataOf(getState().agents)?.find((x) => x.id === "lcp")?.title !== title; i++) await refreshList("agents")
+        openSheet({ name: "rename", agent: "lcp" })
+      }, `api${NIL}${RTL}x`)
+      const box = v.sheet().getByRole("textbox")
+      await box.waitFor()
+      assert.equal(await box.inputValue(), `api${NIL}${RTL}x`)
+      assert.ok(await v.key("Save").isDisabled())
+      await box.press("End")
+      await box.pressSequentially("2")
+      await v.key("Save").click()
+      await until("it was asked for", async () => (await v.asked("renameAgent")).length)
+      const [[id, name]] = await v.asked("renameAgent")
+      assert.equal(id, "lcp")
+      assert.equal([...name].sort().join(""), [...`api${NIL}${RTL}x2`].sort().join(""))
+    })
+  },
+  async folder() {
+    const v = await hostile("sessions", "folders", "openSession"), name = `pay${NIL}gate${RTL}way`, path = `~/work/${name}`
+    await step("a folder is asked for, and a session opened in it, by its path as it is", v, async () => {
+      await v.page.evaluate(async ([name, path]) => {
+        const { mock } = await its("/src/mock/index.ts"), { openSheet } = await its("/src/ui/state.ts"), was = mock.folders
+        const odd = { path, name, key: `k:${path}`, has_more: true, used: false }
+        mock.folders = async (d, q) => ((await was(d, q)), q.path === path ? { at: path, more: false, folders: [{ ...odd, path: `${path}/src`, name: "src", has_more: false }] } : { more: false, at: q.find === undefined ? "~/work" : undefined, folders: [odd] })
+        openSheet({ name: "new-session", device: "mini" })
+      }, [name, path])
+      await v.sheet().getByRole("textbox").first().fill("Look around")
+      await v.sheet().getByText("pay⟨U+200B⟩gate⟨U+202E⟩way").first().click()
+      await v.sheet().getByRole("button", { name: /Open|Start/ }).last().click()
+      await until("it was asked for", async () => (await v.asked("openSession")).length)
+      const [[, asked]] = await v.asked("openSession")
+      assert.equal(asked.folder, path)
+    })
+  },
+  async file() {
+    const v = await hostile("image")
+    await step("a file downloads under its name as it is, which is written out above it", v, async () => {
+      const link = v.page.locator(".viewer a[download]")
+      await link.waitFor()
+      assert.equal(await link.getAttribute("download"), await store(v, "(s) => Object.values(s.threads).flatMap((x) => x.data?.messages ?? []).flatMap((m) => m.files)[0].name"))
+      assert.match(await link.getAttribute("download"), /\u202E/)
+      assert.match(await v.page.locator(".viewer header b").textContent(), MARK)
+    })
+  },
+  async said() {
+    const v = await hostile("chats"), name = `lin${NIL}wan`, body = `a${NIL}b ${RTL}c`
+    await step("a row's name is written out in full, what was said last only where it turns around", v, async () => {
+      await v.page.evaluate(async ([name, body]) => {
+        const { mock } = await its("/src/mock/index.ts"), { refreshList } = await its("/src/data/store.ts"), was = mock.conversations
+        mock.conversations = async () => (await was()).map((c, i) => (i ? c : { ...c, kind: "temp", title: name, last: { ...c.last, body, mentions: [], files: [] } }))
+        await refreshList("conversations")
+      }, [name, body])
+      const row = v.page.locator(".row", { hasText: visible(name) }).first()
+      await row.waitFor()
+      assert.ok((await row.locator(".prev").textContent()).endsWith(readable(body)))
+    })
+  },
+})
