@@ -1,5 +1,5 @@
 import { useEffect, type ReactNode } from "react"
-import { ChevronLeft, ChevronRight, Ellipsis, Hash, MessageSquare, Plus, Search as Glass, SquareTerminal, User, UserPlus, Users } from "lucide-react"
+import { ChevronLeft, ChevronRight, Ellipsis, Plus, Search as Glass, UserPlus, Users } from "lucide-react"
 import { Channels } from "@/channel/channels"
 import { mayWrap, topicDock, TopicHead, WrapKey } from "@/channel/topic"
 import { ComposerBones, Whom } from "@/chat/composer"
@@ -16,7 +16,7 @@ import { PersonPage } from "@/people/person"
 import { B, BarBones, Bones, Edges, Failed, Ghost, layer, Offline, sideOf, Slot, Stay, Swap, TabBones, useStay } from "@/ui/bits"
 import { Place as Badge, TalkFace, Tile } from "@/ui/faces"
 import { BottomSheet } from "@/ui/frame"
-import { F, I } from "@/ui/icons"
+import { ChannelIcon, ChannelMark, ChannelSolid, ChatIcon, ChatSolid, I, MeIcon, MeSolid, SessionIcon, SessionSolid } from "@/ui/icons"
 import { Part } from "@/ui/part"
 import type { View } from "@/ui/props"
 import { openSheet, setUi, type Sheet } from "@/ui/state"
@@ -60,10 +60,10 @@ const tabOf = (at: Place): TabId => (at.tab === "people" ? "chats" : at.tab)
 
 function Tabs({ s, now, group }: { s: State; now: TabId; group?: number }) {
   const all: [TabId, string, ReactNode, ReactNode, number, string][] = [
-    ["sessions", t("Sessions"), <I of={SquareTerminal} size={24} />, <F name="terminal" size={24} />, waitingTotal(s), "/sessions"],
-    ["groups", t("Channels"), <I of={Hash} size={24} />, <I of={Hash} size={24} w={2.75} />, dataOf(s.groups)?.reduce((n, g) => n + newsOf(s, g).count, 0) ?? 0, group === undefined ? "/groups" : groupPath(group)],
-    ["chats", t("Chats"), <I of={MessageSquare} size={24} />, <F name="message-square" size={24} />, pendingTotal(s) + callsOf(s).length, "/chats"],
-    ["me", t("Me"), <I of={User} size={24} />, <F name="user" size={24} />, questionsTotal(s), "/settings"],
+    ["sessions", t("Sessions"), <I of={SessionIcon} size={24} />, <I of={SessionSolid} size={24} />, waitingTotal(s), "/sessions"],
+    ["groups", t("Channels"), <I of={ChannelIcon} size={24} />, <I of={ChannelSolid} size={24} />, dataOf(s.groups)?.reduce((n, g) => n + newsOf(s, g).count, 0) ?? 0, group === undefined ? "/groups" : groupPath(group)],
+    ["chats", t("Chats"), <I of={ChatIcon} size={24} />, <I of={ChatSolid} size={24} />, pendingTotal(s) + callsOf(s).length, "/chats"],
+    ["me", t("Me"), <I of={MeIcon} size={24} />, <I of={MeSolid} size={24} />, questionsTotal(s), "/settings"],
   ]
   const at = all.findIndex(([id]) => id === now)
   const tab = ([id, name, line, solid, n, to]: (typeof all)[number]) => (
@@ -257,7 +257,7 @@ function ChatPage({ s, u, dev, sub }: View & { sub: Subject }) {
         <Back />
         {kind === "g" ? (
           <span className="hash">
-            <I of={Hash} size={24} />
+            <I of={ChannelMark} size={24} />
           </span>
         ) : x ? (
           <Tile of={x} tool={x.tool} size={32} busy={nowOf(s, x) === "busy"} off={!x.online && !cutOff(s, x)} />

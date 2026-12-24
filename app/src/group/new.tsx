@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react"
-import { Hash, Search } from "lucide-react"
+import { Search } from "lucide-react"
 import type { AccountRef, GroupHit, LinkPreview } from "@/data/contract"
 import { applyToGroup, createGroup, dataOf, getState, groupOf, joinLink, link, nameOf, retry, searchGroups, type State } from "@/data/store"
 import { ApiError, isOver, messageOf } from "@/data/layer"
@@ -11,7 +11,7 @@ import { Bones, Failed, Fold, Key, Oops, sideOf, Swap, Tabs, useTry } from "@/ui
 import { Place } from "@/ui/faces"
 import { choices, Finder, flip, split } from "@/ui/finder"
 import { useKept } from "@/ui/frame"
-import { I } from "@/ui/icons"
+import { ChannelMark, I } from "@/ui/icons"
 import type { View } from "@/ui/props"
 import { toast } from "@/ui/state"
 import { badGroupName } from "./names"
@@ -266,7 +266,7 @@ function Make({ s, f, put, drop }: Part & { drop: () => void }) {
       <Oops>{error}</Oops>
       <footer>
         <small>
-          <I of={Hash} size={15} />
+          <I of={ChannelMark} size={15} />
           <span>{t("Comes with a General channel. No session listens until you turn it on.")}</span>
         </small>
         <Key look="send" busy={busy} disabled={!name || !!wrong} onClick={go}>

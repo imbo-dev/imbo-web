@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as Press } from "react"
-import { Archive, ChevronRight, FolderPlus, GripVertical, Hash, Pencil } from "lucide-react"
+import { Archive, ChevronRight, FolderPlus, GripVertical, Pencil } from "lucide-react"
 import type { Channels, Conversation, Group } from "@/data/contract"
 import { changeChannel, conversationTitle, iRun, liveIn, orderChannels, retryChannels, type State } from "@/data/store"
 import { listenLine } from "@/chat/subject"
 import { t } from "@/i18n"
 import { groupPath, navigate } from "@/lib/router"
 import { B, Bones, Failed, Ghost, Key } from "@/ui/bits"
-import { I } from "@/ui/icons"
+import { ChannelMark, I } from "@/ui/icons"
 import type { View } from "@/ui/props"
 import { attempt, openSheet, setUi } from "@/ui/state"
 
@@ -106,7 +106,7 @@ function Order({ s, g, d }: { s: State; g: Group; d: Channels }) {
 
   const inside = (c: Conversation) => (
     <>
-      <I of={Hash} size={17} />
+      <I of={ChannelMark} size={17} />
       <span className="line-t">
         <b title={conversationTitle(c)}>{conversationTitle(c)}</b>
       </span>
@@ -203,7 +203,7 @@ export function Hashes({ s, g }: View & { g: Group }) {
       {can && (
         <div className="set-add" data-flip="add">
           <Key look="plain" sm onClick={() => openSheet({ name: "channel", group: g.id })}>
-            <I of={Hash} size={15} />
+            <I of={ChannelMark} size={15} />
             {t("Add a channel")}
           </Key>
           <Key look="plain" sm onClick={() => openSheet({ name: "section", group: g.id })}>

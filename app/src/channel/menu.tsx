@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react"
-import { Archive, AtSign, Bell, BellOff, Hash, LogOut, Pencil, Plus, RotateCcw, Search } from "lucide-react"
+import { Archive, AtSign, Bell, BellOff, LogOut, Pencil, Plus, RotateCcw, Search } from "lucide-react"
 import type { Conversation, Group } from "@/data/contract"
 import { changeChannel, conversationOf, conversationTitle, dataOf, groupOf, iRun, leaveConversation, renameTopic, setChatPrefs, tempToChannel, type State } from "@/data/store"
 import { t } from "@/i18n"
@@ -9,7 +9,7 @@ import { chatActs } from "@/shell/lists"
 import { Copied, Key, Oops, Spin, Swap, useTry } from "@/ui/bits"
 import { Place } from "@/ui/faces"
 import { Act, Item, On, Sure } from "@/ui/frame"
-import { I } from "@/ui/icons"
+import { ChannelMark, I } from "@/ui/icons"
 import type { View } from "@/ui/props"
 import { attempt, closeMenu, closeSheet, copy, openSheet, toast, type Dev } from "@/ui/state"
 
@@ -88,7 +88,7 @@ export function ChannelMenu({ s, dev, id }: View & { id: number }) {
   const key = `c:${c.id}` as const, at = placeOf(location.pathname), open = (at?.topic ?? at?.key) === key
   const name = conversationTitle(c), here = kind === "temp" || !!c.joined, home = c.channel === undefined ? undefined : conversationOf(s, c.channel)
   const unread = chatActs(c).find((x) => x.key === "unread")!, to = c.to ?? `c${c.id}`
-  const size = dev === "p" ? 20 : 18, icon = (of: typeof Hash) => <I of={of} size={size} />
+  const size = dev === "p" ? 20 : 18, icon = (of: typeof Bell) => <I of={of} size={size} />
   const back = () => (clear(), setStep(undefined))
   /** Done, it closes; refused, it says why where it was asked. */
   const go = (f: () => Promise<unknown>) => void run(f).then((ok) => ok && shut(dev))
@@ -125,7 +125,7 @@ export function ChannelMenu({ s, dev, id }: View & { id: number }) {
       )}
       {kind !== "channel" && (here || runs) && <hr />}
       {kind === "topic" && (here || runs) && !home?.archived && <Entry dev={dev} icon={icon(Pencil)} name={t("Rename…")} stays onClick={() => setStep("rename")} />}
-      {kind === "temp" && <Entry dev={dev} icon={icon(Hash)} name={t("Make it a channel")} stays onClick={() => setStep("keep")} />}
+      {kind === "temp" && <Entry dev={dev} icon={icon(ChannelMark)} name={t("Make it a channel")} stays onClick={() => setStep("keep")} />}
       {kind !== "channel" && here && <Entry dev={dev} icon={icon(LogOut)} name={t("Leave…")} red stays onClick={() => setStep("leave")} />}
     </>
   )

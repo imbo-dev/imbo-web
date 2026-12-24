@@ -1,5 +1,5 @@
 import { useState, type KeyboardEvent, type ReactNode } from "react"
-import { Archive, Bell, ChevronDown, Folder, Hash, Trash2 } from "lucide-react"
+import { Archive, Bell, ChevronDown, Folder, Trash2 } from "lucide-react"
 import type { Conversation } from "@/data/contract"
 import { changeChannel, conversationOf, conversationTitle, createChannel, createSection, dataOf, groupOf, removeSection, renameSection } from "@/data/store"
 import { t } from "@/i18n"
@@ -7,7 +7,7 @@ import { groupPath, navigate } from "@/lib/router"
 import { B, Key, onArrows, Oops, Swap, useTry } from "@/ui/bits"
 import { choices, Finder, flip, split, type Choices } from "@/ui/finder"
 import { Sure, useDirty } from "@/ui/frame"
-import { I } from "@/ui/icons"
+import { ChannelMark, I } from "@/ui/icons"
 import type { SheetOf } from "@/ui/props"
 import { doneWith } from "@/ui/state"
 import { archive } from "./menu"
@@ -72,7 +72,7 @@ function Channel({ s, dev, sheet, c }: SheetOf<"channel"> & { c?: Conversation }
   const mine: Choices = c ? [] : choices(s, { only: ["mine"] }).map(([title, l]) => [title, l.toSorted((a, b) => Number(inGroup.has(b.id)) - Number(inGroup.has(a.id)))])
   return (
     <div className="make">
-      <Field first icon={<I of={Hash} size={20} />} label={t("Channel name")} value={name} max={NAME} onText={setName} onEnter={save} />
+      <Field first icon={<I of={ChannelMark} size={20} />} label={t("Channel name")} value={name} max={NAME} onText={setName} onEnter={save} />
       {c && <Field cls="is-about" label={t("About|channel")} place={t("What it's for")} value={about} max={ABOUT} onText={setAbout} onEnter={save} />}
       {sections.length > 0 && (
         <div className="make-row" role="radiogroup" aria-label={t("Section")} onKeyDown={onArrows}>
@@ -104,7 +104,7 @@ function Channel({ s, dev, sheet, c }: SheetOf<"channel"> & { c?: Conversation }
             <footer>
               {c.main ? (
                 <small>
-                  <I of={Hash} size={15} />
+                  <I of={ChannelMark} size={15} />
                   <span>{t("Comes with the group, so it can't be archived")}</span>
                 </small>
               ) : (

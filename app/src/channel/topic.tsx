@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react"
-import { Check, ChevronDown, CircleCheck, LogOut, Plus, RotateCcw, SquareTerminal } from "lucide-react"
+import { Check, ChevronDown, CircleCheck, LogOut, Plus, RotateCcw } from "lucide-react"
 import type { Conversation, TopicDraft } from "@/data/contract"
 import { askDraft, conversationTitle, dataOf, dropDraft, iRun, isMe, nameOf, nowOf, onForget, openDraft, pullIn, reopen, retry, takeOut, wrapUp, type State } from "@/data/store"
 import type { Subject } from "@/chat/subject"
@@ -11,7 +11,7 @@ import { B, Bones, Failed, Key, Oops, useTry } from "@/ui/bits"
 import { Member, Tile } from "@/ui/faces"
 import { choices, Finder, split } from "@/ui/finder"
 import { Item, Menu } from "@/ui/frame"
-import { I } from "@/ui/icons"
+import { I, SessionIcon } from "@/ui/icons"
 import { Text } from "@/ui/text"
 import type { View } from "@/ui/props"
 import { attempt, closeMenu, closeSheet, getUi, openSheet, setUi, toggleMenu, type Dev } from "@/ui/state"
@@ -54,7 +54,7 @@ export function Bring({ s, dev, c }: { s: State; dev: Dev; c: Conversation }) {
 
 /** What can be done with a session of mine that is in it. */
 export const mateActs = (c: Conversation, session: string) => [
-  { key: "go", icon: <I of={SquareTerminal} size={18} />, name: t("Go to this session"), run: () => navigate(sessionPath(session)) },
+  { key: "go", icon: <I of={SessionIcon} size={18} />, name: t("Go to this session"), run: () => navigate(sessionPath(session)) },
   { key: "out", icon: <I of={LogOut} size={18} />, name: c.kind === "topic" ? t("Take it out of the topic") : t("Take it out of the huddle"), run: () => void attempt(() => takeOut(c.id, session)), red: true },
 ]
 

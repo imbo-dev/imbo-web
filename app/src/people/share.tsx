@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react"
-import { ChevronRight, Folder, Laptop, Search, SquareTerminal, Users } from "lucide-react"
+import { ChevronRight, Folder, Laptop, Search, Users } from "lucide-react"
 import type { ContactShare, MyAgent, ShareLevel } from "@/data/contract"
 import { dataOf, retry, retryShare, setShare, type State } from "@/data/store"
 import { t } from "@/i18n"
@@ -7,7 +7,7 @@ import { B, Bones, Failed, Fold, Key, Oops, Switch, Tick, useTry } from "@/ui/bi
 import { Tile } from "@/ui/faces"
 import { flip } from "@/ui/finder"
 import { useDirty } from "@/ui/frame"
-import { I } from "@/ui/icons"
+import { I, SessionIcon } from "@/ui/icons"
 import type { SheetOf } from "@/ui/props"
 import { doneWith } from "@/ui/state"
 import { Modes } from "./parts"
@@ -74,7 +74,7 @@ function Picks({ s, x, devices, spots, sessions, onDevices, onSpots, onSessions 
               <div className="line is-low">
                 <B cls="give-n" aria-expanded={unfolded} onClick={() => setOpen(open === g.id ? undefined : g.id)}>
                   <I of={ChevronRight} size={15} />
-                  <I of={g.spot ? Folder : SquareTerminal} size={17} />
+                  <I of={g.spot ? Folder : SessionIcon} size={17} />
                   <span className="give-t">
                     <b title={g.name}>{g.name}</b>
                     <small>{[groups.some((y) => y !== g && y.name === g.name) && g.computer, how].filter(Boolean).join(" · ")}</small>
