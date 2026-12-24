@@ -2,7 +2,7 @@
    
 /* 直接进对话：这一层垫到下面往左退、变暗，首页先藏着，推进来的那一页盖住它。跟别处推一页是同一个动作 */
     
-.pw { position: absolute; inset: 0; --in: 44px 0; --out: -16px 0; background: var(--semantic-color-surface-raised); } .pw.is-back { --in: -44px 0; --out: 16px 0; } .pw .swap { --in: 0 6px; --out: 0; } .pw-hints > div { display: flow-root; } .pw.is-over { animation: pw-up .46s var(--slide); } .pw.is-over { box-shadow: 0 0 0 .5px var(--semantic-color-border-strong), 0 -16px 48px #0000001f; } @keyframes pw-up { from { transform: translateY(100%); } }
+.pw { position: absolute; inset: 0; --in: 44px 0; --out: -16px 0; background: var(--semantic-color-surface-raised); } .pw.is-back { --in: -44px 0; --out: 16px 0; } .pw .swap { --in: 0 6px; --out: 0; } .pw-hints > div { display: flow-root; } .pw.is-over { animation: pw-up .46s var(--slide); } .pw.is-over { box-shadow: 0 0 0 var(--hair), 0 -16px 48px #0000001f; } @keyframes pw-up { from { transform: translateY(100%); } }
 .pw.is-out { background: transparent; transition: background .3s .1s; pointer-events: none; } .pw.is-out > :is(.pw-pane, .pw-main, .pw-alt, .pw-back) { animation: fade-out .1s linear both; } .pw.is-out { --out: 0; } .pw.is-out > .pw-pane > :not(.pw-h), .pw.is-out > .is-comp > .pw-h { animation: none; }
 .pw-stage { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .pw-yes { position: absolute; left: 302px; top: 163px; display: grid; place-items: center; width: 30px; height: 30px; color: #fff; animation: pw-pop .3s .22s var(--semantic-motion-easing-enter) both; }

@@ -1125,10 +1125,10 @@ await run({
     const table = one(a, "table", "The server"), row = (name) => table.getByRole("row", { name: new RegExp(`^${name}`) })
     await step("5: the server's figures after them", a, async () => {
       const { server } = await (await a.page.request.get(new URL("/v1/admin/stats", a.page.url()).href)).json()
-      must(server.over.length === 0, `over: ${server.over}`)
       for (const [name, reads] of [["Computers connected", server.computers_online], ["Disk space left", `${server.disk_free_pct}%`]]) must((await row(name).getByRole("cell").innerText()) === String(reads), `${name}: ${await row(name).innerText()}`)
-      await none(table.getByText("Needs attention"))
-      must((await table.boundingBox()).y > (await a.page.getByRole("figure").first().boundingBox()).y, "it comes before the charts")
+      // A computer whose disk is nearly full is past a limit of its own.
+      must((await table.getByText("Needs attention").count()) === server.over.length, `over: ${server.over}`)
+      must((await table.boundingBox()).y > (await a.page.getByRole("figure").first().boundingBox()).y === !server.over.length, "after the charts only when nothing is past its limit")
     })
     await step("6: one past its limit is marked, and they come first", a, async () => {
       await a.page.route("**/v1/admin/stats", async (r) => {

@@ -1,6 +1,6 @@
 // What is drawn at the edges of things, at every scene of the made-up data (src/mock/scenes.ts): a rounded thing in the corner of
-// another follows its corner (RULE-UI-012), and nothing cuts off or covers what marks where the focus is (RULE-UI-013). On
-// made-up data, so it needs no server:
+// another follows its corner (RULE-UI-012), and nothing cuts off or covers what marks where the focus is (RULE-UI-013). And
+// `words`: a bubble as narrow as its lines cuts no word that fits on one (RULE-036). On made-up data, so it needs no server:
 //
 //     pnpm dev:mock --port 5191 & WEB_ORIGIN=http://localhost:5191 IMBO_TEST_HOME=<a folder> node tests/edges.mjs <folder> [part…]
 //
@@ -321,7 +321,57 @@ async function pressed(part, dev, lang) {
   })
 }
 
+/** In the page: each bubble as it was fitted and as wide as it may get, with where in a word its lines end and whose name shows in part. */
+const fitted = () =>
+  [...document.querySelectorAll(".m-line > .bubble")].map((el) => {
+    const look = () => {
+      const cut = [], walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), r = document.createRange()
+      for (let t; (t = walk.nextNode()); ) {
+        if (t.parentElement.closest("time, .who")) continue
+        for (let i = 0, y; i < t.data.length; i++) {
+          r.setStart(t, i)
+          r.setEnd(t, i + 1)
+          const b = [...r.getClientRects()].at(-1)
+          if (!b?.width) continue
+          if (y !== undefined && b.top > y + 4 && /[\w.]{2}/.test(t.data.slice(i - 1, i + 1))) cut.push(`${t.data.slice(Math.max(0, i - 8), i)}|${t.data.slice(i, i + 6)}`)
+          y = b.top
+        }
+      }
+      return { cut, names: [...el.querySelectorAll(".quote > b, .who > *")].filter((x) => x.scrollWidth > x.clientWidth).map((x) => x.textContent), tall: el.offsetHeight, wide: el.offsetWidth }
+    }
+    const now = look(), { width } = el.style
+    el.style.width = ""
+    const free = look()
+    el.style.width = width
+    return { now, free, out: [...el.querySelectorAll("*")].some((x) => x.getBoundingClientRect().right > el.getBoundingClientRect().right + 1) }
+  })
+async function words() {
+  await step("no word is cut that fits on a line, no name that fits is shown in part, and it takes no more lines", undefined, async () => {
+    const { page: p, ...v } = await page("wide", "zh", true), wrong = []
+    await opens({ page: p, ...v }, "bare-words", "zh")
+    await p.evaluate(() => {
+      const names = [...document.querySelectorAll(".bubble .quote > b")]
+      for (const [i, name] of ["支付网关回调补发与对账差异", "支付网关回调补发与对账差异排查以及退款重试的完整记录"].entries()) names.at(i - 2).firstChild.data = name
+      document.head.append(Object.assign(document.createElement("style"), { id: "as" }))
+    })
+    let w = DEVS.wide.w, n = 0
+    for (const size of [15, 18, 20])
+      for (const most of [260, 300, 560]) {
+        await p.evaluate(([a, b]) => (document.getElementById("as").textContent = `.m .bubble, .m .bubble * { font-size: ${a}px !important } .m .bubble { max-width: ${b}px !important }`), [size, most])
+        // Of another width, the chat fits them anew.
+        await p.setViewportSize({ width: (w -= 8), height: DEVS.wide.h })
+        await p.waitForTimeout(250)
+        for (const { now, free, out } of await p.evaluate(fitted)) {
+          n += now.wide < free.wide
+          if (now.cut.length > free.cut.length || now.names.length > free.names.length || now.tall !== free.tall || now.wide > most || out) wrong.push(`${size} px, ${most} wide: ${now.wide} of ${free.wide}, ${now.tall} high, not ${free.tall}${out ? ", something sticks out" : ""}: ${[...now.cut, ...now.names].join(", ")}`)
+        }
+      }
+    if (wrong.length || n < 20) throw new Error(`${n} were narrowed, ${wrong.length} of them wrong: ${wrong.join("; ")}`)
+  })
+}
+
 await run({
+  words,
   wide: () => every("wide", "wide", "zh"),
   "wide-en": () => every("wide-en", "wide", "en"),
   phone: () => every("phone", "phone", "zh"),

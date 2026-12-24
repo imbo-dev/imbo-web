@@ -2,6 +2,7 @@ import { useEffect } from "react"
 import { isHere, subjectOf } from "@/chat/subject"
 import { boot, chatHere, conversationOf, dataOf, getState, onStarted, useStore, type State } from "@/data/store"
 import { t, useLanguage } from "@/i18n"
+import { reopen } from "@/lib/later"
 import { keepOver, navigate, onBack, parentOf, placeOf, talkPath, usePath, type Place } from "@/lib/router"
 import { leftIn } from "@/shell/left"
 import { admin, home, sign } from "@/shell/parts"
@@ -81,7 +82,7 @@ function titleOf(s: State, path: string) {
   return name ? `${name} · Imbo` : "Imbo"
 }
 
-const Stuck = (x: { why: string; again: () => void; act?: string }) => (
+const Stuck = (x: { why: string; again: () => void | Promise<void>; act?: string }) => (
   <div className="mem-none is-failed is-mid is-page">
     <Failed {...x} />
   </div>
@@ -186,7 +187,7 @@ export function App() {
   return (
     <Ground key={lang} dev={dev} theme={theme} size={u.size} still={page}>
       {file === null ? (
-        <Stuck why={t("This page couldn't be loaded.")} again={() => location.reload()} />
+        <Stuck why={t("This page couldn't be loaded.")} again={reopen} />
       ) : !known ? (
         s.bootError && <Stuck why={s.bootError.message} again={() => void boot()} />
       ) : !file ? null : "Sign" in file ? (

@@ -408,14 +408,22 @@ export const BarBones = () => (
   </span>
 )
 /** Something couldn't be fetched or shown, where it would have been. */
-export const Failed = ({ why, again, act = t("Try again") }: { why: string; again: () => void; act?: string }) => (
-  <div className="mem-none is-failed" role="alert">
-    <p>{why}</p>
-    <Key look="plain" sm onClick={again}>
-      {act}
-    </Key>
-  </div>
-)
+export function Failed({ why, again, act = t("Try again") }: { why: string; again: () => void | Promise<void>; act?: string }) {
+  const [busy, setBusy] = useState(false)
+  const go = async () => {
+    setBusy(true)
+    await again()
+    setBusy(false)
+  }
+  return (
+    <div className="mem-none is-failed" role="alert">
+      <p>{why}</p>
+      <Key look="plain" sm busy={busy} onClick={() => void go()}>
+        {act}
+      </Key>
+    </div>
+  )
+}
 
 /** Read marks: an empty ring, a part of it, a tick. */
 export function Read({ read, total }: { read: number; total: number }) {

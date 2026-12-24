@@ -1,6 +1,6 @@
 import type { ReactNode } from "react"
 import { t } from "@/i18n"
-import type { Later } from "@/lib/later"
+import { reopen, type Later } from "@/lib/later"
 import { Failed } from "./bits"
 
 /**
@@ -13,7 +13,7 @@ export function Part<M>({ of, lost = (x) => x, children }: { of: Later<M>; lost?
   if (m === undefined) return null
   return lost(
     <div className="mem-none is-failed is-mid is-page">
-      <Failed why={t("This page couldn't be loaded.")} again={() => location.reload()} />
+      <Failed why={t("This page couldn't be loaded.")} again={reopen} />
     </div>,
   )
 }
