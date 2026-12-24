@@ -57,6 +57,6 @@ export const admin: DataLayer["admin"] = {
   stats: async () => {
     await wait()
     const days = Array.from({ length: 30 }, (_, i) => ({ date: new Date(Date.now() - (29 - i) * 86_400_000).toISOString().slice(0, 10), accounts: Math.round(1012 + i * 9.4), active_7d: Math.round(330 + i * 2.7 + Math.sin(i * 1.7) * 18), messages: i === 29 ? 1213 : Math.round(2900 + Math.sin(i * 2.3) * 650 + i * 22) }))
-    return { accounts: TOTAL, active_7d: 412, paid: 0, messages_today: 1213, days }
+    return { accounts: TOTAL, active_7d: 412, paid: 0, messages_today: 1213, days, server: { computers_online: 214, stuck_deliveries: 0, ack_p95_ms: 640, backup_age_h: 31.2, disk_free_pct: 61.4, oldest_open_report_h: 3.5, over: ["backup_age_h"] } }
   },
 }

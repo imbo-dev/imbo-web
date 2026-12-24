@@ -12,7 +12,8 @@ import type { Dev } from "@/ui/state"
 import { Broken, count, Head, scrolls, turn, when } from "./parts"
 
 // How Imbo is used (API-068): three numbers counted when the page opens, each over its last 30 days in Beijing time, on a
-// scale of its own. `?view=table` has the days in a table instead.
+// scale of its own. `?view=table` has the days in a table instead. The server's own figures come after them, or first when
+// one is past its limit: that is what the alarm sent an admin here for.
 
 type Day = Stats["days"][number]
 type Series = { key: "accounts" | "active_7d" | "messages"; bar?: boolean; title: () => string; note: () => string; short: () => string; now: (d: Stats) => number }
@@ -21,12 +22,24 @@ const SERIES: Series[] = [
   { key: "active_7d", title: () => t("Active in the last 7 days"), note: () => t("Sent at least one message"), short: () => t("Active, 7 days"), now: (d) => d.days.at(-1)?.active_7d ?? d.active_7d },
   { key: "messages", bar: true, title: () => t("Messages today"), note: () => t("Since 00:00 Beijing time"), short: () => t("Messages|count"), now: (d) => d.messages_today },
 ]
+type Server = NonNullable<Stats["server"]>
+/** What each figure is called, and how it reads. */
+const FIGURES: { [K in Exclude<keyof Server, "over">]-?: [name: () => string, reads: (n: number) => string] } = {
+  computers_online: [() => t("Computers connected"), count],
+  stuck_deliveries: [() => t("Messages waiting over 5 minutes for an open session"), (n) => (n < 1000 ? count(n) : "1,000+")],
+  ack_p95_ms: [() => t("Delivery in the last hour, slowest 5%"), (n) => t("{n} s", { n: +(n / 1000).toFixed(1) })],
+  backup_age_h: [() => t("Latest backup"), (n) => t("{n} h ago", { n })],
+  disk_free_pct: [() => t("Disk space left"), (n) => `${n}%`],
+  billing_webhook_errors_24h: [() => t("Payment notices that failed, last 24 hours"), count],
+  oldest_open_report_h: [() => t("Oldest report still open"), (n) => t("{n} h", { n })],
+}
 /** `2026-10-27` is a day in Beijing; noon keeps it that day in any time zone. */
 const dayName = (d: Day) => shortDate(`${d.date}T12:00:00`, false)
 
 export function Dashboard({ dev }: { dev: Dev }) {
   const table = useQuery().get("view") === "table"
   const { data: d, why, again } = useAsked(async () => ({ ...(await admin.stats()), at: new Date().toISOString() }), [])
+  const server = d?.server && <Figures of={d.server} />, first = !!d?.server?.over.length
   return (
     <>
       <Head dev={dev} name={t("Dashboard")}>
@@ -39,6 +52,7 @@ export function Dashboard({ dev }: { dev: Dev }) {
           <Broken why={why} again={again} />
         ) : (
           <div className="ad-board">
+            {first && server}
             <div className="ad-nums" {...(d ? {} : { role: "status", "aria-label": t("Loading") })}>
               {SERIES.map((x) => (
                 <section key={x.key}>
@@ -56,12 +70,35 @@ export function Dashboard({ dev }: { dev: Dev }) {
                 {!table && <p>{t("Each chart has its own scale.")}</p>}
               </div>
             )}
+            {!first && server}
           </div>
         )}
       </div>
     </>
   )
 }
+
+const Figures = ({ of }: { of: Server }) => (
+  <table className="ad-days ad-server num">
+    <caption>{t("The server")}</caption>
+    <tbody>
+      {(Object.keys(FIGURES) as (keyof typeof FIGURES)[]).map((k) => {
+        const n = of[k], [name, reads] = FIGURES[k], over = of.over.includes(k)
+        return (
+          n !== undefined && (
+            <tr key={k} className={over ? "is-over" : undefined}>
+              <th scope="row">
+                {name()}
+                {over && <small>{t("Needs attention")}</small>}
+              </th>
+              <td>{reads(n)}</td>
+            </tr>
+          )
+        )
+      })}
+    </tbody>
+  </table>
+)
 
 /** Three or four round whole values over all of it. */
 function ticks(lo: number, hi: number) {

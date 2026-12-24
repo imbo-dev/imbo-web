@@ -600,13 +600,26 @@ export const adminAccountsPage = z.object({ accounts: z.array(adminAccount), tot
 export const adminAccountOne = z.object({ account: adminAccount })
 /** API-066. `app_store_subscription`: it still has an App Store subscription that renews, which only it can cancel. */
 export const banned = z.object({ account: adminAccount, subscription_canceled: z.boolean(), app_store_subscription: z.boolean() })
-/** API-068. `days`: the last 30 Beijing-time days, oldest first; `paid` has no daily history. */
+/** API-068. `days`: the last 30 Beijing-time days, oldest first; `paid` has no daily history. `server`: how it is doing, without
+ *  what it can't tell, and in `over` the ones past their limit; one before 2.0 doesn't send it. */
 export const stats = z.object({
   accounts: z.number(),
   active_7d: z.number(),
   paid: z.number(),
   messages_today: z.number(),
   days: z.array(z.object({ date: z.string(), accounts: z.number(), active_7d: z.number(), messages: z.number() })),
+  server: z
+    .object({
+      computers_online: z.number(),
+      stuck_deliveries: z.number(),
+      ack_p95_ms: z.number().optional(),
+      backup_age_h: z.number().optional(),
+      disk_free_pct: z.number().optional(),
+      billing_webhook_errors_24h: z.number().optional(),
+      oldest_open_report_h: z.number().optional(),
+      over: z.array(z.string()),
+    })
+    .optional(),
 })
 
 /** API-001 */

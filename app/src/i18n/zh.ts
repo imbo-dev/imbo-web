@@ -1322,4 +1322,13 @@ export const zh = {
   "{title}. From {a} on {from} to {b} on {to}. The left and right arrow keys read each day.": "{title}。{from}是 {a}，{to}是 {b}。按左右方向键逐天看。",
   "The last 30 days, newest first": "近 30 天，新的在前",
   "Day": "日期",
+  "The server": "服务器",
+  "Computers connected": "连着的电脑",
+  "Messages waiting over 5 minutes for an open session": "会话开着，等了 5 分钟还没送到的消息",
+  "Delivery in the last hour, slowest 5%": "近一小时，最慢的 5% 多久送到",
+  "Latest backup": "最近一份备份",
+  "Disk space left": "磁盘剩余",
+  "Payment notices that failed, last 24 hours": "近 24 小时出错的付款通知",
+  "Oldest report still open": "最早一条没处理的举报",
+  "Needs attention": "要处理",
 } as const
