@@ -3,7 +3,7 @@ import { ArrowUpRight, ChevronLeft, ImagePlus } from "lucide-react"
 import { joinLink, mailDownloadLink } from "@/data/store"
 import { t } from "@/i18n"
 import { groupPath, navigate } from "@/lib/router"
-import { useObjectUrl } from "@/lib/useObjectUrl"
+import { useOwnPicture } from "@/lib/useObjectUrl"
 import { Copied, CopyKey, Ghost, Key, Oops, sideOf, Spin, Swap, useTry, YesNo } from "@/ui/bits"
 import { Avatar, Place } from "@/ui/faces"
 import { I } from "@/ui/icons"
@@ -59,7 +59,7 @@ const Go = ({ children, ...of }: React.ComponentProps<typeof Key>) => (
 const go = (run: () => void) => (e: FormEvent) => (e.preventDefault(), run())
 
 function Name({ f }: { f: Flow }) {
-  const src = useObjectUrl(f.face), pick = useRef<HTMLInputElement>(null), name = f.name.trim()
+  const src = useOwnPicture(f.face).src, pick = useRef<HTMLInputElement>(null), name = f.name.trim()
   return (
     <form noValidate onSubmit={go(() => void f.named())}>
       <div className="hi-faces" role="radiogroup" aria-label={t("Profile photo")}>
@@ -104,7 +104,7 @@ export const Photo = ({ pick, f }: { pick: React.RefObject<HTMLInputElement | nu
 )
 /** What others see of me in a chat. */
 function Seen({ f }: { f: Flow }) {
-  const src = useObjectUrl(f.face), name = f.name.trim()
+  const src = useOwnPicture(f.face).src, name = f.name.trim()
   return (
     <div className="hi-prev">
       <small>{t("What people see")}</small>

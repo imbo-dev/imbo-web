@@ -25,7 +25,7 @@ import {
 } from "@/data/store"
 import { ago, fileSize, toolName } from "@/lib/format"
 import { quoted } from "@/lib/markdown"
-import { useObjectUrl } from "@/lib/useObjectUrl"
+import { useOwnPicture } from "@/lib/useObjectUrl"
 import { Atts, Bold, Cut, FileName, Ghost, Key, nthOf } from "@/ui/bits"
 import { Avatar, Tile } from "@/ui/faces"
 import { FileArt } from "@/ui/file"
@@ -127,12 +127,12 @@ export const SendTo = ({ s, sub }: { s: State; sub: Subject }) => (
 /** A file that goes with the message: on its way up, up, or why it can't go, with a key for another try. */
 function Att({ k, a, nth }: { k: ThreadKey; a: Attachment; nth: string }) {
   const [broken, setBroken] = useState(false)
-  const pic = !broken && mediaKind(a.name) === "image", src = useObjectUrl(pic ? a.blob : undefined)
+  const own = !broken && mediaKind(a.name) === "image" ? a.blob : undefined, { src, heavy } = useOwnPicture(own), pic = !!own && !heavy
   const up = !a.file && !a.error
   return (
     <span className={`att ${pic ? "is-pic" : ""} ${a.error ? "is-bad" : ""}`} role="listitem" title={a.error ?? a.name}>
       {pic ? (
-        <img src={src} alt={a.name} draggable={false} onError={() => setBroken(true)} />
+        src && <img src={src} alt={a.name} draggable={false} onError={() => setBroken(true)} />
       ) : (
         <>
           <FileArt name={a.name} />

@@ -4,7 +4,7 @@ import type { Account } from "@/data/contract"
 import { joinLink, mailDownloadLink } from "@/data/store"
 import { t } from "@/i18n"
 import { goUp, groupPath, navigate } from "@/lib/router"
-import { useObjectUrl } from "@/lib/useObjectUrl"
+import { useOwnPicture } from "@/lib/useObjectUrl"
 import { B, Copied, Edges, Key, Stay, Swap, useTry, YesNo } from "@/ui/bits"
 import { Avatar, Place } from "@/ui/faces"
 import { BottomSheet } from "@/ui/frame"
@@ -114,7 +114,7 @@ function Hi({ n }: { n: number }) {
   )
 }
 function Name({ f }: { f: Flow }) {
-  const src = useObjectUrl(f.face), pick = useRef<HTMLInputElement>(null), name = f.name.trim()
+  const src = useOwnPicture(f.face).src, pick = useRef<HTMLInputElement>(null), name = f.name.trim()
   return (
     <>
       <Head title={t("What's your name?")} />

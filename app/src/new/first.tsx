@@ -5,7 +5,7 @@ import type { FileRef } from "@/data/contract"
 import { detach, mediaKind, reupload, type Attachment, type State, type ThreadKey } from "@/data/store"
 import { t } from "@/i18n"
 import { fileSize } from "@/lib/format"
-import { useObjectUrl } from "@/lib/useObjectUrl"
+import { useOwnPicture } from "@/lib/useObjectUrl"
 import { Atts, FileName, Ghost, nthOf, Oops } from "@/ui/bits"
 import { FileArt } from "@/ui/file"
 import { I } from "@/ui/icons"
@@ -31,11 +31,11 @@ export function filesOf(s: State, k: ThreadKey) {
 export const clearFiles = (s: State, k: ThreadKey) => s.attachments[k]?.forEach((a) => detach(k, a.key))
 
 function Att({ a, nth, onAgain, onDrop }: { nth: string; a: Pick<Attachment, "name" | "size" | "error"> & { blob?: File; file?: unknown }; onAgain?: () => void; onDrop: () => void }) {
-  const src = useObjectUrl(mediaKind(a.name) === "image" ? a.blob : undefined)
+  const own = mediaKind(a.name) === "image" ? a.blob : undefined, { src, heavy } = useOwnPicture(own), pic = !!own && !heavy
   return (
-    <span className={`att ${src ? "is-pic" : ""} ${a.error ? "is-bad" : ""}`} role="listitem" title={a.error ?? a.name}>
-      {src ? (
-        <img src={src} alt={a.name} draggable={false} />
+    <span className={`att ${pic ? "is-pic" : ""} ${a.error ? "is-bad" : ""}`} role="listitem" title={a.error ?? a.name}>
+      {pic ? (
+        src && <img src={src} alt={a.name} draggable={false} />
       ) : (
         <>
           <FileArt name={a.name} />

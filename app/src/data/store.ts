@@ -2317,10 +2317,6 @@ export function previewKind(name: string, size: number): Preview | undefined {
 }
 /** Pictures up to 10 MB show in the message by themselves; bigger ones when asked. */
 export const PICTURE_SHOWN_BYTES = 10 * 1024 * 1024
-/** Open, a picture takes four bytes a pixel; past this much the browser is left without memory, so it isn't drawn (desktop: crates/app/src/look/photo.rs). */
-const HEAVY_BYTES = 1 << 30
-/** Whether what it says it is would be too much to open: the server read those from its head, so a lie about them is caught before the browser decodes it. */
-export const pictureTooBig = (f: { width?: number; height?: number }) => (f.width ?? 0) * (f.height ?? 0) * 4 > HEAVY_BYTES
 /** What a conversation is called. A topic or a huddle loses its title when whoever opened it deletes their account. */
 export function conversationTitle(c: Pick<Conversation, "kind" | "name" | "title" | "peer">) {
   if (c.kind === "channel") return c.name ?? t("General")

@@ -1,9 +1,40 @@
+/** Open, a picture takes four bytes a pixel; past this much the browser is left without memory, so it isn't drawn (desktop: crates/app/src/look/photo.rs). */
+const HEAVY_BYTES = 1 << 30
+/** Whether what it says it is would be too much to open: that is read from its head, so a lie about it is caught before the browser decodes it. */
+export const pictureTooBig = (f: { width?: number; height?: number }) => (f.width ?? 0) * (f.height ?? 0) * 4 > HEAVY_BYTES
+
+/** So far into a JPEG its size is looked for: what the camera wrote, and a small one of itself, come first. */
+const HEAD_BYTES = 1 << 20
+/** How large a PNG, JPEG, GIF or WebP says it is, without opening it; nothing when it says it in no way known here. */
+export async function sizeOfPicture(file: Blob): Promise<{ width: number; height: number } | undefined> {
+  const d = new DataView(await file.slice(0, HEAD_BYTES).arrayBuffer()), tag = (at: number) => String.fromCharCode(...new Uint8Array(d.buffer, at, 4))
+  const size = (width: number, height: number) => ({ width, height })
+  try {
+    if (d.getUint32(0) === 0x89504e47) return size(d.getUint32(16), d.getUint32(20))
+    if (tag(0) === "GIF8") return size(d.getUint16(6, true), d.getUint16(8, true))
+    if (tag(0) === "RIFF" && tag(8) === "WEBP") {
+      if (tag(12) === "VP8X") return size((d.getUint32(24, true) & 0xffffff) + 1, (d.getUint32(26, true) >>> 8) + 1)
+      if (tag(12) === "VP8 ") return size(d.getUint16(26, true) & 0x3fff, d.getUint16(28, true) & 0x3fff)
+      return size((d.getUint32(21, true) & 0x3fff) + 1, ((d.getUint32(21, true) >>> 14) & 0x3fff) + 1)
+    }
+    if (d.getUint16(0) !== 0xffd8) return undefined
+    // One part after another, each with its length, up to the one that starts the picture.
+    for (let at = 2; d.getUint8(at) === 0xff; at += 2 + d.getUint16(at + 2)) {
+      const kind = d.getUint8(at + 1)
+      if (kind >= 0xc0 && kind <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(kind)) return size(d.getUint16(at + 7), d.getUint16(at + 5))
+    }
+  } catch {
+    // It ends before it says so.
+  }
+}
+
 /**
  * A picture ready to upload as an avatar (API-045): turned upright, long side at most 2048 px, as JPEG. A phone photo
  * can be past the server's 5 MB or its decoding limit; the server crops and scales it to 512 px anyway. Transparent
  * parts go white, as the server would make them. Throws when the browser can't read the file as an image.
  */
 export async function shrinkPicture(file: Blob, longSide = 2048): Promise<Blob> {
+  if (pictureTooBig((await sizeOfPicture(file)) ?? {})) throw new Error("There isn't enough memory to open the picture.")
   const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" })
   const scale = Math.min(1, longSide / Math.max(bitmap.width, bitmap.height))
   const canvas = document.createElement("canvas")

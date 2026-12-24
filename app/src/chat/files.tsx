@@ -1,10 +1,11 @@
 import { useContext, useEffect, useRef, useState } from "react"
 import { Download, Play } from "lucide-react"
 import type { FileRef } from "@/data/contract"
-import { fetchCover, fetchFile, fetchedFile, fileExpired, mediaOf, PICTURE_SHOWN_BYTES, pictureTooBig } from "@/data/store"
+import { fetchCover, fetchFile, fetchedFile, fileExpired, mediaOf, PICTURE_SHOWN_BYTES } from "@/data/store"
 import { Into } from "@/forward/said"
 import { t } from "@/i18n"
 import { fileSize } from "@/lib/format"
+import { pictureTooBig } from "@/lib/picture"
 import { useObjectUrl } from "@/lib/useObjectUrl"
 import { B } from "@/ui/bits"
 import { FileArt } from "@/ui/file"
@@ -91,10 +92,10 @@ export function FileCard({ f, onOpen }: { f: FileRef; onOpen?: () => void }) {
   )
 }
 
-/** What is drawn as what it is: a picture, or a video by its cover. One that says it is too big to open is a card, as the desktop does it. */
-export const shows = (f: FileRef) => (mediaOf(f) === "video" ? !!f.cover && !pictureTooBig(f.cover) : !!mediaOf(f) && !pictureTooBig(f))
+/** What is drawn as what it is: a picture, or a video, by its cover if it has one. One that says it is too big to open is a card, as the desktop does it. */
+export const shows = (f: FileRef) => !!mediaOf(f) && !pictureTooBig((mediaOf(f) === "video" ? f.cover : f) ?? {})
 /** What can be shown of a file without playing it, and isn't too much to fetch unasked. */
-const drawn = (f: FileRef) => shows(f) && (mediaOf(f) === "video" || f.size <= PICTURE_SHOWN_BYTES)
+const drawn = (f: FileRef) => shows(f) && (mediaOf(f) === "video" ? !!f.cover : f.size <= PICTURE_SHOWN_BYTES)
 /** Fetches what these show of themselves, for a picture that is drawn once: done when all are here, or never will be. */
 export const fetchDrawn = (files: FileRef[]) => Promise.allSettled(files.filter((f) => !fileExpired(f) && drawn(f)).map((f) => (mediaOf(f) === "video" ? fetchCover(f) : fetchFile(f))))
 

@@ -33,6 +33,16 @@ const TURNED = [
   ["invalid-request", "What a channel is about cannot contain characters that change the direction of text."],
 ].map(([type, words]) => [`/errors/${type}`, words])
 
+/** One grey dot, and the same file saying it is 30,000 each way. */
+const DOT = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVR4nGNoAAAAggCBd81ytgAAAABJRU5ErkJggg==", "base64"), WIDE = Buffer.from(DOT)
+WIDE.writeUInt32BE(30_000, 16)
+WIDE.writeUInt32BE(30_000, 20)
+const PICTURES = [
+  { name: "wide.png", mimeType: "image/png", buffer: WIDE },
+  { name: "small.png", mimeType: "image/png", buffer: DOT },
+  { name: "wide.gif", mimeType: "image/gif", buffer: Buffer.concat([Buffer.from("GIF89a"), Buffer.from(new Uint16Array([30_000, 30_000]).buffer), Buffer.alloc(16)]) },
+]
+
 /** A scene fed its worst (src/mock/hostile.ts), with `asked` told every call that `names` get. */
 async function hostile(scene, ...names) {
   const v = await visit("nobody", { w: 1280, h: 800 })
@@ -196,6 +206,25 @@ await run({
       await v.page.locator(".filecard", { hasText: "exe.png" }).first().click()
       await v.page.locator(".v-none").waitFor()
       assert.match(await v.page.locator(".v-none").innerText(), /Couldn't read the picture/)
+    })
+    await step("how large a picture is, is read from its head, whichever kind it is", v, async () => {
+      const read = await v.page.evaluate(async () => {
+        const { sizeOfPicture } = await its("/src/lib/picture.ts"), c = document.createElement("canvas")
+        Object.assign(c, { width: 321, height: 123 }).getContext("2d").fillRect(0, 0, 200, 99)
+        const kinds = [["image/png"], ["image/jpeg", 0.8], ["image/webp", 0.5], ["image/webp", 1]]
+        return Promise.all(kinds.map(async ([type, q]) => sizeOfPicture(await new Promise((ok) => c.toBlob(ok, type, q)))))
+      })
+      assert.deepEqual(read, Array(4).fill({ width: 321, height: 123 }))
+    })
+    await step("one of mine that says it is 30,000 across is a card before it goes, too, one of an ordinary size is seen", v, async () => {
+      for (const [scene, box] of [["main", ".comp"], ["new", ".make"]]) {
+        await v.go(`/?scene=${scene}&hostile&lang=en&theme=light`)
+        await v.page.locator(`${box} input[type=file]`).first().setInputFiles(PICTURES)
+        const at = v.page.locator(`${box} .att`)
+        await until(`${box}: two cards and one picture`, async () => (await at.count()) === 3 && (await v.page.locator(`${box} .att:not(.is-pic)`).count()) === 2)
+        assert.deepEqual(await v.page.locator(`${box} .att:not(.is-pic) .fname`).allInnerTexts(), ["wide.png", "wide.gif"])
+        await v.page.locator(`${box} .att`).getByRole("img", { name: "small.png" }).waitFor()
+      }
     })
   },
   async words() {
