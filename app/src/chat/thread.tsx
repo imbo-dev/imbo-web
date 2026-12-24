@@ -223,17 +223,25 @@ export function Thread({ s, u, sub, dev, slim, says, branches, empty, foot }: { 
     el.scrollTop = el.scrollHeight
     at.current.end = true
   }, [key, ready])
+  // Long messages fold once they are measured, all in the drawing after the one that brings the line: only then is it where it stays.
+  const [lined, setLined] = useState<number>()
   useLayoutEffect(() => {
     const el = box.current, line = el?.querySelector<HTMLElement>(".news")
     if (!el || !line || !unread || at.current.placed === unread.id) return
+    if (lined !== unread.id) {
+      at.current.end = false
+      return setLined(unread.id)
+    }
     at.current.placed = unread.id
-    if (el.scrollHeight - line.offsetTop <= el.clientHeight) return
+    if (el.scrollHeight - line.offsetTop <= el.clientHeight) {
+      at.current.end = true
+      return glide(el, "end")
+    }
     el.scrollTop = line.offsetTop - UNREAD_TOP
-    at.current.end = false
     pin()
     setLeft(unread.id - 1)
     setFar(true)
-  }, [unread, items])
+  }, [unread, items, lined])
 
   // More at the end: along with it, unless it was scrolled away to read. My own always.
   const tail = items.at(-1)?.k, sent = s.sent[key] ?? 0, seen = useRef({ tail, sent })

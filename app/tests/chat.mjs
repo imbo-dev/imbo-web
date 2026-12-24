@@ -2,7 +2,7 @@
 // only what `stage.py up` made, and can be run again on the same server. A chat takes 30 messages a minute, whoever says them,
 // and all of alice's sessions are one chat there: a new part that says a lot goes to one that is quiet.
 import fs from "node:fs"
-import { attach, box, chat, clip, does, ffmpeg, file, finder, finds, finger, found, inSight, leave, lines, list, log, msg, must, picture, row, seekbar, seeks, sends, still, stored } from "./acts.mjs"
+import { attach, box, chat, clip, does, ffmpeg, file, finder, finds, finger, found, fromTop, inSight, leave, lines, list, log, msg, must, picture, row, seekbar, seeks, sends, still, stored } from "./acts.mjs"
 import { at, chrome, expects, kept, once, rest, run, sees, stage, step, takes, tool, tools, until, visit } from "./kit.mjs"
 
 await run({
@@ -858,6 +858,17 @@ await run({
       must(await line.evaluate((el, words) => el.nextElementSibling.textContent.includes(words), `New one (${once})`), "the line is over the first of them")
       await a.snap("unread")
     })
+    await step("opened by its address it stands on the line too, though what is over it folds only once it is drawn", a, async () => {
+      const to = new URL(a.page.url()).pathname
+      await a.go("/contacts")
+      stage("say", "bob", "alice", `Cold one (${once})`)
+      stage("say", "bob", "alice", lines("Cold two", 24))
+      await a.go(to)
+      await line.getByText("2 new messages").waitFor()
+      await still(a)
+      const top = await fromTop(line)
+      must(top >= 0 && top < 40, `the line is at the top: ${top}`)
+    })
     await step("said where nothing is open, it is in the list at once, not only when the page next looks for itself", a, async () => {
       const { group, channel } = kept()
       await leave(a)
@@ -1411,8 +1422,8 @@ await run({
       const line = a.page.locator(".news")
       await line.getByText("28 new messages").waitFor()
       await rest(1000)
-      const over = await line.evaluate((el) => el.getBoundingClientRect().top - el.closest(".thread").getBoundingClientRect().top)
-      must(over >= 0 && over < 40, `it is at the top: ${over}`)
+      const top = await fromTop(line)
+      must(top >= 0 && top < 40, `the line is at the top: ${top}`)
     })
     await step("the key to the latest says how many are new", a, () => a.key("Jump to latest, 28 new messages", true).waitFor())
     await step("older ones come in over what is read, which stays where it is", a, async () => {
