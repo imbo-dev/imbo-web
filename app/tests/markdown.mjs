@@ -137,6 +137,11 @@ test("10 层以内和原来读的一样", () => {
 })
 
 test("第 10 层照画，第 11 层照原文写", () => {
+  for (const mark of [">", "> "]) {
+    const many = blocksOf(mark.repeat(5000) + "hi")
+    assert.equal(deepest(many), 10)
+    assert.equal(words(many).trim(), mark.repeat(4990) + "hi")
+  }
   const ten = blocksOf("> ".repeat(10) + "hi")
   assert.equal(deepest(ten), 10)
   assert.equal(words(ten).trim(), "hi")

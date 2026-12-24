@@ -72,7 +72,7 @@ class Marks extends Tokenizer {
   override list(src: string) {
     this.again(src)
     // One in another on one line: marked takes them off one by one and looks through what is left each time.
-    this.spend((/^(?: {0,3}(?:[*+-]|\d{1,9}[.)]|>)[ \t]*)*/.exec(src)![0].length ** 2) / 16)
+    if (this.rules.block.list.test(src)) this.spend((/^(?: {0,3}(?:[*+-]|\d{1,9}[.)]|>)[ \t]*)*/.exec(src)![0].length ** 2) / 16)
     // A quote goes on with the list it ends in. The words before the quote don't come into that, or marked has no list there and throws.
     const { state } = this.lexer, before = state.lastToken
     if (this.quote) state.lastToken = undefined

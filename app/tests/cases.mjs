@@ -968,6 +968,82 @@ await run({
     })
   },
 
+  async marks() {
+    const it = await person("deep"), gets = await person("gets"), me = await person("reads"), a = await inside(me), w = await inside("alice"), no = "This page didn't open."
+    for (const x of [it, gets]) friends(me, x)
+    const says = (body) => api(it, "POST", "/v1/messages", { to: String(idOf(me)), body, client_msg_id: crypto.randomUUID() })
+    /** Marks no one writes: thousands inside one another, or that never end. Each says its number at the end. */
+    const deep = [">".repeat(5000), "*".repeat(8000) + "a" + "*".repeat(8000), "- ".repeat(300), "1. ".repeat(200), "> - ".repeat(150), "**a *b ".repeat(2000) + "** ".repeat(2000), "[".repeat(16_000), "- \n".repeat(8000), "a\n".repeat(15_000)].map((x, i) => `${x}\nDeep ${i + 1} (${once})`)
+    await step("1: whatever stands in a message, the list and the chat are there within 5 s", a, async () => {
+      await a.go("/chats")
+      for (const body of deep) says(body)
+      await row(a, named(it)).waitFor()
+      const from = Date.now()
+      await row(a, named(it)).click()
+      for (const i of [1, 5, deep.length]) await msg(a, `Deep ${i} (${once})`).waitFor()
+      must(Date.now() - from < 5000, `it took ${Date.now() - from} ms`)
+      await none(a.text(no))
+      await a.page.reload()
+      await msg(a, `Deep ${deep.length} (${once})`).waitFor()
+    })
+    await step("2: ten deep is drawn, the rest is as it was written, and no letter is lost", a, async () => {
+      says(`${"> ".repeat(14)}quoted (${once})`)
+      const m = msg(a, `quoted (${once})`)
+      await m.waitFor()
+      const [quotes, text] = await m.evaluate((x) => [x.querySelectorAll("blockquote").length, x.querySelector("blockquote").innerText.trim()])
+      must(quotes === 10 && text === `> > > > quoted (${once})`, `${quotes} quotes, and in them ${text}`)
+      await tool(a, `quoted (${once})`, "Copy")
+      await until("what is copied is what was written", async () => !chrome || (await clip(a)) === `${"> ".repeat(14)}quoted (${once})`)
+    })
+    await step("3: a list from 2 in a quote with a line after it without its > is a list", a, async () => {
+      says(`1. Steps\n   > 2. the second (${once})\n   and on`)
+      await msg(a, `the second (${once})`).locator("ol blockquote ol[start='2'] li").waitFor()
+    })
+    await step("4: they are answered, made a picture of and passed on, and what came of it opens", a, async () => {
+      await tool(a, `Deep 1 (${once})`, "Reply")
+      await sends(a, `About it (${once})`)
+      await tool(a, `Deep 1 (${once})`, "Select several")
+      for (const i of [2, 5]) await a.page.locator(".m-line", { hasText: `Deep ${i} (${once})` }).last().click()
+      await press(a, "As image").click()
+      await a.sheet().locator(".shotcard .m").nth(2).waitFor()
+      await a.page.keyboard.press("Escape")
+      await gone(a.sheet())
+      await press(a, "Forward").click()
+      await a.sheet().getByRole("checkbox", { name: new RegExp(named(gets)) }).first().click()
+      await a.sheet().getByLabel("Add a note").fill(`Passed on (${once})`)
+      await a.sheet().getByRole("button", { name: /Forward/ }).last().click()
+      await a.sheet().waitFor({ state: "detached" })
+      await row(a, named(gets)).click()
+      await stored(a, `Passed on (${once})`).waitFor()
+      await a.page.getByRole("button", { name: /^From/ }).last().click()
+      await a.page.getByRole("log", { name: "Forwarded chat" }).getByText(`Deep 5 (${once})`).waitFor()
+      await a.page.keyboard.press("Escape")
+      await none(a.text(no))
+    })
+    await step("5: a session that says one is in the list and opens", w, async () => {
+      stage("reply", "Release notes", `Asked (${once})\n\n${deep[0].slice(0, 4000)}`)
+      await w.go(`/sessions/${agent("Release notes")}`)
+      await msg(w, `Asked (${once})`).locator("blockquote").nth(9).waitFor()
+      await none(w.text(no))
+    })
+    await step("6: a file of 1 MB in short lines is there within 5 s, as it was written; an ordinary one is drawn", a, async () => {
+      for (const [name, data, whole] of [[`short-${once}.md`, "- a\n".repeat(250_000), true], [`plain-${once}.md`, `# Notes ${once}\n\n- one\n- two\n`, false]]) {
+        await attach(a, file(name, data))
+        await press(a, "Send").click()
+        await a.page.locator('.m[data-msg]:not([data-msg^="-"])').getByRole("button", { name: new RegExp(name) }).last().waitFor()
+        const from = Date.now()
+        await a.page.getByRole("button", { name: new RegExp(name) }).last().click()
+        const doc = a.page.locator(".v-doc").last()
+        await doc.waitFor()
+        must(Date.now() - from < 5000, `${name} took ${Date.now() - from} ms`)
+        must((await doc.locator("li").count()) === (whole ? 0 : 2), `${name} is ${whole ? "as it was written" : "drawn"}`)
+        must(!whole || (await doc.boundingBox()).height > 100_000, "all its lines are there")
+        await a.page.keyboard.press("Escape")
+        await gone(doc)
+      }
+    })
+  },
+
   async tc431() {
     const a = await inside("alice"), { group, main, first } = kept(), theirs = `T431 today (${once})`, mine = `T431 (${once}) ${"a".repeat(2100 - 12 - once.length + 4)}`, card = a.sheet().locator(".shotcard"), of = (words) => card.locator(".m", { hasText: words }).first()
     const day = (back) => new Date(Date.now() - back * 86_400_000)
