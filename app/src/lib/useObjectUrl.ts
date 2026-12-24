@@ -8,7 +8,8 @@ export function useObjectUrl(blob?: Blob) {
     const u = URL.createObjectURL(blob)
     setUrl(u)
     return () => {
-      URL.revokeObjectURL(u)
+      // What goes leaves a copy of itself that fades out (ui/move.tsx), and that asks for it once more.
+      setTimeout(() => URL.revokeObjectURL(u), 1000)
       setUrl(undefined)
     }
   }, [blob])
