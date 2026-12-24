@@ -27,6 +27,7 @@ import { t } from "@/i18n"
 import { widthOf } from "@/lib/chars"
 import { clock, dateTime } from "@/lib/format"
 import { plain, quoted } from "@/lib/markdown"
+import { wordsIn } from "@/lib/part"
 import { groupPath, navigate, personPath, sessionPath } from "@/lib/router"
 import { Copied, Read, Tick } from "@/ui/bits"
 import { Avatar, Member, Name } from "@/ui/faces"
@@ -272,7 +273,7 @@ export function failureOf(s: State, key: ThreadKey, o: Outgoing) {
 /** What was selected of a message's words, for a reply to that part. */
 const selectedIn = (el: Element | null | undefined) => {
   const sel = getSelection()
-  return el && sel && !sel.isCollapsed && el.contains(sel.getRangeAt(0).commonAncestorContainer) ? sel.toString() : undefined
+  return el && sel && !sel.isCollapsed && el.contains(sel.getRangeAt(0).commonAncestorContainer) ? wordsIn(sel) : undefined
 }
 
 export type MsgProps = {

@@ -2533,7 +2533,7 @@ await run({
       await sends(a, one_)
       await mark(a, one_, "0 of 1 read").waitFor()
       await read(one_).click()
-      must((await said()).join() === "Not yet,Payments API · bob", `only that one: ${await said()}`)
+      await until("only that one", async () => (await said()).join() === "Not yet,Payments API · bob")
       await a.page.keyboard.press("Escape")
     })
     await step("731, 5: once it took it, the mark says so by itself", a, async () => {

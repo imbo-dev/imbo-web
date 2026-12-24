@@ -170,7 +170,10 @@ export function Thread({ s, u, sub, dev, slim, says, branches, empty, foot }: { 
   }
   /** What shows stays where it is as what is over it changes: a browser that does so by itself (web.css: not here) is off now and then. */
   const hold = (up = 0) => {
-    const el = box.current!, { on } = at.current, row = on && el.querySelector<HTMLElement>(`[data-msg="${on.id}"]`)
+    const el = box.current
+    // Told of a size once more as it goes.
+    if (!el) return
+    const { on } = at.current, row = on && el.querySelector<HTMLElement>(`[data-msg="${on.id}"]`)
     const by = (row ? row.offsetTop - on.at : 0) + up
     if (by) el.scrollTop += by
     pin()
