@@ -145,8 +145,10 @@ await run({
       await until("nothing moves", () => still(a))
       must((await look()).left > 300, "it doesn't go back to its start")
       await a.key(`Remove ${many[0]}`, true).focus()
-      await a.page.keyboard.press("Shift+Tab")
-      await a.page.keyboard.press("Tab")
+      // Safari goes past keys with Tab alone, unless the Mac is told otherwise.
+      const tab = process.env.ENGINE === "webkit" ? "Alt+Tab" : "Tab"
+      await a.page.keyboard.press(`Shift+${tab}`)
+      await a.page.keyboard.press(tab)
       await until("what has the focus is in sight, all of it", () => atts.evaluate((el) => {
         const all = el.getBoundingClientRect(), it = document.activeElement.closest(".att").getBoundingClientRect()
         return it.left >= all.left && it.right <= all.right
