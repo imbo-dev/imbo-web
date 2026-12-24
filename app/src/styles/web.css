@@ -38,7 +38,7 @@
 .nod li { height: auto; min-height: 28px; } .nod li .nod-path { contain: inline-size; white-space: normal; overflow-wrap: anywhere; } .nod li .nod-path > span { display: inline-block; text-wrap: nowrap !important; max-width: max(0px, 100% - var(--end) - 1px); vertical-align: bottom; }
 .bubble p { white-space: pre-wrap; } .nod header small { min-width: 0; overflow-wrap: anywhere; } .nod:not(.pr-ask) header small { text-align: start; white-space: normal; } .phone .nod.notice p { text-wrap: wrap !important; } .phone .sub-l .line-t > * { white-space: normal; } .viewer.on-p .v-go { display: none; }
 .bubble a { color: var(--semantic-color-text-link); text-decoration: underline; text-underline-offset: 2px; text-decoration-thickness: 1px; }
-.bubble.is-own a { color: inherit; }
+.bubble.is-own a { color: inherit; } .t-goes { opacity: .7; }
 .bubble :is(h1, h2, h3) { font-size: 1em; font-weight: 600; } .bubble ul:not(.todo) { padding-left: 18px; display: grid; gap: 4px; } .bubble blockquote { margin: 0; padding-left: 10px; border-left: 2.5px solid color-mix(in srgb, currentColor 22%, transparent); } .bubble hr { width: 100%; margin: 10px 0; border: 0; border-top: 1px solid color-mix(in srgb, currentColor 16%, transparent); }
 .bubble :is(ol, ul, blockquote) > * + * { margin-top: 0; } .bubble li > :is(ol, ul) { margin-top: 4px; }
 .bubble .t-scroll { overflow-x: auto; scrollbar-width: thin; } .bubble table { margin-bottom: 2px; }
