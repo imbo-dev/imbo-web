@@ -89,9 +89,10 @@ export function subjectOf(s: State, key: ThreadKey): Found {
   })
   if (key.startsWith("p:")) {
     const p = contactOf(s, n) ?? memberOf(s, n)
+    // Whether anything was said to them already is in the list of chats.
+    if (s[p ? "conversations" : "contacts"].status === "loading") return "loading"
     if (p) return of({ ...none, id: -n, kind: "direct", peer: { id: p.id, name: p.name, avatar_url: p.avatar_url } }, { born: conversationWith(s, n) })
-    if (s.contacts.status === "ready") return "gone"
-    return s.contacts.status === "loading" ? "loading" : { error: s.contacts.error.message, again: () => retry("contacts") }
+    return s.contacts.status === "error" ? { error: s.contacts.error.message, again: () => retry("contacts") } : "gone"
   }
   if (key.startsWith("t:")) {
     const m = s.roots[n], me = s.account

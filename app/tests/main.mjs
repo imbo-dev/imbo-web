@@ -577,6 +577,13 @@ await run({
     await step("with chats there, no sessions is said of the sessions alone", a, says("/sessions", ["agents"], "还没有会话", "新建会话"))
     await step("with neither, both can be started", a, says("/chats", ["agents", "conversations"], "还没有对话", "新建会话,加联系人"))
     await step("with some on the left, one of them can be picked", a, says("/sessions", [], "挑一个对话", "新建会话,加联系人"))
+    await step("a chat with things said in it isn't called empty while the chats are on their way", a, async () => {
+      await a.page.route(/\/v1\/conversations$/, async (r) => (await rest(500), r.fallback()))
+      await a.page.addInitScript(() => new MutationObserver(() => (window.empty ||= document.body?.innerText.includes("还没说过话"))).observe(document, { childList: true, subtree: true }))
+      await a.go(`/chats/p${kept().people.bob}`)
+      await a.page.locator("[data-msg]").getByText(`Hi (${once})`).waitFor()
+      if (await a.page.evaluate(() => window.empty)) throw new Error("it was, for a moment")
+    })
   },
 
   async lost() {

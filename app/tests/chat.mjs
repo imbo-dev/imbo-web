@@ -545,7 +545,7 @@ await run({
         await long(v)
         await chat(v, "bob")
         await msg(v, `As long as it gets (${once})`).waitFor()
-        const to = v.page.locator(menu ? ".to" : ".to-sub")
+        const to = v.page.locator(menu ? ".to" : ".is-top .to-sub")
         await to.getByText("'s inbox", { exact: true }).waitFor()
         await inside(v, menu ? ".to, .to > *" : ".to-sub, .to-sub > *, .bar-t > *", menu ? ".comp .well" : ".bar-t")
         const { group, channel, topic } = kept()
