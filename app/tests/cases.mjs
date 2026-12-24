@@ -994,7 +994,7 @@ await run({
         await chat(v, "bob")
         const one_ = msg(v, `one ${tag}`), two = msg(v, `two ${tag}`), blocks = two.locator(".code")
         await two.waitFor()
-        await still(v)
+        await until("it is still", () => still(v))
         await plain(one_, one_.locator(".code"))
         await plain(two, two.locator(".code-long"))
         const [x, y] = [await box_(blocks.nth(0)), await box_(blocks.nth(1))]

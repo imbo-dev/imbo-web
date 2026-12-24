@@ -135,8 +135,8 @@ export async function chat(v, name) {
   await at(v, /\/chats\/\d+$/)
   await log(v).waitFor()
 }
-/** Whether all that moves has come to rest; what goes on for good, as a wait does, and what goes with the scrolling don't count. */
-export const still = (v) => v.page.evaluate(() => document.getAnimations().every((a) => a.timeline !== document.timeline || a.playState !== "running" || a.effect.getComputedTiming().endTime === Infinity))
+/** Whether all that moves has come to rest and the letters are in their own font; what goes on for good, as a wait does, and what goes with the scrolling don't count. */
+export const still = (v) => v.page.evaluate(() => document.fonts.status === "loaded" && document.getAnimations().every((a) => a.timeline !== document.timeline || a.playState !== "running" || a.effect.getComputedTiming().endTime === Infinity))
 /** Not that of the page that is still going. */
 export const attach = (v, ...files) => v.page.locator('.comp input[type="file"]:not([inert] input)').setInputFiles(files)
 /** `n` lines, more than 12 of which are measured; over 16 fold. */
