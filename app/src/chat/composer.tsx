@@ -31,7 +31,7 @@ import { Atts, Bold, Cut, FileName, Ghost, Key, nthOf } from "@/ui/bits"
 import { Avatar, Tile } from "@/ui/faces"
 import { FileArt } from "@/ui/file"
 import { closeSheet, openSheet, setUi, showBeside, toast, toggleMenu, type Dev, type Ui } from "@/ui/state"
-import { Item, Line, Menu, On } from "@/ui/frame"
+import { Item, Line, Menu, On, under } from "@/ui/frame"
 import { I } from "@/ui/icons"
 import { Said } from "@/ui/text"
 import type { Subject } from "./subject"
@@ -230,11 +230,11 @@ export function Composer({ s, u, sub, dev, listed }: { s: State; u: Ui; sub: Sub
 
   // Ready to type where there are keys to type on; on a phone the keyboard would cover what there is to read.
   useEffect(() => {
-    if (!phone && !byTouch()) area.current?.focus({ preventScroll: true })
+    if (!phone && !byTouch() && !under(area.current)) area.current?.focus({ preventScroll: true })
   }, [phone])
   const re = s.replying[key]?.id
   useEffect(() => {
-    if (re !== undefined) area.current?.focus({ preventScroll: true })
+    if (re !== undefined && !under(area.current)) area.current?.focus({ preventScroll: true })
   }, [re])
 
   // ── Naming ──

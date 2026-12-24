@@ -1,6 +1,8 @@
 // What the scripts do on a page and through the server, over and over (main.mjs has its own); how a script runs is in kit.mjs.
 import { execFileSync } from "node:child_process"
 import fs from "node:fs"
+import http from "node:http"
+import net from "node:net"
 import os from "node:os"
 import path from "node:path"
 import { at, chrome, kept, L, once, rest, stage, takes, tools, until, visit } from "./kit.mjs"
@@ -93,6 +95,38 @@ export async function none(x) {
 export const channelMenu = (v, name) => v.key(`Channel ${name}`).click({ button: "right" })
 /** Opens the menu of the group that is open, by its name over the channels. */
 export const groupMenu = (v, name) => one(v, "region", name).getByRole("button", { name: new RegExp(`^${name}`) }).click()
+
+/**
+ * The same site at another address (`url`), as if it were far away: the live connection takes `live` ms to come up (`up`: how many
+ * did) and what a page changes is `writes` ms on its way. A change its page lets go of on the way never arrives.
+ */
+export async function far() {
+  const to = new URL(server), it = { live: 0, writes: 0, up: 0 }
+  const ours = (h) => ({ ...h, host: to.host, ...(h.origin && { origin: to.origin }) })
+  const s = http.createServer((q, r) => {
+    let gone = false
+    r.on("close", () => (gone = true))
+    const on = () => {
+      if (gone) return
+      const p = http.request({ host: to.hostname, port: to.port, path: q.url, method: q.method, headers: ours(q.headers) }, (x) => (r.writeHead(x.statusCode, x.headers), x.pipe(r)))
+      p.on("error", () => r.destroy())
+      q.pipe(p)
+    }
+    if (q.method === "GET") on()
+    else setTimeout(on, it.writes)
+  })
+  s.on("upgrade", (q, a) =>
+    setTimeout(() => {
+      const b = net.connect(to.port, to.hostname, () => {
+        it.up++
+        b.write(`GET ${q.url} HTTP/1.1\r\n${Object.entries(ours(q.headers)).map(([k, v]) => `${k}: ${v}\r\n`).join("")}\r\n`)
+        a.pipe(b).pipe(a)
+      })
+      for (const [x, y] of [[a, b], [b, a]]) x.on("error", () => y.destroy()), x.on("close", () => y.destroy())
+    }, it.live))
+  await new Promise((r) => s.listen(0, to.hostname, r))
+  return Object.assign(it, { url: `http://${to.hostname}:${s.address().port}` })
+}
 
 // ── In a chat ────────────────────────────────────────────────────────────────
 

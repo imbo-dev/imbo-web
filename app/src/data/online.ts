@@ -25,16 +25,21 @@ function refused(r: Response, json: unknown) {
 }
 const lost = () => new ApiError(0, "network", noAnswer())
 
+/** All that a page can still be sending as it goes is 64 KB, or the browser sends none of it: a long message waits in the page's own box. */
+const SMALL = 2_000
+
 /** `body` goes as JSON, except a Blob (a picture or a file), which goes as is with its own type, or `headers` when given. */
 async function call<T extends z.ZodType>(schema: T, method: string, path: string, body?: unknown, headers?: Record<string, string>): Promise<z.infer<T>> {
   let r: Response
-  const raw = body instanceof Blob
+  const raw = body instanceof Blob, sent = body === undefined || raw ? undefined : JSON.stringify(body)
   try {
     r = await fetch(API + path, {
       method,
       credentials: "include",
+      // What was just changed gets there though the page is reloaded or closed.
+      keepalive: method !== "GET" && !raw && (sent?.length ?? 0) < SMALL,
       headers: { ...always(), ...(headers ?? (body === undefined ? {} : { "content-type": raw ? body.type : "application/json" })) },
-      body: body === undefined ? undefined : raw ? body : JSON.stringify(body),
+      body: raw ? body : sent,
     })
   } catch {
     hear(false)
@@ -203,8 +208,8 @@ export const online = {
     const open = () => {
       ws = new WebSocket(url)
       ws.onopen = () => {
-        // What changed while it was down was never told.
-        if (tries) changed({ area: "all" })
+        // What changed before it was up was never told.
+        changed({ area: "all" })
         tries = 0
       }
       ws.onmessage = (e) => {
