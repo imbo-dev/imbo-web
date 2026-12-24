@@ -399,13 +399,13 @@ const Row = ({ s, m, k, kind, dev, first, last, out, slim, still, picked, going,
   const quote = m.quote && <Quote q={m.quote} who={quoted} onOpen={still || out ? undefined : () => jump(k, m.quote!.id)} />
   const more = long && (
     <button type="button" className="more focus-ring" aria-expanded={!!whole} onClick={() => setUi((u) => ({ long: { ...u.long, [m.id]: !whole } }))}>
-      {whole ? t("Show less") : t("Show more")}
+      <span className="more-t">{whole ? t("Show less") : t("Show more")}</span>
     </button>
   )
   const words = (
     <div ref={inner} className={`${code ? "code-long" : ""} ${folded ? "is-long" : ""}`} style={end === undefined ? undefined : { maxHeight: end }} data-grow={long ? String(!!whole) : undefined}>
       {!code && quote}
-      {!!body && <Text body={body} names={names} mark={mark} gap={inLine} />}
+      {!!body && <Text body={body} names={names} mark={mark} gap={inLine} folded={folded} />}
       {!code && more}
     </div>
   )

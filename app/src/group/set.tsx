@@ -253,11 +253,13 @@ function Profile({ s, u, dev, g, at }: Props & { at?: string }) {
 
 /** More people than this and there is a box to look one up in; so many of someone's sessions are named. */
 const MANY = 10, NAMED = 6
+/** As high as the menu of a member gets, with what is round it. */
+const MENU = 210
 type Folk = Group["members"][number]
 
-function Row({ s, u, g, m, dev, up, asks, onAsk }: Props & { m: Folk; up: boolean; asks?: "out" | "give"; onAsk: (what?: "out" | "give") => void }) {
+function Row({ s, u, g, m, dev, asks, onAsk }: Props & { m: Folk; asks?: "out" | "give"; onAsk: (what?: "out" | "give") => void }) {
   const me = isMe(s, m.id), owner = g.owner?.id === m.id, name = me ? t("You") : m.name, menu = `folk:${m.id}`
-  const { error, busy, run, clear } = useTry()
+  const { error, busy, run, clear } = useTry(), [up, setUp] = useState(false)
   const online = dataOf(s.channels[g.id] ?? LOADING)?.sessions.some((x) => x.account_id === m.id && x.online)
   const list = m.sessions.map((x) => x.title), more = list.length - NAMED, all = list.join(t(", "))
   const tags = [owner ? t("Owner") : m.role === "admin" && t("Admin"), !m.active && t("Inactive"), isBlocked(s, m.id) && t("Blocked")]
@@ -284,7 +286,16 @@ function Row({ s, u, g, m, dev, up, asks, onAsk }: Props & { m: Folk; up: boolea
       ) : (
         <Line face={face} name={title} sub={sub}>
           <span className="has-menu">
-            <Ghost label={t("Manage {name}", { name: m.name })} aria-expanded={u.menu?.name === menu} onClick={() => toggleMenu(menu)}>
+            <Ghost
+              label={t("Manage {name}", { name: m.name })}
+              aria-expanded={u.menu?.name === menu}
+              onClick={(e) => {
+                // Up where the list ends too soon under it: what goes past its end is cut off.
+                const at = e.currentTarget.getBoundingClientRect(), box = e.currentTarget.closest(".scroll, .pscroll")!.getBoundingClientRect()
+                setUp(at.bottom + MENU > box.bottom && at.top - MENU > box.top)
+                toggleMenu(menu)
+              }}
+            >
               <I of={Ellipsis} size={dev === "p" ? 20 : 18} />
             </Ghost>
             <Menu name={menu} label={t("Manage {name}", { name: m.name })} style={{ right: 0, minWidth: 200, ...(up ? { bottom: 36, top: "auto" } : { top: 36 }) }}>
@@ -330,8 +341,8 @@ function Members({ s, u, dev, g }: Props) {
           <input placeholder={t("Find a member or session")} aria-label={t("Find a member or session")} value={q} autoComplete="off" spellCheck={false} onChange={(e) => setQ(e.target.value)} />
         </label>
       )}
-      {all.map((m, i) => (
-        <Row key={m.id} s={s} u={u} g={g} m={m} dev={dev} up={i > 3 && i > all.length - 4} asks={asks?.id === m.id ? asks.what : undefined} onAsk={(what) => setAsks(what && { id: m.id, what })} />
+      {all.map((m) => (
+        <Row key={m.id} s={s} u={u} g={g} m={m} dev={dev} asks={asks?.id === m.id ? asks.what : undefined} onAsk={(what) => setAsks(what && { id: m.id, what })} />
       ))}
       {!all.length && <p className="mem-none">{t("Nothing named “{word}”.", { word: q.trim() })}</p>}
       <B cls="line is-add" data-flip="inv" onClick={() => navigate(`/groups/${g.id}/invite`)}>

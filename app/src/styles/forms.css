@@ -1,6 +1,6 @@
 /* 过渡、搜索挑选、选文件夹、整页、答应与回绝 */
 .folds { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .32s cubic-bezier(.4, 0, .2, 1); } .folds.is-open { grid-template-rows: 1fr; }
-.folds > div { min-height: 0; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; opacity: 0; visibility: hidden; transition: opacity .26s .04s, visibility 0s .32s; } .folds.is-open > div { opacity: 1; visibility: visible; transition: opacity .16s, visibility 0s; }
+.folds > div { min-width: 0; min-height: 0; clip-path: inset(-8px); display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; opacity: 0; visibility: hidden; transition: opacity .26s .04s, visibility 0s .32s; } .folds.is-open > div { opacity: 1; visibility: visible; transition: opacity .16s, visibility 0s; }
 .fold svg, .cat svg { transition: transform .26s cubic-bezier(.2, .8, .2, 1); } .fold[aria-expanded="true"] svg { transform: rotate(-90deg); }
 .mem .mem-n { transition: color .2s; }
 .swap { position: relative; } .swap-o { position: absolute; inset: 0 0 auto; pointer-events: none; animation: fade-out .1s linear both; } .swap-i { animation: swap .25s .1s cubic-bezier(.2, .8, .2, 1) both; } .swap.is-next { --in: 24px 0; --out: -14px 0; } .swap.is-prev { --in: -24px 0; --out: 14px 0; } @keyframes fade-out { to { opacity: 0; translate: var(--out, 0); } } @keyframes swap { from { opacity: 0; translate: var(--in, 0 6px); } }

@@ -12,6 +12,12 @@
 :is(.wide, .phone) input, :is(.wide, .phone) textarea { font-family: inherit; color: inherit; }
 :is(.wide, .phone) em { font-style: normal; }
 .mono { font-family: var(--semantic-typography-code-font-family); } .num { font-variant-numeric: tabular-nums; }
+/* 输入框、整行和标签的蓝圈画在框里面：它们贴着会裁的边放，画在外面就少一截。实心按键、开关和没有内边距的字留在外面，外面要空出 4（check/cut.mjs 查） */
+:is(.wide, .phone) .focus-ring:is(.well, .ses, .chan, .rail-i, .rail-add, .pk, .row, .line, .me-card, .fold, .knock, .mem, .back, .act, .mode, .to, .stub, .filecard, .hi-home, .hi-line-t, .hi-cut-t, .ghost, .g-name, .give-n, :is(.tabs, .ptabs > nav, .menu, .mebar, .recent) > button, .cat > button, .crumbs > button, .code header button, .modal nav button) { outline-offset: calc(-1 * var(--focus-ring-width)); }
+/* 群的圈贴着头像，「展开」的圈只圈那两个字 */
+:is(.wide, .phone) .focus-ring:is(.rail-g, .more) { outline: none; } .focus-ring:focus-visible > :is(.place, .more-t) { outline: var(--focus-ring-width) solid var(--focus-ring-color); outline-offset: var(--focus-ring-offset); } .more-t { border-radius: 2px; }
+/* 挨着放的，选中的那个的圈压在旁边那个上面 */
+:is(.wide, .phone) :is(.key, .rail-g):focus-visible { z-index: 1; }
 [data-theme="light"] img.is-d, [data-theme="dark"] img.is-l { display: none; }
 .is-in { animation: in .26s var(--semantic-motion-easing-enter) both; }
 @keyframes in { from { opacity: 0; transform: translateY(8px); } }
