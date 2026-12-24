@@ -2003,6 +2003,7 @@ await run({
     })
     await step("9: two fingers bring it four times as close at the most, and a little leaves it as it was", p, async () => {
       const large = on.getByRole("img", { name })
+      await tools(p)
       await opened(p)
       await f.pinches([195, 422], 60, 63)
       await until("as it was", async () => (await shape(large)).k === 1)

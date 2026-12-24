@@ -252,17 +252,17 @@ export async function unfold(v) {
   while (await more.count()) await more.first().click()
 }
 /** In the page: what it hears of a finger, all of it where the finger came down, or what holds on to it. */
-const touched = ([type, at]) => {
-  const over = type === "touchEnd", down = type === "touchStart", its = down ? (window.finger = { el: document.elementFromPoint(...at), was: Element.prototype.setPointerCapture }) : window.finger
+const touched = ([type, at, ms]) => {
+  const over = type === "touchEnd", down = type === "touchStart", its = down ? (window.finger = { el: document.elementFromPoint(...at), was: Element.prototype.setPointerCapture, since: performance.now() }) : window.finger
   if (down)
     Element.prototype.setPointerCapture = function () {
       its.by = this
     }
   const [clientX, clientY] = (its.at = at ?? its.at), how = { bubbles: true, cancelable: true, composed: true, pointerType: "touch", pointerId: 99, isPrimary: true, clientX, clientY, buttons: over ? 0 : 1 }
-  const says = (type) => (its.by ?? its.el).dispatchEvent(new PointerEvent(type, how))
+  const when = (e) => (ms === undefined ? e : Object.defineProperty(e, "timeStamp", { value: its.since + ms })), says = (type) => (its.by ?? its.el).dispatchEvent(when(new PointerEvent(type, how)))
   says(over ? "pointerup" : down ? "pointerdown" : "pointermove")
   const one = [{ identifier: 99, target: its.el, clientX, clientY }]
-  its.el.dispatchEvent(Object.assign(new Event(type.toLowerCase(), how), { touches: over ? [] : one, changedTouches: one }))
+  its.el.dispatchEvent(Object.assign(when(new Event(type.toLowerCase(), how)), { touches: over ? [] : one, changedTouches: one }))
   if (!over) return
   if (its.by) says("lostpointercapture")
   Element.prototype.setPointerCapture = its.was
@@ -270,7 +270,13 @@ const touched = ([type, at]) => {
 /** A finger on a page: real touches, as what a click stands for is the mouse's. `scrolls`: it is there to scroll the page. */
 export async function finger(v, scrolls) {
   const cdp = (chrome || scrolls) && (await tools(v))
-  const touch = (type, ...on) => (cdp ? cdp.send("Input.dispatchTouchEvent", { type, touchPoints: on.map(([x, y]) => ({ x, y })) }) : v.page.evaluate(touched, [type, on[0]]))
+  let since = 0
+  const touch = (type, ...on) => timed(undefined, type, ...on)
+  /** `ms` after it came down, whenever the page gets to hear of it: how fast it goes is what is asked for, on a slow machine too. */
+  const timed = (ms, type, ...on) => {
+    if (type === "touchStart") since = Date.now()
+    return cdp ? cdp.send("Input.dispatchTouchEvent", { type, touchPoints: on.map(([x, y]) => ({ x, y })), ...(ms !== undefined && { timestamp: (since + ms) / 1000 }) }) : v.page.evaluate(touched, [type, on[0], ms])
+  }
   return {
     /** Stays on it until `shows` is there. */
     async holds(it, shows) {
@@ -281,10 +287,10 @@ export async function finger(v, scrolls) {
     },
     /** `held`: what is done before it is let go. */
     async swipes(from, to, n = 8, held) {
-      await touch("touchStart", from)
-      for (let i = 1; i <= n; i++, await rest(16)) await touch("touchMove", [0, 1].map((k) => from[k] + ((to[k] - from[k]) * i) / n))
+      await timed(0, "touchStart", from)
+      for (let i = 1; i <= n; i++, await rest(16)) await timed(i * 16, "touchMove", [0, 1].map((k) => from[k] + ((to[k] - from[k]) * i) / n))
       await held?.()
-      await touch("touchEnd")
+      await timed(held ? undefined : n * 16 + 16, "touchEnd")
     },
     /** Two fingers on either side of a point, `from` and then `to` away from it. */
     async pinches([x, y], from, to) {
