@@ -1607,6 +1607,8 @@ await run({
     await step("4: at night they are the same", a, async () => {
       await a.page.emulateMedia({ colorScheme: "dark" })
       await a.page.locator(".wide[data-theme=dark], [data-theme=dark]").first().waitFor()
+      // The day lies over it until it has faded.
+      await until("it is still", () => still(a))
       await look("at night")
     })
   },
