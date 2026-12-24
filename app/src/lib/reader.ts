@@ -101,16 +101,29 @@ class Marks extends Tokenizer {
     return this.under < 0 ? undefined : super.lheading(src)
   }
   /** For where it ends, the rest of its paragraph is gone through, mark by mark. */
-  private run<T>(src: string, before: string | undefined, go: () => T): T | undefined {
+  private run<T>(src: string, before: string | undefined, opens: RegExp, go: () => T): T | undefined {
     const got = this.inside(go)
-    if (!got && /^(?:\*+|_+|~+)\S/.test(src) && !(src[0] === "_" && /[\p{L}\p{N}]/u.test(before ?? ""))) this.spend(src.length)
+    if (!got && opens.test(src) && !(src[0] === "_" && /[\p{L}\p{N}]/u.test(before ?? ""))) this.spend(src.length)
     return got
   }
+  /** The words the last * and _ that can end a run were looked for in, and where those are. */
+  private ends = { of: "", "*": -1, _: -1 }
+  /** Whether one that can end a run comes after this one: in 「**结论：**后面」 the second ** can't, for a mark comes before it and a letter after. */
+  private closes(src: string, masked: string) {
+    const mark = src[0]
+    if (mark !== "*" && mark !== "_") return true
+    if (this.ends.of !== masked) {
+      const last = (all: RegExp) => [...masked.matchAll(all)].reduce((at, m) => (m[2] && /^[^~\P{P}]|^[^~\P{S}]/u.test(m[1]) ? at : m.index + m[0].length), -1)
+      this.ends = { of: masked, "*": last(/([^\s*])\*+(?=([\p{L}\p{N}])?)/gu), _: last(/([^\s_])_+(?=([\p{L}\p{N}])?)/gu) }
+    }
+    return this.ends[mark] > masked.length - src.length + 1
+  }
   override emStrong(src: string, masked: string, before?: string) {
-    return this.run(src, before, () => super.emStrong(src, masked, before))
+    if (!this.closes(src, masked)) return undefined
+    return this.run(src, before, /^(?:\*+|_+)\S/, () => super.emStrong(src, masked, before))
   }
   override del(src: string, masked: string, before?: string) {
-    return this.run(src, before, () => super.del(src, masked, before))
+    return this.run(src, before, /^~+\S/, () => super.del(src, masked, before))
   }
   private tagged<T>(src: string, go: () => T): T | undefined {
     if (this.gaps && /^ {0,3}<[a-z/]/i.test(src)) {

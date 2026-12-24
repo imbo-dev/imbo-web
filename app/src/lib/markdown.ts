@@ -14,11 +14,34 @@ export function blocksOf(body: string, names: string[] = []): Token[] {
   const key = [body, ...names].join("\n@")
   const was = read.get(key)
   if (was) return was
-  const all: Token[] = new Reader().lex(body)
+  let all: Token[] = new Reader().lex(body)
+  if (tooMany(all)) all = [{ type: "paragraph", raw: body, text: body, tokens: [{ type: "text", raw: body, text: body, escaped: false }] }]
   const now = names.length ? naming(all, names) : all
   if (read.size >= KEPT) read.delete(read.keys().next().value!)
   read.set(key, now)
   return now
+}
+
+/** Drawing more pieces than this (blocks, items, cells, lines of code, bold words…), or more items in one list, takes Safari seconds. A real 1 MB file has half as many. */
+export const PIECES = 60_000
+const ITEMS = 5000
+function tooMany(tokens: Token[]) {
+  let left = PIECES
+  const fits = (list: Token[]): boolean =>
+    list.every((tk) => {
+      if (tk.type === "text" && !("tokens" in tk && tk.tokens)) return true
+      left -= tk.type === "code" ? tk.text.split("\n").length : 1
+      if (left < 0) return false
+      if (tk.type === "table") return [(tk as Tokens.Table).header, ...(tk as Tokens.Table).rows].every((r) => (left -= r.length) >= 0 && r.every((x) => fits(x.tokens)))
+      if (tk.type === "list") return (tk as Tokens.List).items.length <= ITEMS && fits((tk as Tokens.List).items)
+      return !("tokens" in tk && tk.tokens) || fits(tk.tokens)
+    })
+  return !fits(tokens)
+}
+/** Whether it is shown as it was written: it has too much in it to draw, or reading it took too long (reader.ts). */
+export function asWritten(body: string) {
+  const [one, more] = blocksOf(body)
+  return !more && one?.type === "paragraph" && one.tokens?.length === 1 && one.tokens[0].raw === body && body.includes("\n")
 }
 
 /**

@@ -5,6 +5,7 @@ import { messageOf } from "@/data/layer"
 import { fetchedFile, fetchFile, fileUrl, mediaOf, PICTURE_SHOWN_BYTES, previewOf, typeOf } from "@/data/store"
 import { t } from "@/i18n"
 import { fileSize } from "@/lib/format"
+import { asWritten } from "@/lib/markdown"
 import { useObjectUrl } from "@/lib/useObjectUrl"
 import { Ghost, Key } from "@/ui/bits"
 import { FileArt } from "@/ui/file"
@@ -116,7 +117,7 @@ function Words({ f, blob }: { f: FileRef; blob: Blob }) {
   }, [blob])
   if (text === undefined) return null
   const ext = f.name.split(".").at(-1)!.toLowerCase()
-  if (["md", "markdown"].includes(ext))
+  if (["md", "markdown"].includes(ext) && !asWritten(text))
     return (
       <article className="v-doc is-pop">
         <Text body={text} />

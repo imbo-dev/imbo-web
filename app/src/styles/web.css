@@ -217,3 +217,5 @@
 .stub { max-width: min(420px, 100%); }
 /* 倒计时少一位数，旁边那个键不挪 */
 .mail-more .link:first-child { min-width: 96px; text-align: start; font-variant-numeric: tabular-nums; } .mail-more:lang(en) .link:first-child { min-width: 128px; }
+/* 行太多的代码合成一整块，不再一行一格 */
+.code pre > span.is-whole { height: auto; }

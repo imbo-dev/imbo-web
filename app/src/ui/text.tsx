@@ -1,7 +1,7 @@
 import { Fragment, memo, useEffect, useState, type ReactNode } from "react"
 import { Check } from "lucide-react"
 import type { Token, Tokens } from "marked"
-import { blocksOf, isDiff } from "@/lib/markdown"
+import { blocksOf, isDiff, PIECES } from "@/lib/markdown"
 import type { Run } from "@/lib/highlight"
 import { t } from "@/i18n"
 import { Copied } from "./bits"
@@ -29,11 +29,13 @@ const http = (url: string) => /^https?:\/\//i.test(url)
 
 function inline(tokens: Token[] = [], look: Look, inLink = false): ReactNode[] {
   const { mark } = look
-  return tokens.map((tk, i) => {
+  const drawn = tokens.map((tk, i): ReactNode => {
     switch (tk.type) {
-      case "text":
+      case "text": {
         // As written: marked's `text` has &#35; turned into # by now.
-        return <Fragment key={i}>{"tokens" in tk && tk.tokens ? inline(tk.tokens, look, inLink) : marked(tk.raw, mark)}</Fragment>
+        const text = "tokens" in tk && tk.tokens ? inline(tk.tokens, look, inLink) : marked(tk.raw, mark)
+        return typeof text === "string" ? text : <Fragment key={i}>{text}</Fragment>
+      }
       case "escape":
         return <Fragment key={i}>{marked(tk.text, mark)}</Fragment>
       case "br":
@@ -71,6 +73,14 @@ function inline(tokens: Token[] = [], look: Look, inLink = false): ReactNode[] {
     }
     return <Fragment key={i}>{marked(tk.raw, mark)}</Fragment>
   })
+  // Words and breaks in a row are one text: Safari takes seconds over thousands of short ones side by side.
+  const out: ReactNode[] = []
+  for (const x of drawn) {
+    const last = out.at(-1)
+    if (typeof x === "string" && typeof last === "string") out[out.length - 1] = last + x
+    else out.push(x)
+  }
+  return out
 }
 
 const PAINT: Partial<Record<string, string>> = { keyword: "k", string: "s", number: "n", title: "t", type: "t", comment: "c", strong: "" }
@@ -80,12 +90,12 @@ function useRuns(code: string, lang?: string) {
   useEffect(() => {
     let on = true
     if (!lang) setRuns([{ text: code }])
-    else void import("@/lib/highlight").then((h) => on && setRuns(h.runsOf(code, lang)), () => undefined)
+    else void import("@/lib/highlight").then((h) => { const runs = h.runsOf(code, lang); if (on) setRuns(runs.length > PIECES ? [{ text: code }] : runs) }, () => undefined)
     return () => void (on = false)
   }, [code, lang])
   return runs
 }
-/** The runs cut into lines. */
+/** The runs cut into lines; a file with too many of them stays in one piece. */
 const linesOf = (runs: Run[]) => {
   const lines: Run[][] = [[]]
   for (const r of runs)
@@ -93,11 +103,12 @@ const linesOf = (runs: Run[]) => {
       if (i) lines.push([])
       if (text) lines.at(-1)!.push({ ...r, text })
     })
-  return lines
+  return lines.length > PIECES ? [runs] : lines
 }
 export function Code({ code, lang, mark }: { code: string; lang?: string; mark?: string }) {
   const [name = "", file] = lang?.trim().split(/\s+/) ?? []
   const diff = isDiff(lang), k = `code:${code}`
+  const lines = linesOf(useRuns(code, lang)), whole = lines.length === 1 && code.includes("\n")
   return (
     <div className="code">
       <header>
@@ -107,8 +118,8 @@ export function Code({ code, lang, mark }: { code: string; lang?: string; mark?:
         </button>
       </header>
       <pre tabIndex={0}>
-        {linesOf(useRuns(code, lang)).map((line, i) => (
-          <span key={i} className={diff ? ({ "-": "del", "+": "add" }[line[0]?.text[0] ?? ""] ?? "") : ""}>
+        {lines.map((line, i) => (
+          <span key={i} className={whole ? "is-whole" : diff ? ({ "-": "del", "+": "add" }[line[0]?.text[0] ?? ""] ?? "") : ""}>
             {line.map((r, j) => (r.paint && PAINT[r.paint] ? <span key={j} className={PAINT[r.paint]}>{marked(r.text, mark)}</span> : <Fragment key={j}>{marked(r.text, mark)}</Fragment>))}
             {"\n"}
           </span>
