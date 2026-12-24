@@ -3247,12 +3247,13 @@ await run({
         document.dispatchEvent(new Event("visibilitychange"))
       }, away), words = `T464 while away (${once})`
       await turn(true)
-      await rest(300)
-      await a.page.evaluate(() => performance.clearResourceTimings())
+      // What was on its way comes in, and what followed it.
+      await rest(2000)
+      const from = await a.page.evaluate(() => (performance.clearResourceTimings(), Math.round(performance.now())))
       stage("say", "bob", "alice", words)
       await rest(10_000)
-      const n = (await asked()).length + (await asked(true)).length
-      must(!n, `it asked ${n} times`)
+      const at = [...(await asked()), ...(await asked(true))].map((t) => t - from)
+      must(!at.length, `it asked ${at.length} times, ms after: ${at}`)
       await turn(false)
       await msg(a, words).waitFor()
     })
