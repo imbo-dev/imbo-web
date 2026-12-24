@@ -63,6 +63,11 @@ export function runsOf(code: string, lang?: string): Run[] {
       else if (n.type === "element") walk(n.children, (n.properties.className as string[] | undefined)?.map((x) => PAINT[x]).find(Boolean) ?? paint)
     }
   }
-  walk(lowlight.highlight(name, code).children)
+  try {
+    walk(lowlight.highlight(name, code).children)
+  } catch {
+    // Thousands of brackets inside one another are more than it can follow.
+    return [{ text: code }]
+  }
   return out
 }

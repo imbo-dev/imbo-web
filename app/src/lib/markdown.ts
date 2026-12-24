@@ -1,16 +1,8 @@
-import { Lexer, Tokenizer, type Token, type Tokens } from "marked"
-import { addressAt } from "./links"
+import type { Token, Tokens } from "marked"
+import { Reader } from "./reader"
 
 // RULE-026: a message's text is read as Markdown when it's shown, with the same parser and options as the App. Nothing in
 // it is run or fetched: HTML tags stay as written, and what the bubble draws comes from these tokens alone.
-
-class Addresses extends Tokenizer {
-  /** RULE-022 in place of GFM's own bare addresses. One is taken whole, so the _ and * in it aren't emphasis. */
-  override url(src: string): Tokens.Link | undefined {
-    const url = addressAt(src)
-    return url ? { type: "link", raw: url, href: url, title: null, text: url, tokens: [{ type: "text", raw: url, text: url, escaped: false }] } : undefined
-  }
-}
 
 const read = new Map<string, Token[]>()
 const KEPT = 400
@@ -22,7 +14,7 @@ export function blocksOf(body: string, names: string[] = []): Token[] {
   const key = [body, ...names].join("\n@")
   const was = read.get(key)
   if (was) return was
-  const all: Token[] = new Lexer({ gfm: true, breaks: true, tokenizer: new Addresses() }).lex(body)
+  const all: Token[] = new Reader().lex(body)
   const now = names.length ? naming(all, names) : all
   if (read.size >= KEPT) read.delete(read.keys().next().value!)
   read.set(key, now)
@@ -50,7 +42,7 @@ export function plain(body: string, limit = 160): string {
       if (ENDS.has(tk.type) || (tk.type === "text" && "tokens" in tk)) out.push(" ")
     }
   }
-  say(new Lexer({ gfm: true, breaks: true, tokenizer: new Addresses() }).lex(body.slice(0, limit * 3)))
+  say(new Reader().lex(body.slice(0, limit * 3)))
   return [...out.join("").replace(/\s+/g, " ").trim()].slice(0, limit).join("")
 }
 const ENDS = new Set(["paragraph", "heading", "blockquote", "code"])
