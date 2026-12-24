@@ -12,7 +12,7 @@
 :is(.wide, .phone) input, :is(.wide, .phone) textarea { font-family: inherit; color: inherit; }
 :is(.wide, .phone) em { font-style: normal; }
 .mono { font-family: var(--semantic-typography-code-font-family); } .num { font-variant-numeric: tabular-nums; }
-[data-theme="light"] .is-d, [data-theme="dark"] .is-l { display: none; }
+[data-theme="light"] img.is-d, [data-theme="dark"] img.is-l { display: none; }
 .is-in { animation: in .26s var(--semantic-motion-easing-enter) both; }
 @keyframes in { from { opacity: 0; transform: translateY(8px); } }
 

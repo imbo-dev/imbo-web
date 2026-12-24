@@ -26,7 +26,7 @@ import {
 import { ago, fileSize, toolName } from "@/lib/format"
 import { quoted } from "@/lib/markdown"
 import { useObjectUrl } from "@/lib/useObjectUrl"
-import { Atts, Bold, Cut, FileName, Ghost, Key } from "@/ui/bits"
+import { Atts, Bold, Cut, FileName, Ghost, Key, nthOf } from "@/ui/bits"
 import { Avatar, Tile } from "@/ui/faces"
 import { FileArt } from "@/ui/file"
 import { closeSheet, setUi, showBeside, toast, toggleMenu, type Dev, type Ui } from "@/ui/state"
@@ -125,7 +125,7 @@ export const SendTo = ({ s, sub }: { s: State; sub: Subject }) => (
 // ── What stands over the words ───────────────────────────────────────────────
 
 /** A file that goes with the message: on its way up, up, or why it can't go, with a key for another try. */
-function Att({ k, a }: { k: ThreadKey; a: Attachment }) {
+function Att({ k, a, nth }: { k: ThreadKey; a: Attachment; nth: string }) {
   const [broken, setBroken] = useState(false)
   const pic = !broken && mediaKind(a.name) === "image", src = useObjectUrl(pic ? a.blob : undefined)
   const up = !a.file && !a.error
@@ -142,6 +142,7 @@ function Att({ k, a }: { k: ThreadKey; a: Attachment }) {
           </span>
         </>
       )}
+      <span className="sr">{nth}</span>
       {up && <i className="bar-up" role="status" aria-label={t("Uploading…")} />}
       {a.error && (
         <button type="button" className="att-again focus-ring" aria-label={t("Upload {name} again", { name: a.name })} onClick={() => reupload(k, a.key)}>
@@ -173,8 +174,8 @@ function Above({ s, k }: { s: State; k: ThreadKey }) {
         </div>
       )}
       <Atts n={files.length}>
-        {files.map((a) => (
-          <Att key={a.key} k={k} a={a} />
+        {files.map((a, i) => (
+          <Att key={a.key} k={k} a={a} nth={nthOf(i, files.length)} />
         ))}
       </Atts>
       {why && <p className="oops" role="alert">{why}</p>}

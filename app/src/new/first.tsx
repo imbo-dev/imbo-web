@@ -6,7 +6,7 @@ import { detach, mediaKind, reupload, type Attachment, type State, type ThreadKe
 import { t } from "@/i18n"
 import { fileSize } from "@/lib/format"
 import { useObjectUrl } from "@/lib/useObjectUrl"
-import { Atts, FileName, Ghost, Oops } from "@/ui/bits"
+import { Atts, FileName, Ghost, nthOf, Oops } from "@/ui/bits"
 import { FileArt } from "@/ui/file"
 import { I } from "@/ui/icons"
 
@@ -30,7 +30,7 @@ export function filesOf(s: State, k: ThreadKey) {
 }
 export const clearFiles = (s: State, k: ThreadKey) => s.attachments[k]?.forEach((a) => detach(k, a.key))
 
-function Att({ a, onAgain, onDrop }: { a: Pick<Attachment, "name" | "size" | "error"> & { blob?: File; file?: unknown }; onAgain?: () => void; onDrop: () => void }) {
+function Att({ a, nth, onAgain, onDrop }: { nth: string; a: Pick<Attachment, "name" | "size" | "error"> & { blob?: File; file?: unknown }; onAgain?: () => void; onDrop: () => void }) {
   const src = useObjectUrl(mediaKind(a.name) === "image" ? a.blob : undefined)
   return (
     <span className={`att ${src ? "is-pic" : ""} ${a.error ? "is-bad" : ""}`} role="listitem" title={a.error ?? a.name}>
@@ -45,6 +45,7 @@ function Att({ a, onAgain, onDrop }: { a: Pick<Attachment, "name" | "size" | "er
           </span>
         </>
       )}
+      <span className="sr">{nth}</span>
       {!a.file && !a.error && <i className="bar-up" role="status" aria-label={t("Uploading…")} />}
       {a.error && (
         <button type="button" className="att-again focus-ring" aria-label={t("Upload {name} again", { name: a.name })} onClick={onAgain}>
@@ -61,7 +62,7 @@ function Att({ a, onAgain, onDrop }: { a: Pick<Attachment, "name" | "size" | "er
 type Props = { s: State; k: ThreadKey; text: string; rows: number; place: string; busy: boolean; onText: (text: string) => void; onGo: () => void; had?: FileRef[]; onHad?: (left: FileRef[]) => void }
 /** `had`: files that are on the server already. */
 export function First({ s, k, text, rows, place, busy, onText, onGo, had = [], onHad }: Props) {
-  const picker = useRef<HTMLInputElement>(null), files = s.attachments[k] ?? []
+  const picker = useRef<HTMLInputElement>(null), files = s.attachments[k] ?? [], n = had.length + files.length
   const onKey = (e: KeyboardEvent) => {
     if (e.nativeEvent.isComposing || e.keyCode === 229 || e.key !== "Enter" || e.shiftKey || byTouch()) return
     e.preventDefault()
@@ -91,12 +92,12 @@ export function First({ s, k, text, rows, place, busy, onText, onGo, had = [], o
         </Ghost>
       </label>
       <input ref={picker} type="file" multiple hidden onChange={(e) => (addFiles(k, [...(e.target.files ?? [])]), (e.target.value = ""))} />
-      <Atts n={had.length + files.length}>
-        {had.map((f) => (
-          <Att key={f.id} a={{ ...f, file: f }} onDrop={() => onHad!(had.filter((x) => x !== f))} />
+      <Atts n={n}>
+        {had.map((f, i) => (
+          <Att key={f.id} nth={nthOf(i, n)} a={{ ...f, file: f }} onDrop={() => onHad!(had.filter((x) => x !== f))} />
         ))}
-        {files.map((a) => (
-          <Att key={a.key} a={a} onAgain={() => reupload(k, a.key)} onDrop={() => detach(k, a.key)} />
+        {files.map((a, i) => (
+          <Att key={a.key} nth={nthOf(had.length + i, n)} a={a} onAgain={() => reupload(k, a.key)} onDrop={() => detach(k, a.key)} />
         ))}
       </Atts>
       <Oops>{files.find((a) => a.error)?.error}</Oops>
