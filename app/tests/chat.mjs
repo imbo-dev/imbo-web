@@ -2,8 +2,8 @@
 // only what `stage.py up` made, and can be run again on the same server. A chat takes 30 messages a minute, whoever says them,
 // and all of alice's sessions are one chat there: a new part that says a lot goes to one that is quiet.
 import fs from "node:fs"
-import { attach, box, chat, clip, does, file, finder, finds, found, inSight, leave, lines, list, log, msg, must, picture, row, seekbar, seeks, sends, still, stored } from "./acts.mjs"
-import { at, expects, kept, once, rest, run, sees, stage, step, tool, until, visit } from "./kit.mjs"
+import { attach, box, chat, clip, does, ffmpeg, file, finder, finds, finger, found, inSight, leave, lines, list, log, msg, must, picture, row, seekbar, seeks, sends, still, stored } from "./acts.mjs"
+import { at, chrome, expects, kept, once, rest, run, sees, stage, step, tool, tools, until, visit } from "./kit.mjs"
 
 await run({
   async words() {
@@ -161,11 +161,11 @@ await run({
   },
 
   async video() {
-    const a = await visit("alice"), name = `demo-${once}.webm`, bad = `cut-${once}.webm`, play = (n) => log(a).getByRole("button", { name: new RegExp(`^(Play )?${n}`) }).first()
+    const a = await visit("alice"), safari = process.env.ENGINE === "webkit", ext = safari ? "mp4" : "webm", name = `demo-${once}.${ext}`, bad = `cut-${once}.${ext}`, play = (n) => log(a).getByRole("button", { name: new RegExp(`^(Play )?${n}`) }).first()
     await a.enter()
     stage("say", "bob", "alice", `Show me (${once})`)
-    // A second of a square that moves, filmed by the page.
-    const film = Buffer.from(
+    // A second of a square that moves, filmed by the page; Safari doesn't play what it films itself.
+    const film = safari ? fs.readFileSync(ffmpeg("film.mp4", "-i", "testsrc=duration=1:size=320x180:rate=20", "-c:v", "libx264", "-pix_fmt", "yuv420p")) : Buffer.from(
       await a.page.evaluate(async () => {
         const el = Object.assign(document.createElement("canvas"), { width: 320, height: 180 }), pen = el.getContext("2d"), parts = []
         const camera = new MediaRecorder(el.captureStream(20), { mimeType: "video/webm" })
@@ -283,7 +283,8 @@ await run({
       await a.snap("pictures")
     })
     await step("one opens large, and the arrows go through them", a, async () => {
-      await shots.nth(1).click()
+      // By the keyboard: a click leaves no focus on it in Safari.
+      await shots.nth(1).press("Enter")
       await view(1).getByText("2 / 3").waitFor()
       await a.page.keyboard.press("ArrowRight")
       await view(2).getByText("3 / 3").waitFor()
@@ -665,7 +666,7 @@ await run({
     })
     await step("too fast, it says how long to wait, and it can be thrown away", a, async () => {
       const words = `Too fast (${once})`
-      await refuses(429, "/errors/rate-limited", "Slow down.", { "retry-after": "7" })
+      await refuses(429, "/errors/rate-limited", "Slow down.", { "retry-after": "7", "access-control-expose-headers": "retry-after" })
       await tries(words)
       await msg(a, words).getByText("Sending too fast. Try again in 7 s.").waitFor()
       await tool(a, words, "Discard")
@@ -1191,16 +1192,9 @@ await run({
     const p = await visit("alice", { w: 390, h: 844, touch: true }), words = `Held (${once})`
     await p.enter()
     stage("say", "bob", "alice", `${words} ${"wide".repeat(30)}`)
-    // Real touches: what a click stands for is the mouse's.
-    const cdp = await p.page.context().newCDPSession(p.page)
-    const touch = (type, x, y, timestamp) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: x === undefined ? [] : [{ x, y }], timestamp })
-    /** A finger stays on it until `shows` is there. */
-    const holds = async (it, shows) => {
-      const b = await it.boundingBox()
-      await touch("touchStart", b.x + 60, b.y + b.height / 2)
-      await shows.waitFor()
-      await touch("touchEnd")
-    }
+    // Real touches: what a click stands for is the mouse's. When each one came can only be told in Chromium.
+    const cdp = chrome && (await tools(p)), { holds, swipes } = await finger(p)
+    const touch = (type, x, y, timestamp) => (cdp ? cdp.send("Input.dispatchTouchEvent", { type, touchPoints: x === undefined ? [] : [{ x, y }], timestamp }) : tools(p))
     await step("a message that is held has its menu, and a long word stays on the screen", p, async () => {
       await chat(p, "bob")
       await msg(p, words).waitFor()
@@ -1289,9 +1283,7 @@ await run({
     await step("pulled to the left it is answered", p, async () => {
       await p.sheet().waitFor({ state: "detached" })
       const b = await msg(p, words).boundingBox(), y = b.y + b.height / 2
-      await touch("touchStart", 220, y)
-      for (let x = 200; x >= 100; x -= 20) await touch("touchMove", x, y)
-      await touch("touchEnd")
+      await swipes([220, y], [100, y])
       await p.page.locator(".comp .re").getByText(words).waitFor()
     })
     await step("Enter is a new line there, and the key sends", p, async () => {
