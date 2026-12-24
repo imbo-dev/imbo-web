@@ -858,6 +858,40 @@ await run({
     })
   },
 
+  // Only tells anything with the server on another origin (VITE_API), where a script may not read what an <img> has fetched.
+  async photos() {
+    const fay = await person("fay"), one_ = `Photo one (${once})`, two = `Photo two (${once})`
+    friends(fay, "alice")
+    const f = await inside(fay), a = await inside("alice"), url = () => api(fay, "GET", "/v1/me").account.avatar_url
+    await f.go("/settings/account")
+    await press(f, "Change picture").waitFor()
+    await f.sheet().locator("input[type=file]").setInputFiles(file("fay.png", await picture(f, "#e00000")))
+    await until("fay has a picture", url)
+    await step("1: her photo is on the image, not a gap", a, async () => {
+      stage("say", fay, "alice", one_)
+      await a.go(`/chats/p${idOf(fay)}`)
+      await log(a).waitFor()
+      await sends(a, two)
+      await until("the page shows her photo", () => log(a).locator(".avatar img").evaluateAll((l) => l.some((x) => x.naturalWidth === 512)))
+      await tool(a, one_, "Select several")
+      await a.page.getByRole("checkbox", { name: two }).click()
+      await a.key("As image").click()
+      const save = a.key("Save to Downloads")
+      await save.waitFor()
+      await a.sheet().locator("button[aria-busy=true]").first().waitFor({ state: "detached", timeout: 15_000 })
+      const [saved] = await Promise.all([a.page.waitForEvent("download"), save.click()]), png = fs.readFileSync(await saved.path()).toString("base64")
+      const red = await a.page.evaluate(async (png) => {
+        const im = await createImageBitmap(await (await fetch(`data:image/png;base64,${png}`)).blob()), pen = new OffscreenCanvas(im.width, im.height).getContext("2d")
+        pen.drawImage(im, 0, 0)
+        const { data } = pen.getImageData(0, 0, im.width, im.height)
+        let n = 0
+        for (let i = 0; i < data.length; i += 4) n += data[i] > 200 && data[i + 1] < 40 && data[i + 2] < 40
+        return n
+      }, png)
+      must(red > 2000, `her red photo is on it: ${red} red points`)
+    })
+  },
+
   async tc431() {
     const a = await inside("alice"), { group, main, first } = kept(), theirs = `T431 today (${once})`, mine = `T431 (${once}) ${"a".repeat(2100 - 12 - once.length + 4)}`, card = a.sheet().locator(".shotcard"), of = (words) => card.locator(".m", { hasText: words }).first()
     const day = (back) => new Date(Date.now() - back * 86_400_000)
@@ -2185,8 +2219,8 @@ await run({
       theirs()
       await mark(a, words, "Read by all").waitFor({ timeout: 15_000 })
       await read(words).click()
-      const all = await said()
-      must(all.join() === "Read,Checkout rewrite,Payments API · bob", `the two, and nobody who hasn't: ${all}`)
+      const [head, ...who] = await said()
+      must(head === "Read" && who.sort().join() === "Checkout rewrite,Payments API · bob", `the two, and nobody who hasn't: ${head}, ${who}`)
       await a.page.keyboard.press("Escape")
     })
     await step("730, 5: in Chinese", z, async () => {

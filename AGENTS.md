@@ -27,7 +27,7 @@
 
 本地看界面：`cd app && pnpm dev:mock`（5191 端口）是假数据，`?scene=<名字>` 打开 `src/mock/scenes.ts` 里的一个画面（和原型一样能带 `&theme=dark&lang=en`），`heavy` 是几十个会话和长内容。普通构建不含 `src/mock/`。
 
-连真服务端：`python3 tests/stage.py up` 在 `/tmp` 里起一台带数据的 2.0 服务器（要 imbo 仓库的 `scripts/`，路径给 `IMBO_SCRIPTS`），再 `IMBO_API=http://127.0.0.1:<端口> pnpm dev`。页面必须从 `WEB_ORIGIN` 写的那个地址打开，默认 `http://localhost:5190`，否则登录会被来源检查拒掉；构建产物连的是线上，不能拿来测。
+连真服务端：`python3 tests/stage.py up` 在 `/tmp` 里起一台带数据的 2.0 服务器（要 imbo 仓库的 `scripts/`，路径给 `IMBO_SCRIPTS`），再 `IMBO_API=http://127.0.0.1:<端口> pnpm dev`。页面必须从 `WEB_ORIGIN` 写的那个地址打开，默认 `http://localhost:5190`，否则登录会被来源检查拒掉；构建产物连的是线上，不能拿来测。线上页面和接口不在一个源，图片、下载这类改动再加上 `VITE_API=http://localhost:<端口>` 跑一遍，页面就像线上那样跨源去取。
 
 浏览器脚本都在 `app/tests/`，对着上面那台服务器跑：`node tests/main.mjs <截图目录>` 走主流程，`chat.mjs` 是对话里的事，`people.mjs` 是群、联系人和管理；`cases.mjs`（对话和会话）、`folk.mjs`（群、联系人、设置和管理）按测试文档的用例一条一段，段名就是编号，如 `tc362`。后面加名字只跑那几段；公用的在 `kit.mjs`，几份都用的动作在 `acts.mjs`。`prod.mjs` 是发版后的线上巡检（TC-104），只看不发。`seed.sh` 和 `wake-env.sh` 给 App 的界面用例用，不要删。
 

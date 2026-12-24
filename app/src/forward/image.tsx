@@ -68,7 +68,9 @@ async function draw(card: HTMLElement) {
   const { domToBlob } = await import("modern-screenshot")
   await Promise.all([...card.querySelectorAll("img")].map((x) => x.decode().catch(() => undefined)))
   const { offsetWidth: width, offsetHeight: height } = card
-  const blob = await domToBlob(card, { width, height, scale: Math.min(3, Math.sqrt(AREA / (width * height)), SIDE / height), type: "image/png", maximumCanvasSize: SIDE })
+  // The page's own <img> asked for a photo without its origin, and the answer the browser kept can't be read by a script: it is asked for again.
+  const photos = { requestInit: { cache: "force-cache" as const }, bypassingCache: /\/v1\/avatars\// }
+  const blob = await domToBlob(card, { width, height, scale: Math.min(3, Math.sqrt(AREA / (width * height)), SIDE / height), type: "image/png", maximumCanvasSize: SIDE, fetch: photos })
   await createImageBitmap(blob).then((b) => b.close())
   const now = new Date(), at = `${now.toLocaleDateString("sv")} ${now.toLocaleTimeString("sv").replaceAll(":", ".")}`
   return new File([blob], `Imbo ${at}.png`, { type: "image/png" })

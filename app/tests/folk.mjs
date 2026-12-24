@@ -1218,6 +1218,7 @@ await run({
   },
 
   async worded() {
+    stage("say", "bob", "alice", `Worded (${once})`)
     const z = await inside("alice", zh), v = await visit("nobody", zh)
     const no = (x, where, status, type, detail) => x.page.route(where, (r) => r.fulfill({ status, contentType: "application/problem+json", body: JSON.stringify({ type, title: detail, status, detail }) }))
     expects(z, /\b(429|503)\b/)
