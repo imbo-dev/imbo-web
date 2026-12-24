@@ -24,3 +24,14 @@ export function later<M>(load: () => Promise<M>) {
   return { get, use: () => useSyncExternalStore(listen, () => now) }
 }
 export type Later<M> = ReturnType<typeof later<M>>
+
+/**
+ * Opens the page again, for a file of the app that couldn't be had. To Safari a file that failed once has failed for good,
+ * however often the page is opened, until something else fetches it: those that aren't among what came are.
+ */
+export async function reopen() {
+  const came = new Set(performance.getEntriesByType("resource").map((x) => x.name))
+  const lost = [...document.querySelectorAll<HTMLLinkElement>("link[rel=modulepreload], link[rel=stylesheet]")].filter((x) => !came.has(x.href))
+  await Promise.allSettled(lost.map((x) => fetch(x.href, { cache: "reload", signal: AbortSignal.timeout(20_000) })))
+  location.reload()
+}

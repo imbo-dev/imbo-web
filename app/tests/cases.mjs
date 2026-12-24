@@ -1272,6 +1272,8 @@ await run({
       await msg(a, mine).getByRole("button", { name: "Show more" }).waitFor()
     })
     await step("2: the picture of a channel says which, and from when to when", a, async () => {
+      // It is the first of the channel, over the 56 of `past` when they were said before.
+      await until("bob's is there", async () => (await log(a).evaluate((el) => (el.scrollTop = 0)), (await msg(a, "2.3 goes out on Friday").count()) > 0), 15_000)
       await tool(a, "2.3 goes out on Friday", "Select several")
       await a.page.getByRole("checkbox", { name: theirs }).click()
       await a.page.getByRole("checkbox", { name: mine.slice(0, 40) }).click()
@@ -3401,7 +3403,7 @@ await run({
       await seeks(a, "Past")
       await found(a, "50 / 50+")
       const field = seekbar(a).getByRole("textbox")
-      await field.fill("Past 3 (")
+      await field.fill("Past medlar")
       await found(a, "1 / 1")
       await until("it is in sight", () => inSight(msg(a, "Past 3 (")))
       await field.fill("a".repeat(101))

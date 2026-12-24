@@ -398,7 +398,7 @@ export async function past() {
   const { main } = kept(), said = () => api("alice", "GET", `/v1/conversations/${main}/messages?limit=100`).messages.filter((m) => m.body.startsWith("Past ")).length
   if (said() >= 56) return
   await rest(61_000)
-  for (let i = 1; i <= 28; i++) stage("say", "carol", "main", `Past ${i} (${once})`)
+  for (let i = 1; i <= 28; i++) stage("say", "carol", "main", `Past ${i} (${once})${i === 3 ? " medlar" : ""}`)
   await rest(61_000)
   for (let i = 29; i <= 56; i++) stage("say", "carol", "main", `Past ${i} (${once})`)
 }
