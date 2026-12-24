@@ -7,7 +7,7 @@
 /* 打字时按回车挑中的就是这一行：光标在框里才亮 */
 .wide .finder:has(input:focus) .pk.is-aim { background: var(--semantic-color-surface-selected) !important; } .wide .finder:has(input:focus) .pk.is-aim .avatar { background: var(--semantic-color-surface-raised); }
 /* 挑中的小块压在凹下去的框里，用键面的颜色才看得出是一块；名字再长也不出框 */
-.finder .got { max-width: 100%; box-sizing: border-box; background: var(--semantic-color-key-plain); box-shadow: 0 0 0 .5px var(--semantic-color-border-strong); } .got > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.4; } .got > button { flex: none; }
+.finder .got { max-width: 100%; box-sizing: border-box; background: var(--semantic-color-key-plain); box-shadow: 0 0 0 var(--hair); } .got > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.4; } .got > button { flex: none; }
 .finder .well { max-height: 112px; overflow-y: auto; scrollbar-width: none; }
 
 /* 「谁在听」最上面那行：头像的位置放一个加号，和下面的行一样高、左边对齐 */
