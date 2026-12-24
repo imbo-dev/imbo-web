@@ -3647,6 +3647,22 @@ await run({
       await until("so has the page", async () => (await down()) === "Drum,Cello")
     })
   },
+  async over() {
+    const who = await person("over"), g = group(who, `Drum ${once}`), v = await inside(who)
+    await step("a chat drawn late takes no focus from the settings that are open over it", v, async () => {
+      let come
+      const held = new Promise((done) => (come = done))
+      await v.page.route("**/groups/*/channels", async (r) => (await held, r.continue()))
+      await v.go(`/groups/${g.id}/settings/profile`)
+      const key = press(v, "Dissolve group…"), box = v.page.getByPlaceholder("Message # General")
+      await key.focus()
+      must(!(await box.count()), "the chat isn't there yet")
+      come()
+      await box.waitFor()
+      await rest(300)
+      must((await v.page.evaluate(() => document.activeElement.textContent)) === "Dissolve group…", "it stays where it was")
+    })
+  },
 
   // ── What a topic is called, and what a session is doing ────────────────────
 

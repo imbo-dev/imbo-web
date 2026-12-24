@@ -106,6 +106,8 @@ export const Act = ({ icon, name, sub, red, end, disabled, onClick }: { icon: Re
 const STOPS = 'button:not(:disabled):not([tabindex="-1"]), input:not(:disabled), textarea:not(:disabled), a[href], [tabindex="0"]'
 /** What Tab stays inside of, the last opened last: only that one keeps it. */
 const traps: HTMLElement[] = []
+/** Whether something open lies over it: then it takes no focus by itself. */
+export const under = (el: Element | null) => traps.length > 0 && !traps.at(-1)!.contains(el)
 /** Tab stays inside while it is open, and goes back to where it was after. `first`: on a wide window what is written in first gets the cursor. */
 export function useTrap(ref: RefObject<HTMLElement | null>, first = true) {
   // Looked at before what is in it is drawn: a box in it may take the cursor as it comes.
