@@ -137,7 +137,8 @@ export async function chat(v, name) {
 }
 /** Whether all that moves has come to rest; what goes on for good, as a wait does, and what goes with the scrolling don't count. */
 export const still = (v) => v.page.evaluate(() => document.getAnimations().every((a) => a.timeline !== document.timeline || a.playState !== "running" || a.effect.getComputedTiming().endTime === Infinity))
-export const attach = (v, ...files) => v.page.locator('.comp input[type="file"]').setInputFiles(files)
+/** Not that of the page that is still going. */
+export const attach = (v, ...files) => v.page.locator('.comp input[type="file"]:not([inert] input)').setInputFiles(files)
 /** `n` lines, more than 12 of which are measured; over 16 fold. */
 export const lines = (name, n) => [`${name} (${once})`, ...Array.from({ length: n - 1 }, (_, i) => `${name} ${i + 2} of ${once}`)].join("\n")
 export const clip = (v) => v.page.evaluate(() => navigator.clipboard.readText())
