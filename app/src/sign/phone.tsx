@@ -332,7 +332,7 @@ export function Phone({ f, v, me, isNew, bye, done }: { f: Flow; v?: Invited; me
         ),
         spot: { w: [f.good ? 290 : cell(Math.min(f.code.length, 4)), 239, 46, f.good ? "smile" : bad ? "oops" : "look"], k: [cell(5), 239, 46, f.good ? "smile" : bad ? "oops" : cut ? "cut" : "look"], say: f.good ? [317, 178, 0.8, 0] : undefined },
         back: () => f.go("mail", { code: "" }),
-        main: over(f) ? { name: f.left > 0 ? t("You can send another in {n} s", { n: f.left }) : t("Send another"), off: f.left > 0, busy: f.busy, go: () => void f.send(true) } : undefined,
+        main: over(f) ? { name: f.left > 0 ? t("You can send another in {n} s", { n: f.left }) : t("Send another"), off: f.left > 0, busy: f.busy, go: () => void f.send(true) } : f.again ? { name: t("Try again"), busy: f.busy, go: () => void f.type(f.code) } : undefined,
       }
     if (f.step === "name") return { k: "name", body: <Name f={f} />, spot: { w: [195, 216, 108, "online", hidden ? 0 : 1], k: [322, 265, 74, f.good ? "smile" : f.face ? "shy" : "look"] }, main: { name: t("Done"), go: () => void f.named(), off: !f.name.trim(), busy: f.busy } }
     return {

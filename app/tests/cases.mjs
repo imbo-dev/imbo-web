@@ -1184,6 +1184,52 @@ await run({
     }
   },
 
+  async lostcode() {
+    const who = await person("lost")
+    for (const [name, how] of [["wide", {}], ["phone", hand]]) {
+      const w = await visit(who, how), codeIs = async (code) => (await rest(600), await field(w, "6-digit code").fill(code)), session = "**/v1/web/session"
+      expects(w, /\/v1\/(auth|web|me)/)
+      const asks = async () => (await field(w, "Email").fill(`${who}@imbo.test`), await press(w, "Send the code").click())
+      const bad = (r) => r.fulfill({ status: 502, contentType: "text/html", body: "<h1>502 Bad Gateway</h1>" }), busy = w.text("The server didn't answer. Try again in a moment.")
+      await w.page.clock.install()
+      await w.go("/login")
+      if (how.touch) await w.key("Sign in with email", true).click()
+      await step(`1, ${name}: with only what stands in front of the server answering, it doesn't blame the connection, and says so until the server is back`, w, async () => {
+        await w.page.route("**/v1/{auth/code,me}", bad)
+        await asks()
+        await busy.waitFor()
+        await rest(6000)
+        must(await busy.count(), "it still isn't back")
+        await w.page.unroute("**/v1/{auth/code,me}")
+        await gone(busy)
+        await press(w, "Send the code").click()
+        await field(w, "6-digit code").waitFor()
+      })
+      await step(`2, ${name}: no answer to the code, there is a key to try it again; signed in though, it says that the code was used`, w, async () => {
+        const none = w.text("Imbo didn't answer. Check your connection and try again."), used = w.text("That code was already used. Send another.")
+        await w.page.route(session, async (r) => (await r.fetch(), r.abort()), { times: 1 })
+        await codeIs(codes(who).at(-1))
+        await none.waitFor()
+        await w.snap(`lost-code-${name}`)
+        await gone(none)
+        await press(w, "Try again").click()
+        await used.waitFor()
+        await gone(press(w, "Try again"))
+        await w.snap(`used-code-${name}`)
+      })
+      await step(`3, ${name}: another code signs in`, w, async () => {
+        const n = codes(who).length
+        await w.key(/^You can send another in \d+ s$/).waitFor()
+        await w.page.clock.fastForward(61_000)
+        await w.key("Send another", true).click()
+        await until("another one came", () => codes(who).length > n)
+        await codeIs(codes(who).at(-1))
+        await at(w, (u) => !u.pathname.startsWith("/login"))
+      })
+      await w.page.context().close()
+    }
+  },
+
   async marks() {
     const it = await person("deep"), gets = await person("gets"), me = await person("reads"), a = await inside(me), w = await inside("alice"), no = "This page didn't open."
     for (const x of [it, gets]) friends(me, x)

@@ -1112,7 +1112,13 @@ async function deliver(key: ThreadKey, o: Outgoing): Promise<"done" | "waits"> {
   return "done"
 }
 /** No answer, or only from what stands in front of the server: the message is fine, and goes out later. */
-const UNANSWERED = new Set([0, 502, 503, 504])
+export const UNANSWERED = new Set([0, 502, 503, 504])
+/** Whether the server answers, signed in or not. */
+export const answers = () =>
+  api.me().then(
+    () => true,
+    (e) => e instanceof ApiError && !UNANSWERED.has(e.status),
+  )
 
 const going = new Set<ThreadKey>()
 /**

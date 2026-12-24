@@ -216,6 +216,11 @@ function paneOf(f: Flow, v: Invited | undefined, me: Account | undefined, isNew:
               <Another f={f} spam />
             </p>
           )}
+          {f.again && (
+            <Go busy={f.busy} onClick={() => void f.type(f.code)}>
+              {t("Try again")}
+            </Go>
+          )}
           {over(f) && (
             <Go busy={f.busy} disabled={f.left > 0} onClick={() => void f.send(true)}>
               {f.left > 0 ? t("You can send another in {n} s", { n: f.left }) : t("Send another")}

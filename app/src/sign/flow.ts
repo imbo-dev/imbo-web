@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react"
 import { ApiError, messageOf } from "@/data/layer"
 import { nameSchema, problem } from "@/data/schema"
-import { requestCode, setAvatar, verify } from "@/data/store"
+import { answers, requestCode, setAvatar, UNANSWERED, verify } from "@/data/store"
 import { t } from "@/i18n"
 import { useSecondsUntil } from "@/lib/useSecondsUntil"
 import { attempt } from "@/ui/state"
@@ -10,8 +10,8 @@ import { attempt } from "@/ui/state"
 // Both layouts are drawn from this.
 
 export type Step = "hi" | "mail" | "code" | "name"
-/** `net`: it waits for a connection and goes on by itself. `late`, `lock`: the code is of no use any more. */
-export type Wrong = "form" | "net" | "late" | "lock" | "code" | "name" | "other"
+/** `net`: it waits for a connection and goes on by itself. `lost`: no answer came. `late`, `lock`: the code is of no use any more. */
+export type Wrong = "form" | "net" | "lost" | "late" | "lock" | "code" | "name" | "other"
 type State = {
   step: Step
   mail: string
@@ -22,6 +22,8 @@ type State = {
   /** The code was right. */
   good?: boolean
   err?: { kind: Wrong; text: string }
+  /** Nothing was said of the code that is filled in: it can be tried again. */
+  again?: boolean
   /** The account of this email was closed. */
   banned?: boolean
   /** When another code can be sent. */
@@ -41,8 +43,12 @@ function meant(mail: string) {
   return who && at && MEANT[at] ? `${who}@${MEANT[at]}` : undefined
 }
 const typeOf = (e: unknown) => (e instanceof ApiError ? e.type.replace("/errors/", "") : "")
-const offline = (e: unknown) => e instanceof ApiError && e.status === 0
+/** Not what the server says itself, as that the mail couldn't be sent. */
+const unanswered = (e: unknown) => e instanceof ApiError && UNANSWERED.has(e.status) && !e.type.startsWith("/errors/")
+const offline = (e: unknown) => e instanceof ApiError && e.status === 0 && e.type !== "timeout"
 const nap = (ms: number) => new Promise((r) => setTimeout(r, ms))
+/** A moment, or less when the browser has a connection again. */
+const whileOff = () => Promise.race([nap(4000), new Promise((r) => addEventListener("online", r, { once: true }))])
 
 export function useFlow(first: Step) {
   const [w, put] = useState<State>({ step: first, mail: "", code: "", name: "", next: 0, hop: 0, no: 0 })
@@ -51,6 +57,19 @@ export function useFlow(first: Step) {
   // Which try is the last one: an answer to an earlier one changes nothing.
   const turn = useRef(0)
   useEffect(() => () => void turn.current++, [])
+
+  // That no answer came is said until the server answers again.
+  const lost = w.err?.kind === "lost"
+  useEffect(() => {
+    if (!lost) return
+    let on = true
+    void (async () => {
+      do await whileOff()
+      while (on && !(await answers()))
+      if (on) set({ err: undefined })
+    })()
+    return () => void (on = false)
+  }, [lost])
 
   const go = (step: Step, change: Partial<State> = {}) => (turn.current++, set({ step, err: undefined, busy: false, banned: false, ...change }))
   const refuse = (kind: Wrong, text: string, change: Partial<State> = {}) => put((x) => ({ ...x, busy: false, err: { kind, text }, no: x.no + 1, ...change }))
@@ -69,7 +88,7 @@ export function useFlow(first: Step) {
         if (mine !== turn.current) return
         if (offline(e)) {
           set({ err: { kind: "net", text: t("No connection. It goes out by itself once there is one.") } })
-          await Promise.race([nap(4000), new Promise((r) => addEventListener("online", r, { once: true }))])
+          await whileOff()
           if (mine !== turn.current) return
           continue
         }
@@ -77,7 +96,7 @@ export function useFlow(first: Step) {
         const wait = e instanceof ApiError ? (e.retryAfter ?? 0) : 0
         // One a minute: the one from before is still good.
         if (typeOf(e) === "rate-limited" && wait > 0 && wait <= 60) return set({ step: "code", busy: false, err: undefined, code: "", next: Date.now() + wait * 1000, sent: "before" })
-        return refuse("other", messageOf(e))
+        return refuse(unanswered(e) ? "lost" : "other", messageOf(e))
       }
     }
   }
@@ -91,13 +110,15 @@ export function useFlow(first: Step) {
     const kind = typeOf(e), n = e instanceof ApiError ? e.left : undefined
     if (kind === "code-expired") return refuse("late", t("This code is more than 10 minutes old and no longer works."), { step: "code", code: "" })
     if (kind === "code-locked" || n === 0) return refuse("lock", t("Five wrong tries. This code no longer works."), { step: "code", code: "" })
+    // Without a number of tries there is none left to try: it signed in, though the answer didn't get here.
+    if (kind === "code-invalid" && n === undefined) return refuse("late", t("That code was already used. Send another."), { step: "code", code: "" })
     if (kind === "code-invalid") return refuse("code", messageOf(e), { step: "code", code: "" })
-    return refuse("other", messageOf(e))
+    return refuse(unanswered(e) ? "lost" : "other", messageOf(e), { again: unanswered(e) })
   }
   const type = async (typed: string) => {
     const code = typed.replace(/\D/g, "").slice(0, 6)
     if (w.busy || w.good || w.err?.kind === "late" || w.err?.kind === "lock") return
-    put((x) => ({ ...x, code, err: undefined, sent: undefined, hop: code.length > x.code.length ? x.hop + 1 : x.hop }))
+    put((x) => ({ ...x, code, err: undefined, sent: undefined, again: x.again && code === x.code, hop: code.length > x.code.length ? x.hop + 1 : x.hop }))
     if (code.length < 6) return
     const mine = ++turn.current
     set({ busy: true })
@@ -123,6 +144,6 @@ export function useFlow(first: Step) {
       wrongCode(e)
     }
   }
-  return { ...w, left, meant: meant(w.mail), set, go, send, type, named }
+  return { ...w, again: w.again && w.code.length === 6, left, meant: meant(w.mail), set, go, send, type, named }
 }
 export type Flow = ReturnType<typeof useFlow>

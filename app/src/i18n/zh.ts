@@ -544,6 +544,7 @@ export const zh = {
   "The code wasn't sent. Try again in a moment.": "验证码没发出去，过一会儿再试。",
   "The channels just changed. Try again.": "频道刚刚变过，再试一次。",
   "This code is more than 10 minutes old and no longer works.": "这个码过了 10 分钟，用不了了。",
+  "That code was already used. Send another.": "这个码用过了，再发一封。",
   "Five wrong tries. This code no longer works.": "错了 5 次，这个码作废了。",
   "Didn't get it? {again}, or look in your spam.": "没收到？{again}，或者看看垃圾邮件。",
   "Another one is on its way. If it isn't there, look in your spam.": "又发了一封。没看到的话，翻翻垃圾邮件。",
