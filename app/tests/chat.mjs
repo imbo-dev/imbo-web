@@ -773,7 +773,7 @@ await run({
       await a.sheet().getByText(/^You're offline\. This is how it stood before/).waitFor()
       await a.page.keyboard.press("Escape")
       await a.sheet().waitFor({ state: "detached" })
-      await a.page.getByRole("navigation", { name: "Go to" }).getByRole("button", { name: /^Chats/ }).click()
+      await a.page.getByRole("navigation", { name: "Go to" }).getByRole("button", { name: /Chats/ }).click()
       await list(a).getByRole("button", { name: /^Contacts/ }).click()
       await until("said beside a contact", async () => (await old.count()) === 1)
       await a.page.getByRole("navigation", { name: "Go to" }).getByRole("button", { name: /Sessions/ }).click()
