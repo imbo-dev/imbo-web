@@ -46,6 +46,9 @@ const typeOf = (e: unknown) => (e instanceof ApiError ? e.type.replace("/errors/
 /** Not what the server says itself, as that the mail couldn't be sent. */
 const unanswered = (e: unknown) => e instanceof ApiError && UNANSWERED.has(e.status) && !e.type.startsWith("/errors/")
 const offline = (e: unknown) => e instanceof ApiError && e.status === 0 && e.type !== "timeout"
+const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
+/** The last code, once it is of no use, and what is said of it: used, locked, or never mailed. The server still sends no other within its minute. */
+let dead: { mail: string; kind: Wrong; text: string } | undefined
 const nap = (ms: number) => new Promise((r) => setTimeout(r, ms))
 /** A moment, or less when the browser has a connection again. */
 const whileOff = () => Promise.race([nap(4000), new Promise((r) => addEventListener("online", r, { once: true }))])
@@ -82,6 +85,7 @@ export function useFlow(first: Step) {
     for (;;) {
       try {
         const { retry_after_s } = await requestCode(mail)
+        dead = undefined
         if (mine === turn.current) set({ step: "code", busy: false, err: undefined, code: "", next: Date.now() + retry_after_s * 1000, sent: again ? "again" : undefined })
         return
       } catch (e) {
@@ -94,8 +98,13 @@ export function useFlow(first: Step) {
         }
         if (typeOf(e) === "account-banned") return refuse("other", t("The account with this email is inactive"), { banned: true })
         const wait = e instanceof ApiError ? (e.retryAfter ?? 0) : 0
-        // One a minute: the one from before is still good.
-        if (typeOf(e) === "rate-limited" && wait > 0 && wait <= 60) return set({ step: "code", busy: false, err: undefined, code: "", next: Date.now() + wait * 1000, sent: "before" })
+        if (typeOf(e) === "email-send-failed") dead = { mail, kind: "other", text: messageOf(e) }
+        if (typeOf(e) === "rate-limited" && wait > 0 && wait <= 60) {
+          const next = Date.now() + wait * 1000
+          if (dead && same(dead.mail, mail)) return refuse(dead.kind, dead.text, dead.kind === "other" ? { next } : { step: "code", code: "", next })
+          // One a minute: the one from before is still good.
+          return set({ step: "code", busy: false, err: undefined, code: "", next, sent: "before" })
+        }
         return refuse(unanswered(e) ? "lost" : "other", messageOf(e))
       }
     }
@@ -106,12 +115,17 @@ export function useFlow(first: Step) {
     put((x) => ({ ...x, good: true, busy: false, hop: x.hop + 1 }))
     await nap(700)
   }
+  const useless = (kind: Wrong, text: string) => {
+    dead = { mail: w.mail, kind, text }
+    refuse(kind, text, { step: "code", code: "" })
+  }
+  const spent = () => void (dead = { mail: w.mail, kind: "late", text: t("That code was already used. Send another.") })
   const wrongCode = (e: unknown) => {
     const kind = typeOf(e), n = e instanceof ApiError ? e.left : undefined
-    if (kind === "code-expired") return refuse("late", t("This code is more than 10 minutes old and no longer works."), { step: "code", code: "" })
-    if (kind === "code-locked" || n === 0) return refuse("lock", t("Five wrong tries. This code no longer works."), { step: "code", code: "" })
+    if (kind === "code-expired") return useless("late", t("This code is more than 10 minutes old and no longer works."))
+    if (kind === "code-locked" || n === 0) return useless("lock", t("Five wrong tries. This code no longer works."))
     // Without a number of tries there is none left to try: it signed in, though the answer didn't get here.
-    if (kind === "code-invalid" && n === undefined) return refuse("late", t("That code was already used. Send another."), { step: "code", code: "" })
+    if (kind === "code-invalid" && n === undefined) return useless("late", t("That code was already used. Send another."))
     if (kind === "code-invalid") return refuse("code", messageOf(e), { step: "code", code: "" })
     return refuse(unanswered(e) ? "lost" : "other", messageOf(e), { again: unanswered(e) })
   }
@@ -124,6 +138,7 @@ export function useFlow(first: Step) {
     set({ busy: true })
     try {
       await verify(w.mail.trim(), code, undefined, glad)
+      spent()
     } catch (e) {
       if (mine !== turn.current) return
       if (typeOf(e) !== "name-required") return wrongCode(e)
@@ -139,6 +154,7 @@ export function useFlow(first: Step) {
     const { face } = w
     try {
       await verify(w.mail.trim(), w.code, w.name.trim(), glad)
+      spent()
       if (face) void attempt(() => setAvatar(face))
     } catch (e) {
       wrongCode(e)

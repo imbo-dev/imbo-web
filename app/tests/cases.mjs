@@ -50,14 +50,15 @@ await run({
       await sees(w, "No chats yet")
     })
     const a = await inside("alice")
-    expects(a, /ERR_FAILED|\/v1\/(me|web|auth)/)
+    // Its cookies are taken away while it still asks.
+    expects(a, /ERR_FAILED|401 \(Unauthorized\)|\/v1\/(me|web|auth)/)
     await step("34: chats that can't be had are asked for again with a key", a, async () => {
       const all = /\/v1\/conversations(\?.*)?$/
       await a.page.route(all, (r) => r.abort())
       await a.go("/chats")
       await list(a).getByText("Imbo didn't answer. Check your connection and try again.").waitFor({ timeout: 30_000 })
       // The page asks again by itself too, and the key is gone once that answers.
-      await Promise.all([list(a).getByRole("button", { name: "Try again" }).click(), a.page.unroute(all)])
+      await Promise.all([list(a).getByRole("button", { name: "Try again" }).click({ timeout: 4000 }).catch(() => {}), a.page.unroute(all)])
       await row(a, "bob").waitFor()
     })
     await step("35: signed out under a chat, it opens again after signing in", a, async () => {
@@ -1184,6 +1185,81 @@ await run({
         await press(w, other).waitFor()
         await gone(w.text("Another one is on its way."))
       })
+    }
+  },
+
+  async deadcode() {
+    for (const [name, how] of [["wide", {}], ["phone", hand]]) {
+      const who = await person(`dead${name[0]}`), w = await visit(who, how), code = "**/v1/auth/code"
+      expects(w, /\/v1\/(auth|web|me)/)
+      // As the server answers within the minute, whatever became of the last one; the local one doesn't refuse the second.
+      const answers = (status, type, detail, headers) => w.page.route(code, (r) => r.fulfill({ status, json: { type: `/errors/${type}`, title: "No", status, detail }, headers: { "access-control-allow-origin": r.request().headers().origin ?? "*", "access-control-allow-credentials": "true", "access-control-expose-headers": "retry-after", ...headers } }))
+      const unsent = "The code could not be emailed. Try again in a minute."
+      const often = () => answers(429, "rate-limited", "A code was just sent. Wait a minute before asking again.", { "retry-after": "60" })
+      const asks = async () => (await field(w, "Email").fill(`${who}@imbo.test`), await press(w, "Send the code").click())
+      const says = async (words) => {
+        await sees(w, words)
+        must(!(await w.text("The last one still works.").count()), "it isn't said to work")
+      }
+      const waits = async () => must(await press(w, /^You can send another in \d+ s$/).isDisabled(), "the key waits for the minute")
+      await w.page.clock.install()
+      await w.go("/login")
+      if (how.touch) await w.key("Sign in with email", true).click()
+      await step(`1, ${name}: after five wrong tries, another asked for within the minute says that this one is of no use, and when there can be another`, w, async () => {
+        await asks()
+        await field(w, "6-digit code").waitFor()
+        const wrong = codes(who).at(-1) === "000000" ? "111111" : "000000"
+        for (let i = 4; i >= 0; i--) {
+          await field(w, "6-digit code").pressSequentially(wrong)
+          await sees(w, i ? new RegExp(`That's not it\\. (${i}|One) more`) : "Five wrong tries. This code no longer works.")
+        }
+        await w.key("Back").click()
+        // The page that fades out still says it.
+        await gone(field(w, "6-digit code"))
+        await often()
+        await asks()
+        await field(w, "6-digit code").waitFor()
+        await says("Five wrong tries. This code no longer works.")
+        await waits()
+        await w.snap(`dead-code-${name}`)
+        await w.page.clock.fastForward(61_000)
+        await press(w, "Send another").waitFor()
+      })
+      await step(`2, ${name}: one that couldn't be mailed isn't said to work`, w, async () => {
+        await w.key("Back").click()
+        await w.page.unroute(code)
+        await answers(502, "email-send-failed", unsent)
+        await asks()
+        await says(unsent)
+        await often()
+        await field(w, "Email").fill("")
+        await gone(w.text(unsent))
+        await asks()
+        await says(unsent)
+        await field(w, "Email").waitFor()
+      })
+      await step(`3, ${name}: one that signed in isn't either, after signing out again`, w, async () => {
+        await w.page.unroute(code)
+        const n = codes(who).length
+        await asks()
+        await until("another one came", () => codes(who).length > n)
+        await rest(600)
+        await field(w, "6-digit code").fill(codes(who).at(-1))
+        await at(w, (u) => !u.pathname.startsWith("/login"))
+        // By the keys: the page isn't loaded again.
+        await press(w, how.touch ? "Me" : "Settings").click()
+        if (how.touch) await w.page.locator(".me-card").click()
+        await press(w, "Sign out").click()
+        const mail = w.key("Sign in with email", true)
+        await field(w, "Email").or(mail).first().waitFor()
+        if (await mail.isVisible()) await mail.click()
+        await often()
+        await asks()
+        await field(w, "6-digit code").waitFor()
+        await says("That code was already used. Send another.")
+        await waits()
+      })
+      await w.page.context().close()
     }
   },
 
