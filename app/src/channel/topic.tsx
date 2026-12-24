@@ -165,7 +165,7 @@ const failed = ({ reason, session }: Draft) => {
       return t("Couldn't write it")
   }
 }
-const CANNOT = { offline: "Offline", outdated: "Needs a newer Imbo", tool: "Can't draft yet" } as const
+const CANNOT = { offline: "Computer offline", outdated: "Needs a newer Imbo", tool: "Can't draft yet" } as const
 
 /** Drafts that went into the box once. */
 const used = new Set<string>()

@@ -11,7 +11,7 @@
    输入框　列表上方和弹框里 40，整页和登录里 48
    间距　　4 的倍数；图标和字、两行字之间可以用 2
    圆角　　外圆角＝内圆角＋间距：菜单 12 里面 8 隔 4，输入框 16 里面 8 隔 8，快速查找 16 里面 8 隔 8 */
-.wide { --col: 12px; --in: 8px; }
+.wide { --col: 12px; --inset: 8px; }
 .wide :is(.bar, .list, .people, .side) { box-sizing: border-box; } .wide :is(.rail, .list, .people) { border-right: 0; box-shadow: .5px 0 0 var(--semantic-color-border-subtle); } .wide .side { border-left: 0; box-shadow: -.5px 0 0 var(--semantic-color-border-subtle); }
 
 /* 图标键 */
@@ -20,22 +20,22 @@
 .wide .re .ghost { width: 24px; height: 24px; } .wide .re .ghost > svg { width: 16px; height: 16px; }
 
 /* 左栏：搜索、筛选、项目、会话 */
-.wide .search { min-height: 40px; padding-inline: var(--in); } .wide .search > svg { width: 20px; height: 20px; }
+.wide .search { min-height: 40px; padding-inline: var(--inset); } .wide .search > svg { width: 20px; height: 20px; }
 .wide .list .tabs button { padding: 0 8px !important; } .wide .tabs em { margin-left: 4px; }
-.wide .proj { padding: 0 var(--col) 12px; } .wide .proj-t { padding-left: var(--in) !important; } .wide .proj-t > svg { width: 20px; height: 20px; }
-.wide .ses { height: 40px; padding: 0 var(--in) !important; } .wide .ses.has-prev { height: 56px; } .wide .ses-t .prev { line-height: 20px; } .wide .ses.has-prev .ses-t { line-height: 20px; } .wide .ses > .unread { margin-left: -4px; } .wide .proj-t > span:not(.proj-a) { margin-left: -4px; } .wide .proj-t:not([aria-expanded="false"]) > span:not(.proj-a) { margin-right: -8px; }
+.wide .proj { padding: 0 var(--col) 12px; } .wide .proj-t { padding-left: var(--inset) !important; } .wide .proj-t > svg { width: 16px; height: 16px; margin: 0 -3px 0 -6px; } .wide .proj-a { width: 12px; height: 12px; }
+.wide .ses { height: 40px; padding: 0 var(--inset) !important; } .wide .ses.has-prev { height: 56px; } .wide .ses-t .prev { line-height: 20px; } .wide .ses.has-prev .ses-t { line-height: 20px; } .wide .ses > .unread { margin-left: -4px; } .wide .proj-t > span:not(.proj-a) { margin-left: -4px; } .wide .proj-t:not([aria-expanded="false"]) > span:not(.proj-a) { margin-right: -8px; }
 .wide .ses-t .prev { animation: fade .22s .06s both; }
-.wide .fold { gap: 8px; width: 100%; height: 32px; padding: 0 var(--in) !important; } .wide .fold svg { width: 20px; height: 16px; }
+.wide .fold { gap: 12px; width: 100%; height: 32px; padding: 0 var(--inset) !important; } .wide .fold svg { width: 20px; height: 16px; }
 
 /* 左栏：私聊、联系人 */
-.wide .rows { padding: 0 var(--col) 12px; } .wide .rows.is-top { padding-bottom: 0; } .wide .row { height: 56px; padding: 0 var(--in) !important; } .wide .row-main { gap: 0; }
+.wide .rows { padding: 0 var(--col) 12px; } .wide .rows.is-top { padding-bottom: 0; } .wide .row { height: 56px; padding: 0 var(--inset) !important; } .wide .row-main { gap: 0; }
 
 /* 左栏：一个群 */
 .wide .chans { padding: 0 var(--col) 12px; } .wide .chans section { gap: 0; } .wide .chans section + section { margin-top: 8px; } .wide .chans .folds > div { margin-inline: -12px; padding-inline: 12px; }
-.wide .chan { height: 40px; padding: 0 var(--in) !important; } .wide .chan > svg { width: 20px; height: 20px; } .wide .chan > svg:last-child { width: 16px; height: 16px; } .wide .chan.has-dot::before { left: -12px; }
-.wide .g-name { gap: 4px; } .wide .cat { height: 32px; } .wide .cat > button:first-child { height: 32px; padding: 0 var(--in) !important; }
+.wide .chan { height: 40px; padding: 0 var(--inset) !important; } .wide .chan > svg { width: 20px; height: 20px; } .wide .chan > svg:last-child { width: 16px; height: 16px; } .wide .chan.has-dot::before { left: -12px; }
+.wide .g-name { gap: 4px; } .wide .cat { height: 32px; } .wide .cat > button:first-child { height: 32px; padding: 0 var(--inset) !important; }
 .wide .chan.is-topic { height: 32px; margin-left: 28px; } .wide .elbow { left: -10px; top: -9px; width: 13px; height: 25px; } .wide .is-topic + .is-topic .elbow { top: -20px; height: 36px; }
-.wide .knock { height: 40px; margin-bottom: 8px !important; padding: 0 var(--in) !important; } .wide .knock > .avatar { --size: 20px !important; }
+.wide .knock { height: 40px; margin-bottom: 8px !important; padding: 0 var(--inset) !important; } .wide .knock > .avatar { --size: 20px !important; }
 
 /* 右栏 */
 /* 频道右栏三个标签的第一样东西，看得见的上沿都离分隔线 20，和它离左边一样 */
@@ -44,18 +44,19 @@
 
 /* 提示：离栏边 12，和下面的输入框、按键同一条线；里面 12，图标和字隔 12 */
 .wide .offline { gap: 12px; margin: 8px 20px 4px; padding: 8px 12px; } /* 这两条替掉输入框时，连上边距一共 106，和输入框一样高，消息不动 */ .wide .pickbar { gap: 8px; min-height: 60px; margin: 26px 20px 20px; padding: 12px; } .wide .halt { padding: 12px; }
-.wide .foot { gap: 12px; margin: 0 12px 12px; padding: 8px; } .wide .foot span { text-wrap: balance; } .wide .people .ask { margin: 0 0 8px; padding: 12px 8px; }
+.wide .foot { gap: 12px; margin: 0 12px 12px; padding: 8px; align-items: flex-start; } .wide .foot span { align-self: center; text-wrap: balance; } .wide .foot :is(svg, .key) { border-radius: var(--semantic-radius-inner-min) !important; } .wide .foot .key { margin-bottom: var(--semantic-depth-tile); } .wide .people .ask { margin: 0 0 8px; padding: 12px 8px; }
 .wide .ask-h { gap: 12px; } .wide .yesno { gap: 8px; } .wide .yesno .key { gap: 4px; min-height: 32px; }
 .wide .nod { padding: 16px; } .wide .nod header { gap: 8px; } .wide .nod :is(pre, ul) { margin: 12px 0; } .wide .nod pre { padding: 8px 12px; } .wide .nod footer { margin-top: 12px; }
 
 /* 输入框 */
-.wide .comp { padding: 4px 20px 20px; } .wide .comp .well { padding: 12px 8px 8px 12px; border-radius: 16px; } .wide .comp textarea { padding-right: 4px !important; }
-.wide .comp-bar { gap: 0; margin-left: -8px; } .wide .comp-bar .key { width: 36px; min-height: 32px; margin-bottom: 4px; border-radius: 8px; }
+.wide .comp { padding: 4px 20px 20px; } .wide .comp .well { padding: 12px 8px 8px 16px; border-radius: 16px; } .wide .comp textarea { padding-right: 4px !important; }
+.wide .comp-bar { gap: 0; margin-left: -8px; } .wide .comp-bar :is(.ghost, .key) { border-radius: 8px; } .wide .comp-bar .ghost > svg { width: 20px; height: 20px; } .wide .comp-bar .key { align-self: flex-end; width: 36px; min-height: 32px; margin-bottom: var(--semantic-depth-key); }
+/* 灰着的发送键没有厚底，往下落那么多，离底边和离右边还是一样 */ .wide .comp-bar .key:disabled { transform: translateY(var(--semantic-depth-key)); }
 
 /* 菜单、弹框、快速查找 */
 .wide .menu { padding: 4px; } .wide .menu button:not(.pk, .key) { border-radius: 8px; padding: 0 12px !important; } .wide .menu h4 { padding: 8px 12px 4px; } .wide .menu hr { margin: 4px 12px; } .wide .menu button > svg { flex: none; width: 20px; height: 20px; }
 .wide .at-menu { left: 20px; bottom: calc(100% + 4px); } .wide .at-menu button { height: 40px; }
-.wide .pk { height: 40px; } .wide .menu.is-find { padding: 8px; } .wide .is-find .finder { overflow: clip; overflow-clip-margin: 4px; } .wide .menu.is-find .well.is-field { min-height: 40px; padding: 4px 12px; } .wide .t-who { position: relative; } .wide .t-who .has-menu { position: static; } .wide .t-who .menu.is-find { left: 20px; right: 20px; width: auto; box-sizing: border-box; top: calc(100% + 4px); } .wide .menu .pk { height: 40px; }
+.wide .pk { height: 40px; } .wide .menu.is-find { padding: 8px; } .wide .is-find .finder { clip-path: inset(-4px); } .wide .menu.is-find .well.is-field { min-height: 40px; padding: 4px 12px; } .wide .t-who { position: relative; } .wide .t-who .has-menu { position: static; } .wide .t-who .menu.is-find { left: 20px; right: 20px; width: auto; box-sizing: border-box; top: calc(100% + 4px); } .wide .menu .pk { height: 40px; }
 .wide .make { gap: 16px; } .wide .is-make > div { gap: 16px; } .wide .modal :is(.make, .finder, .dirs, .field, .faces-t) .well.is-field:not(:has(textarea)) { min-height: 40px; padding: 0 12px; }
 .wide .make-text { padding: 12px; } .wide .make footer small { gap: 4px; } .wide .finder { gap: 8px; } .wide .finder .well { gap: 4px 8px; } .wide .finder .got { gap: 4px; padding: 0 4px 0 12px; } .wide .chips { gap: 8px; } .wide .chip { gap: 4px; height: 36px; } .wide .make-row > span { padding-top: 8px; line-height: 20px; } .wide .make-row:has(> .finder) > span { padding-top: 10px; } .wide .chip.is-more { padding: 0 8px !important; } .wide .tools-pick button { gap: 8px; padding-bottom: 8px; } .wide .make > .line { padding: 0 !important; } .wide .shotbox + .line + footer { justify-content: flex-end; } .wide .make .ask { margin: 0; padding: 12px; } .wide .make h4 { padding: 0 0 8px; }
 .wide .finder-l h4 { height: 32px; box-sizing: border-box; padding: 8px 8px 0; }
@@ -66,7 +67,7 @@
 .wide :is(.line, .line > .with-dot) > :is(.avatar, .tile) { --size: 40px !important; } .wide .line.is-low > :is(.avatar, .tile) { --size: 28px !important; } .wide .line .act-i { width: 40px !important; height: 40px !important; } .wide .line .act-i > svg { width: 20px; height: 20px; }
 .wide .pr-m { width: 20px; } .wide .pr-job { gap: 8px; } .wide .dot { width: 20px; height: 20px; } .wide .mode { gap: 8px; }
 .wide .g-top { gap: 16px; padding: 0 8px 20px; } .wide .set-end { margin-top: 24px; padding-top: 16px; } .wide .set-cat + .set-cat { margin-top: 8px; } .wide .set-cat h4 { padding: 8px 8px 4px; } .wide .sub-l { padding-left: 52px; } .wide .comp-c + .comp-c { margin-inline: 8px; padding-inline: 0; } .wide .comp-c + .comp-c > * { margin-inline: -8px; }
-.wide .folk .ask { margin: 0 8px 12px 60px; } .wide .set-c > :is(.ask, .pr-ask, .halt, .is-news) { margin: 0 8px 16px !important; } .wide .modes > .mode { padding-block: 8px !important; } .wide .nod p { margin-top: 4px; } .wide .pr-step { margin-left: -8px; } .wide .pr-back { margin-left: -8px; } .wide .field.is-tall { margin-top: 4px; } .wide .pr-in { padding: 8px 12px; } .wide .pr-cmd { gap: 8px; min-height: 40px !important; padding: 0 4px 0 12px !important; } .wide .role { padding: 0 8px; } .wide .set-c > h4 { margin: 16px 8px 4px; } .wide .set-c > h4:first-child { margin-top: 4px; }
+.wide .folk .ask { margin: 0 8px 12px 60px; } .wide .set-c > :is(.ask, .pr-ask, .halt, .is-news) { margin: 0 8px 16px !important; } .wide .modes > .mode { padding-block: 8px !important; } .wide .nod p { margin-top: 4px; } .wide .pr-step { margin-left: -8px; } .wide .pr-back { margin-left: -8px; } .wide .field.is-tall { margin-top: 4px; } .wide .pr-in { padding: 8px 12px; } .wide .pr-cmd { gap: 8px; min-height: 40px !important; padding: 0 4px 0 12px !important; } .wide .pr-cmd .ghost { width: 32px; height: 32px; border-radius: 5px; } .wide .role { padding: 0 8px; } .wide .set-c > h4 { margin: 16px 8px 4px; } .wide .set-c > h4:first-child { margin-top: 4px; }
 .wide .mode { min-height: 56px; padding-inline: 12px !important; } .wide .mode.is-low { min-height: 40px; }
 .wide .is-page .tabs button { height: 36px; border-radius: 18px; }
 
@@ -85,4 +86,4 @@
 .wide :is(.v-go, .down) { background: var(--semantic-color-key-plain) !important; box-shadow: var(--key-shadow-plain); } .wide .down { bottom: 16px; }
 
 /* 零散的小间距 */
-.wide .tools-pick { gap: 4px; } .wide .tools-pick button { padding-bottom: 8px !important; } .wide .tabs.is-flat button { padding: 0 12px !important; } .wide .gets { gap: 8px; } .wide .ended { gap: 8px; } .wide .skins { gap: 16px; } .wide .inv-l { --gap: 8px; } .wide .line .okay { gap: 4px; } .wide .crumbs { gap: 0; } .wide .crumbs button { padding: 0 8px !important; } .wide .dirs .well { gap: 4px 8px; } .wide .line.is-add { padding: 0 8px !important; } .wide .info .ask { margin: 0 0 12px; } .wide .att { --att: 72px; } .wide .att:not(.is-pic) { gap: 8px; padding: 0 12px 0 8px; } .wide .atts { gap: 8px; margin: -8px -12px 6px; padding: 8px 12px 6px; } .wide .well > .re { padding-left: 12px; }
+.wide .tools-pick { gap: 4px; } .wide .tools-pick button { padding-bottom: 8px !important; } .wide .tabs.is-flat button { padding: 0 12px !important; } .wide .gets { gap: 8px; } .wide .ended { gap: 8px; } .wide .skins { gap: 16px; } .wide .inv-l { --gap: 8px; } .wide .line .okay { gap: 4px; } .wide .crumbs { gap: 0; } .wide .crumbs button { padding: 0 8px !important; } .wide .dirs .well { gap: 4px 8px; } .wide .line.is-add { padding: 0 8px !important; } .wide .info .ask { margin: 0 0 12px; } .wide .att { --att: 72px; } .wide .att:not(.is-pic) { gap: 8px; padding: 0 12px 0 8px; } .wide .atts { gap: 8px; margin: -10px -10px 6px -16px; padding: 10px 10px 6px 16px; } .wide .well > .re { margin-left: 0; padding-left: 12px; } .wide .well > .re .ghost { margin-right: 4px; border-radius: var(--semantic-radius-inner-min); }

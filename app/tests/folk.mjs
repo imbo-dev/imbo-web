@@ -1122,6 +1122,35 @@ await run({
       const text = (await one(a, "region", "Dashboard").or(a.page.locator("main, .is-page")).first().innerText()).replace(/\s+/g, " ")
       for (const [name, n] of [["Accounts", got.accounts], ["Active in the last 7 days", got.days.at(-1).active_7d], ["Messages today", got.messages_today]]) must(new RegExp(`${name} ${n}\\b|\\b${n} ${name}`).test(text), `${name} ${n} in ${text.slice(0, 300)}`)
     })
+    const table = one(a, "table", "The server"), row = (name) => table.getByRole("row", { name: new RegExp(`^${name}`) })
+    await step("5: the server's figures after them", a, async () => {
+      const { server } = await (await a.page.request.get(new URL("/v1/admin/stats", a.page.url()).href)).json()
+      must(server.over.length === 0, `over: ${server.over}`)
+      for (const [name, reads] of [["Computers connected", server.computers_online], ["Disk space left", `${server.disk_free_pct}%`]]) must((await row(name).getByRole("cell").innerText()) === String(reads), `${name}: ${await row(name).innerText()}`)
+      await none(table.getByText("Needs attention"))
+      must((await table.boundingBox()).y > (await a.page.getByRole("figure").first().boundingBox()).y, "it comes before the charts")
+    })
+    await step("6: one past its limit is marked, and they come first", a, async () => {
+      await a.page.route("**/v1/admin/stats", async (r) => {
+        const got = await r.fetch(), b = await got.json()
+        await r.fulfill({ response: got, json: { ...b, server: { ...b.server, backup_age_h: 31.2, over: ["backup_age_h"] } } })
+      })
+      await a.page.reload()
+      await row("Latest backup").getByText("Needs attention").waitFor()
+      must((await table.getByText("Needs attention").count()) === 1 && (await row("Latest backup").getByRole("cell").innerText()) === "31.2 h ago", await table.innerText())
+      must((await table.boundingBox()).y < (await a.page.getByRole("figure").first().boundingBox()).y, "it comes after the charts")
+      await a.snap("server")
+    })
+    await step("7: a server that doesn't send them", a, async () => {
+      await a.page.unroute("**/v1/admin/stats")
+      await a.page.route("**/v1/admin/stats", async (r) => {
+        const got = await r.fetch(), { server: _, ...b } = await got.json()
+        await r.fulfill({ response: got, json: b })
+      })
+      await a.page.reload()
+      await sees(a, "Counted on")
+      await none(table)
+    })
   },
 
   // ── Language ───────────────────────────────────────────────────────────────
@@ -1245,7 +1274,7 @@ await run({
       await v.go("/login")
       await v.page.getByLabel("邮箱").fill("new@imbo.test")
       await press(v, "发验证码").click()
-      await sees(v, "验证码没发出去，过一分钟再试。")
+      await sees(v, "验证码没发出去，过一会儿再试。")
     })
   },
 })

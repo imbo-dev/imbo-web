@@ -1,4 +1,4 @@
-// What the browser scripts here share (main.mjs, chat.mjs, people.mjs, cases.mjs, folk.mjs, prod.mjs): signed-in pages of the people on the
+// What the browser scripts here share (main.mjs, chat.mjs, people.mjs, cases.mjs, folk.mjs, edges.mjs, prod.mjs): signed-in pages of the people on the
 // server tests/stage.py brings up, and steps that say PASS or FAIL.
 //
 //     node tests/<script>.mjs <folder for pictures> [part…]     every part when none is named

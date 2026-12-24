@@ -196,7 +196,7 @@ export function useStay(list: Layer[], ms: number): Layer[] {
   return gone && !list.some((x) => x.key === gone.key) ? list.toSpliced(gone.at, 0, gone) : list
 }
 export const layer = (x: Layer) => (
-  <div key={x.key} className={`layer ${x.cls ?? ""}`} inert={x.cls === "is-out" || x.cls === "is-left"}>
+  <div key={x.key} className={`layer ${x.cls ?? ""}`} inert={!!x.cls && x.cls !== "is-top"}>
     {x.node}
   </div>
 )
