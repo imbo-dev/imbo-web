@@ -13,7 +13,8 @@ const w: World = build()
 const now = () => new Date().toISOString()
 const wait = (ms = 60) => new Promise((r) => setTimeout(r, ms))
 const refuse = (type: string, detail: string, status = 422) => new ApiError(status, `/errors/${type}`, detail)
-const tooMany = () => new ApiError(429, "/errors/rate-limited", "一分钟内发得太多，歇一下再发", 40)
+// Without saying for how long, or it would go out again by itself.
+const tooMany = () => new ApiError(429, "/errors/rate-limited", "一分钟内发得太多，歇一下再发")
 
 /** Every answer takes a moment, and there is none while the world is `down`. */
 async function answer<T>(make: () => T | Promise<T>, ms?: number): Promise<T> {

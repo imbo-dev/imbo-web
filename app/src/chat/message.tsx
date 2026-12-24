@@ -409,7 +409,7 @@ const Row = ({ s, m, k, kind, dev, first, last, out, slim, still, picked, going,
       {!code && more}
     </div>
   )
-  const tools = !still && dev === "d" && (out ? !!fail || waits : true) && <Tools s={s} m={m} k={k} kind={kind} slim={slim} branches={branches} says={says} out={out} box={inner} />
+  const tools = !still && dev === "d" && (out ? !!fail || waits || !!out.soon : true) && <Tools s={s} m={m} k={k} kind={kind} slim={slim} branches={branches} says={says} out={out} box={inner} />
   const face = kind !== "s" && (
     <span className="m-face">{last && (still || picking ? <Member s={s} of={someoneOf(m)} size={32} /> : <Opens s={s} m={m} />)}</span>
   )

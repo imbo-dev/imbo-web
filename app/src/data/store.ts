@@ -37,6 +37,8 @@ export type Outgoing = {
   body: string
   files: FileRef[]
   status: "sending" | "failed"
+  /** How often it was too soon for the server, and goes out again by itself. */
+  soon?: number
   /** When it was sent from this App, the time on its route line until the server's copy takes its place. */
   at: string
   error?: ApiError
@@ -1107,10 +1109,19 @@ async function deliver(key: ThreadKey, o: Outgoing): Promise<"done" | "waits"> {
     }
   } catch (e) {
     if (expired(e) || (e instanceof ApiError && UNANSWERED.has(e.status))) return "waits"
+    const soon = (o.soon ?? 0) + 1
+    if (e instanceof ApiError && e.status === 429 && e.retryAfter && soon <= TOO_SOON) {
+      patchOut(key, o.cid, { soon })
+      // What was written after it waits with it.
+      await new Promise((r) => setTimeout(r, e.retryAfter! * 1000))
+      return "done"
+    }
     patchOut(key, o.cid, { status: "failed", error: asApiError(e) })
   }
   return "done"
 }
+/** How often a message goes out again when the server said it may, before it says that it didn't go. */
+const TOO_SOON = 5
 /** No answer, or only from what stands in front of the server: the message is fine, and goes out later. */
 export const UNANSWERED = new Set([0, 502, 503, 504])
 /** Whether the server answers, signed in or not. */
@@ -1303,7 +1314,7 @@ export const openForward = (message: number, at?: string) => said(() => api.forw
 export function resend(key: ThreadKey, cid: string) {
   const o = state.outbox[key]?.find((x) => x.cid === cid)
   if (!o || o.status === "sending") return
-  patchOut(key, cid, { status: "sending", error: undefined })
+  patchOut(key, cid, { status: "sending", error: undefined, soon: undefined })
   sendWaiting(key)
 }
 /** Sends a failed message again to another address, as a new message. What is being written meanwhile stays. */

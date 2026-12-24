@@ -474,21 +474,21 @@ await run({
   async tc163() {
     const a = await inside("alice"), n = (i) => `T163 burst ${i} (${once})`, home = `/sessions/${agent("Release notes")}`
     expects(a, /\/messages$|\/v1\/(me|web)/)
-    await step("8: too many in a minute are refused, with how long to wait, and go afterwards", a, async () => {
+    await step("8: too many in a minute go by themselves when they may, in the order they were written", a, async () => {
       await a.go(home)
       for (let i = 1; i <= 35; i++) {
         await box(a).fill(n(i))
         await box(a).press("Enter")
       }
-      const no = a.page.locator(".m[data-msg]", { hasText: "T163 burst" }).filter({ hasText: /Sending too fast\. Try again in \d+ s\./ }).first()
-      await no.waitFor({ timeout: 20_000 })
-      await no.getByRole("button", { name: "Send again" }).waitFor()
-      const words = /T163 burst \d+ \(\w+\)/.exec(await no.innerText())[0], secs = Number(/in (\d+) s/.exec(await no.innerText())[1])
+      const waiting = a.page.locator(".m[data-msg]", { hasText: "T163 burst" }).filter({ has: a.page.getByRole("img", { name: "Sending…" }) })
+      await rest(3000)
+      must((await waiting.count()) > 0, "some have to wait")
       await a.snap("burst")
-      await rest((secs + 1) * 1000)
-      await msg(a, words).getByRole("button", { name: "Send again" }).click()
-      await stored(a, words).waitFor()
-      await gone(msg(a, words).getByText("Sending too fast."))
+      // As long as the server counts, and then one after the other.
+      await stored(a, n(35)).waitFor({ timeout: 90_000 })
+      const order = [...(await log(a).innerText()).matchAll(/T163 burst (\d+) \(/g)].map((m) => Number(m[1]))
+      must(order.join() === order.toSorted((x, y) => x - y).join() && order.at(-1) === 35, `in order: ${order}`)
+      await none(log(a).getByText("Sending too fast."))
     })
     await step("9: signed out, a reload asks to sign in and knows the way back", a, async () => {
       await a.page.context().clearCookies()

@@ -696,13 +696,41 @@ await run({
       await msg(a, words).getByRole("button", { name: "Send again" }).waitFor({ state: "detached" })
       must((await log(a).getByText(words).count()) === 1, "it is there once")
     })
-    await step("too fast, it says how long to wait, and it can be thrown away", a, async () => {
-      const words = `Too fast (${once})`
-      await refuses(429, "/errors/rate-limited", "Slow down.", { "retry-after": "7", "access-control-expose-headers": "retry-after" })
+    /** The next `n` messages come too soon for the server, which wants `secs` between them. */
+    const soon = (n, secs) => {
+      const tries = []
+      return a.page.route("**/v1/messages", (r) => (tries.push(Date.now()), r.fulfill({ status: 429, headers: { "retry-after": String(secs), "access-control-expose-headers": "retry-after" }, contentType: "application/problem+json", body: JSON.stringify({ type: "/errors/rate-limited", title: "No", status: 429, detail: "Slow down." }) })), { times: n }).then(() => tries)
+    }
+    await step("too fast, it goes out by itself when it may, and what was written after it after it", a, async () => {
+      const [first, then] = ["Too fast", "Right behind"].map((x) => `${x} (${once})`), tried = await soon(2, 2)
+      await tries(first)
+      await until("it was refused", () => tried.length === 1)
+      await tries(then)
+      for (const x of [first, then]) await msg(a, x).getByRole("img", { name: "Sending…" }).waitFor()
+      await stored(a, first).waitFor({ timeout: 8000 })
+      must(tried.length === 2 && tried[1] - tried[0] >= 2000, `it waited as long as it was told: ${tried}`)
+      await stored(a, then).waitFor()
+      const all = await log(a).innerText()
+      must(all.indexOf(first) < all.indexOf(then) && !all.includes("Sending too fast"), "in the order they were written")
+    })
+    await step("while it waits it can be thrown away", a, async () => {
+      const words = `Never mind (${once})`, tried = await soon(1, 10)
       await tries(words)
-      await msg(a, words).getByText("Sending too fast. Try again in 7 s.").waitFor()
+      await until("it was refused", () => tried.length === 1)
       await tool(a, words, "Discard")
       await msg(a, words).waitFor({ state: "detached" })
+      await rest(11_000)
+      must(!(await msg(a, words).count()), "it didn't go")
+    })
+    await step("still too fast the fifth time it went by itself, it says so and waits for Send again", a, async () => {
+      const words = `Far too fast (${once})`, tried = await soon(6, 1)
+      await tries(words)
+      await msg(a, words).getByText("Sending too fast. Try again in 1 s.").waitFor({ timeout: 15_000 })
+      must(tried.length === 6, `sent, and five times more: ${tried.length}`)
+      await rest(2000)
+      must(tried.length === 6, "and not once more")
+      await msg(a, words).getByRole("button", { name: "Send again" }).click()
+      await stored(a, words).waitFor()
     })
     await step("where trying again is no use there is only Discard", a, async () => {
       const words = `Blocked (${once})`
