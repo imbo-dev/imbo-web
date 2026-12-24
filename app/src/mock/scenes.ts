@@ -1,4 +1,5 @@
 import { startPick } from "@/chat/message"
+import { hostile } from "./hostile"
 import { attach, dataOf, forwardTo, getState, openDraft, replyTo, send, subscribe, type ThreadKey } from "@/data/store"
 import { hear } from "@/data/online"
 import { setLanguage } from "@/i18n"
@@ -275,6 +276,7 @@ export function enter(w: World) {
   setLanguage(lang === "zh" || lang === "en" ? lang : "system")
   it.before?.(w)
   if (asked.has("worst")) worst(w)
+  if (asked.has("hostile")) hostile(w)
   history.replaceState(null, "", it.path)
   dispatchEvent(new PopStateEvent("popstate"))
   if (!it.after && !asked.has("down")) return

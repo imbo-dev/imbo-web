@@ -4,6 +4,7 @@ import { partOf } from "@/lib/part"
 import { shrinkPicture, videoCover } from "@/lib/picture"
 import type { Accepted, Account, AccountRef, Activity, AgentRef, Ask, Block, Change, Channels, Contact, ContactShare, Conversation, ConversationPrefs, Device, FileRef, Group, GroupHit, InReplyTo, Message, MyAgent, Program, Receipt, ReportReason, Request, SentRequest, ShareLevel, Spawn, Uploaded, TopicDraft } from "./contract"
 import { ApiError, messageOf, noAnswer, type DataLayer, type Named, type Page, type Picked, type Start } from "./layer"
+import { shown as unhide } from "@/lib/visible"
 import { onHeard, online } from "./online"
 import { t } from "@/i18n"
 
@@ -14,7 +15,25 @@ import { t } from "@/i18n"
 
 /** The mock build shows made-up data and has its own controls (src/mock). */
 export const demo = import.meta.env.VITE_USE_MOCK === "1" ? import("@/mock") : undefined
-let api: DataLayer = online
+/**
+ * Around the data layer, whichever it is: everything it hands back goes through `shown` first, so no name, file name,
+ * command or question reaches the page with characters in it that can't be seen (lib/visible.ts).
+ */
+function unhidden<T extends object>(of: T): T {
+  return new Proxy(of, {
+    get(from, key) {
+      const v = Reflect.get(from, key) as unknown
+      if (typeof v === "function") {
+        return (...args: unknown[]) => {
+          const out = (v as (...a: unknown[]) => unknown).apply(from, args)
+          return out instanceof Promise ? out.then(unhide) : unhide(out)
+        }
+      }
+      return v && typeof v === "object" ? unhidden(v) : v
+    },
+  })
+}
+let api: DataLayer = unhidden(online)
 
 export type Load<T> = { status: "loading" } | { status: "error"; error: ApiError } | { status: "ready"; data: T }
 export type Thread = { messages: Message[]; hasMore: boolean; older: "idle" | "loading" | "error" }
@@ -1466,7 +1485,7 @@ const BOOT_RETRIES_MS = [1000, 2000]
 /** The page opening: /v1/me says whether this browser is signed in, and as whom. */
 export async function boot() {
   set({ bootError: undefined })
-  if (demo) api = (await demo).mock
+  if (demo) api = unhidden((await demo).mock)
   for (let n = 0; ; n++) {
     try {
       return begin((await api.me()).account)

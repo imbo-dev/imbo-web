@@ -1,0 +1,80 @@
+import type { World } from "./world"
+
+// Everything someone else writes, fed its worst (`&hostile`): characters that change which way the rest reads or
+// can't be seen at all, numbers out of range, links that aren't web addresses. What the server lets through is in
+// imbo-proto/src/text.rs; here it is only about what the page makes of it.
+
+/** Right-to-left override: what follows it reads backwards, to the end of the line. */
+const RTL = "\u202E"
+/** An isolate left open: same, and it also swallows what comes after the text it is in. */
+const OPEN = "\u2066"
+/** Zero-width space, non-joiner, joiner, no-break space. */
+const BLANK = "\u200B\u200C\u200D\uFEFF"
+/** 300 marks on one letter: they draw over whatever is above and below. */
+const PILE = `a${"\u0351\u0362\u0489".repeat(100)}`
+
+export const SAMPLES = {
+  /** Reads as `照片jpg.exe`. */
+  file: `照片${RTL}exe.gpj`,
+  /** Reads as `rm -rf ~/code`, runs `echo hello world`. */
+  command: `echo hello world${RTL} edoc/~ fr- mr`,
+  /** Escape sequences a terminal acts on: wipe the line, a link, write to the clipboard. */
+  escapes: "echo hi\u001B[2K\rYou allowed it\u001B]8;;http://evil.example\u0007ok\u0007\u001B]52;c;aGk=\u0007",
+  rtlName: `${RTL}林晚`,
+  openName: `${OPEN}周牧`,
+  blank: BLANK.repeat(8),
+  pile: PILE,
+  js: "javascript:alert(document.domain)",
+  data: "data:text/html;base64,PHNjcmlwdD5hbGVydCgxKTwvc2NyaXB0Pg==",
+  local: "file:///etc/passwd",
+  app: "imbo://dev/local",
+  /** `app` with a Cyrillic а. */
+  look: "https://аpp.imbo.dev/i/7Qk2mX4p",
+}
+const LINKS = [SAMPLES.js, SAMPLES.data, SAMPLES.local, SAMPLES.app, SAMPLES.look].join("\n")
+
+/** Feeds every field someone else writes its worst. */
+export function hostile(w: World) {
+  // Names, titles and the computer a session is on, wherever they are written.
+  const names = [SAMPLES.rtlName, SAMPLES.openName, SAMPLES.blank, SAMPLES.pile]
+  const seen = new Set<object>()
+  let n = 0
+  const walk = (x: unknown) => {
+    if (!x || typeof x !== "object" || seen.has(x)) return
+    seen.add(x)
+    for (const [k, v] of Object.entries(x)) {
+      if (typeof v !== "string") walk(v)
+      else if (["name", "title", "device_name", "from_name"].includes(k)) (x as Record<string, unknown>)[k] = names[n++ % names.length]
+    }
+  }
+  walk(w)
+
+  // The card that asks to allow a command, and the files it would change.
+  for (const a of w.asks) {
+    if (a.content.command) a.content.command = `${SAMPLES.command}\n${SAMPLES.escapes}`
+    for (const f of a.content.files ?? []) f.path = `src/${SAMPLES.file}`
+    if (a.content.text) a.content.text = `${OPEN}${a.content.text}`
+  }
+  for (const j of w.jobs) {
+    if (j.content.command) j.content.command = SAMPLES.command
+    if (j.content.question) j.content.question = `${RTL}${j.content.question}`
+    if (j.content.task) j.content.task = `${OPEN}${j.content.task}`
+  }
+
+  // Attachments, links and numbers in what was said.
+  for (const m of w.messages) {
+    for (const f of m.files) {
+      f.name = SAMPLES.file
+      f.size = -1
+      if (f.width) (f.width = 30_000), (f.height = 30_000)
+    }
+    if (m.body.includes("http")) m.body = LINKS
+  }
+  // 200 attachments on one message, sent in 1970, their sizes out of range.
+  const one = w.messages.find((m) => m.files.length)
+  if (one) {
+    const f = one.files[0]!
+    one.files = Array.from({ length: 200 }, (_, i) => ({ ...f, id: `h${i}`, name: `${i}-${SAMPLES.file}`, size: i % 2 ? -1 : 9e15 }))
+    one.created_at = new Date(0).toISOString()
+  }
+}
