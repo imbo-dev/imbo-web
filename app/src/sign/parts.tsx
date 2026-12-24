@@ -70,15 +70,17 @@ export function Another({ f, spam }: { f: Flow; spam?: boolean }) {
 }
 /** Under the six digits: why they were refused, or when another code can be sent. */
 export function CodeHint({ f }: { f: Flow }) {
+  // What was said of the last one stands until another can be sent.
+  const sent = f.left > 0 ? f.sent : undefined
   return (
-    <Hint k={f.err ? `${f.err.kind}${f.no}` : f.busy ? "busy" : (f.sent ?? String(f.left > 0))} bad={!!f.err && f.err.kind !== "net"} icon={f.err ? <I of={f.err.kind === "net" ? WifiOff : CircleAlert} size={16} /> : f.busy ? <Spin size={16} /> : f.sent === "before" ? <I of={Clock} size={16} /> : undefined}>
+    <Hint k={f.err ? `${f.err.kind}${f.no}` : f.busy ? "busy" : (sent ?? String(f.left > 0))} bad={!!f.err && f.err.kind !== "net"} icon={f.err ? <I of={f.err.kind === "net" ? WifiOff : CircleAlert} size={16} /> : f.busy ? <Spin size={16} /> : sent === "before" ? <I of={Clock} size={16} /> : undefined}>
       {f.err ? (
         f.err.text
       ) : f.busy ? (
         t("Signing in")
-      ) : f.sent === "before" ? (
+      ) : sent === "before" ? (
         t("One code a minute. The last one still works.")
-      ) : f.sent === "again" ? (
+      ) : sent === "again" ? (
         t("Another one is on its way. If it isn't there, look in your spam.")
       ) : (
         <Another f={f} />

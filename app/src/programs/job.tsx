@@ -310,7 +310,7 @@ function Did({ s, dev, j, p, going, lost }: Row & { p?: Program; going: boolean;
   const where = [lastOf(p?.folder), p?.computer?.name].filter(Boolean).join(" · "), after = going ? "" : x ? t("Closed when done. You can still read it.") : t("Closed when done, and no longer among your sessions")
   return (
     <>
-      <h4 data-flip="h4">{t("The session that did it")}</h4>
+      <h4 data-flip="h4">{t("Its session")}</h4>
       <Line
         flip="ses"
         face={<Tile of={x ?? { id: agent_id }} tool={x?.tool ?? p?.tool} size={36} busy={j.state === "working" && !lost} off={!going || lost} />}

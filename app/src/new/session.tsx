@@ -32,7 +32,7 @@ const same = (a: Spot, b: Spot) => (a.key && b.key ? a.key === b.key : !!a.path 
 /** Why no session can be opened on it from here. */
 function shutOf(d: Device) {
   if (d.spawn?.length) return undefined
-  if (d.spawn) return t("No tool on this computer can open sessions yet")
+  if (d.spawn) return t("No tool on that computer can open sessions yet")
   return d.online ? t("“Allow new sessions from your phone” is off. Turn it on at that computer.") : t("Can't be reached. Wait until it's back.")
 }
 

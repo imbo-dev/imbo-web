@@ -265,7 +265,7 @@ function Page({ s, dev, p: kept }: Of) {
       </div>
       <Fold open={sure === "full"} flip="sure">
         <Ask yes={t("Don't ask me")} no={t("Keep asking")} onYes={() => void save("access", "full")} onNo={() => setSure(null)}>
-          {t("Its jobs no longer ask first. They can send files and data out from this computer, delete things, spend money and touch production. Instructions hidden in the material are still ignored. Only new jobs are affected.")}
+          {t("Its jobs no longer ask first. They can send files and data out from its computer, delete things, spend money and touch production. Instructions hidden in the material are still ignored. Only new jobs are affected.")}
         </Ask>
       </Fold>
       <h4 data-flip="h3">{t("Name, limit and key")}</h4>

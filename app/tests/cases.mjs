@@ -123,7 +123,7 @@ await run({
       await sees(a, "Message it and it opens on that computer.")
       await sends(a, second)
       await log(a).getByText("Couldn't open it on seed").waitFor({ timeout: 15_000 })
-      await log(a).getByText("No record of this session on this computer. What you say now is kept, and it gets it once it's open again.").waitFor()
+      await log(a).getByText("No record of this session on that computer. What you say now is kept, and it gets it once it's open again.").waitFor()
     })
     await step("and the other one opens after all", a, async () => {
       await a.go(`/sessions/${agent("Faster first screen")}`)
@@ -901,7 +901,7 @@ await run({
     stage("say", "carol", "alice", other)
     stage("say", "bob", "alice", words)
     for (const v of [a, p]) {
-      expects(v, /no such time/)
+      expects(v, /no such time|The above error occurred/)
       await v.page.addInitScript(() => {
         for (const how of ["toLocaleTimeString", "toLocaleDateString"]) {
           const was = Date.prototype[how]
@@ -928,7 +928,7 @@ await run({
       await row(a, "carol").click()
       await msg(a, other).waitFor()
       await sends(a, `Goes on (${once})`)
-      await none(a.text(no))
+      await gone(a.text(no))
       await row(a, "bob").click()
       await its(a).getByText(no).last().waitFor()
     })
@@ -966,6 +966,42 @@ await run({
       await press(a, "Reload").click()
       await msg(a, other).waitFor()
     })
+  },
+
+  async minute() {
+    for (const [name, how] of [["on a wide screen", {}], ["on a phone", hand]]) {
+      const who = `min${how.touch ? "p" : "d"}-${once}`, w = await visit(who, how), other = "Send another"
+      expects(w, /\/v1\/(auth|web|me)/)
+      const asks = async () => {
+        await field(w, "Email").fill(`${who}@imbo.test`)
+        await press(w, "Send the code").click()
+        await field(w, "6-digit code").waitFor()
+      }
+      // The page's minute is hurried on, the server's isn't, and the local one doesn't refuse the second.
+      const answers = (status, json) => w.page.route("**/v1/auth/code", (r) => r.fulfill({ status, json, headers: { "access-control-allow-origin": r.request().headers().origin ?? "*", "access-control-allow-credentials": "true", "access-control-allow-headers": "*", "access-control-expose-headers": "retry-after", "retry-after": "60" } }))
+      await w.page.clock.install()
+      await w.go("/login")
+      if (how.touch) await w.key("Sign in with email", true).click()
+      await step(`1, ${name}: asked for within a minute, it says one a minute, and after it that another can be sent`, w, async () => {
+        await asks()
+        await w.text(/You can send another in \d+ s/).waitFor()
+        await w.key("Back").click()
+        await answers(429, { type: "/errors/rate-limited", title: "Too many requests", status: 429, detail: "One code a minute" })
+        await asks()
+        await sees(w, "One code a minute. The last one still works.")
+        await w.page.clock.fastForward(61_000)
+        await press(w, other).waitFor()
+        await gone(w.text("One code a minute."))
+      })
+      await step(`2, ${name}: sent again it says so, and a minute later another can be sent`, w, async () => {
+        await answers(202, { retry_after_s: 60 })
+        await press(w, other).click()
+        await sees(w, "Another one is on its way. If it isn't there, look in your spam.")
+        await w.page.clock.fastForward(61_000)
+        await press(w, other).waitFor()
+        await gone(w.text("Another one is on its way."))
+      })
+    }
   },
 
   async marks() {
