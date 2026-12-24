@@ -5,7 +5,7 @@ import { changeProgram, jobsOf, PICTURE_TYPES, programPage, removeProgram, setPr
 import { t } from "@/i18n"
 import { shortDate, shortWhen, toolName } from "@/lib/format"
 import { goUp, setPath } from "@/lib/router"
-import { B, Bold, Bones, Failed, Fold, Key, onArrows, sideOf, Swap, Switch, Tabs } from "@/ui/bits"
+import { B, Bold, Bones, cut, Failed, Fold, Key, onArrows, sideOf, Swap, Switch, Tabs } from "@/ui/bits"
 import { AppTile } from "@/ui/faces"
 import { useKept } from "@/ui/frame"
 import { glide } from "@/ui/glide"
@@ -65,7 +65,7 @@ function Jobs(x: Of) {
   return (
     <>
       <Tabs cls="is-flat pr-tabs" label={t("Which jobs")} value={which} pick={(which) => keep({ which, n: FIRST })} options={[["all", t("All")], ...STATES.map((k): [Which, string] => [k, STATE[k]()])]} />
-      <Swap k={which} how={sideOf("all", ...STATES)}>
+      <Swap k={which} how={x.dev === "p" ? cut : sideOf("all", ...STATES)}>
         <List {...x} which={which} n={n} more={() => keep({ n: n + MORE })} />
       </Swap>
     </>

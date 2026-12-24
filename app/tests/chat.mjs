@@ -1338,21 +1338,17 @@ await run({
       await p.page.keyboard.press("Escape")
       await p.sheet().waitFor({ state: "detached" })
     })
-    await step("tabs pressed back and forth go on from how they look", p, async () => {
-      for (const gap of [60, 90, 130]) {
-        await rest(500)
-        // How much each tab's page shows, frame by frame.
-        const film = await p.page.evaluate(async (gap) => {
-          const [one, two] = document.querySelectorAll(".ptabs nav > button"), out = [], from = performance.now()
-          const look = () => out.push([performance.now(), Object.fromEntries([...document.querySelectorAll(".root > .swap > div")].map((x) => [x.querySelector("h1")?.textContent ?? "Groups", +getComputedStyle(x).opacity]))])
-          for (let i = 0; performance.now() - from < 4 * gap + 500; await new Promise(requestAnimationFrame), look()) if (i < 4 && performance.now() - from >= i * gap) (i++ % 2 ? one : two).click()
-          return out
-        }, gap)
-        const names = [...new Set(film.flatMap(([, x]) => Object.keys(x)))]
-        must(names.length > 1, `the pages it goes through, not ${names}`)
-        // The fastest there is: a tenth of a second to go, and the start of the way in.
-        for (const n of names) for (let i = 1; i < film.length; i++) must(Math.abs((film[i][1][n] ?? 0) - (film[i - 1][1][n] ?? 0)) < 0.2 + (film[i][0] - film[i - 1][0]) / 60, `${n} every ${gap} ms: ${film[i - 1][1][n]} then ${film[i][1][n]} after ${Math.round(film[i][0] - film[i - 1][0])} ms`)
-      }
+    await step("a tab that is pressed is there at once, and alone", p, async () => {
+      await rest(500)
+      // What each frame shows, while they are pressed back and forth.
+      const film = await p.page.evaluate(async () => {
+        const [one, two] = document.querySelectorAll(".ptabs nav > button"), out = [], from = performance.now()
+        const look = () => out.push([...document.querySelectorAll(".root > .swap > div")].map((x) => `${x.querySelector("h1")?.textContent ?? "Groups"} ${getComputedStyle(x).opacity}`).join(", "))
+        for (let i = 0; performance.now() - from < 900; await new Promise(requestAnimationFrame), look()) if (i < 4 && performance.now() - from >= i * 90) (i++ % 2 ? one : two).click()
+        return out
+      })
+      const seen = [...new Set(film)]
+      must(seen.length === 2 && seen.every((x) => /^[^,]+ 1$/.test(x)), `one page at a time, not ${seen.join(" | ")}`)
     })
   },
 

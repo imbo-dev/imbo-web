@@ -114,12 +114,14 @@ export const Fold = ({ open, flip, children }: { open: boolean; flip?: string; c
   </div>
 )
 
-type Way = "next" | "prev" | "push" | "pop" | ""
+type Way = "next" | "prev" | "push" | "pop" | "cut" | ""
 /** For a Swap: further along the list goes to the left, back goes to the right. */
 export const sideOf =
   (...order: string[]) =>
   (a: string, b: string): Way =>
     order.indexOf(a) < order.indexOf(b) ? "next" : "prev"
+/** For a Swap: the new one is just there, as with every tab on a phone, where only what marks the tab slides. */
+export const cut = (): Way => "cut"
 /** How each layer of a Swap looks while it is still on its way, and the shade over it. */
 const stood = (box: Element | null) =>
   new Map(
@@ -137,7 +139,10 @@ const stood = (box: Element | null) =>
 export function Swap({ k, how, cls = "", children }: { k: string; how?: (from: string, to: string) => Way; cls?: string; children: ReactNode }) {
   const [now, setNow] = useState<{ k: string; n: number; way: Way; old: { k: string; body: ReactNode }[]; from?: ReturnType<typeof stood> }>({ k, n: 0, way: "", old: [] })
   const last = useRef<ReactNode>(children), box = useRef<HTMLDivElement>(null)
-  if (now.k !== k) setNow({ k, n: now.n + 1, way: how?.(now.k, k) ?? "", old: [...now.old, { k: now.k, body: last.current }].filter((x) => x.k !== k), from: stood(box.current) })
+  if (now.k !== k) {
+    const way = how?.(now.k, k) ?? ""
+    setNow(way === "cut" ? { k, n: 0, way: "", old: [] } : { k, n: now.n + 1, way, old: [...now.old, { k: now.k, body: last.current }].filter((x) => x.k !== k), from: stood(box.current) })
+  }
   useLayoutEffect(() => {
     last.current = children
   })

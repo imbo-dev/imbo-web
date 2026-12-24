@@ -9,7 +9,7 @@ import { chatPath, navigate, sessionPath, setPath } from "@/lib/router"
 import { waitLine } from "@/lib/session-line"
 import { gist } from "@/chat/message"
 import { visible } from "@/lib/visible"
-import { B, Cut, Fold, Ghost, sideOf, Swap, Tabs } from "@/ui/bits"
+import { B, Cut, cut, Fold, Ghost, sideOf, Swap, Tabs } from "@/ui/bits"
 import { AppTile, TalkFace, Tile } from "@/ui/faces"
 import { glide } from "@/ui/glide"
 import { useHold } from "@/ui/hold"
@@ -261,7 +261,7 @@ export function Directory({ s, u, dev, at }: { s: State; u: Ui; dev: Dev; at?: s
         ]}
       />
       {view !== "busy" && <Knock s={s} />}
-      <Swap k={view} how={sideOf(...VIEWS)}>
+      <Swap k={view} how={dev === "p" ? cut : sideOf(...VIEWS)}>
         {!shown.length && <p className="mem-none">{view === "wait" ? t("Nothing is waiting for you.") : t("Nothing is running.")}</p>}
         {shown.map((p) => {
           const lively = view === "all" ? p.sessions.filter((a) => a.id === at || weights[a.id] > 0) : p.sessions

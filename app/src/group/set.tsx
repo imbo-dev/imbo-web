@@ -29,7 +29,7 @@ import { toolName } from "@/lib/format"
 import { goUp, groupPath, groupSetPath, navigate, parentOf, personPath } from "@/lib/router"
 import { glide } from "@/ui/glide"
 import { NameField, onEnter, Picture, Requests } from "@/people/parts"
-import { B, Bold, Bones, CopyKey, Failed, Fold, Ghost, Key, Oops, Retype, sideOf, Slot, Swap, Switch, Tabs, useTry } from "@/ui/bits"
+import { B, Bold, Bones, CopyKey, cut, Failed, Fold, Ghost, Key, Oops, Retype, Slot, Swap, Switch, Tabs, useTry } from "@/ui/bits"
 import { Person, Place, Tile } from "@/ui/faces"
 import { choices, Finder, flip, split, type Choice } from "@/ui/finder"
 import { Item, Line, Menu, Split, Sure } from "@/ui/frame"
@@ -357,7 +357,7 @@ export function GroupSet({ part: [k], ...x }: Props & { part: string[] }): React
       <>
         <Tabs label={t("Group settings")} value={at} options={parts.map((p) => [...p, true])} pick={pick} />
         <div className="pscroll">
-          <Swap k={at} how={sideOf(...PARTS)}>
+          <Swap k={at} how={cut}>
             {body}
           </Swap>
         </div>

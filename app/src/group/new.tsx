@@ -7,7 +7,7 @@ import { t } from "@/i18n"
 import { groupPath, navigate, placeOf } from "@/lib/router"
 import { inWords, Note, onEnter, Requests } from "@/people/parts"
 import { Head } from "@/sign/cast"
-import { Bones, Failed, Fold, Key, Oops, sideOf, Swap, Tabs, useTry } from "@/ui/bits"
+import { Bones, cut, Failed, Fold, Key, Oops, sideOf, Swap, Tabs, useTry } from "@/ui/bits"
 import { Place } from "@/ui/faces"
 import { choices, Finder, flip, split } from "@/ui/finder"
 import { useKept } from "@/ui/frame"
@@ -278,7 +278,7 @@ function Make({ s, f, put, drop }: Part & { drop: () => void }) {
 }
 
 /** To find a group or make one: a page of its own. */
-export function NewGroup({ s }: View): ReactNode {
+export function NewGroup({ s, dev }: View): ReactNode {
   const [f, put, drop] = useKept("new-group", FIRST)
   return (
     <div className="make">
@@ -292,7 +292,7 @@ export function NewGroup({ s }: View): ReactNode {
           ["make", t("Make a group|new")],
         ]}
       />
-      <Swap k={f.tab} how={sideOf("find", "make")} cls="is-make">
+      <Swap k={f.tab} how={dev === "p" ? cut : sideOf("find", "make")} cls="is-make">
         {f.tab === "find" ? <Find s={s} f={f} put={put} /> : <Make s={s} f={f} put={put} drop={drop} />}
       </Swap>
     </div>

@@ -13,7 +13,7 @@ import { goUp, groupPath, groupSetPath, navigate, parentOf, placeOf, type Place 
 import { AddContact } from "@/people/add"
 import { ContactRows } from "@/people/contacts"
 import { PersonPage } from "@/people/person"
-import { B, BarBones, Bones, Edges, Failed, Ghost, layer, Offline, sideOf, Slot, Stay, Swap, TabBones, useStay } from "@/ui/bits"
+import { B, BarBones, Bones, cut, Edges, Failed, Ghost, layer, Offline, Slot, Stay, Swap, TabBones, useStay } from "@/ui/bits"
 import { Place as Badge, TalkFace, Tile } from "@/ui/faces"
 import { BottomSheet } from "@/ui/frame"
 import { ChannelIcon, ChannelMark, ChannelSolid, ChatIcon, ChatSolid, I, MeIcon, MeSolid, SessionIcon, SessionSolid } from "@/ui/icons"
@@ -108,7 +108,7 @@ function Groups({ s, u, dev, g, all }: View & { g: Group; all: Group[] }) {
         </B>
       </nav>
       <section className="pg-c" aria-label={g.name}>
-        <Swap k={String(g.id)} how={sideOf(...all.map((x) => String(x.id)))} cls="is-full">
+        <Swap k={String(g.id)} how={cut} cls="is-full">
           <header>
             <B cls="g-name" onClick={() => navigate(groupSetPath(g.id))}>
               <span className="bar-t">
@@ -135,8 +135,8 @@ function Groups({ s, u, dev, g, all }: View & { g: Group; all: Group[] }) {
   )
 }
 
-/** Another tab goes to that side; from the chats to the contacts is one step in, as pages are. */
-const between = (a: string, b: string) => (a === "chats" && b === "people" ? "push" : a === "people" && b === "chats" ? "pop" : sideOf("sessions", "groups", "chats", "people", "me")(a, b))
+/** Another tab is just there; from the chats to the contacts is one step in, as pages are. */
+const between = (a: string, b: string) => (a === "chats" && b === "people" ? "push" : a === "people" && b === "chats" ? "pop" : "cut")
 
 function Root({ s, u, dev, at, under }: View & { at: Place; under: boolean }) {
   const groups = dataOf(s.groups), left = Number(u.last.group)
