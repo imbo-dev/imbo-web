@@ -2,6 +2,7 @@ import { Fragment, useEffect, useRef, useState } from "react"
 import { SquareDashedText } from "lucide-react"
 import { whoOf } from "@/data/store"
 import { t } from "@/i18n"
+import { wordsIn } from "@/lib/part"
 import { Key } from "@/ui/bits"
 import { Act } from "@/ui/frame"
 import { I } from "@/ui/icons"
@@ -51,7 +52,7 @@ export function PartForm({ s, sheet }: SheetOf<"part">) {
   useEffect(() => {
     const el = box.current!, sel = getSelection()!
     // A finger on the key takes the selection away before the key is pressed.
-    const on = () => pressing.current || setPart(sel.rangeCount && el.contains(sel.anchorNode) && el.contains(sel.focusNode) ? sel.toString().trim() : "")
+    const on = () => pressing.current || setPart(sel.rangeCount && el.contains(sel.anchorNode) && el.contains(sel.focusNode) ? wordsIn(sel).trim() : "")
     document.addEventListener("selectionchange", on)
     return () => {
       document.removeEventListener("selectionchange", on)

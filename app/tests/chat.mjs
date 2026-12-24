@@ -1217,14 +1217,16 @@ await run({
   },
 
   async phone() {
-    const p = await visit("alice", { w: 390, h: 844, touch: true }), words = `Held (${once})`
+    const p = await visit("alice", { w: 390, h: 844, touch: true }), words = `Held (${once})`, bob = p.page.locator(".rows .row", { has: p.page.getByText("bob", { exact: true }) }).first()
     await p.enter()
     stage("say", "bob", "alice", `${words} ${"wide".repeat(30)}`)
     // Real touches: what a click stands for is the mouse's. When each one came can only be told in Chromium.
     const cdp = chrome && (await tools(p)), { holds, swipes } = await finger(p)
     const touch = (type, x, y, timestamp) => (cdp ? cdp.send("Input.dispatchTouchEvent", { type, touchPoints: x === undefined ? [] : [{ x, y }], timestamp }) : tools(p))
     await step("a message that is held has its menu, and a long word stays on the screen", p, async () => {
-      await chat(p, "bob")
+      // From the list: Back has somewhere to go.
+      await p.go("/chats")
+      await bob.click()
       await msg(p, words).waitFor()
       await until("nothing is wider than the screen", async () => {
         const b = await msg(p, words).locator(".bubble").boundingBox()
@@ -1295,7 +1297,7 @@ await run({
       const at = p.page.url()
       // From the list, in the same page: what was loaded before it is out of its reach.
       await p.key("Back").click()
-      await p.page.locator(".rows .row", { has: p.page.getByText("bob", { exact: true }) }).first().click()
+      await bob.click()
       await until("the chat has slid in", async () => p.page.url() === at && (await msg(p, words).locator(".bubble").boundingBox())?.x < 60 && (await still(p)))
       await holds(msg(p, words).locator(".bubble"), p.sheet().getByRole("button", { name: "Reply" }))
       await p.page.evaluate(() => {
