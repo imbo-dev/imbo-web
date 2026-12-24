@@ -85,6 +85,7 @@ async function page(dev, lang, calm, more) {
   await v.page.addInitScript(() => "overflowClipMargin" in CSSStyleDeclaration.prototype || Object.defineProperty(CSSStyleDeclaration.prototype, "overflowClipMargin", { get: () => "0px" }))
   return v
 }
+const GONE = /crashed|has been closed/
 /**
  * Four pages side by side, each taking the next of `todo` until there is none. Safari's engine now and then gives up a page
  * while the rules that light things are put in (in `matchHasPseudoClass`, at any scene): that one is done again in a new page.
@@ -99,7 +100,7 @@ async function lanes(dev, lang, todo, each, calm = false) {
         await each(v, x)
       } catch (e) {
         const n = (again.get(x) ?? 0) + 1
-        if (process.env.ENGINE !== "webkit" || n > 2 || !/crashed|has been closed/.test(e.message)) throw e
+        if (process.env.ENGINE !== "webkit" || n > 2 || !GONE.test(e.message)) throw e
         again.set(x, n)
         todo.push(x)
         v = await open()
@@ -306,6 +307,8 @@ async function pressed(part, dev, lang) {
             }
             if ((await is()) !== was) await enter(path)
           } catch (e) {
+            // The page was given up, not the key: `lanes` opens the scene anew, and this one is pressed then.
+            if (GONE.test(e.message)) throw (had.delete(it.join()), e)
             found.set(`couldn't\t${e.message.split("\n")[0].slice(0, 160)}`, new Set([says]))
             await enter(path)
           }
