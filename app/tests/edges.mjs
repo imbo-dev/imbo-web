@@ -57,9 +57,22 @@ async function look(p, found, where) {
   for (const m of await p.evaluate(round, { own: OWN })) say(["corner", m.in, m.out, `${m.spot} ${m.when}`, `r ${n(m.r)}, ${n(m.dx)} and ${n(m.dy)} off: ${n(m.want)}, not ${n(m.have)}`])
   // What is under a dialog can't be come to, nor the page under the one that is open on a phone.
   await p.evaluate(() => (document.querySelectorAll("[data-over]").forEach((x) => x.removeAttribute("data-over")), [...document.querySelectorAll("[aria-modal=true]")].at(-1)?.setAttribute("data-over", ""), document.querySelectorAll("[inert]").forEach((x) => (x.style.visibility = "hidden"))))
-  for (const m of await p.evaluate(cut, { edge: "body, .win, .mob", root: (await p.locator("[data-over]").count()) ? "[data-over]" : "body" })) say(["cut", m.e, m.by, `${m.what} ${m.side}`, `${n(m.n)}`], m.text)
+  for (const m of await p.evaluate(cut, { edge: "body, .win, .mob", root: (await p.locator("[data-over]").count()) ? "[data-over]" : "body" }))
+    if (!(m.what === "蓝圈" && (await p.evaluate(halfway, m)))) say(["cut", m.e, m.by, `${m.what} ${m.side}`, `${n(m.n)}`], m.text)
+  // What is folded away is no room to scroll into.
+  for (const [e, h] of await p.evaluate(() => [...document.querySelectorAll(".folds:not(.is-open), .slot:not(.is-open)")].filter((e) => e.scrollHeight > e.offsetHeight + 4).map((e) => [e.className, e.scrollHeight]))) say(["room", e, `${h}`])
   await p.evaluate(() => document.querySelectorAll("[inert]").forEach((x) => (x.style.visibility = "")))
 }
+/** In the page: whether it is where the scrolling happens to stand that cuts a ring. The Tab key scrolls on: `tabs` looks at those. */
+const halfway = ({ e, by, side }) =>
+  [...document.querySelectorAll(e)].some((x) => {
+    let p = x.parentElement
+    while (p && !/auto|scroll/.test(getComputedStyle(p).overflowY)) p = p.parentElement
+    const q = x.closest(by)
+    if (!p || !q) return false
+    const a = p.getBoundingClientRect(), b = q.getBoundingClientRect()
+    return side === "上" ? p.scrollTop > 0 && Math.abs(a.top - b.top) < 1 : side === "下" && p.scrollTop + p.clientHeight < p.scrollHeight - 1 && Math.abs(a.bottom - b.bottom) < 1
+  })
 function tell(part, found, seen) {
   const rows = [...found].sort((a, b) => b[1].size - a[1].size)
   fs.writeFileSync(path.join(out, `edges-${part}.tsv`), rows.map(([k, at]) => `${at.size}\t${k}\t${[...at].slice(0, 5).join("  ")}`).join("\n") + "\n")
@@ -97,9 +110,11 @@ async function lanes(dev, lang, todo, each, calm = false) {
 async function opens(v, scene, lang) {
   await v.go(`/?scene=${scene}&lang=${lang}`)
   await v.page.locator(".wide, .phone").first().waitFor()
-  // What is looked for in a chat is gone to once it is found.
-  await v.page.waitForFunction(() => [...document.querySelectorAll(".seekbar [role=status]")].every((e) => e.textContent))
   await v.page.waitForTimeout(600)
+  // What is looked for in a chat is gone to once it is found.
+  if (!(await v.page.locator(".seekbar").count())) return
+  await v.page.waitForFunction(() => document.querySelector(".seekbar [role=status]").textContent)
+  await v.page.waitForTimeout(500)
 }
 
 /** Every scene, light and dark. */
@@ -253,15 +268,16 @@ const keys = (press) => {
 }
 /**
  * What a press on anything opens: everything at every scene, and everything in what that opened, once each. Of the same kind,
- * as the rows of a list are, `EACH` are enough. Escape takes the page back; where it doesn't, the scene is opened again.
+ * as the rows of a list are, `EACH` are enough; with ALL=1 so many at every scene, which takes long. Escape takes the page back; where it doesn't, the scene is opened again.
+ * Safari's engine gives up the page when what has just opened is lit (see `lanes`): there it is only opened.
  */
 const EACH = 3, DEEP = 3
 async function pressed(part, dev, lang) {
-  const found = new Map(), had = new Set(), of = new Map(), todo = [...SCENES]
+  const found = new Map(), all = [new Set(), new Map()], todo = [...SCENES]
   let n = 0
   await step("what opens at a press, and what opens in that", undefined, async () => {
     await lanes(dev, lang, todo, async (v, scene) => {
-      const p = v.page, is = () => p.evaluate(keys, null).then((l) => `${p.url()} ${l.join("|")}`)
+      const [had, of] = process.env.ALL ? [new Set(), new Map()] : all, p = v.page, is = () => p.evaluate(keys, null).then((l) => `${p.url()} ${l.join("|")}`)
       const press = async (it) => {
         if (!(await p.evaluate(keys, it))) return false
         await p.locator("[data-next]").click({ timeout: 700 }).catch(() => p.evaluate(() => document.querySelector("[data-next]")?.click()))
@@ -282,7 +298,7 @@ async function pressed(part, dev, lang) {
             if (!(await press(it))) continue
             if ((await is()) !== was) {
               n++
-              await look(p, found, says)
+              if (process.env.ENGINE !== "webkit") await look(p, found, says)
               if (at.length < DEEP) await walk(at)
               await p.keyboard.press("Escape")
               await p.waitForTimeout(80)

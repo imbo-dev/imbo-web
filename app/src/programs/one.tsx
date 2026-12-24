@@ -235,7 +235,7 @@ function Page({ s, dev, p: kept }: Of) {
           <Switch on={p.on} label={t("Take jobs from {name}", { name: p.name })} onClick={() => (p.on && open ? setSure(sure === "off" ? null : "off") : void save("on", !p.on))} />
         </span>
       </div>
-      <Fold open={sure === "off"} flip="sure-off">
+      <Fold open={sure === "off"} flip="sure-off" follow>
         <Ask yes={t("Turn off")} onYes={() => void save("on", false)} onNo={() => setSure(null)}>
           {open > 1 ? t("{n} unfinished jobs are canceled and new ones aren't taken. You can turn it back on later.", { n: open }) : t("The unfinished job is canceled and new ones aren't taken. You can turn it back on later.")}
         </Ask>
