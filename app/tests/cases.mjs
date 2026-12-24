@@ -1956,6 +1956,25 @@ await run({
       await shown(a, "Beta,Gamma,Delta")
       await stays("Beta,Gamma,Delta")
     })
+    await step("11: the group a phone shows without one being opened stays, whichever comes first", p, async () => {
+      const shows = (g) => one(p, "region", g.name).waitFor()
+      // As it is for someone who hasn't opened one yet.
+      await shown(p, "Beta,Gamma,Delta")
+      await p.page.evaluate(() => localStorage.removeItem("imbo.page"))
+      await p.go("/groups")
+      await shown(p, "Beta,Gamma,Delta")
+      await shows(b)
+      const [x, y] = await mid(p, d), [, top] = await mid(p, b)
+      await f.swipes([x, y], [x, top - 6], 12, undefined, 420)
+      await shown(p, "Delta,Beta,Gamma")
+      await rest(500)
+      await shows(b)
+      must((await p.page.locator('.rail-l [aria-current="page"]').getAttribute("aria-label")).startsWith("Beta"), "it is the one that is on")
+      api(who, "PUT", "/v1/groups/order", { groups: [c.id, d.id, b.id] })
+      await shown(p, "Gamma,Delta,Beta")
+      await rest(500)
+      await shows(b)
+    })
   },
 
   // ── Pictures and videos, looked at (RULE-LOOK-001 to 003, RULE-025) ─────────

@@ -93,6 +93,10 @@ function Tabs({ s, now, group }: { s: State; now: TabId; group?: number }) {
 
 /** My groups down the left, the channels of one of them beside it. */
 function Groups({ s, u, dev, g }: View & { g: Group }) {
+  // The one shown for being the first is still the one shown once another comes before it.
+  useEffect(() => {
+    if (u.last.group !== String(g.id)) setUi(({ last }) => ({ last: { ...last, group: String(g.id) } }))
+  }, [u.last.group, g.id])
   return (
     <div className="pg">
       <nav className="prail" aria-label={t("Groups")}>
