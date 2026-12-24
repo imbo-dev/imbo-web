@@ -267,17 +267,83 @@ export const Retype = ({ children, label, ...input }: InputHTMLAttributes<HTMLIn
 /** Over the box of what can't be taken back: the word that is to be typed there. */
 export const TypeWord = () => <Bold words={t("DELETE")} say={(word) => t("Type {word} to confirm", { word })} />
 
-/** The files that go with a message: more than fit in a few rows scroll, with the one just added in sight. */
-export function Atts({ n, children }: { n: number; children: ReactNode }) {
-  const box = useRef<HTMLDivElement>(null), was = useRef(0)
+/** A file's name in one line: with no room for all of it, it is cut before its last few letters and what kind it is. Read out, it is whole. */
+export function FileName({ name }: { name: string }) {
+  const box = useRef<HTMLElement>(null), [cut, setCut] = useState<string>()
   useLayoutEffect(() => {
-    if (n > was.current) box.current!.scrollTop = box.current!.scrollHeight
-    was.current = n
-  }, [n])
+    const el = box.current!, room = el.clientWidth, pen = document.createElement("canvas").getContext("2d")
+    if (!pen || el.scrollWidth <= room) return
+    pen.font = getComputedStyle(el).font
+    const all = Array.from(name), dot = all.lastIndexOf("."), end = Math.max(0, (dot > 0 && all.length - dot <= 8 ? dot : all.length) - 4), tail = `…${all.slice(end).join("")}`
+    let n = end
+    while (n && pen.measureText(all.slice(0, n).join("") + tail).width > room) n--
+    setCut(all.slice(0, n).join("") + tail)
+  }, [name])
   return (
-    <div className="atts is-in" ref={box}>
-      {children}
-    </div>
+    <b className="fname" ref={box}>
+      {cut === undefined ? (
+        name
+      ) : (
+        <>
+          <span className="sr">{name}</span>
+          <span aria-hidden="true">{cut}</span>
+        </>
+      )}
+    </b>
+  )
+}
+
+/** The files that go with a message, side by side: what doesn't fit is slid to. Those just added are in sight, and when one goes the others close up. */
+export function Atts({ n, children }: { n: number; children: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null), was = useRef(n), roll = useRef(0), at = useRef(new Map<Element, number>())
+  /** On which sides there is more. */
+  const sides = () => {
+    const el = box.current!, left = (roll.current = el.scrollLeft)
+    el.classList.toggle("is-l", left > 1)
+    el.classList.toggle("is-r", el.scrollWidth - el.clientWidth - left > 1)
+  }
+  useLayoutEffect(() => {
+    const el = box.current, had = at.current, from = roll.current, still = calm()
+    at.current = new Map()
+    if (!el) return void ((was.current = 0), (roll.current = 0))
+    if (n > was.current) el.scrollTo({ left: el.scrollWidth, behavior: was.current && !still ? "smooth" : "instant" })
+    for (const e of [...el.children] as HTMLElement[]) {
+      const now = e.offsetLeft, then = had.get(e), by = then === undefined ? 0 : then - from - (now - el.scrollLeft)
+      at.current.set(e, now)
+      if (still || !had.size) continue
+      if (then === undefined) e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: "ease-out" })
+      else if (Math.abs(by) > 1) e.animate([{ transform: `translateX(${by}px)` }, { transform: "none" }], { duration: 300, easing: "cubic-bezier(.2,.8,.2,1)" })
+    }
+    was.current = n
+    sides()
+  }, [n])
+  const any = n > 0
+  useEffect(() => {
+    const el = box.current
+    if (!el) return
+    // A mouse's wheel only turns up and down: here that is left and right, and the chat stays where it is.
+    const wheel = (e: WheelEvent) => {
+      if (e.ctrlKey || Math.abs(e.deltaY) <= Math.abs(e.deltaX) || el.scrollWidth <= el.clientWidth) return
+      e.preventDefault()
+      el.scrollLeft += e.deltaMode ? e.deltaY * 40 : e.deltaY
+    }
+    el.addEventListener("wheel", wheel, { passive: false })
+    const watch = new ResizeObserver(sides)
+    watch.observe(el)
+    return () => (el.removeEventListener("wheel", wheel), watch.disconnect())
+  }, [any])
+  return (
+    any && (
+      <div
+        className="atts is-in"
+        role="list"
+        ref={box}
+        onScroll={sides}
+        onFocus={(e) => e.target.matches(":focus-visible") && e.target.closest(".att")?.scrollIntoView({ block: "nearest", inline: "nearest" })}
+      >
+        {children}
+      </div>
+    )
   )
 }
 

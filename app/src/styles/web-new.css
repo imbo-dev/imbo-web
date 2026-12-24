@@ -1,8 +1,8 @@
 /* 网页自己加的：新建会话、临时群、转发 */
 
-/* 第一句话：写多了框跟着长，到六行为止。回形针在右下角 */
+/* 第一句话：写多了框跟着长，到六行为止。回形针在右下角；带上的文件和框的左边对齐 */
 .has-clip textarea { field-sizing: content; min-height: 4.8em; max-height: 9.6em; } .has-clip textarea[rows="2"] { min-height: 3.2em; } .has-clip .ghost { align-self: flex-end; margin: -4px -6px -6px 0; }
-.make .atts { margin: 0; } .make > .atts { margin-top: -6px; } .make .att b { max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.make .atts { margin: -8px -8px -6px 0; padding: 8px 8px 6px 0; } .make > .atts { margin-top: -14px; }
 
 /* 工具多了折行，名字按选中时的粗体留宽，点谁旁边都不挪；电脑、文件夹的名字再长也不出格。点到开不了的电脑，工具和文件夹连着空隙一起收起来 */
 .tools-pick { flex-wrap: wrap; } .tools-pick small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; text-align: center; } .tools-pick small::after { content: attr(data-name); display: block; height: 0; font-weight: 600; visibility: hidden; }

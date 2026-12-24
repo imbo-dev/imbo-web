@@ -26,7 +26,7 @@ import {
 import { ago, fileSize, toolName } from "@/lib/format"
 import { quoted } from "@/lib/markdown"
 import { useObjectUrl } from "@/lib/useObjectUrl"
-import { Atts, Bold, Cut, Ghost, Key } from "@/ui/bits"
+import { Atts, Bold, Cut, FileName, Ghost, Key } from "@/ui/bits"
 import { Avatar, Tile } from "@/ui/faces"
 import { FileArt } from "@/ui/file"
 import { closeSheet, setUi, showBeside, toast, toggleMenu, type Dev, type Ui } from "@/ui/state"
@@ -130,14 +130,14 @@ function Att({ k, a }: { k: ThreadKey; a: Attachment }) {
   const pic = !broken && mediaKind(a.name) === "image", src = useObjectUrl(pic ? a.blob : undefined)
   const up = !a.file && !a.error
   return (
-    <span className={`att ${pic ? "is-pic" : ""} ${a.error ? "is-bad" : ""}`} title={a.error ?? a.name}>
+    <span className={`att ${pic ? "is-pic" : ""} ${a.error ? "is-bad" : ""}`} role="listitem" title={a.error ?? a.name}>
       {pic ? (
         <img src={src} alt={a.name} draggable={false} onError={() => setBroken(true)} />
       ) : (
         <>
           <FileArt name={a.name} />
           <span>
-            <b>{a.name}</b>
+            <FileName name={a.name} />
             <small>{a.error ?? fileSize(a.size)}</small>
           </span>
         </>
@@ -172,13 +172,11 @@ function Above({ s, k }: { s: State; k: ThreadKey }) {
           </Ghost>
         </div>
       )}
-      {files.length > 0 && (
-        <Atts n={files.length}>
-          {files.map((a) => (
-            <Att key={a.key} k={k} a={a} />
-          ))}
-        </Atts>
-      )}
+      <Atts n={files.length}>
+        {files.map((a) => (
+          <Att key={a.key} k={k} a={a} />
+        ))}
+      </Atts>
       {why && <p className="oops" role="alert">{why}</p>}
     </>
   )
@@ -386,7 +384,7 @@ export function Composer({ s, u, sub, dev, listed }: { s: State; u: Ui; sub: Sub
     <div className="comp">
       {mention}
       {files1}
-      <div className="well focus-ring is-field" data-grow={`${re}/${files.length}`} onClick={(e) => e.target === e.currentTarget && area.current?.focus()}>
+      <div className="well focus-ring is-field" data-grow={`${re}/${files.length > 0}/${refused}`} onClick={(e) => e.target === e.currentTarget && area.current?.focus()}>
         <Above s={s} k={key} />
         {box}
         <div className="comp-bar">

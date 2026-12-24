@@ -50,7 +50,7 @@ const layers = (e: Element) => {
   return [e, ...(on ? [on] : []), ...(e.matches(`${OVER}, .side`) ? (on ?? e).children : [])] as HTMLElement[]
 }
 /** `as`: how each of its layers looked, as it may be only half way in. */
-type Was = { r: Rect; up: HTMLElement | null; roll: [Element, number][]; as: { opacity: string; transform: string }[] }
+type Was = { r: Rect; up: HTMLElement | null; roll: [Element, number, number][]; as: { opacity: string; transform: string }[] }
 type Look = {
   dev: HTMLElement
   skin?: string
@@ -80,7 +80,7 @@ function look(dev: HTMLElement): Look {
         {
           r: at(e),
           up: e.closest(".catch")?.parentElement ?? e.parentElement,
-          roll: e.matches("[data-flip]") ? [] : [e, ...e.querySelectorAll(ROLL)].filter((x) => x.scrollTop).map((x) => [x, x.scrollTop]),
+          roll: e.matches("[data-flip]") ? [] : [e, ...e.querySelectorAll(ROLL)].filter((x) => x.scrollTop || x.scrollLeft).map((x) => [x, x.scrollTop, x.scrollLeft]),
           as: (e.matches("[data-flip]") ? [] : layers(e)).map((x) => getComputedStyle(x)).map(({ opacity, transform }) => ({ opacity, transform })),
         },
       ]),
@@ -121,7 +121,7 @@ function leave(dev: Element, e: HTMLElement, { r, up, roll, as }: Was, dx = 0, c
       else if (i) c.animate([{ opacity: as[i]?.opacity }, { opacity: 0 }], { duration: 60, fill: "forwards" })
     })
   const a = g === e ? null : [e, ...e.querySelectorAll("*")], b = a && [g, ...g.querySelectorAll("*")]
-  for (const [x, y] of roll) (a && b ? b[a.indexOf(x)] : x).scrollTop = y
+  for (const [x, scrollTop, scrollLeft] of roll) Object.assign(a && b ? b[a.indexOf(x)] : x, { scrollTop, scrollLeft })
   return true
 }
 

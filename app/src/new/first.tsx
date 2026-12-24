@@ -6,7 +6,7 @@ import { detach, mediaKind, reupload, type Attachment, type State, type ThreadKe
 import { t } from "@/i18n"
 import { fileSize } from "@/lib/format"
 import { useObjectUrl } from "@/lib/useObjectUrl"
-import { Atts, Ghost, Oops } from "@/ui/bits"
+import { Atts, FileName, Ghost, Oops } from "@/ui/bits"
 import { FileArt } from "@/ui/file"
 import { I } from "@/ui/icons"
 
@@ -33,14 +33,14 @@ export const clearFiles = (s: State, k: ThreadKey) => s.attachments[k]?.forEach(
 function Att({ a, onAgain, onDrop }: { a: Pick<Attachment, "name" | "size" | "error"> & { blob?: File; file?: unknown }; onAgain?: () => void; onDrop: () => void }) {
   const src = useObjectUrl(mediaKind(a.name) === "image" ? a.blob : undefined)
   return (
-    <span className={`att ${src ? "is-pic" : ""} ${a.error ? "is-bad" : ""}`} title={a.error ?? a.name}>
+    <span className={`att ${src ? "is-pic" : ""} ${a.error ? "is-bad" : ""}`} role="listitem" title={a.error ?? a.name}>
       {src ? (
         <img src={src} alt={a.name} draggable={false} />
       ) : (
         <>
           <FileArt name={a.name} />
           <span>
-            <b>{a.name}</b>
+            <FileName name={a.name} />
             <small>{a.error ?? fileSize(a.size)}</small>
           </span>
         </>
@@ -91,16 +91,14 @@ export function First({ s, k, text, rows, place, busy, onText, onGo, had = [], o
         </Ghost>
       </label>
       <input ref={picker} type="file" multiple hidden onChange={(e) => (addFiles(k, [...(e.target.files ?? [])]), (e.target.value = ""))} />
-      {had.length + files.length > 0 && (
-        <Atts n={had.length + files.length}>
-          {had.map((f) => (
-            <Att key={f.id} a={{ ...f, file: f }} onDrop={() => onHad!(had.filter((x) => x !== f))} />
-          ))}
-          {files.map((a) => (
-            <Att key={a.key} a={a} onAgain={() => reupload(k, a.key)} onDrop={() => detach(k, a.key)} />
-          ))}
-        </Atts>
-      )}
+      <Atts n={had.length + files.length}>
+        {had.map((f) => (
+          <Att key={f.id} a={{ ...f, file: f }} onDrop={() => onHad!(had.filter((x) => x !== f))} />
+        ))}
+        {files.map((a) => (
+          <Att key={a.key} a={a} onAgain={() => reupload(k, a.key)} onDrop={() => detach(k, a.key)} />
+        ))}
+      </Atts>
       <Oops>{files.find((a) => a.error)?.error}</Oops>
     </>
   )
