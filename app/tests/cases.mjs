@@ -1080,6 +1080,8 @@ await run({
         await m.waitFor()
         await until("the card is framed", () => m.locator(".code").evaluate((e) => getComputedStyle(e).outlineStyle === "solid"))
       })
+      // Left open it would read what comes next, and the other would draw its line somewhere among it.
+      await v.page.close()
     }
   },
 
