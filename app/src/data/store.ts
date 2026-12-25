@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react"
 import { kindOf } from "@/lib/file-kind"
 import { partOf } from "@/lib/part"
 import { videoCover } from "@/lib/picture"
-import type { Accepted, Account, AccountRef, Activity, AgentRef, Ask, Block, Change, Channels, Contact, ContactShare, Conversation, ConversationPrefs, Device, FileRef, Group, GroupHit, InReplyTo, Message, MyAgent, Program, Receipt, ReportReason, Request, SentRequest, ShareLevel, Spawn, Uploaded, TopicDraft } from "./contract"
+import type { Accepted, Account, AccountRef, Activity, AgentRef, Ask, Block, Change, Channels, Contact, ContactShare, Conversation, ConversationPrefs, Device, FileRef, Group, GroupHit, InReplyTo, Member, Message, MyAgent, Program, Receipt, ReportReason, Request, SentRequest, ShareLevel, Spawn, Uploaded, TopicDraft } from "./contract"
 import { ApiError, messageOf, noAnswer, type DataLayer, type Named, type Page, type Picked, type Start } from "./layer"
 import { onHeard, online } from "./online"
 import { t } from "@/i18n"
@@ -187,8 +187,11 @@ const asApiError = (e: unknown) => {
   return new ApiError(0, "unknown", noAnswer())
 }
 
-/** What this browser keeps of an account between visits: how its lists are folded, what was being written and what hasn't gone out. */
-type Kept = { group?: number; folded?: number[]; removed?: Record<number, number>; drafts?: Record<string, string>; outbox?: State["outbox"] }
+/**
+ * What this browser keeps of an account between visits: how its lists are folded, what was being written and what hasn't
+ * gone out, and `settled`, up to where it did away with what the server says is gone.
+ */
+type Kept = { settled?: number; group?: number; folded?: number[]; removed?: Record<number, number>; drafts?: Record<string, string>; outbox?: State["outbox"] }
 const keptKey = () => `imbo.kept.${state.account?.id}`
 function kept(): Kept {
   try {
@@ -475,11 +478,14 @@ async function fetchChannels(group: number, quiet: boolean) {
     const { [group]: _, ...rest } = state.channels
     set({ channels: l ? { ...rest, [group]: l } : rest })
   }
+  const was = dataOf(state.channels[group] ?? LOADING)?.channels ?? []
   if (!quiet || !state.channels[group]) put(LOADING)
   try {
     const data = await api.channels(group)
     if (isOld(key, n)) return false
     behind.delete(group)
+    // Archived ones are listed too: one that isn't there any more isn't for me now.
+    lose(was.filter((c) => !data.channels.some((x) => x.id === c.id)).map((c) => c.id))
     put(ready(data))
     showAll()
   } catch (e) {
@@ -566,16 +572,17 @@ export async function chatHere(id: number) {
 }
 
 /** A new channel of a group I run; its number. Throws ApiError when refused. */
-export async function createChannel(group: number, channel: { name: string; about?: string; section?: number; sessions?: string[] }) {
+export async function createChannel(group: number, channel: { name: string; about?: string; section?: number; sessions?: string[]; viewers?: number[] }) {
   const c = await said(() => api.createChannel(group, channel))
   if (!c) return
   await loadChannels(group)
   return c.id
 }
-/** `section`: null for none. Archived, a channel leaves the list for everyone in the group. Throws ApiError when refused. */
-export async function changeChannel(id: number, change: { name?: string; about?: string; section?: number | null; archived?: boolean }) {
+/** `section`: null for none; `viewers`: null for everyone. Archived, a channel leaves the list for everyone in the group. Throws ApiError when refused. */
+export async function changeChannel(id: number, change: { name?: string; about?: string; section?: number | null; archived?: boolean; viewers?: number[] | null }) {
   if (!(await act(() => api.changeChannel(id, change)))) return
-  putChat(id, { ...change, section: change.section === undefined ? conversationOf(state, id)?.section : (change.section ?? undefined) })
+  const { section, viewers, ...rest } = change
+  putChat(id, { ...rest, ...(section !== undefined && { section: section ?? undefined }), ...(viewers !== undefined && { viewers: viewers ?? undefined }) })
   const group = groupIdOf(id)
   if (group) await loadChannels(group)
 }
@@ -810,7 +817,8 @@ async function fetchNewer(key: ThreadKey) {
       break
     }
   } catch (e) {
-    expired(e)
+    // Not for me any more, and nobody said so while the connection was away.
+    if (!expired(e) && e instanceof ApiError && e.status === 404) void wipe()
     return
   }
   const cur = state.threads[key]
@@ -857,18 +865,26 @@ async function renewTopics(key: ThreadKey) {
   if (typeof p === "object") renew(key, new Map(p.messages.map((m) => [m.id, m])))
 }
 
-/** The message number up to which this page knows who deleted their account. */
+/** The message number up to which this page knows who deleted their account and which channels I can see. */
 let settled: number | undefined
 /**
  * What someone said goes with their account (RULE-CHANNEL-010), along with what of it is quoted or passed on. The server says
  * that something went but not whose it was, so it is asked: as the page starts, when it says so, and after a time without a
  * connection. A thread with any of it is fetched again, at once if it's open and otherwise when it's opened.
+ * The same answer has the channels I was let into or taken out of (RULE-SEEN-004).
  */
 async function wipe() {
   const from = settled, p = await api.deletedSince(from).catch(expired)
   if (typeof p !== "object") return
   const before = new Map(p.deleted_accounts.map((d) => [d.account, d.before]))
-  settled = Math.max(settled ?? 0, from === undefined ? p.next : 0, ...before.values())
+  settled = Math.max(settled ?? 0, from === undefined ? p.next : 0, ...before.values(), ...p.visibility.map((v) => v.before))
+  if (settled !== from) keep({ settled })
+  if (p.visibility.length) {
+    // Out of one and back in while nobody looked: what was here of it went all the same.
+    const now = new Map(p.visibility.map((v) => [v.conversation, v.visible]))
+    lose(p.visibility.filter((v) => !v.visible).map((v) => v.conversation), (id) => !!now.get(id))
+    regain([...now].filter(([, visible]) => visible).map(([id]) => id))
+  }
   if (!before.size) return
   const gone = (m?: Message) => !!m && m.id < (before.get(m.from.account_id) ?? 0)
   const has = ({ data }: { data: Thread }) => {
@@ -891,6 +907,64 @@ async function wipe() {
     const c = k.startsWith("c:") && conversationOf(state, Number(k.slice(2)))
     if (c) void loadRoot(c)
   }
+}
+
+type Lost = { ids: Set<number>; chats: Conversation[] }
+const lostListeners = new Set<(gone: Lost) => void>()
+/** Called with the channels, and the topics in them, that I can't see any more; `chats`: those this page still knew. */
+export const onLost = (l: (gone: Lost) => void) => (lostListeners.add(l), () => void lostListeners.delete(l))
+/**
+ * These channels aren't for me any more (RULE-SEEN-004), nor are the topics in them: what this browser has of them goes,
+ * with what I was writing there and what hasn't gone out. `back`: I can see it again by now, so nobody is told.
+ */
+function lose(ids: number[], back: (id: number) => boolean = () => false) {
+  if (!ids.length) return
+  const gone = new Set(ids)
+  const listed = Object.values(state.channels).flatMap((l) => dataOf(l ?? LOADING)?.topics ?? []), asked = Object.values(state.details).flatMap((l) => dataOf(l ?? LOADING) ?? [])
+  for (const c of [...listed, ...asked]) if (c.channel !== undefined && gone.has(c.channel)) gone.add(c.id)
+  const chats = [...gone].filter((id) => !back(id)).flatMap((id) => conversationOf(state, id) ?? [])
+  const inside = (m?: Message) => !!m && gone.has(m.conversation.id)
+  // A topic not opened yet hangs in the message it is from.
+  const isOf = (key: string) => (key.startsWith("c:") ? gone.has(Number(key.slice(2))) : key.startsWith("t:") && inside(state.roots[Number(key.slice(2))]))
+  const without = <T extends object>(all: T, is: (key: string) => boolean) => Object.fromEntries(Object.entries(all).filter(([key]) => !is(key))) as T
+  const byId = (key: string) => gone.has(Number(key))
+  const said = (Object.keys(state.threads) as ThreadKey[]).filter(isOf).flatMap((key) => (turn(key), dataOf(state.threads[key]!)?.messages ?? []))
+  for (const { id } of said) turn(`receipts:${id}`)
+  for (const f of said.flatMap((m) => m.files)) [fetched, inFlight, covers].forEach((m) => m.delete(f.id))
+  for (const id of gone) turn(`detail:${id}`)
+  for (const key of [...drafts.keys()].filter(isOf)) drafts.delete(key)
+  keep({ drafts: Object.fromEntries(drafts) })
+  // A card passed on from there says where it is from: not to me now.
+  const cards = (key: ThreadKey) => dataOf(state.threads[key]!)?.messages.some((m) => m.forward && ["channel", "topic"].includes(m.forward.source.kind))
+  const carry = chats.length ? (Object.keys(state.threads) as ThreadKey[]).filter((key) => !isOf(key) && cards(key)) : []
+  set({
+    channels: Object.fromEntries(
+      Object.entries(state.channels).map(([group, l]) => [group, l?.status === "ready" ? ready({ ...l.data, channels: l.data.channels.filter((c) => !gone.has(c.id)), topics: l.data.topics.filter((c) => !gone.has(c.id)) }) : l]),
+    ),
+    threads: without(state.threads, (key) => isOf(key) || (carry.includes(key as ThreadKey) && !openKeys.has(key as ThreadKey))),
+    details: without(state.details, byId),
+    topicDrafts: without(state.topicDrafts, byId),
+    receipts: without(state.receipts, (id) => said.some((m) => m.id === Number(id))),
+    outbox: without(state.outbox, isOf),
+    attachments: without(state.attachments, isOf),
+    replying: without(state.replying, isOf),
+    drafted: without(state.drafted, isOf),
+    unreadFrom: without(state.unreadFrom, isOf),
+    roots: Object.fromEntries(Object.entries(state.roots).filter(([, m]) => !inside(m))),
+  })
+  for (const key of carry) if (openKeys.has(key)) void loadThread(key, true)
+  const ids_ = new Set([...gone].filter((id) => !back(id)))
+  if (ids_.size) lostListeners.forEach((l) => l({ ids: ids_, chats }))
+}
+/** I can see these now, with everything said in them so far: what the page had of them is from before, or that they weren't there. */
+function regain(ids: number[]) {
+  const here = new Set(ids), keys = ids.map((id): ThreadKey => `c:${id}`)
+  for (const key of keys) turn(key)
+  set({
+    threads: Object.fromEntries(Object.entries(state.threads).filter(([key]) => !keys.includes(key as ThreadKey))),
+    details: Object.fromEntries(Object.entries(state.details).filter(([id, l]) => !(here.has(Number(id)) && l?.status === "error"))),
+  })
+  for (const key of keys) if (openKeys.has(key)) void loadThread(key)
 }
 
 const readUpTo: Partial<Record<ThreadKey, number>> = {}
@@ -1258,9 +1332,9 @@ export async function openTemp(body: string, sessions: string[], accounts: numbe
   await load("conversations", true)
   return r.conversation.id
 }
-/** Turns a huddle into a channel of a group I run, where everyone in it is. Throws ApiError when refused. */
-export async function tempToChannel(id: number, group: number, name: string) {
-  if (!(await act(() => api.tempToChannel(id, group, name)))) return false
+/** Turns a huddle into a channel of a group I run, where everyone in it is; for `viewers` alone, when there are any. Throws ApiError when refused. */
+export async function tempToChannel(id: number, group: number, name: string, viewers?: number[]) {
+  if (!(await act(() => api.tempToChannel(id, group, name, viewers)))) return false
   await Promise.all([loadChannels(group), load("conversations", true), loadDetail(id)])
   return true
 }
@@ -1625,7 +1699,7 @@ function begin(account: Account, isNew = false) {
   later = []
   // Its mark, so that whoever signs in after it is known to be somebody else.
   keep({})
-  const { group, folded = [], removed = {}, drafts: written = {}, outbox = {} } = kept()
+  const { group, folded = [], removed = {}, drafts: written = {}, outbox = {}, settled: upTo } = kept()
   drafts.clear()
   for (const [key, text] of Object.entries(written)) drafts.set(key as ThreadKey, text)
   set({ group, folded, spots: keptSpots(), removed, outbox: unsent(outbox), drafted: Object.fromEntries([...drafts].filter(([, text]) => text.trim())) })
@@ -1634,7 +1708,7 @@ function begin(account: Account, isNew = false) {
   out.clear()
   waits.shown = turn("waits")
   begun = Promise.all([...(Object.keys(fetchers) as ListKey[]).map((key) => load(key)), loadRequests(), loadPrograms()])
-  settled = undefined
+  settled = upTo
   void wipe()
   startPolling()
   sendAllWaiting()
@@ -2518,6 +2592,17 @@ export function newsOf(s: State, g: Group) {
 export const ringingTotal = (s: State) => (dataOf(s.groups) ?? []).reduce((n, g) => n + newsOf(s, g).count, 0)
 /** Whether I'm the group's owner or one of its admins. */
 export const iRun = (s: State, g: Group) => (g.owner ? isMe(s, g.owner.id) : false) || g.members.some((m) => m.role === "admin" && isMe(s, m.id))
+/** Whether someone is the owner of a group or one of its admins: they see every channel of it. */
+export const runsIt = (g: Group, m: Member) => g.owner?.id === m.id || m.role === "admin"
+/** Who in a group sees a channel that is for `viewers`; without them, everyone. */
+export const seersIn = (g: Group, viewers?: number[] | null) => (viewers ? g.members.filter((m) => runsIt(g, m) || viewers.includes(m.id)) : g.members)
+/** Who can see a channel or a topic of a group: a topic goes by the channel it hangs in. */
+export function seersOf(s: State, c: Conversation): Member[] {
+  const g = c.group === undefined ? undefined : groupOf(s, c.group)
+  return g ? seersIn(g, (c.channel === undefined ? c : conversationOf(s, c.channel))?.viewers) : []
+}
+/** Whether a channel of this group can be for some of it alone; where it can't, nothing says so or asks for it. */
+export const takesViewers = (s: State, group: number) => !!dataOf(s.channels[group] ?? LOADING)?.takes_viewers
 /** What a program's jobs themselves wait for me to answer. One on a card in its session isn't among them: that session counts it. */
 export const questionsOf = (p: Program) => p.questions - p.on_cards
 /** What the Me tab counts: that, of all programs. */
@@ -2567,12 +2652,12 @@ export const canBring = (s: State, c?: Conversation) => !!c && c.id > 0 && c.kin
 /** How many of them are online: those get it at once. */
 export const liveIn = (s: State, c: Conversation) => heldIn(s, c).filter((x) => x.online).length
 /**
- * What typing @ lists (REQ-107, RULE-015): the sessions that hear the conversation, then the people in it who can still
- * receive; with one person, the sessions of theirs I can see. A name the list has twice, ignoring case (a member and a
+ * What typing @ lists (REQ-107, RULE-015): the sessions that hear the conversation, then the people who can see it and can
+ * still receive; with one person, the sessions of theirs I can see. A name the list has twice, ignoring case (a member and a
  * session count too), would @ both, so it inserts the person's account ID or the session's short ID instead.
  */
 export function mentionsOf(s: State, c: Conversation): Mention[] {
-  const members = c.group ? (groupOf(s, c.group)?.members.filter((m) => m.active) ?? []) : (c.people ?? [])
+  const members = c.group ? seersOf(s, c).filter((m) => m.active) : (c.people ?? [])
   const people = c.kind === "direct" ? [] : members.filter((m) => !isMe(s, m.id)), peer = c.kind === "direct" ? c.peer : undefined
   const sessions = peer ? (contactOf(s, peer.id)?.sessions ?? []).map((x) => ({ ...x, id: x.id ?? x.short_id, account_id: peer.id })) : heldIn(s, c)
   const names = [...people.map((m) => m.name), ...sessions.map((x) => x.title)].map((n) => n.toLowerCase())

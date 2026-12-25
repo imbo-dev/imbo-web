@@ -1,8 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react"
-import { Check, ChevronRight, CircleAlert, CircleCheck, TriangleAlert, X } from "lucide-react"
+import { Check, ChevronLeft, ChevronRight, CircleAlert, CircleCheck, EyeOff, TriangleAlert, X } from "lucide-react"
 import { onForget } from "@/data/store"
 import { t } from "@/i18n"
-import { B, Ghost, Key, nudge, Offline, Slot, Swap, useHeight } from "./bits"
+import { B, Ghost, Key, nudge, Offline, Slot, Swap, Tick, useHeight } from "./bits"
 import { I } from "./icons"
 import { clearToast, closeMenu, closeSheet, getUi, setUi, useBand, useUi } from "./state"
 
@@ -70,13 +70,21 @@ function Opened({ label, cls = "", style, within, children }: Omit<MenuProps, "n
     </div>
   )
 }
+/** One that is on or off, with a box at its right that says which. */
+const box = (checked?: boolean) => (checked === undefined ? {} : ({ role: "checkbox", "aria-checked": checked } as const))
+const Box = ({ on }: { on: boolean }) => (
+  <i className="keep-c">
+    <Tick on={on} />
+  </i>
+)
 /** A line of a menu. `end`: what stands at its right, a tick or what it is now. */
-export const Item = ({ icon, name, kbd, red, end, disabled, onClick, stays }: { icon?: ReactNode; name: string; kbd?: string; red?: boolean; end?: ReactNode; disabled?: boolean; onClick: () => void; stays?: boolean }) => (
-  <B cls={red ? "is-red" : ""} disabled={disabled} onClick={() => (stays || closeMenu(), onClick())}>
+export const Item = ({ icon, name, kbd, red, end, checked, disabled, onClick, stays }: { icon?: ReactNode; name: string; kbd?: string; red?: boolean; end?: ReactNode; checked?: boolean; disabled?: boolean; onClick: () => void; stays?: boolean }) => (
+  <B cls={red ? "is-red" : ""} disabled={disabled} {...box(checked)} onClick={() => (stays || closeMenu(), onClick())}>
     {icon}
     <span>{name}</span>
     {kbd && <kbd>{kbd}</kbd>}
     {end}
+    {checked !== undefined && <Box on={checked} />}
   </B>
 )
 /** The tick of the one that is on. */
@@ -86,8 +94,8 @@ export const On = () => (
   </i>
 )
 /** A line of a sheet on a phone; with `sub` it is one of the tall ones. */
-export const Act = ({ icon, name, sub, red, end, disabled, onClick }: { icon: ReactNode; name: string; sub?: string; red?: boolean; end?: ReactNode; disabled?: boolean; onClick: () => void }) => (
-  <B cls={`act ${sub ? "" : "is-low"} ${red ? "is-red" : ""}`} disabled={disabled} onClick={onClick}>
+export const Act = ({ icon, name, sub, red, end, checked, disabled, onClick }: { icon: ReactNode; name: string; sub?: string; red?: boolean; end?: ReactNode; checked?: boolean; disabled?: boolean; onClick: () => void }) => (
+  <B cls={`act ${sub ? "" : "is-low"} ${red ? "is-red" : ""}`} disabled={disabled} {...box(checked)} onClick={onClick}>
     <span className="act-i">{icon}</span>
     {sub ? (
       <span>
@@ -98,6 +106,7 @@ export const Act = ({ icon, name, sub, red, end, disabled, onClick }: { icon: Re
       <b>{name}</b>
     )}
     {end}
+    {checked !== undefined && <Box on={checked} />}
   </B>
 )
 
@@ -157,8 +166,8 @@ const beside = (e: React.MouseEvent<HTMLElement>, close: () => void) => {
   else close()
 }
 
-/** On a wide window. */
-export function Modal({ title, cls = "", bare, onClose = closeSheet, children }: { title: string; cls?: string; bare?: boolean; onClose?: () => void; children: ReactNode }) {
+/** On a wide window. `back`: from a page of it to the one before. */
+export function Modal({ title, cls = "", bare, back, onClose = closeSheet, children }: { title: string; cls?: string; bare?: boolean; back?: () => void; onClose?: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null)
   useTrap(ref)
   return (
@@ -169,6 +178,11 @@ export function Modal({ title, cls = "", bare, onClose = closeSheet, children }:
         ) : (
           <>
             <header>
+              {back && (
+                <Ghost label={t("Back")} onClick={back}>
+                  <I of={ChevronLeft} size={20} />
+                </Ghost>
+              )}
               <h2>{title}</h2>
               <Ghost label={t("Close")} onClick={onClose}>
                 <I of={X} size={18} />
@@ -185,8 +199,8 @@ export function Modal({ title, cls = "", bare, onClose = closeSheet, children }:
 const LATELY = 80
 const FAST = 0.8
 const BACK = 0.1
-/** On a phone, from the bottom. `k`: which one it is; another one takes its place in the same frame. */
-export function BottomSheet({ k, title, onClose = closeSheet, children }: { k: string; title?: string; onClose?: () => void; children: ReactNode }) {
+/** On a phone, from the bottom. `k`: which one it is; another one takes its place in the same frame. `head`: its title as it is drawn, where it has more to it. */
+export function BottomSheet({ k, title, head = title, back, onClose = closeSheet, children }: { k: string; title?: string; head?: ReactNode; back?: () => void; onClose?: () => void; children: ReactNode }) {
   const box = useRef<HTMLDivElement>(null)
   useHeight(box)
   useTrap(box, false)
@@ -220,7 +234,12 @@ export function BottomSheet({ k, title, onClose = closeSheet, children }: { k: s
         <Swap k={k} how={(a, b) => (a === "plus" || b === "part" || b === "bring" ? "next" : "prev")}>
           {title && (
             <header>
-              <h2>{title}</h2>
+              {back && (
+                <B cls="back is-back" aria-label={t("Back")} onClick={back}>
+                  <I of={ChevronLeft} size={26} />
+                </B>
+              )}
+              <h2>{head}</h2>
               <B cls="back" aria-label={t("Close")} onClick={onClose}>
                 <I of={X} size={24} />
               </B>
@@ -326,7 +345,7 @@ export function useKept<T>(key: string, first: T): [T, (change: Partial<T>) => v
   return [now, put, () => void left.delete(key)]
 }
 
-const TONE = { error: CircleAlert, success: CircleCheck, warning: TriangleAlert }
+const TONE = { error: CircleAlert, success: CircleCheck, warning: TriangleAlert, gone: EyeOff }
 export function Toast() {
   const x = useUi().toast
   return x ? (

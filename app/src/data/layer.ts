@@ -43,10 +43,10 @@ export type DataLayer = {
   /** One of any kind, with who is in it. */
   conversation(id: number): Promise<Conversation>
   channels(groupId: number): Promise<Channels>
-  /** For those who run its group, as the rest of its channels and sections. */
-  createChannel(groupId: number, c: { name: string; about?: string; section?: number; sessions?: string[] }): Promise<Conversation>
-  /** `section`: null for none. */
-  changeChannel(id: number, change: { name?: string; about?: string; section?: number | null; archived?: boolean }): Promise<Conversation>
+  /** For those who run its group, as the rest of its channels and sections. `viewers`: who can see it besides them; without it, everyone. */
+  createChannel(groupId: number, c: { name: string; about?: string; section?: number; sessions?: string[]; viewers?: number[] }): Promise<Conversation>
+  /** `section`: null for none. `viewers`: null for everyone. */
+  changeChannel(id: number, change: { name?: string; about?: string; section?: number | null; archived?: boolean; viewers?: number[] | null }): Promise<Conversation>
   createSection(groupId: number, name: string): Promise<{ id: number; name: string }>
   renameSection(id: number, name: string): Promise<void>
   removeSection(id: number): Promise<void>
@@ -63,7 +63,7 @@ export type DataLayer = {
   renameTopic(id: number, title: string): Promise<Conversation>
   closedTopics(groupId: number, channel?: number, before?: number): Promise<{ topics: Conversation[]; more: boolean }>
   /** Turns a huddle into a channel of a group. */
-  tempToChannel(id: number, group: number, name: string): Promise<Conversation>
+  tempToChannel(id: number, group: number, name: string, viewers?: number[]): Promise<Conversation>
   /** Brings people and my sessions into a topic or a huddle. */
   pull(id: number, accounts: number[], sessions: string[]): Promise<Conversation>
   /** Out of a topic or a huddle. */

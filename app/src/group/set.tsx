@@ -256,8 +256,9 @@ const MANY = 10, NAMED = 6
 /** As high as the menu of a member gets, with what is round it. */
 const MENU = 210
 type Folk = Group["members"][number]
+type Asked = "out" | "give" | "admin"
 
-function Row({ s, u, g, m, dev, asks, onAsk }: Props & { m: Folk; asks?: "out" | "give"; onAsk: (what?: "out" | "give") => void }) {
+function Row({ s, u, g, m, dev, asks, onAsk }: Props & { m: Folk; asks?: Asked; onAsk: (what?: Asked) => void }) {
   const me = isMe(s, m.id), owner = g.owner?.id === m.id, name = me ? t("You") : m.name, menu = `folk:${m.id}`
   const { error, busy, run, clear } = useTry(), [up, setUp] = useState(false)
   const online = dataOf(s.channels[g.id] ?? LOADING)?.sessions.some((x) => x.account_id === m.id && x.online)
@@ -279,6 +280,9 @@ function Row({ s, u, g, m, dev, asks, onAsk }: Props & { m: Folk; asks?: "out" |
     toast(says, "success")
   }
   const admin = m.role === "admin", n = list.length
+  // Those an admin sees only for being one: no longer that, they'd be gone from their list.
+  const unpicked = admin ? (dataOf(s.channels[g.id] ?? LOADING)?.channels.filter((c) => c.viewers && !c.viewers.includes(m.id)).length ?? 0) : 0
+  const says = admin ? t("{name} is no longer an admin of {group}.", { name: m.name, group: g.name }) : t("{name} is now an admin of {group}.", { name: m.name, group: g.name })
   return (
     <div className="folk" data-flip={`folk:${m.id}`}>
       {me || !iRun(s, g) || owner ? (
@@ -303,7 +307,7 @@ function Row({ s, u, g, m, dev, asks, onAsk }: Props & { m: Folk; asks?: "out" |
               <Item
                 icon={icon(Shield)}
                 name={admin ? t("Remove admin") : t("Make admin")}
-                onClick={() => void attempt(async () => (await setGroupAdmin(g.id, m.id, !admin)) && toast(admin ? t("{name} is no longer an admin of {group}.", { name: m.name, group: g.name }) : t("{name} is now an admin of {group}.", { name: m.name, group: g.name }), "success"))}
+                onClick={() => (unpicked ? (clear(), onAsk("admin")) : void attempt(async () => (await setGroupAdmin(g.id, m.id, !admin)) && toast(says, "success")))}
               />
               {ownsIt(s, g) && m.active && <Item icon={icon(KeyRound)} name={t("Make them the owner…")} onClick={() => (clear(), onAsk("give"))} />}
               <Item icon={icon(UserMinus)} name={t("Remove from group…")} red onClick={() => (clear(), onAsk("out"))} />
@@ -315,6 +319,15 @@ function Row({ s, u, g, m, dev, asks, onAsk }: Props & { m: Folk; asks?: "out" |
         {asks === "give" ? (
           <Sure yes={t("Make owner")} danger={false} busy={busy} onYes={() => void sure(() => makeOwner(g.id, m.id), t("{name} is now the owner of {group}", { name: m.name, group: g.name }))} onNo={() => onAsk()}>
             <p>{t("Make {name} the owner? From then on they can dissolve the group or change its owner. You become a member.", { name: m.name })}</p>
+            <Oops>{error}</Oops>
+          </Sure>
+        ) : asks === "admin" ? (
+          <Sure yes={t("Remove|admin")} danger={false} busy={busy} onYes={() => void sure(() => setGroupAdmin(g.id, m.id, false), says)} onNo={() => onAsk()}>
+            <p>
+              {unpicked === 1
+                ? t("Remove {name} as admin? 1 channel is only for people who were picked. They weren't, so they won't see it any more.", { name: m.name })
+                : t("Remove {name} as admin? {n} channels are only for people who were picked. They weren't, so they won't see those any more.", { name: m.name, n: unpicked })}
+            </p>
             <Oops>{error}</Oops>
           </Sure>
         ) : (
@@ -329,7 +342,7 @@ function Row({ s, u, g, m, dev, asks, onAsk }: Props & { m: Folk; asks?: "out" |
 }
 
 function Members({ s, u, dev, g }: Props) {
-  const [q, setQ] = useState(""), [asks, setAsks] = useState<{ id: number; what: "out" | "give" }>()
+  const [q, setQ] = useState(""), [asks, setAsks] = useState<{ id: number; what: Asked }>()
   const v = q.trim().toLowerCase(), rank = (m: Folk) => (m.id === g.owner?.id ? 0 : m.role === "admin" ? 1 : m.active ? 2 : 3)
   const all = g.members.filter((m) => !v || [m.name, String(m.id), ...m.sessions.map((x) => x.title)].some((x) => x.toLowerCase().includes(v))).sort((a, b) => rank(a) - rank(b))
   return (

@@ -1,6 +1,7 @@
 import { useEffect, type ReactNode } from "react"
 import { ChevronLeft, ChevronRight, Ellipsis, Plus, Search as Glass, UserPlus, Users } from "lucide-react"
 import { Channels } from "@/channel/channels"
+import { Locked } from "@/channel/locked"
 import { mayWrap, topicDock, TopicHead, WrapKey } from "@/channel/topic"
 import { ComposerBones, Whom } from "@/chat/composer"
 import { isHere, subjectOf, type Found, type Subject } from "@/chat/subject"
@@ -266,7 +267,11 @@ function ChatPage({ s, u, dev, sub }: View & { sub: Subject }) {
           c && <TalkFace s={s} c={c} size={32} />
         )}
         <span className="bar-t">
-          <b>{sub.name}</b>
+          <b>
+            <Locked c={c} size={16}>
+              {sub.name}
+            </Locked>
+          </b>
           {c && kind !== "s" ? <Whom s={s} u={u} sub={sub} dev={dev} /> : <small>{[x?.project?.name ?? (sub.opening && folderOf(s, sub.opening)), x?.device_name].filter(Boolean).join(" · ") || sub.sub}</small>}
         </span>
         {keyed ? (
@@ -389,9 +394,9 @@ export function stackOf(path: string) {
 
 function PhoneSheet({ s, u, dev, sheet, SHEETS }: View & { sheet: Sheet; SHEETS: Rest["SHEETS"] }) {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- each form takes its own sheet, and this one is the one it is named by
-  const { title, Body, bare } = SHEETS[sheet.name] as any, x = { s, u, dev, sheet }
+  const { title, head, back, Body, bare } = SHEETS[sheet.name] as any, x = { s, u, dev, sheet }
   return (
-    <BottomSheet k={sheet.name} title={bare ? undefined : title(x)}>
+    <BottomSheet k={sheet.name} title={bare ? undefined : title(x)} head={head?.(x) || undefined} back={back?.(x)}>
       <Body {...x} />
     </BottomSheet>
   )

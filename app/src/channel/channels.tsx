@@ -12,6 +12,7 @@ import { useHold } from "@/ui/hold"
 import { ChannelMark, I } from "@/ui/icons"
 import type { View } from "@/ui/props"
 import { openSheet, toggleMenu, type Dev } from "@/ui/state"
+import { Locked } from "./locked"
 import { ChannelMenu } from "./menu"
 
 // A group's channels by section, the topics still open under the channel they hang in (prototype/parts/7-channels.js).
@@ -49,11 +50,13 @@ function Channel({ s, u, dev, g, c, at, topic, topics }: View & { g: Group; c: C
         on={on && !up}
         cls={`${on ? (up ? "is-up" : "is-on") : ""} ${isNew ? "is-new" : ""} ${isNew && !n ? "has-dot" : ""} ${muted ? "is-muted" : ""}`}
         name={name}
-        label={told(t("Channel {name}", { name }), c, n, isNew, draft && t("Has a draft"), muted && t("Muted"))}
+        label={told(t("Channel {name}", { name }), c, n, isNew, !!c.viewers && t("Only people who were picked can see it"), draft && t("Has a draft"), muted && t("Muted"))}
         go={() => navigate(groupPath(g.id, c.id))}
       >
         <I of={ChannelMark} size={17} />
-        <span>{name}</span>
+        <span>
+          <Locked c={c}>{name}</Locked>
+        </span>
         {draft && <I of={Pencil} size={14} className="drafted" />}
         {n > 0 ? <Count c={c} n={n} /> : muted && <I of={BellOff} size={14} />}
       </Row>

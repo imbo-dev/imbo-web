@@ -227,7 +227,7 @@ export const Edges = ({ is }: { is: "" | "is-dim" | "is-view" | "is-look" }) => 
   </>
 )
 
-/** A frame whose content changed grows from its old height to the new one: that of the last thing in it. */
+/** A frame whose content changed grows from its old height to the new one: that of the last thing in it. While something in it is still growing by itself, it goes along. */
 export function useHeight(ref: RefObject<HTMLElement | null>, also?: Keyframe) {
   const was = useRef(0)
   useLayoutEffect(() => {
@@ -235,7 +235,7 @@ export function useHeight(ref: RefObject<HTMLElement | null>, also?: Keyframe) {
     if (!el) return
     const watch = new ResizeObserver(() => {
       const now = el.offsetHeight
-      if (was.current && Math.abs(was.current - now) > 2 && !calm() && !el.getAnimations().some((x) => x.id === "h" || x.id === "grow"))
+      if (was.current && Math.abs(was.current - now) > 2 && !calm() && !el.getAnimations({ subtree: true }).some((x) => x.id === "h" || x.id === "grow" || (x instanceof CSSTransition && x.transitionProperty === "grid-template-rows")))
         el.animate([was.current, now].map((h) => ({ height: `${h}px`, ...also })), { id: "h", duration: 300, easing: "cubic-bezier(.2, .8, .2, 1)" })
       was.current = now
     })

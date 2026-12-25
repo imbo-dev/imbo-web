@@ -1,10 +1,11 @@
 import { startPick } from "@/chat/message"
+import type { Conversation } from "@/data/contract"
 import { hostile } from "./hostile"
 import { attach, dataOf, forwardTo, getState, openDraft, replyTo, send, subscribe, type ThreadKey } from "@/data/store"
 import { hear } from "@/data/online"
-import { setLanguage } from "@/i18n"
+import { setLanguage, t } from "@/i18n"
 import { fillIn } from "@/ui/frame"
-import { openSheet, setUi, toggleMenu } from "@/ui/state"
+import { getUi, openSheet, setUi, toggleMenu } from "@/ui/state"
 import { ASKS, at, DEVICES, PEOPLE, PLACES, ref, TOPIC, type World } from "./world"
 
 // The prototype's scenes (prototype/flows/0-scenes.js) under the same names: `path` is where one is, `before` what the
@@ -151,6 +152,60 @@ function fresh(w: World) {
   localStorage.removeItem("imbo.page")
 }
 
+// Who a channel is for (prototype/flows/0-scenes-seen.js): I own the first group, and am one of many in the other.
+const BUDGET = 109, DEAL = 114, budget = `${G}/${BUDGET}`, PAY = "/groups/5530276"
+type Line = [who: "lin" | "zhou" | "sasha" | "m42", time: string, body: string]
+const lines = (w: World, c: Conversation, from: number, ...all: Line[]) => {
+  const conversation = { kind: "channel" as const, id: c.id, name: c.name, group: { id: c.group!, name: w.groups.find((g) => g.id === c.group)!.name } }
+  for (const [i, [who, time, body]] of all.entries()) {
+    const its = w.agents.find((a) => a.id === who), p = PEOPLE[its ? "me" : (who as "lin")]
+    w.messages.push({ ...message(w, 7), id: from + i, from: { account_id: p.id, name: p.name, agent: its && w.slim(its), via: its ? undefined : "desktop" }, from_me: false, conversation, body, created_at: at(time), files: [], mentions: [], quote: undefined, topic: undefined, receipts: its && { read: 1, total: 1 } })
+  }
+  Object.assign(c, { last: w.messages.at(-1), read_up_to: from + all.length - 1 })
+}
+const withBudget = (w: World) => {
+  const like = w.chats.findIndex((c) => c.id === 103), c: Conversation = { ...w.chats[like], id: BUDGET, to: `#7042118/${BUDGET}`, name: "预算", about: "这一版的机器和外包花了多少", unread: 0, at: 0, viewers: [PEOPLE.lin.id], listening: w.heard(7042118).filter((x) => x.id === "m42" || x.title === "billing").map((x) => x.id) }
+  w.chats.splice(like + 1, 0, c)
+  lines(w, c, 1801, ["lin", "13:40", "外包这一版一共报了 4.6 万，比上一版多 8 千，多在回调重做。"], ["m42", "13:46", "临时库多开了 6 天，加起来 1,140 元。迁移跑完就能关。"], ["zhou", "13:52", "临时库我今晚关。外包那笔等验收完再付。"])
+}
+const withDeal = (w: World) => {
+  const c: Conversation = { ...w.chats.find((c) => c.id === 113)!, id: DEAL, to: `#5530276/${DEAL}`, name: "合同", about: "条款和付款节点", unread: 0, at: 0, viewers: [PEOPLE.sasha.id, PEOPLE.me.id], listening: w.heard(5530276).filter((x) => x.title === "billing").map((x) => x.id) }
+  w.chats.push(c)
+  lines(w, c, 1811, ["lin", "11:12", "付款分三笔：签约三成，联调通过四成，上线三成。"], ["sasha", "11:18", "Works for us. Could the second one be tied to the callback suite passing?"], ["lin", "11:30", "可以，我把这条写进附件二。"], ["lin", "11:31", ""])
+  Object.assign(w.messages.at(-1)!, { event: { kind: "pulled", by: { account: PEOPLE.lin.id, name: PEOPLE.lin.name }, accounts: [{ account: PEOPLE.me.id, name: PEOPLE.me.name }], sessions: [], seen: "added" } })
+}
+/** Someone takes me out of it while I am looking. */
+const outOfDeal = (w: World) => {
+  w.chats.find((c) => c.id === DEAL)!.viewers = [PEOPLE.sasha.id]
+  w.shown.push({ conversation: DEAL, before: 1900, visible: false })
+  w.tell("messages")
+  w.tell("channels", undefined, 5530276)
+}
+const crowd = (w: World) => ["许知远", "Marcus Lindqvist", "顾南", "沈一帆", "Aiko Tanaka", "程砚秋", "罗祎", "Priya Raman", "梁思成的小号", "唐果", "Oluwaseun Adeyemi", "叶子", "韩松", "Zoë Fournier", "苏木"].forEach((name, i) => w.groups[0].members.push({ id: 30000000 + i * 7919, name, active: true, role: "member", sessions: [] }))
+/** As hands would: presses what has this name, one after another, each once it is there. */
+async function press(...names: string[]) {
+  for (const name of names) {
+    const find = () => (getUi().sheet && !document.querySelector("[role=dialog]") ? undefined : [...(document.querySelector("[role=dialog]") ?? document).querySelectorAll<HTMLElement>("button")].findLast((x) => !x.closest("[inert]") && (name === "who" ? x.matches(".is-who") : [x.ariaLabel, x.textContent, x.querySelector("b")?.textContent].includes(name))))
+    while (!find()) await new Promise(requestAnimationFrame)
+    find()!.click()
+    await new Promise((r) => setTimeout(r, 60))
+  }
+}
+const SOME = () => t("Only people you pick")
+/** A new channel that has its name. */
+const adding = (...names: (string | (() => string))[]) => () => {
+  openSheet({ name: "channel", group: 7042118, section: 1 })
+  const field = () => document.querySelector<HTMLInputElement>("[role=dialog] .ch-name input")
+  const write = () => {
+    if (!field()) return void requestAnimationFrame(write)
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(field(), "预算")
+    field()!.dispatchEvent(new Event("input", { bubbles: true }))
+    void press(...names.map((x) => (typeof x === "string" ? x : x())))
+  }
+  write()
+}
+const seeing = (...names: (string | (() => string))[]): Scene => ({ path: budget, before: withBudget, after: () => (openSheet({ name: "channel", group: 7042118, id: BUDGET, seen: "alone" }), void press(...names.map((x) => (typeof x === "string" ? x : x())))) })
+
 const SCENES: Record<string, Scene> = {
   main: { path: CANARY },
   daily: { path: `${G}/101` },
@@ -200,6 +255,24 @@ const SCENES: Record<string, Scene> = {
   hover: { path: CANARY, after: (w) => showTools(w.nr(10)) },
   seen: { path: CANARY, after: (w) => toggleMenu(`seen:${w.nr(7)}`) },
   "topic-done": { path: `${CANARY}/143`, before: closed },
+  "seen-add": { path: CANARY, after: adding("0042 号迁移") },
+  "seen-add-some": { path: CANARY, after: adding("0042 号迁移", "who", SOME, "林晚", () => t("Done")) },
+  "seen-all": { path: CANARY, after: adding("who") },
+  "seen-pick": { path: CANARY, after: adding("who", SOME, "林晚", "陈一诺") },
+  "seen-none": { path: CANARY, after: adding("who", SOME) },
+  "seen-many": { path: CANARY, before: crowd, after: adding("who", SOME, "林晚", "Marcus Lindqvist", "梁思成的小号", "Oluwaseun Adeyemi") },
+  "seen-edit": { path: budget, before: withBudget, after: () => openSheet({ name: "channel", group: 7042118, id: BUDGET }) },
+  "seen-swap": seeing("林晚", "陈一诺"),
+  "seen-open": seeing(() => t("Everyone in the group")),
+  "seen-ch": { path: budget, before: withBudget, after: () => void (innerWidth < 700 && openSheet({ name: "hears", id: BUDGET })) },
+  "seen-list": { path: innerWidth < 700 ? G : CANARY, before: withBudget },
+  "seen-menu": { path: budget, before: withBudget, after: () => (innerWidth < 700 ? openSheet({ name: "channel-menu", id: BUDGET }) : toggleMenu("talk")) },
+  "seen-set": { path: `${G}/settings/channels`, before: withBudget },
+  "seen-admin": { path: `${G}/settings/members`, before: withBudget, after: () => void press(t("Manage {name}", { name: "周牧" }), t("Remove admin")) },
+  "seen-in": { path: innerWidth < 700 ? PAY : `${PAY}/112`, before: (w) => (withDeal(w), void (w.chats.at(-1)!.marked_unread = true)) },
+  "seen-in-ch": { path: `${PAY}/${DEAL}`, before: withDeal },
+  "seen-out": { path: `${PAY}/${DEAL}`, before: withDeal, after: outOfDeal },
+  "seen-keep": { path: "/chats/141", after: () => (innerWidth < 700 ? (openSheet({ name: "channel-menu", id: 141 }), void press(t("Make it a channel"), t("Only for the people here"))) : (toggleMenu("keep"), void press(t("Only for the people here")))) },
   sessions: { path: "/sessions/lcp" },
   // One that can't be woken; on a phone, one that opens once something is said to it.
   closed: { path: innerWidth < 700 ? "/sessions/launch" : "/sessions/survey", before: shut("launch") },

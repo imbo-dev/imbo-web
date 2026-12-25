@@ -1,22 +1,25 @@
-import { useState, type KeyboardEvent, type ReactNode } from "react"
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react"
 import { Archive, Bell, ChevronDown, Folder, Trash2 } from "lucide-react"
 import type { Conversation } from "@/data/contract"
-import { changeChannel, conversationOf, conversationTitle, createChannel, createSection, dataOf, removeSection, renameSection } from "@/data/store"
+import { changeChannel, conversationOf, conversationTitle, createChannel, createSection, dataOf, groupOf, removeSection, renameSection, takesViewers } from "@/data/store"
 import { t } from "@/i18n"
 import { groupPath, navigate } from "@/lib/router"
-import { B, Key, onArrows, Oops, Swap, useTry } from "@/ui/bits"
+import { B, Key, onArrows, Oops, sideOf, Swap, useHeight, useTry } from "@/ui/bits"
 import { choices, Finder, flip, split } from "@/ui/finder"
 import { Sure, useDirty } from "@/ui/frame"
 import { ChannelMark, I } from "@/ui/icons"
 import type { SheetOf } from "@/ui/props"
-import { doneWith } from "@/ui/state"
+import { doneWith, setUi } from "@/ui/state"
 import { archive } from "./menu"
+import { SeenAfter, SeenChip, SeenPage } from "./seen"
 
-// Making a channel or a section, and changing one (prototype/parts/7-channels.js, 9-groups.js).
+// Making a channel or a section, and changing one (prototype/parts/7-channels.js, 9-groups.js, 9-seen.js).
 
 /** As the server counts them: characters. */
 const NAME = 40
 const ABOUT = 200
+/** The same people, in whatever order; null is everyone. */
+const sameAs = (a: number[] | null, b: number[] | null) => (a && b ? a.length === b.length && a.every((x) => b.includes(x)) : a === b)
 
 type FieldProps = { first?: boolean; icon?: ReactNode; cls?: string; label: string; place?: string; value: string; max: number; onText: (text: string) => void; onEnter: () => void }
 const Field = ({ first, icon, cls = "", label, place = label, value, max, onText, onEnter }: FieldProps) => (
@@ -35,6 +38,16 @@ const Field = ({ first, icon, cls = "", label, place = label, value, max, onText
   </label>
 )
 
+export function channelTitle({ s, sheet }: SheetOf<"channel">) {
+  const c = sheet.id === undefined ? undefined : conversationOf(s, sheet.id)
+  if (sheet.seen === "alone") return t("Who can see “{name}”", { name: c ? conversationTitle(c) : "" })
+  return sheet.seen ? t("Visible to") : sheet.id === undefined ? t("Add a channel") : t("Edit channel")
+}
+const turnTo = (sheet: SheetOf<"channel">["sheet"], seen?: "page") => setUi({ sheet: { ...sheet, seen } })
+/** From who it is for back to the rest of the form. */
+export const channelBack = ({ sheet }: SheetOf<"channel">) => (sheet.seen === "page" ? () => turnTo(sheet) : undefined)
+const GROW = { overflow: "clip" }
+
 /** A new channel, or with `id` one that is there. */
 export function ChannelForm(x: SheetOf<"channel">) {
   const c = x.sheet.id === undefined ? undefined : conversationOf(x.s, x.sheet.id)
@@ -46,15 +59,28 @@ function Channel({ s, dev, sheet, c }: SheetOf<"channel"> & { c?: Conversation }
   const was = { name: c ? conversationTitle(c) : "", about: c?.about ?? "", section: c ? sections.find((x) => x.id === c.section)?.id : (sheet.section ?? sections[0]?.id) }
   const [name, setName] = useState(was.name), [about, setAbout] = useState(was.about), [section, setSection] = useState(was.section)
   const [picked, setPicked] = useState<string[]>([]), [asking, setAsking] = useState(false), { error, busy, run, clear } = useTry()
-  const says = name.trim(), n = picked.length
-  useDirty(name !== was.name || about !== was.about || n > 0)
+  // `only`: who it is for once that was touched here, null for everyone. Another admin may change it meanwhile. `chosen`: those picked last.
+  const g = groupOf(s, sheet.group), [only, setOnly] = useState<number[] | null>(), [chosen, setChosen] = useState<number[]>()
+  const viewers = only === undefined ? (c?.viewers ?? null) : only
+  const says = name.trim(), n = picked.length, other = only !== undefined && !sameAs(only, c?.viewers ?? null)
+  useDirty(name !== was.name || about !== was.about || n > 0 || other)
+  const box = useRef<HTMLDivElement>(null), seen = !!sheet.seen, before = useRef(seen)
+  useHeight(box, GROW)
+  // What was pressed has gone with its page.
+  useEffect(() => {
+    if (before.current !== seen) box.current!.querySelector<HTMLElement>(seen ? ".swap-i .mode[aria-checked='true']" : ".swap-i .is-who")?.focus({ preventScroll: true })
+    before.current = seen
+  }, [seen])
 
+  const alone = sheet.seen === "alone", after = c && g && <SeenAfter s={s} g={g} c={c} viewers={viewers} />
   const save = () =>
     void (
       says &&
       run(async () => {
+        // Someone picked may have left the group since: with one of those the server takes none.
+        const viewers = other ? (only && only.filter((id) => g?.members.some((m) => m.id === id))) : undefined
         if (!c) {
-          const id = await createChannel(sheet.group, { name: says, section, sessions: split(picked).sessions })
+          const id = await createChannel(sheet.group, { name: says, section, sessions: split(picked).sessions, ...(viewers && { viewers }) })
           doneWith(sheet)
           return id && navigate(groupPath(sheet.group, id))
         }
@@ -62,12 +88,13 @@ function Channel({ s, dev, sheet, c }: SheetOf<"channel"> & { c?: Conversation }
           ...(says !== was.name && { name: says }),
           ...(about.trim() !== was.about && { about: about.trim() }),
           ...(section !== was.section && { section: section ?? null }),
+          ...(viewers !== undefined && { viewers }),
         }
         if (Object.keys(change).length) await changeChannel(c.id, change)
         doneWith(sheet)
       })
     )
-  return (
+  const form = (
     <div className="make">
       <Field first icon={<I of={ChannelMark} size={20} />} label={t("Channel name")} value={name} max={NAME} onText={setName} onEnter={save} />
       {c && <Field cls="is-about" label={t("About|channel")} place={t("What it's for")} value={about} max={ABOUT} onText={setAbout} onEnter={save} />}
@@ -83,12 +110,21 @@ function Channel({ s, dev, sheet, c }: SheetOf<"channel"> & { c?: Conversation }
           </div>
         </div>
       )}
+      {g && !c?.main && takesViewers(s, g.id) && (
+        <div className="make-row is-one">
+          <span>{t("Visible to")}</span>
+          <div className="chips">
+            <SeenChip g={g} viewers={viewers} disabled={busy} onClick={() => (clear(), turnTo(sheet, "page"))} />
+          </div>
+        </div>
+      )}
       {!c && (
         <div className="make-row">
           <span>{t("Listeners")}</span>
           <Finder parts={choices(s, { only: "mine" })} picked={picked} onPick={(id) => setPicked(flip(picked, id))} place={t("Search your sessions")} none={t("None of your sessions is online. You can add them later.")} />
         </div>
       )}
+      {after}
       {!asking && <Oops>{error}</Oops>}
       {c ? (
         <Swap k={asking ? "ask" : "keys"}>
@@ -132,6 +168,20 @@ function Channel({ s, dev, sheet, c }: SheetOf<"channel"> & { c?: Conversation }
           </Key>
         </footer>
       )}
+    </div>
+  )
+  return (
+    <div className="steps" ref={box}>
+      <Swap k={seen ? "seen" : "form"} how={sideOf("form", "seen")}>
+        {!seen || !g ? (
+          form
+        ) : (
+          <SeenPage s={s} g={g} viewers={viewers} picked={chosen ?? c?.viewers ?? []} onChange={(x) => (clear(), setOnly(x), x && setChosen(x))} done={alone ? t("Save") : t("Done")} busy={busy} onDone={() => (alone ? save() : turnTo(sheet))}>
+            {after}
+            {alone && <Oops>{error}</Oops>}
+          </SeenPage>
+        )}
+      </Swap>
     </div>
   )
 }

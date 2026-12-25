@@ -187,7 +187,8 @@ export const forwardOne = z.object({ forward })
  * what I sent it (API-036, API-043) or, in a chat, what reached it and isn't in it yet (API-031): `pending`, `pushed`,
  * `delivered` or `canceled`. `receipts`: of the sessions and inboxes it went to that I may count, how many have read it
  * (RULE-041); left out when there is none to count. `closes`: the topic it is the outcome of.
- * `event`: something that happened, told in this page's own words and never by `body`; `group`: the one it was in, when it's told in a direct chat. `enc`: how `body` is written when it isn't plain text. `forward`: a chat's record passed on, `body` what was said with it. What this version
+ * `event`: something that happened, told in this page's own words and never by `body`; `group`: the one it was in, when it's told in a direct chat; `seen`: it is
+ * about who can see the channel: the `accounts` were `added` to those picked or `dropped`, or it was `shared` with everyone or `limited` to those picked. `enc`: how `body` is written when it isn't plain text. `forward`: a chat's record passed on, `body` what was said with it. What this version
  * doesn't know of a message is kept with it (`loose`) for one that does.
  */
 const said = z.object({
@@ -206,7 +207,7 @@ const said = z.object({
   mentions: z.array(someone).default([]),
   topic: topicCard.optional(),
   closes: z.object({ id: z.number(), title: z.string() }).optional(),
-  event: z.object({ kind: z.string(), by: someone.optional(), accounts: z.array(someone).default([]), sessions: z.array(someone).default([]), group: z.object({ id: z.number(), name: z.string() }).optional() }).optional(),
+  event: z.object({ kind: z.string(), by: someone.optional(), accounts: z.array(someone).default([]), sessions: z.array(someone).default([]), group: z.object({ id: z.number(), name: z.string() }).optional(), seen: z.enum(["added", "shared", "dropped", "limited"]).optional().catch(undefined) }).optional(),
   enc: z.number().optional(),
   forward: forward.optional(),
 })
@@ -262,13 +263,15 @@ export const messagesPage = z.object({ messages: z.array(message), has_more: z.b
 /**
  * What came in every chat after a message number, oldest first; `next`: the number to ask from next.
  * `deleted_accounts`: who deleted their account since, on every page; what they wrote before message `before` is gone from
- * the server.
+ * the server. `visibility`: the channels, and the topics in them, that I came to see or can't see any more since, in that
+ * order, on every page; `before` is the number to ask from next.
  */
 export const newMessages = z.object({
   messages: z.array(message),
   next: z.number(),
   more: z.boolean(),
   deleted_accounts: z.array(z.object({ account: accountId, before: z.number() })).default([]),
+  visibility: z.array(z.object({ conversation: z.number(), before: z.number(), visible: z.boolean() })).default([]),
 })
 
 /** A session in a channel, a topic or a huddle, and whose it is. */
@@ -281,7 +284,8 @@ const notify = z.enum(["all", "mentions", "none"]).catch("all")
  * (`joined`). `last`: its newest message, whole.
  *
  * A channel: `name` (none: a group's first one, never renamed), `about`, `section`, `main`, `archived`, `listening`: the
- * sessions that get what is said in it.
+ * sessions that get what is said in it, `viewers`: the people picked to see it, besides whoever runs the group; without
+ * them everyone in the group does.
  * A topic: the `channel` it hangs in, `title` (empty once whoever opened it deleted their account), `root`, the message it
  * was opened from, `state`, `closed`, `messages`: how many. A huddle has a `title` too, and folds away at `quiet_at`.
  * `people` and `sessions`: who is in a topic or a huddle; a list leaves them out, but for a huddle's.
@@ -305,6 +309,7 @@ export const conversation = z.object({
   main: z.boolean().optional(),
   archived: z.boolean().optional(),
   listening: z.array(z.string()).optional(),
+  viewers: z.array(accountId).optional(),
   channel: z.number().optional(),
   title: z.string().optional(),
   root: z.number().optional(),
@@ -322,13 +327,15 @@ export const conversationPrefs = z.object({ pinned: z.boolean(), marked_unread: 
 export type ConversationPrefs = z.infer<typeof conversationPrefs>
 /**
  * A group opened: its `channels` in the order they show, archived ones last; its `topics` still open; its `sections`; and
- * the `sessions` listening in any of its channels.
+ * the `sessions` listening in any of its channels. `takes_viewers`: this server lets a channel be for some of the group
+ * alone; one from before 2.1 answers `viewers` as if it had, and shows the channel to everyone.
  */
 export const channels = z.object({
   sections: z.array(z.object({ id: z.number(), name: z.string() })),
   channels: z.array(conversation),
   topics: z.array(conversation),
   sessions: z.array(heldSession),
+  takes_viewers: z.boolean().default(false),
 })
 /** A group's closed topics, newest first. */
 export const closedTopics = z.object({ topics: z.array(conversation), more: z.boolean().default(false) })

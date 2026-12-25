@@ -1,15 +1,16 @@
 import { useEffect, useRef, useState } from "react"
 import { Archive, ChevronRight, FolderPlus, GripVertical, Pencil } from "lucide-react"
 import type { Channels, Conversation, Group } from "@/data/contract"
-import { changeChannel, conversationTitle, iRun, liveIn, orderChannels, retryChannels, type State } from "@/data/store"
+import { changeChannel, conversationTitle, iRun, liveIn, orderChannels, retryChannels, seersOf, type State } from "@/data/store"
 import { listenLine } from "@/chat/subject"
+import { Locked } from "@/channel/locked"
 import { t } from "@/i18n"
 import { groupPath, navigate } from "@/lib/router"
 import { B, Bones, Failed, Ghost, Key } from "@/ui/bits"
 import { ChannelMark, I } from "@/ui/icons"
 import type { View } from "@/ui/props"
 import { moved, useSort } from "@/ui/sort"
-import { attempt, openSheet, setUi } from "@/ui/state"
+import { attempt, openSheet, setUi, type Dev } from "@/ui/state"
 
 // The channels of a group in its settings (prototype/parts/9-groups.js): their order and sections, and the archived ones.
 // Headings and channels are one flat list here, `s:` and `c:` with their numbers: a channel is under the heading before it.
@@ -29,7 +30,7 @@ function orderOf(flat: string[]) {
 }
 const SAVE_MS = 600
 
-function Order({ s, g, d }: { s: State; g: Group; d: Channels }) {
+function Order({ s, dev, g, d }: { s: State; dev: Dev; g: Group; d: Channels }) {
   const can = iRun(s, g), root = useRef<HTMLDivElement>(null)
   const [keyed, setKeyed] = useState<string[]>()
   const unsaved = useRef<() => void>(undefined), timer = useRef(0)
@@ -58,13 +59,23 @@ function Order({ s, g, d }: { s: State; g: Group; d: Channels }) {
     timer.current = window.setTimeout(() => unsaved.current?.(), SAVE_MS)
   }
 
+  /** How many see one that isn't for everyone: there is room for it on a wide window alone. */
+  const seers = (c: Conversation) => {
+    const n = c.viewers && dev === "d" ? seersOf(s, c).filter((m) => m.active).length : 0
+    return n ? `${n === 1 ? t("1 person can see it") : t("{n} people can see it", { n })} · ` : ""
+  }
   const inside = (c: Conversation) => (
     <>
       <I of={ChannelMark} size={17} />
       <span className="line-t">
-        <b title={conversationTitle(c)}>{conversationTitle(c)}</b>
+        <b title={conversationTitle(c)}>
+          <Locked c={c}>{conversationTitle(c)}</Locked>
+        </b>
       </span>
-      <small>{listenLine(liveIn(s, c)) || t("People only|channel")}</small>
+      <small>
+        {seers(c)}
+        {listenLine(liveIn(s, c)) || t("People only|channel")}
+      </small>
     </>
   )
   return (
@@ -142,14 +153,14 @@ function Old({ c, can }: { c: Conversation; can: boolean }) {
   )
 }
 
-export function Hashes({ s, g }: View & { g: Group }) {
+export function Hashes({ s, dev, g }: View & { g: Group }) {
   const l = s.channels[g.id] ?? { status: "loading" }, can = iRun(s, g)
   if (l.status === "loading") return <Bones kind="list" />
   if (l.status === "error") return <Failed why={l.error.message} again={() => retryChannels(g.id)} />
   const old = l.data.channels.filter((c) => c.archived)
   return (
     <div className="set-c">
-      <Order key={g.id} s={s} g={g} d={l.data} />
+      <Order key={g.id} s={s} dev={dev} g={g} d={l.data} />
       {old.length > 0 && (
         <section className="set-cat">
           <h4 data-flip="old">{t("Archived")}</h4>

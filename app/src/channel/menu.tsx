@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react"
-import { Archive, AtSign, Bell, BellOff, LogOut, Pencil, Plus, RotateCcw, Search } from "lucide-react"
+import { Archive, AtSign, Bell, BellOff, Lock, LogOut, Pencil, Plus, RotateCcw, Search } from "lucide-react"
 import type { Conversation, Group } from "@/data/contract"
-import { canBring, changeChannel, conversationOf, conversationTitle, dataOf, groupOf, iRun, leaveConversation, renameTopic, setChatPrefs, tempToChannel, type State } from "@/data/store"
+import { canBring, changeChannel, conversationOf, conversationTitle, dataOf, groupOf, iRun, isMe, leaveConversation, renameTopic, setChatPrefs, takesViewers, tempToChannel, type State } from "@/data/store"
 import { t } from "@/i18n"
 import { goUp, groupPath, navigate, parentOf, placeOf } from "@/lib/router"
 import { seek } from "@/chat/pick"
@@ -17,7 +17,7 @@ import { attempt, closeMenu, closeSheet, copy, openSheet, toast, type Dev } from
 // has to be asked about or filled in takes the place of the lines.
 
 const shut = (dev: Dev) => void (dev === "p" ? closeSheet() : closeMenu())
-type EntryProps = { dev: Dev; icon: ReactNode; name: string; red?: boolean; end?: ReactNode; disabled?: boolean; stays?: boolean; onClick: () => void }
+type EntryProps = { dev: Dev; icon: ReactNode; name: string; red?: boolean; end?: ReactNode; checked?: boolean; disabled?: boolean; stays?: boolean; onClick: () => void }
 const Entry = ({ dev, stays, onClick, ...x }: EntryProps) => (dev === "p" ? <Act {...x} onClick={() => (stays || closeSheet(), onClick())} /> : <Item {...x} stays={stays} onClick={onClick} />)
 
 /** Off the list for everyone in the group. The one that is open gives way to the group's first channel, on a phone to the list. */
@@ -33,11 +33,13 @@ export async function archive(s: State, c: Conversation, dev: Dev) {
 
 /** The groups a huddle can go into as a channel: those I run, with everyone of the huddle in them. */
 export function KeepIn({ s, dev, c }: { s: State; dev: Dev; c: Conversation }) {
-  const [busy, setBusy] = useState<number>()
+  const [busy, setBusy] = useState<number>(), [only, setOnly] = useState(false)
+  const mine = dataOf(s.groups)?.filter((g) => iRun(s, g)) ?? []
   const into = async (g: Group) => {
     setBusy(g.id)
     await attempt(async () => {
-      if (!(await tempToChannel(c.id, g.id, [...conversationTitle(c)].slice(0, 40).join("")))) return
+      const viewers = only ? (c.people ?? []).flatMap((p) => (isMe(s, p.id) ? [] : p.id)) : undefined
+      if (!(await tempToChannel(c.id, g.id, [...conversationTitle(c)].slice(0, 40).join(""), viewers))) return
       shut(dev)
       navigate(groupPath(g.id, c.id))
     })
@@ -46,24 +48,29 @@ export function KeepIn({ s, dev, c }: { s: State; dev: Dev; c: Conversation }) {
   return (
     <>
       <h4 className="c-h">{t("Which group")}</h4>
-      {dataOf(s.groups)
-        ?.filter((g) => iRun(s, g))
-        .map((g) => {
-          const all = !c.people?.some((p) => !g.members.some((m) => m.id === p.id))
-          return (
-            <Entry
-              key={g.id}
-              dev={dev}
-              icon={<Place name={g.name} src={g.avatar_url} size={24} />}
-              name={g.name}
-              disabled={!all || busy !== undefined}
-              end={busy === g.id ? <Spin size={16} /> : !all && <small>{t("Someone isn't in it")}</small>}
-              stays
-              onClick={() => void into(g)}
-            />
-          )
-        })}
+      {mine.map((g) => {
+        const all = !c.people?.some((p) => !g.members.some((m) => m.id === p.id))
+        return (
+          <Entry
+            key={g.id}
+            dev={dev}
+            icon={<Place name={g.name} src={g.avatar_url} size={24} />}
+            name={g.name}
+            // Never for everyone when it was to be for these alone.
+            disabled={!all || busy !== undefined || (only && !takesViewers(s, g.id))}
+            end={busy === g.id ? <Spin size={16} /> : !all && <small>{t("Someone isn't in it")}</small>}
+            stays
+            onClick={() => void into(g)}
+          />
+        )
+      })}
       <Entry dev={dev} icon={<I of={Plus} size={18} />} name={t("New group")} onClick={() => navigate("/groups/new")} />
+      {mine.some((g) => takesViewers(s, g.id)) && (
+        <>
+          <hr />
+          <Entry dev={dev} icon={<I of={Lock} size={18} />} name={t("Only for the people here")} checked={only} disabled={busy !== undefined} stays onClick={() => setOnly(!only)} />
+        </>
+      )}
     </>
   )
 }
@@ -122,6 +129,7 @@ export function ChannelMenu({ s, dev, id }: View & { id: number }) {
         <>
           <hr />
           <Entry dev={dev} icon={icon(Pencil)} name={t("Edit channel…")} onClick={() => openSheet({ name: "channel", group: g.id, id })} />
+          {!c.main && takesViewers(s, g.id) && <Entry dev={dev} icon={icon(Lock)} name={t("Visible to…")} onClick={() => openSheet({ name: "channel", group: g.id, id, seen: "alone" })} />}
           {c.archived ? (
             <Entry dev={dev} icon={icon(RotateCcw)} name={t("Restore channel")} onClick={() => void attempt(() => changeChannel(id, { archived: false }))} />
           ) : (

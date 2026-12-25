@@ -14,7 +14,8 @@ export type Sheet =
   | { name: "plus" }
   | { name: "new-session"; device?: string; project?: { key: string; name: string } }
   | { name: "temp" }
-  | { name: "channel"; group: number; section?: number; id?: number }
+  // `seen`: at who it is for, as a page of the form or alone.
+  | { name: "channel"; group: number; section?: number; id?: number; seen?: "page" | "alone"; back?: Sheet }
   | { name: "section"; group: number; id?: number }
   | { name: "face"; agent: string }
   | { name: "rename"; agent: string }
@@ -84,7 +85,7 @@ export type Ui = {
   /** The message to go to and light up, once. */
   jump: { key: ThreadKey; id: number } | null
   /** One line that says what went wrong, or what was done, for a while. */
-  toast: { text: string; tone: "error" | "success" | "warning"; act?: { name: string; run: () => void } } | null
+  toast: { text: string; tone: "error" | "success" | "warning" | "gone"; act?: { name: string; run: () => void } } | null
 }
 
 const KEPT = "imbo.page", KEEPS = ["look", "size", "members", "info", "last"] as const

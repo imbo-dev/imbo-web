@@ -1,4 +1,4 @@
-import type { AccountRef, Activity, AgentRef, Change, Channels, Conversation, FileRef, Folder, Forward, Group, Job, Message, MyAgent, Receipt, Spawn, TopicDraft } from "@/data/contract"
+import type { AccountRef, Activity, AgentRef, Change, Channels, Conversation, FileRef, Folder, Forward, Group, Job, Member, Message, MyAgent, Receipt, Spawn, TopicDraft } from "@/data/contract"
 import { ApiError, type DataLayer, type Named } from "@/data/layer"
 import { hear } from "@/data/online"
 import { admin } from "./admin"
@@ -27,9 +27,14 @@ async function answer<T>(make: () => T | Promise<T>, ms?: number): Promise<T> {
 
 let told: ((c: Change) => void) | undefined, acting: ((a: Activity) => void) | undefined
 const tell = (area: Change["area"], conversation?: number, group?: number) => setTimeout(() => told?.({ area, conversation, group }), 30)
+/** Whether a channel of a group, or the one a topic is in, is for me. */
+const isFor = (c: Conversation): boolean => {
+  const home = c.channel === undefined ? c : w.chats.find((x) => x.id === c.channel), me = w.groups.find((g) => g.id === c.group)?.members.find((m) => m.id === ME.id)
+  return !home?.viewers || !!me && me.role !== "member" || home.viewers.includes(ME.id)
+}
 const chat = (id: number) => {
   const c = w.chats.find((x) => x.id === id)
-  if (!c) throw refuse("not-found", "It isn't there any more.", 404)
+  if (!c || !isFor(c)) throw refuse("not-found", "It isn't there any more.", 404)
   return c
 }
 const group = (id: number) => {
@@ -48,7 +53,7 @@ const current = (sessions: string[]) => {
 }
 /** A group's own numbers, from its channels. */
 const counted = (g: Group): Group => {
-  const all = w.chats.filter((c) => c.group === g.id && !c.archived && c.notify !== "none")
+  const all = w.chats.filter((c) => c.group === g.id && !c.archived && c.notify !== "none" && isFor(c))
   return { ...g, unread: all.reduce((n, c) => n + c.unread, 0), at: all.reduce((n, c) => n + c.at, 0) }
 }
 const page = (all: Message[], { before, after, limit = 50 }: { before?: number; after?: number; limit?: number } = {}) => {
@@ -88,11 +93,20 @@ const slowly = <T,>(make: () => T) => (w.slow ? new Promise<T>(() => {}) : answe
 /** What the server answers a client: a conversation with who is in it. */
 const whole = (c: Conversation) => c
 const inGroup = (id: number): Channels => {
-  const all = w.chats.filter((c) => c.group === id)
+  const all = w.chats.filter((c) => c.group === id && isFor(c))
   const channels = all.filter((c) => c.kind === "channel"), sessions = w.heard(id)
   // One of mine that listens somewhere in it is of the group from then on.
   sessions.push(...w.agents.filter((a) => channels.some((c) => c.listening?.includes(a.id)) && !sessions.some((x) => x.id === a.id)).map((a) => w.sess(`my:${a.id}`)))
-  return { sections: w.sections[id] ?? [], channels: [...channels.filter((c) => !c.archived), ...channels.filter((c) => c.archived)], topics: all.filter((c) => c.kind === "topic" && c.state === "open"), sessions }
+  return { sections: w.sections[id] ?? [], channels: [...channels.filter((c) => !c.archived), ...channels.filter((c) => c.archived)], topics: all.filter((c) => c.kind === "topic" && c.state === "open"), sessions, takes_viewers: true }
+}
+/** Whom a channel is for, with the line it leaves there about that. */
+function show(c: Conversation, viewers: number[] | null) {
+  const g = group(c.group!), sees = () => g.members.filter((m) => m.role !== "member" || !c.viewers || c.viewers.includes(m.id)), was = sees(), had = c.viewers
+  c.viewers = viewers ?? undefined
+  const now = sees(), more = now.filter((m) => !was.includes(m)), out = was.filter((m) => !now.includes(m))
+  const line = (kind: string, seen: NonNullable<Message["event"]>["seen"], who: Member[]) => who.length && say(crypto.randomUUID(), { body: "", conversation: nameOf(c), event: { kind, by: { account: ME.id, name: ME.name }, accounts: who.map((m) => ({ account: m.id, name: m.name })), sessions: [], seen } })
+  line("pulled", viewers ? "added" : "shared", more)
+  line("unseen", had ? "dropped" : "limited", out)
 }
 let made = 200
 const drafts = new Map<number, TopicDraft["draft"]>()
@@ -168,14 +182,20 @@ export const mock: DataLayer = {
   conversations: () => answer(() => w.chats.filter((c) => c.kind === "direct" || c.kind === "temp").sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned) || (b.last?.id ?? 0) - (a.last?.id ?? 0))),
   conversation: (id) => answer(() => whole(chat(id))),
   channels: (id) => answer(() => inGroup(id)),
-  createChannel: (g, { name, about, section, sessions = [] }) =>
+  createChannel: (g, { name, about, section, sessions = [], viewers }) =>
     answer(() => {
-      const c: Conversation = { id: ++made, kind: "channel", to: `#${g}/${made}`, unread: 0, at: 0, read_up_to: 0, notify: "all", group: g, name, about, section, main: false, archived: false, listening: sessions }
+      const c: Conversation = { id: ++made, kind: "channel", to: `#${g}/${made}`, unread: 0, at: 0, read_up_to: 0, notify: "all", group: g, name, about, section, main: false, archived: false, listening: sessions, viewers }
       w.chats.push(c)
       tell("channels", undefined, g)
       return c
     }, 300),
-  changeChannel: (id, change) => answer(() => (tell("channels", undefined, chat(id).group), Object.assign(chat(id), change, change.section === null ? { section: undefined } : {})), 200),
+  changeChannel: (id, { viewers, section, ...change }) =>
+    answer(() => {
+      const c = Object.assign(chat(id), change, section !== undefined && { section: section ?? undefined })
+      if (viewers !== undefined) show(c, viewers)
+      tell("channels", undefined, c.group)
+      return c
+    }, 200),
   createSection: (g, name) => answer(() => { const s = { id: ++made, name }; (w.sections[g] ??= []).push(s); tell("channels", undefined, g); return s }),
   renameSection: (id, name) => answer(() => { for (const l of Object.values(w.sections)) for (const s of l) if (s.id === id) s.name = name }),
   removeSection: (id) => answer(() => { for (const g of Object.keys(w.sections).map(Number)) w.sections[g] = w.sections[g].filter((s) => s.id !== id); for (const c of w.chats) if (c.section === id) c.section = undefined }),
@@ -198,7 +218,7 @@ export const mock: DataLayer = {
     }, 300),
   renameTopic: (id, title) => answer(() => Object.assign(chat(id), { title })),
   closedTopics: (g, channel) => answer(() => ({ topics: w.chats.filter((c) => c.kind === "topic" && c.state === "closed" && c.group === g && (channel === undefined || c.channel === channel)), more: false }), 200),
-  tempToChannel: (id, g, name) => answer(() => Object.assign(chat(id), { kind: "channel", group: g, name, title: undefined, main: false, archived: false, listening: chat(id).sessions?.map((x) => x.id) ?? [] }), 300),
+  tempToChannel: (id, g, name, viewers) => answer(() => Object.assign(chat(id), { kind: "channel", group: g, name, viewers, title: undefined, main: false, archived: false, listening: chat(id).sessions?.map((x) => x.id) ?? [] }), 300),
   pull: (id, accounts, sessions) =>
     answer(() => {
       current(sessions)
@@ -278,7 +298,7 @@ export const mock: DataLayer = {
   cancelSpawn: (id) => answer(() => Object.assign(spawns.get(id)!, { state: "failed", reason: "canceled" })),
   agentMessages: (id, p) => slowly(() => page(w.messages.filter((m) => m.from.agent?.id === id || m.to?.id === id), p)),
   receipts: (id) => answer(() => seenBy(w.messages.find((m) => m.id === id)!), 200),
-  deletedSince: () => answer(() => ({ messages: [], next: 0, more: false, deleted_accounts: [] })),
+  deletedSince: (after) => answer(() => ({ messages: [], next: last, more: false, deleted_accounts: [], visibility: after === undefined ? [] : w.shown.filter((x) => x.before > after) })),
   contacts: () => answer(() => w.contacts),
   findAccount: (q) =>
     answer(() => {
@@ -412,4 +432,5 @@ export const mock: DataLayer = {
   admin,
 }
 
+w.tell = tell
 enter(w)

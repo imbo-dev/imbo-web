@@ -1,10 +1,10 @@
 import { useRef, useState } from "react"
-import { Plus, Search } from "lucide-react"
+import { Pencil, Plus, Search } from "lucide-react"
 import type { Conversation, MyAgent } from "@/data/contract"
-import { canBring, contactOf, dataOf, groupOf, isMe, nameOf, nowOf, retryChannels, setListening } from "@/data/store"
+import { canBring, contactOf, dataOf, groupOf, iRun, isMe, nameOf, nowOf, retryChannels, runsIt, seersIn, setListening, takesViewers } from "@/data/store"
 import { t } from "@/i18n"
 import { navigate, personPath } from "@/lib/router"
-import { B, Bones, Failed, Switch } from "@/ui/bits"
+import { B, Bones, Failed, Ghost, Switch } from "@/ui/bits"
 import { Person, Tile } from "@/ui/faces"
 import { I } from "@/ui/icons"
 import type { View } from "@/ui/props"
@@ -19,7 +19,7 @@ const quiet = new Set<string>()
 
 type Row = { id: string; name: string; tool: string; avatar?: string; online: boolean; whose?: string; mine?: MyAgent }
 
-/** Which sessions get what is said in a channel, with a switch for each of mine, and who is in it. First the way to bring in more of mine. */
+/** Which sessions get what is said in a channel, with a switch for each of mine, and who can see it. First the way to bring in more of mine. */
 export function Members({ s, dev, c }: View & { c: Conversation }) {
   const [slid, setSlid] = useState<Record<string, boolean>>({}), timers = useRef<Record<string, number>>({})
   const [at, setAt] = useState(c.id), [q, setQ] = useState("")
@@ -38,7 +38,7 @@ export function Members({ s, dev, c }: View & { c: Conversation }) {
       .filter((x) => !mine.some((a) => a.id === x.id))
       .map((x) => ({ id: x.id, name: x.title, tool: x.tool, avatar: x.avatar, online: x.online, whose: isMe(s, x.account_id) ? undefined : nameOf(s, x.account_id) })),
   ]
-  const people = g.members.filter((m) => m.active), hears = (x: Row) => !!c.listening?.includes(x.id)
+  const people = seersIn(g, c.viewers).filter((m) => m.active), hears = (x: Row) => !!c.listening?.includes(x.id)
   const v = q.trim().toLowerCase(), hit = (...of: (string | undefined)[]) => !v || of.some((x) => x?.toLowerCase().includes(v))
   const found = rows.filter((x) => hit(x.name, x.whose)), who = people.filter((m) => hit(m.name))
   const online = (id: number) => (contactOf(s, id)?.sessions ?? l.data.sessions.filter((x) => x.account_id === id)).some((x) => x.online)
@@ -112,8 +112,13 @@ export function Members({ s, dev, c }: View & { c: Conversation }) {
         ...(who.length
           ? [
               <h4 key="people" data-flip="people">
-                {t("People")}
+                {c.viewers ? t("Who can see it") : t("People")}
                 <em>{who.length}</em>
+                {c.viewers && iRun(s, g) && takesViewers(s, g.id) && (
+                  <Ghost label={t("Change who can see it")} onClick={() => openSheet({ name: "channel", group: g.id, id: c.id, seen: "alone", back: dev === "p" ? { name: "hears", id: c.id } : undefined })}>
+                    <I of={Pencil} size={16} />
+                  </Ghost>
+                )}
               </h4>,
             ]
           : []),
@@ -122,6 +127,7 @@ export function Members({ s, dev, c }: View & { c: Conversation }) {
             <>
               <Person s={s} id={m.id} name={m.name} size={size} online={!isMe(s, m.id) && online(m.id)} />
               <span className="mem-n">{m.name}</span>
+              {c.viewers && runsIt(g, m) && <em className="role">{g.owner?.id === m.id ? t("Owner") : t("Admin")}</em>}
             </>
           )
           return isMe(s, m.id) ? (
@@ -134,6 +140,7 @@ export function Members({ s, dev, c }: View & { c: Conversation }) {
             </B>
           )
         }),
+        ...(c.viewers && !v ? [<p key="only" className="mem-none" data-flip="only">{t("Nobody else in the group can see this channel.")}</p>] : []),
       ]}
       {!!v && !found.length && !who.length && <p className="mem-none">{t("Nothing named “{word}”.", { word: q.trim() })}</p>}
     </div>

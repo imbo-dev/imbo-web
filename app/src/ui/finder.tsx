@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react"
 import { Search, X } from "lucide-react"
-import type { MyAgent } from "@/data/contract"
-import { dataOf, groupOf, isBlocked, isMe, nowOf, spotKey, waitsForMe, type State } from "@/data/store"
+import type { Conversation, MyAgent } from "@/data/contract"
+import { dataOf, groupOf, isBlocked, isMe, nowOf, seersOf, spotKey, waitsForMe, type State } from "@/data/store"
 import { t } from "@/i18n"
 import { Head } from "@/sign/cast"
 import { B, onArrows, Tick, useHeight } from "./bits"
@@ -27,10 +27,10 @@ export function folders(s: State, row: (a: MyAgent) => Choice, keep = reachable)
   const top = (l: MyAgent[]) => Math.min(...l.map((a) => rank(s, a)))
   return [...all.values()].sort((a, b) => top(a) - top(b)).map((l) => [l[0].project?.name ?? t("No folder"), l.map(row), l[0].device_name ?? t("Other computer")])
 }
-/** Sessions, mine and then others', and people; in a group (`group`) only those of it. `off`: why one can't be picked. */
-export function choices(s: State, { group, only, off }: { group?: number; only?: "mine" | "people"; off?: (id: string) => string | undefined } = {}): Part[] {
-  const g = group === undefined ? undefined : groupOf(s, group)
-  const who = (g ? g.members : (dataOf(s.contacts) ?? [])).filter((p) => p.active !== false && !isMe(s, p.id) && !isBlocked(s, p.id))
+/** Sessions, mine and then others', and people; for a topic of a group (`topic`) only those who can see it. `off`: why one can't be picked. */
+export function choices(s: State, { topic, only, off }: { topic?: Conversation; only?: "mine" | "people"; off?: (id: string) => string | undefined } = {}): Part[] {
+  const group = topic?.group
+  const who = (topic && group !== undefined && groupOf(s, group) ? seersOf(s, topic) : (dataOf(s.contacts) ?? [])).filter((p) => p.active !== false && !isMe(s, p.id) && !isBlocked(s, p.id))
   const asked = (x: Choice): Choice => ({ ...x, off: off?.(x.id) })
   // A group's own list of its people doesn't say which of their sessions are online; the one of its channels does.
   const away = new Set((group !== undefined && dataOf(s.channels[group] ?? { status: "loading" })?.sessions.filter((x) => !x.online).map((x) => x.id)) || [])

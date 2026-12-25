@@ -1,10 +1,11 @@
-import type { ComponentType } from "react"
+import type { ComponentType, ReactNode } from "react"
 import { SendTo } from "@/chat/composer"
 import { MessageSheet, PartForm } from "@/chat/held"
 import { isHere, subjectOf } from "@/chat/subject"
 import { BringForm, bringTitle } from "@/channel/bring"
-import { ChannelForm, SectionForm } from "@/channel/forms"
+import { channelBack, ChannelForm, channelTitle, SectionForm } from "@/channel/forms"
 import { Hears, Mate } from "@/channel/hears"
+import { Locked } from "@/channel/locked"
 import { ChannelMenu } from "@/channel/menu"
 import { conversationOf, conversationTitle, dataOf, nameOf } from "@/data/store"
 import { ForwardForm } from "@/forward/form"
@@ -31,12 +32,23 @@ import { chatActs } from "./lists"
 // Every dialog there is, by name: on a wide window it stands in the middle, on a phone it comes from the bottom.
 
 type Name = Sheet["name"]
-/** `cls`: of the dialog. `bare`: a sheet of a phone without a title, or with one of its own. */
-type Form<N extends Name> = { title: (x: SheetOf<N>) => string; Body: ComponentType<SheetOf<N>>; cls?: string; bare?: boolean }
+/** `head`: the title as it is drawn, where it has more to it. `back`: from a page of it to the one before. `cls`: of the dialog. `bare`: a sheet of a phone without a title, or with one of its own. */
+type Form<N extends Name> = { title: (x: SheetOf<N>) => string; head?: (x: SheetOf<N>) => ReactNode; back?: (x: SheetOf<N>) => (() => void) | undefined; Body: ComponentType<SheetOf<N>>; cls?: string; bare?: boolean }
 
 const named = (x: View, id: number) => {
   const c = conversationOf(x.s, id)
   return c ? (c.kind === "channel" ? "# " : "") + conversationTitle(c) : ""
+}
+/** A channel's name with its lock, if it has one. */
+const locked = (x: View, id: number) => {
+  const c = conversationOf(x.s, id)
+  return (
+    c?.viewers && (
+      <Locked c={c} size={18}>
+        # {conversationTitle(c)}
+      </Locked>
+    )
+  )
 }
 const titleOf = (x: View, agent: string) => dataOf(x.s.agents)?.find((a) => a.id === agent)?.title ?? ""
 
@@ -44,7 +56,7 @@ export const SHEETS: { [N in Name]: Form<N> } = {
   plus: { title: () => t("New"), Body: Plus, bare: true },
   "new-session": { title: () => t("New session"), Body: SessionForm, bare: true },
   temp: { title: () => t("Start a huddle"), Body: TempForm },
-  channel: { title: ({ sheet }) => (sheet.id === undefined ? t("Add a channel") : t("Edit channel")), Body: ChannelForm },
+  channel: { title: channelTitle, back: channelBack, Body: ChannelForm },
   section: { title: ({ sheet }) => (sheet.id === undefined ? t("Add a section") : t("Rename section")), Body: SectionForm },
   face: { title: () => t("Change picture"), Body: FaceForm, cls: "is-faces" },
   rename: { title: () => t("Rename"), Body: RenameForm },
@@ -65,9 +77,9 @@ export const SHEETS: { [N in Name]: Form<N> } = {
   },
   message: { title: () => t("the messages"), Body: MessageSheet, bare: true },
   part: { title: () => t("Select text"), Body: PartForm },
-  "channel-menu": { title: (x) => named(x, x.sheet.id), Body: ({ sheet, ...x }) => <ChannelMenu {...x} id={sheet.id} /> },
+  "channel-menu": { title: (x) => named(x, x.sheet.id), head: (x) => locked(x, x.sheet.id), Body: ({ sheet, ...x }) => <ChannelMenu {...x} id={sheet.id} /> },
   "session-menu": { title: (x) => titleOf(x, x.sheet.agent), Body: ({ sheet, ...x }) => <SessionMenu {...x} id={sheet.agent} /> },
-  hears: { title: (x) => named(x, x.sheet.id), Body: Hears },
+  hears: { title: (x) => named(x, x.sheet.id), head: (x) => locked(x, x.sheet.id), Body: Hears },
   mate: { title: (x) => titleOf(x, x.sheet.session), Body: Mate },
   "send-to": {
     title: () => t("To"),

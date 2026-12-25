@@ -2,6 +2,7 @@ import { useEffect, type ReactNode } from "react"
 import { ChevronDown, ChevronLeft, Ellipsis, MessagesSquare, PanelRight, Plus, Search as Glass, Settings as Gear, UserPlus, Users, X } from "lucide-react"
 import { Channels } from "@/channel/channels"
 import { Members } from "@/channel/members"
+import { Locked } from "@/channel/locked"
 import { ChannelMenu } from "@/channel/menu"
 import { KeepKey, topicDock, TopicHead, WrapKey } from "@/channel/topic"
 import { FileList, TopicList } from "@/channel/topics"
@@ -227,7 +228,11 @@ const Id = ({ s, sub }: { s: State; sub: Subject }) => (
       <TalkFace s={s} c={sub.c!} size={32} />
     )}
     <span className="bar-t">
-      <b title={sub.name}>{sub.name}</b>
+      <b title={sub.name}>
+        <Locked c={sub.c} size={16}>
+          {sub.name}
+        </Locked>
+      </b>
       <small title={sub.sub}>{sub.sub}</small>
     </span>
   </span>
@@ -490,9 +495,9 @@ function RowMenu({ s, u }: { s: State; u: View["u"] }) {
 
 function Dialog({ s, u, dev, sheet, SHEETS }: View & { sheet: Sheet; SHEETS: Rest["SHEETS"] }) {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- each form takes its own sheet, and this one is the one it is named by
-  const { title, Body, cls } = SHEETS[sheet.name] as any, x = { s, u, dev, sheet }
+  const { title, back, Body, cls } = SHEETS[sheet.name] as any, x = { s, u, dev, sheet }
   return (
-    <Modal title={title(x)} cls={cls}>
+    <Modal title={title(x)} cls={cls} back={back?.(x)}>
       <Body {...x} />
     </Modal>
   )

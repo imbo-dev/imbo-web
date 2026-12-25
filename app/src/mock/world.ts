@@ -1,4 +1,4 @@
-import type { AgentRef, Ask, Contact, Conversation, FileRef, Group, GroupLink, HeldSession, Job, Member, Message, MyAgent, Program, Request, Someone, TopicCard } from "@/data/contract"
+import type { AgentRef, Ask, Change, Contact, Conversation, FileRef, Group, GroupLink, HeldSession, Job, Member, Message, MyAgent, Program, Request, Someone, TopicCard } from "@/data/contract"
 
 // Made-up people, sessions and chats: those of the prototype (prototype/parts/0-data.js, 1-threads.js), as the server
 // would tell them. The page's clock is taken as 14:08 of today.
@@ -391,6 +391,10 @@ export function build() {
     /** Invite links that stand, by the group they are into. */
     links: [] as (GroupLink & { group: number })[],
     agents, messages, chats, groups, contacts, requests,
+    /** Channels that others let me into or took me out of. */
+    shown: [] as { conversation: number; before: number; visible: boolean }[],
+    /** Says that something changed, as if someone else had done it. */
+    tell: (() => {}) as (area: Change["area"], conversation?: number, group?: number) => void,
     sections: Object.fromEntries(GROUPS.map((g) => [g.id, g.sections.map(([id, name]) => ({ id, name }))])) as Record<number, { id: number; name: string }[]>,
     sent: [] as Request[],
     blocks: [] as { account: Person; created_at: string }[],

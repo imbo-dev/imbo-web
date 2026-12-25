@@ -33,13 +33,15 @@ export function BringForm({ s, dev, sheet }: SheetOf<"bring">) {
     return () => void (on.current = false)
   }, [])
   if (!c || !canBring(s, c)) return <p className="mem-none">{t("It isn't there any more.")}</p>
+  // A topic of a channel that only some of the group see takes only those.
+  const home = c.channel === undefined ? undefined : conversationOf(s, c.channel)
   const lists = ch ? (["agents"] as const) : c.group === undefined ? (["agents", "contacts"] as const) : (["agents", "groups"] as const)
   const lost = lists.find((k) => s[k].status === "error"), l = lost && s[lost]
   if (l?.status === "error") return <Failed why={l.error.message} again={() => retry(lost!)} />
   if (lists.some((k) => s[k].status === "loading")) return <Bones kind="list" n={6} />
 
   const here = new Set([...(ch ? (c.listening ?? []) : (c.sessions ?? []).map((x) => x.id)).map((x) => `s:${x}`), ...(c.people ?? []).map((x) => `p:${x.id}`)])
-  const parts = choices(s, { group: ch ? undefined : c.group, only: ch ? "mine" : undefined, off: (id) => (here.has(id) ? (ch ? t("Listening|already") : t("Already here")) : undefined) })
+  const parts = choices(s, { topic: ch ? undefined : c, only: ch ? "mine" : undefined, off: (id) => (here.has(id) ? (ch ? t("Listening|already") : t("Already here")) : undefined) })
   const names = new Map(parts.flatMap((p) => p.groups).flatMap(([, rows]) => rows).map((x) => [x.id, x.name]))
   // One that came in meanwhile, from elsewhere, isn't brought in again.
   const going = picked.filter((id) => !here.has(id)), n = going.length
@@ -103,7 +105,7 @@ export function BringForm({ s, dev, sheet }: SheetOf<"bring">) {
         onPick={(id) => busy || setPicked(flip(picked, id))}
         first={sheet.q}
         place={ch ? t("Search your sessions") : t("Search sessions or people")}
-        miss={ch ? t("Others bring in their own sessions.") : g ? t("Only people and sessions from {name} can come in.", { name: g.name }) : ""}
+        miss={ch ? t("Others bring in their own sessions.") : home?.viewers ? t("Only people who can see “{name}” and their sessions can come in here.", { name: conversationTitle(home) }) : g ? t("Only people and sessions from {name} can come in.", { name: g.name }) : ""}
       />
       <Fold open={told && lines.length > 0}>
         <div className="bring-bad notice is-error" role="alert">

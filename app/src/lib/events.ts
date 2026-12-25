@@ -1,4 +1,4 @@
-import { Archive, RotateCcw, UserMinus, UserPlus, Users, type LucideIcon } from "lucide-react"
+import { Archive, Lock, RotateCcw, UserMinus, UserPlus, Users, type LucideIcon } from "lucide-react"
 import type { Message, Someone } from "@/data/contract"
 import { conversationOf, isMe, type State } from "@/data/store"
 import { t } from "@/i18n"
@@ -11,7 +11,7 @@ export function eventOf(s: State, m: Message): { icon: LucideIcon; text: string 
   const mine = (x: Someone) => x.account !== undefined && isMe(s, x.account)
   const all = (list: Someone[]) => list.map((x) => (mine(x) ? t("You") : x.name)).join(t(", "))
   const by = e.by ? all([e.by]) : ""
-  const who = all(e.accounts) || by
+  const who = all(e.accounts) || by, crowd = e.accounts.length > 3 && { n: e.accounts.length, list: all(e.accounts.slice(0, 2)) }
   const sessions = all(e.sessions), group = e.group?.name ?? ""
   switch (e.kind) {
     case "migrated":
@@ -36,9 +36,15 @@ export function eventOf(s: State, m: Message): { icon: LucideIcon; text: string 
       return { icon: RotateCcw, text: t("Restored") }
     // Someone else's session comes with whoever's it is: of those two the session says it.
     case "pulled": {
+      if (e.seen === "shared") return { icon: Users, text: t("Now the whole group can see this channel, including what was said before") }
+      if (e.seen === "added" && crowd) return { icon: UserPlus, text: t("{n} people, {list} among them, came in and can read what's above", crowd) }
       const owners = conversationOf(s, m.conversation.id)?.sessions?.map((x) => x.account_id), alone = owners ? all(e.accounts.filter((x) => !owners.includes(x.account!))) : ""
       return { icon: sessions ? SessionIcon : UserPlus, text: t("{who} came in and can read what's above", { who: [sessions, alone].filter(Boolean).join(t(", ")) || who }) }
     }
+    // Said to those who still see the channel, not to whom it is about.
+    case "unseen":
+      if (e.seen === "limited") return { icon: Lock, text: t("Now only people who were picked can see this channel") }
+      return { icon: UserMinus, text: crowd ? t("{n} people, {list} among them, can't see this channel any more", crowd) : t("{list} can't see this channel any more", { list: who }) }
     case "reopened":
       return { icon: RotateCcw, text: t("Reopened") }
     case "moved":

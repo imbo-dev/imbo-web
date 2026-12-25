@@ -1,0 +1,21 @@
+/* 频道给谁看：名字后面的小锁、挑人那一页、保存前说后果的那一条（抄自原型的 m-seen.css） */
+.ch-lock { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; min-width: 0; vertical-align: top; } .ch-lock > b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: inherit; } .ch-lock > span { flex: none; display: grid; color: var(--semantic-color-icon-muted); } .chan .ch-lock { display: flex; }
+.mems h4 > .ghost { margin: -4px 0 -4px auto; }
+.keep-c { flex: none; display: grid; margin-left: auto; }
+
+/* 挑人那一页。名单的高矮按群里的人数定，搜字时不跟着变 */
+.modal header:has(> .ghost + h2) h2 { flex: 1; } .modal header:has(> .ghost + h2) .ghost:first-child { margin: 0 4px 0 -8px; }
+.make.is-seen { gap: 0 !important; } .is-seen .modes + .folds { margin: 0; } .is-seen > footer { margin-top: 20px; } /* 底下那一行往上带 6px，再退 10px 渐隐 */ .wide .modal:not(.is-set) .make.is-seen > footer { margin-top: 14px; }
+.seen-w { display: grid; gap: 12px; padding-top: 16px; } .seen-w > p { display: flex; align-items: center; gap: 8px; font-size: var(--t-body); line-height: 1.6; color: var(--semantic-color-text-secondary); } .seen-w > p .avatar { flex: none; } .seen-w > p .avatar + .avatar { margin-left: -14px; box-shadow: 0 0 0 2px var(--face); }
+.wide .modal .is-seen .finder .well.is-field { padding-block: 4px; } .wide .is-seen .finder-l { height: calc(var(--rows) * 38px + 8px); max-height: 218px; }
+.phone .is-seen .finder .well { max-height: 88px; scroll-padding-block: 7px; } .phone .sheet .is-seen .finder-l { height: calc(var(--rows) * 56px + 8px); max-height: 224px; }
+
+/* 存了以后会怎样 */
+.seen-n { display: flex; align-items: flex-start; gap: 12px; margin-top: 16px; padding: 10px 14px 10px 12px; font-size: var(--t-body); line-height: 1.6; }
+.make:not(.is-seen) > .folds:has(> div > .seen-n) { margin-top: -16px; } .phone .make:not(.is-seen) > .folds:has(> div > .seen-n) { margin-top: -20px; }
+
+/* 手机上加频道多了一行，名单矮一截，键还在屏里 */
+.phone .make-row.is-one { grid-template-columns: minmax(0, 1fr) auto; align-items: center; } .phone .make:has(> .is-one) .finder-l { height: 212px; }
+
+/* 手机上退回频道列表时说的那一句：放在底栏上方，不挡第一行 */
+.phone:has(.mob > .root:not(.is-under)) > .toast.is-gone { top: auto; bottom: calc(116px + var(--low)); }

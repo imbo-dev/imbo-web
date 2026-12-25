@@ -1,9 +1,10 @@
 import { useEffect } from "react"
 import { isHere, subjectOf } from "@/chat/subject"
-import { boot, chatHere, conversationOf, dataOf, getState, onStarted, useStore, type State } from "@/data/store"
+import type { Conversation } from "@/data/contract"
+import { boot, chatHere, conversationOf, conversationTitle, dataOf, getState, onLost, onStarted, useStore, type State, type ThreadKey } from "@/data/store"
 import { t, useLanguage } from "@/i18n"
 import { reopen } from "@/lib/later"
-import { keepOver, navigate, onBack, parentOf, placeOf, talkPath, usePath, type Place } from "@/lib/router"
+import { goUp, groupPath, keepOver, navigate, onBack, parentOf, placeOf, talkPath, usePath, type Place } from "@/lib/router"
 import { leftIn } from "@/shell/left"
 import { admin, home, sign } from "@/shell/parts"
 import { visible } from "@/lib/visible"
@@ -11,7 +12,7 @@ import { Failed, Stay } from "@/ui/bits"
 import { Crop } from "@/ui/crop"
 import { Toast } from "@/ui/frame"
 import { Ground } from "@/ui/move"
-import { band, closeCrop, closeMenu, closeSheet, getUi, ON_PHONES, setUi, shutSet, themeOf, unpick, useDev, useUi, type Dev, type Ui } from "@/ui/state"
+import { band, closeCrop, closeMenu, closeSheet, getUi, ON_PHONES, setUi, shutSet, themeOf, toast, unpick, useDev, useUi, type Dev, type Ui } from "@/ui/state"
 
 /** Where the links of Imbo 1.x go now. */
 const MOVED: [RegExp, string][] = [
@@ -47,6 +48,37 @@ function aim(s: State, u: Ui, dev: Dev, path: string, search: string): string | 
     return home === path ? undefined : home
   }
   return dev === "d" && (at.tab === "sessions" || at.tab === "chats") ? leftIn(s, u, at.tab) : undefined
+}
+
+/**
+ * Channels I can't see any more (RULE-SEEN-004): out of the one that is open, to the group's first on a wide window and to
+ * the list of them on a phone, and nothing of theirs stays open or is gone back to.
+ */
+function leave({ ids, chats }: { ids: Set<number>; chats: Conversation[] }) {
+  const lost = (key?: ThreadKey | null) => !!key?.startsWith("c:") && ids.has(Number(key.slice(2)))
+  const at = placeOf(location.pathname), c = lost(at?.key) ? chats.find((x) => at?.key === `c:${x.id}`) : undefined
+  const { last, menu, sheet, seek, pick, wrap, view, jump, over, list, named } = getUi()
+  const about = sheet && (("id" in sheet && sheet.name !== "section" && ids.has(sheet.id!)) || ("key" in sheet && lost(sheet.key)) || ("message" in sheet && ids.has(sheet.message.conversation.id)))
+  const main = c && dataOf(getState().channels[c.group!] ?? { status: "loading" })?.channels.find((x) => x.main)
+  const to = c && groupPath(c.group!, band() === "phone" ? undefined : main?.id)
+  setUi({
+    last: Object.fromEntries(Object.entries(last).map(([k, path]) => [k, lost(placeOf(path)?.key) ? groupPath(placeOf(path)!.group!) : lost(placeOf(path)?.topic) ? parentOf(path) : path])),
+    named: Object.fromEntries(Object.entries(named).filter(([key]) => !lost(key as ThreadKey))),
+    ...((c || ids.has(Number(/^chan:(\d+)$/.exec(menu?.name ?? "")?.[1]))) && { menu: null }),
+    ...(about && { sheet: null, dirty: false }),
+    ...(lost(seek?.key) && { seek: null }),
+    ...(lost(pick?.key) && { pick: null }),
+    ...(wrap && ids.has(wrap.id) && { wrap: null }),
+    ...(lost(view?.at?.key) && { view: null }),
+    ...(lost(jump?.key) && { jump: null }),
+    ...(lost(over) && { over: null }),
+    // A narrow window that shows the list goes on showing it.
+    ...(to && list === location.pathname && { list: to }),
+  })
+  if (!c) return
+  if (band() === "phone") goUp(to!)
+  else navigate(to!, { replace: true })
+  toast(t("You can't see “{name}” any more", { name: conversationTitle(c) }), "gone")
 }
 
 /** The address after all of that; an old link can take two steps. */
@@ -161,6 +193,7 @@ export function App() {
       }),
     [],
   )
+  useEffect(() => onLost(leave), [])
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.isComposing || e.keyCode === 229 || e.defaultPrevented) return

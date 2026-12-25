@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react"
 import { Check, ChevronDown, CircleCheck, LogOut, Plus, RotateCcw } from "lucide-react"
 import type { Conversation, TopicDraft } from "@/data/contract"
-import { askDraft, canBring, conversationTitle, dataOf, dropDraft, iRun, isMe, nameOf, nowOf, onForget, openDraft, reopen, takeOut, wrapUp, type State } from "@/data/store"
+import { askDraft, canBring, conversationTitle, dataOf, dropDraft, iRun, isMe, nameOf, nowOf, onForget, onLost, openDraft, reopen, takeOut, wrapUp, type State } from "@/data/store"
 import type { Subject } from "@/chat/subject"
 import { t } from "@/i18n"
 import { toolName } from "@/lib/format"
@@ -170,6 +170,7 @@ const CANNOT = { offline: "Computer offline", outdated: "Needs a newer Imbo", to
 /** Drafts that went into the box once. */
 const used = new Set<string>()
 onForget(() => (kept.clear(), used.clear()))
+onLost(({ ids }) => ids.forEach((id) => kept.delete(id)))
 const TALL = 200
 
 /** What came of it: written by me, or drafted by a session of mine that is in it, and sent by me either way. */
