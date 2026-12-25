@@ -13,7 +13,7 @@
 - `public/.well-known/` 里两个文件让装了 App 的手机点这两类链接直接进 App。
 - 下载页 `/download`：文案在 `src/copy/download.ts`；版本和大小由 `src/config/release.ts` 在构建时从 GitHub 最新发布读，页面写明是哪天的，所以发了新的桌面端、安卓包或命令行以后要重新部署一次官网。首页写明平台的下载键指到 `/download?get=mac|android`，一到就开始下；安卓 App 里的「去下载」也打开 `/download?get=android`（中文加 `/zh`），这个地址和做法要留着。
 - 接入说明 `/docs/jobs`：正文只有 `src/docs/jobs.{en,zh}.md` 两份，网页和给 agent 读的 `/docs/jobs.md` 都从它出。中英标题一一对应，中文的锚点用英文的；连着的 sh、js、python 三块在网页上合成一组。改了代码要真跑一遍：`scripts/try-docs.py`。改了内容把开头的 `updated` 换成当天。
-- `public/_redirects` 把 `/install` 跳到 GitHub 最新 release 的 `install.sh`，安装命令 `curl -fsSL https://imbo.dev/install | sh` 靠它，改页面时保留。
+- `public/_redirects` 把 `/install` 跳到 GitHub 最新 release 的 `install.sh`，安装命令 `curl -fsSL https://imbo.dev/install | sh` 靠它；`/install.ps1` 跳到同一次发布的 `install.ps1`，Windows 的 `irm https://imbo.dev/install.ps1 | iex` 靠它。改页面时都保留。
 
 部署在 Cloudflare Pages 项目 `imbo`，发布、回滚、排障见 `docs/DEPLOY.md`（入口 `site/deploy.sh`）。
 

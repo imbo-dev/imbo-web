@@ -24,6 +24,8 @@ for (const [p, type, r] of await all(files, async ([p, type]) => [p, type, await
 }
 const sh = await get("/install"), script = await get("/install", { redirect: "follow" });
 say(sh.is === 302 && script.is === 200 && script.body.startsWith("#!"), "/install 是安装脚本", sh.to);
+const ps = await get("/install.ps1"), windows = await get("/install.ps1", { redirect: "follow" });
+say(ps.is === 302 && windows.is === 200 && windows.body.startsWith("# Imbo installer for Windows"), "/install.ps1 是 Windows 的安装脚本", ps.to);
 // 这两类网址里有码：不能记进访问统计，也不能让别处看到从哪来
 for (const [p, r] of await all(["/i/AbCd1234", "/q/AbCd1234"], async (p) => [p, await get(p)])) { html[p] = r.body; say(r.is === 200 && r.h("referrer-policy") === "no-referrer" && r.h("cache-control").includes("no-transform") && r.h("x-robots-tag").includes("noindex") && !r.body.includes("cloudflareinsights"), `${p} 不留痕迹`, r.is); }
 if (live) {
