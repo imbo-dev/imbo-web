@@ -19,20 +19,25 @@ const at = {
   mac: { href: release.mac ? links.mac : links.latest, file: release.mac && "auto", has: facts(release.mac ?? {}) },
   ios: { href: links.ios, file: null, has: facts(release.ios) },
   android: { href: links.android, file: release.android.bytes ? "auto" : "", has: facts(release.android) },
+  win: { href: links.win, file: "auto", has: facts(release.win ?? {}) },
   web: { href: links.web, file: null, has: [] },
 };
-/** 命令行没有文件可下，键上写着命令。Windows 的那条单独一颗，只给 Windows 看 */
+/** 只给 Windows 看的几颗，写在 template 里。order 是它们和别的怎么排 */
+const win = { only: ["win", "wincli", "web"] as string[], order: release.win ? "win ios android qr web wincli" : "wincli ios android qr mac web" };
+/** 命令行没有文件可下，键上写着命令 */
 const cmds = { wincli: { cmd: installWin, has: facts(release.wincli) }, cli: { cmd: install, has: facts(release.cli) } };
 /** 大键上的字按长短定大小，中文一个字算两个 */
 const long = (name: string) => `--len: ${[...name].reduce((n, x) => n + (x > "\u2e80" ? 2 : 1), 0)}`;
 
 const day = new Intl.DateTimeFormat(lang === "en" ? "en-US" : "zh-CN", { dateStyle: "long" }).format(release.on);
-const notes = { now: [...Object.values(at), ...Object.values(cmds)].some((x) => x.has.length) ? c.now(day) : "", mac: c.mac, android: c.android, intel: c.intel, cli: c.pasted, wincli: c.pastedWin };
+const notes = { now: [...Object.values(at), ...Object.values(cmds)].some((x) => x.has.length) ? c.now(day) : "", mac: c.mac, android: c.android, win: c.win, intel: c.intel, cli: c.pasted, wincli: c.pastedWin };
 const more = [[c.all, `${links.github}/releases`], [c.sums, `${links.latest}/download/checksums.txt`], [c.web, links.web]];
 
 /** 后两步的图是真桌面端的截图：2480×1520 的原图，从左上角裁 1080×840。换图只换同名文件 */
 const files = import.meta.glob<string>("../assets/download/*", { eager: true, query: "?url", import: "default" });
 const pic = (name: string) => files[`../assets/download/${name}`];
+/** 有 Windows 桌面端的时候，写给 Mac 的字和图在 Windows 上收起来 */
+const mac = release.win ? "is-mac" : undefined;
 const shots = [{ ...s.sign, id: `step-sign-in-${lang}` }, { ...s.tools, id: `step-tools-${lang}` }];
 ---
 <Page t={t} title={c.tab} share={c.share} description={c.description} path={c.path} alternates={{ en: download.en.path, zh: download.zh.path }} jsonld={jsonld(t, { title: c.tab, description: c.description, path: c.path })} bare noGet>
@@ -44,27 +49,27 @@ const shots = [{ ...s.sign, id: `step-sign-in-${lang}` }, { ...s.tools, id: `ste
       <div class="dl-b">
         <div class="dl-y"><canvas aria-hidden="true"></canvas>{(["white", "ink"] as const).map((k) => <span class="slot-h" data-head={k}><Duo kind={k} eager /></span>)}</div>
         <div class="dl-d">
-          <ul class="dl-k" role="list" aria-label={c.list} data-caps>
-            {(["mac", "ios", "android", "web"] as const).map((id) => { const x = c.caps[id], { href, file, has } = at[id], li = (
-              <li data-cap={id} style={long(x.name)}><a class="dl-c state-layer focus-ring" href={href} data-file={file}>
+          <ul class="dl-k" role="list" aria-label={c.list} data-caps data-win={win.order}>
+            {(["mac", "ios", "android", ...(release.win ? ["win" as const] : []), "web"] as const).map((id) => { const x = c.caps[id], { href, file, has } = at[id], li = (
+              <li data-cap={id} style={long(x.name)}><a class="dl-c state-layer focus-ring" href={href} data-file={file} data-arm={id === "win" ? links.winArm : undefined}>
                 <b class="dl-t"><span class="sr">{x.sr} </span>{x.name}</b>
-                <span class="dl-q"><T s={x.need} /></span>{has.length > 0 && <span class="dl-v">{has.map((x, i) => <>{i > 0 && " "}<span>{x}</span></>)}</span>}
+                <span class="dl-q">{x.about && <span class="dl-z"><T s={x.about} /></span>}<T s={x.need} /></span>{has.length > 0 && <span class="dl-v">{has.map((x, i) => <>{i > 0 && " "}<span>{x}</span></>)}</span>}
                 <span class:list={["dl-g", { "is-down": file !== null }]} aria-hidden="true"><b>{x.go}</b><Icon name={file !== null ? "arrow-up" : "arrow-right"} /></span>
-              </a></li>); return id === "web" ? <template>{li}</template> : li; })}
+              </a></li>); return win.only.includes(id) ? <template>{li}</template> : li; })}
             <li data-cap="qr"><div class="dl-r"><img src={pic(`qr-${lang}.svg`)} alt={c.qr} width="33" height="33" /><p>{c.scan}</p></div></li>
             {(["wincli", "cli"] as const).map((id) => { const x = c.caps[id], { cmd, has } = cmds[id], li = (
               <li data-cap={id} style={long(x.name)}><div class="dl-c state-layer focus-ring is-field">
                 <b class="dl-t">{x.name}</b><code class="dl-m" id={`dl-m-${id}`}>{cmd}</code>
                 <span class="dl-q">{x.about && <span class="dl-z"><T s={x.about} /></span>}<T s={x.need} /></span>{has.length > 0 && <span class="dl-v">{has.map((v, i) => <>{i > 0 && " "}<span>{v}</span></>)}</span>}
                 <button class="dl-g" type="button" data-copy={cmd} data-done={t.get.copied} aria-describedby={`dl-m-${id}`}><span>{x.go}</span><i class="cmd-i"><Icon name="copy" /><Icon name="check" /></i></button>
-              </div></li>); return id === "wincli" ? <template>{li}</template> : li; })}
+              </div></li>); return win.only.includes(id) ? <template>{li}</template> : li; })}
           </ul>
-          {/* 来的是哪种设备，它那颗排第一。画第一笔之前就排好，键盘和读屏走的也是这个顺序。写在 template 里的两颗只给 Windows；以后有了桌面端，它叫 win、排第一，wincli 挪到最后 */}
+          {/* 来的是哪种设备，它那颗排第一。画第一笔之前就排好，键盘和读屏走的也是这个顺序 */}
           <script is:inline>
             (() => {
-              const order = { linux: "cli ios android qr mac", win: "wincli ios android qr mac web", ios: "ios android mac cli", android: "android ios mac cli" }[document.documentElement.dataset.os];
+              const ul = document.querySelector("[data-caps]"), order = { linux: "cli ios android qr mac", win: ul.dataset.win, ios: "ios android mac cli", android: "android ios mac cli" }[document.documentElement.dataset.os];
               if (!order) return;
-              const ul = document.querySelector("[data-caps]"), extra = [...ul.querySelectorAll("template")].map((x) => x.content.firstElementChild);
+              const extra = [...ul.querySelectorAll("template")].map((x) => x.content.firstElementChild);
               ul.replaceChildren(...order.split(" ").map((id) => ul.querySelector(`[data-cap="${id}"]`) ?? extra.find((li) => li.dataset.cap === id)));
             })();
           </script>
@@ -82,8 +87,17 @@ const shots = [{ ...s.sign, id: `step-sign-in-${lang}` }, { ...s.tools, id: `ste
         <h2 class="h-s"><Title lines={s.title} /></h2>
         <ol role="list">
           <li>
-            <h3>{s.open.name}</h3><p><T s={s.open.text} /></p>
-            <figure class="dl-f" data-drag>
+            <h3>{s.open.name}</h3><p class={mac}><T s={s.open.text} /></p>{release.win && <><p data-for="win"><T s={s.win.open} /><span class="dl-sm"><T s={s.win.smart} /></span></p>
+            <figure class="dl-f" data-for="win">
+              <svg viewBox="10 0 540 420" role="img" aria-label={s.win.alt}>
+                {[[52, 48], [178, 142]].map(([x, y], i) => <g class="dl-bl" transform={`translate(${x} ${y})`}>
+                  <rect width="330" height="226" rx="6" /><text x="22" y="42">{s.win.title}</text><path d="M22 66h270M22 82h196" />
+                  {i === 0 ? <text class="dl-on" x="22" y="118">{s.win.more}</text> : <><rect class="dl-bt" x="24" y="170" width="136" height="36" /><text class="dl-bx" x="92" y="194">{s.win.run}</text><rect class="dl-bt" x="172" y="170" width="136" height="36" /><text class="dl-bx" x="240" y="194">{s.win.stop}</text></>}
+                  <path class="dl-ptr" transform={i ? "translate(-292 38)" : "translate(-331 -42)"} d="M432 156v34l8-7 5 12 6-3-5-11h11z" />
+                </g>)}
+              </svg>
+            </figure></>}
+            <figure class:list={["dl-f", mac]} data-drag>
               <svg viewBox="10 0 540 420" role="img" aria-label={s.open.alt}>
                 <defs>
                   <linearGradient id="dl-1" x2="0" y2="1"><stop stop-color="#5c8fff" /><stop offset="1" stop-color="#2a62fb" /></linearGradient>
@@ -100,7 +114,7 @@ const shots = [{ ...s.sign, id: `step-sign-in-${lang}` }, { ...s.tools, id: `ste
           </li>
           {shots.map(({ name, text, alt, id }) => (
             <li>
-              <h3>{name}</h3><p><T s={text} /></p>
+              <h3>{name}</h3>{release.win && text === s.tools.text ? <><p class={mac}><T s={text} /></p><p data-for="win"><T s={s.win.tools} /></p></> : <p><T s={text} /></p>}
               <figure class="dl-f"><picture><source media="(prefers-color-scheme: dark)" srcset={pic(`${id}-dark.avif`)} type="image/avif" /><source media="(prefers-color-scheme: dark)" srcset={pic(`${id}-dark.webp`)} /><source srcset={pic(`${id}.avif`)} type="image/avif" /><img src={pic(`${id}.webp`)} width="1480" height="1150" alt={alt} loading="lazy" decoding="async" /></picture></figure>
             </li>))}
         </ol>
@@ -186,6 +200,7 @@ const shots = [{ ...s.sign, id: `step-sign-in-${lang}` }, { ...s.tools, id: `ste
   .dl-f { position: relative; height: min(25vw, 480px); border-radius: clamp(18px, 1.7vw, 30px); background: var(--bg); overflow: clip; }
   .dl-f picture { position: absolute; left: 7%; top: 10%; width: 102%; } .dl-f img { width: 100%; height: auto; border-radius: 12px 0 0; box-shadow: 0 0 0 1px var(--semantic-color-border-subtle), 0 26px 50px -18px #00000047; }
   .dl-f svg { width: 100%; height: 100%; } .dl-f text { font-size: 21px; font-weight: 500; text-anchor: middle; fill: var(--fg2); } .dl-from { fill: none; stroke: var(--fg3); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; opacity: .6; } .dl-ptr { fill: #161618; stroke: #fff; stroke-width: 2.4; stroke-linejoin: round; paint-order: stroke; }
+  [data-os="win"] .is-mac { display: none; } .dl-sm { display: block; margin-top: .5em; } .dl-bl > rect:first-child { fill: #0063b1; stroke: #ffffff59; } .dl-bl > path:not([class]) { stroke: #ffffff80; stroke-width: 5; stroke-linecap: round; } .dl-f .dl-bl text { font-size: 21px; font-weight: 400; text-anchor: start; fill: #fff; } .dl-f .dl-bl .dl-on { font-size: 18px; text-decoration: underline; } .dl-bt { fill: #fff; } .dl-f .dl-bl .dl-bx { font-size: 17px; font-weight: 600; text-anchor: middle; fill: #111; }
   /* 看到了才拖，只拖一次。横着和竖着分开走，合起来是一条弧 */
   [data-play] :is(.dl-x, .dl-up) { animation: dl-x 1.15s .25s var(--move) backwards paused; } [data-play] .dl-up { animation-name: dl-up; animation-timing-function: ease-in-out; } [data-play] .is-on :is(.dl-x, .dl-up) { animation-play-state: running; } @keyframes dl-x { from { transform: translateX(-288px); } } @keyframes dl-up { from { transform: translateY(84px); } 62% { transform: translateY(-30px); } }
 
@@ -193,7 +208,7 @@ const shots = [{ ...s.sign, id: `step-sign-in-${lang}` }, { ...s.tools, id: `ste
   /* 横着放不下六格：大键占一排，下面三格一排 */
   @media (max-width: 1000px) {
     .dl-a { --r: 10vw; } :lang(zh) .dl .h { font-size: 9vw; } .dl-b { margin-top: calc(var(--r) * .72); }
-    .dl-k { grid-template-rows: none; min-height: 0; } .dl-k > li { grid-column: span 4; min-height: 176px; } .dl-k > li:first-child { grid-column: 1 / -1; grid-row: auto; min-height: 236px; } .dl-k > [data-cap="wincli"] .dl-c { row-gap: 14px; } .dl-k > li:last-child { grid-column: 1 / -1; min-height: 150px; } [data-os="win"] .dl-k > li:last-child { grid-column: span 8; } :is([data-os="ios"], [data-os="android"]) .dl-k > li:is(:nth-child(2), :nth-child(3)) { grid-column: span 6; }
+    .dl-k { grid-template-rows: none; min-height: 0; } .dl-k > li { grid-column: span 4; min-height: 176px; } .dl-k > li:first-child { grid-column: 1 / -1; grid-row: auto; min-height: 236px; } .dl-k > li:first-child:is([data-cap="win"], [data-cap="wincli"]) .dl-c { row-gap: 14px; } .dl-k > li:last-child { grid-column: 1 / -1; min-height: 150px; } [data-os="win"] .dl-k > li:last-child { grid-column: span 8; } :is([data-os="ios"], [data-os="android"]) .dl-k > li:is(:nth-child(2), :nth-child(3)) { grid-column: span 6; }
     /* 空着的那几行归到下面的留白里 */
     .dl-s { flex-direction: column-reverse; justify-content: start; } .dl-o { min-height: 3em; padding: 0; }
     .dl-w ol { padding-bottom: calc(var(--step) * 2); } .dl-w .dl-e { place-self: start; width: auto; min-height: 0; } .dl-f text { font-size: 31px; }

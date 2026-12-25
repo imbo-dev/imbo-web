@@ -1,6 +1,6 @@
 ---
 /** 下载键：按访客的系统只露一个，没有脚本时露 Mac 版。
-    写明平台的大键去下载页，带着 ?get= 一到就开始下，那边接着教怎么装；苹果手机直接去商店，Linux 复制命令，Windows 去下载页复制它那条命令。
+    写明平台的大键去下载页，带着 ?get= 一到就开始下，那边接着教怎么装；苹果手机直接去商店，Linux 复制命令，Windows 也去下载页，有桌面端就开始下，没有就在那边复制命令。
     small 是顶栏里那一颗，没写平台，去下载页看全部 */
 import Icon from "./Icon.astro";
 import { install, links } from "../config/links";
@@ -13,6 +13,6 @@ const cls = ["key state-layer focus-ring", small ? "is-sm" : "is-lg", plain && "
   <a class:list={cls} data-for="mac" href={`${page}?get=mac`}>{t.get.mac}</a>
   <a class:list={cls} data-for="ios" href={links.ios}>{t.get.ios}</a>
   <a class:list={cls} data-for="android" href={`${page}?get=android`}>{t.get.android}</a>
-  <a class:list={cls} data-for="win" href={page}>{t.get.win}</a>
+  <a class:list={cls} data-for="win" href={`${page}?get=win`}>{t.get.win}</a>
   <button class:list={cls} type="button" data-for="linux" data-copy={install} data-done={t.get.copied}><Icon name="copy" size={18} /><span>{t.get.copy}</span></button>
 </>}
