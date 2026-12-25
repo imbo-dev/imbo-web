@@ -25,7 +25,7 @@ export const minMac = "macOS\u00a012";
 /** 手机最低的系统版本，照 App 仓库的 ios/Podfile 和 android/build.gradle 写。安卓包只有 64 位的 */
 export const minIos = "iOS\u00a016.4", minAndroid = "Android\u00a09";
 
-/** 占位：隐私政策和服务条款页首的日期，写 2.0 上线那天 */
-export const lawDate = "December 23, 2026";
+/** 隐私政策和服务条款页首的日期，写 2.0 上线那天 */
+export const lawDate = "December 25, 2026";
 
 export const install = "curl -fsSL https://imbo.dev/install | sh";
