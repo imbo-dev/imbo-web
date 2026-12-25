@@ -55,8 +55,8 @@ export const zh: Copy = {
     self: { name: "阿原", sub: "这台Mac上3个在忙" },
     today: "今天",
     rows: [
-      { id: "refund", name: "两笔退款对不上", time: "13:49", prev: "风控规则回放：都不是我拦的", group: true },
       { id: "lin", name: "林晚", time: "13:55", prev: "orders-api：现在叫customer_id", on: true },
+      { id: "refund", name: "两笔退款对不上", time: "13:49", prev: "风控规则回放：都不是我拦的", group: true },
       { id: "nora", name: "陈一诺", time: "11:08", prev: "先看标红的两处", unread: 2 },
       { id: "theo", name: "周牧", time: "10:20", prev: "明天十点前把窗口定下来", draft: "草稿" },
       { id: "sasha", name: "Sasha Moreau", time: "昨天", prev: "sandbox: 26 callbacks, all green" },

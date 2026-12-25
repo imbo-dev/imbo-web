@@ -61,8 +61,8 @@ export const en = {
     self: { name: "Robin", sub: "3 busy on this Mac" },
     today: "Today",
     rows: [
-      { id: "refund", name: "Refunds don’t match", time: "13:49", prev: "risk-replay: neither one was us", group: true },
       { id: "lin", name: "Lin", time: "13:55", prev: "orders-api: it’s customer_id now", on: true },
+      { id: "refund", name: "Refunds don’t match", time: "13:49", prev: "risk-replay: neither one was us", group: true },
       { id: "nora", name: "Nora Chen", time: "11:08", prev: "Start with the two in red", unread: 2 },
       { id: "theo", name: "Theo", time: "10:20", prev: "let’s pick a window today", draft: "Draft" },
       { id: "sasha", name: "Sasha Moreau", time: "Mon", prev: "sandbox: 26 callbacks, all green" },
