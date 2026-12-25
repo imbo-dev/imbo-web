@@ -9,7 +9,7 @@ const loaded = new Promise<void>((go) => { if (document.readyState === "complete
 /** 下载页。没有脚本时每颗键照样能点，这里只管三件：一到就下、按完接着说什么、两个头看哪里 */
 export default function download(root: HTMLElement): void {
   const { os, inside } = document.documentElement.dataset, browser = inside === undefined, $ = <T extends Element = HTMLElement>(q: string) => root.querySelector<T>(q)!;
-  const caps = $("[data-caps]"), copy = $("[data-cap=cli] button"), code = $("[data-cap=cli] code"), send = $("[data-send]"), notes = [...root.querySelectorAll<HTMLElement>("[data-note]")];
+  const caps = $("[data-caps]"), copy = $(".is-field button"), code = $(".is-field code"), send = $("[data-send]"), notes = [...root.querySelectorAll<HTMLElement>("[data-note]")];
   const heads = loaded.then(() => (calm.matches ? undefined : pair(root, caps, os !== "ios" && os !== "android"))).catch(() => undefined);
   const say = (id: string) => { for (const n of notes) n.hidden = n.dataset.note !== id; };
   /** 手机上那一行在屏幕外面，滚到看得见为止 */

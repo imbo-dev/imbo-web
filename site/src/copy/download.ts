@@ -1,9 +1,9 @@
-import { minAndroid, minIos, minMac } from "../config/links";
+import { minAndroid, minIos, minMac, minWin } from "../config/links";
 import { en as home } from "./en";
 import { zh as homeZh } from "./zh";
 
-/** 一颗键：大字、要求、右上角那个动作。sr 只念给读屏听，接在大字前面 */
-export interface Cap { name: string; need: string; go: string; sr: string }
+/** 一颗键：大字、要求、右上角那个动作。sr 只念给读屏听，接在大字前面；about 是要求上面多说的几句 */
+export interface Cap { name: string; need: string; go: string; sr: string; about?: string }
 
 const en = {
   path: "/download",
@@ -21,8 +21,9 @@ const en = {
     ios: { name: "iPhone", need: `${minIos} or later`, go: "Get", sr: "Get Imbo for" },
     android: { name: "Android", need: `${minAndroid} or later, 64-bit`, go: "Download", sr: "Download Imbo for" },
     cli: { name: "Command line", need: "Any Mac, Intel included. Linux and servers too.", go: "Copy", sr: "" },
-    web: { name: "Web app", need: home.get.noWin, go: "Open", sr: "Open the" },
-  } as Record<"mac" | "ios" | "android" | "cli" | "web", Cap>,
+    wincli: { name: "Command line (Windows preview)", about: home.get.needWin, need: `Runs in PowerShell on ${minWin} or later, arm64 and x86_64`, go: "Copy", sr: "" },
+    web: { name: "Web app", need: "Runs in any browser", go: "Open", sr: "Open the" },
+  } as Record<"mac" | "ios" | "android" | "cli" | "wincli" | "web", Cap>,
   scan: "Scan with your phone", qr: "QR code for imbo.dev/download",
 
   /** 键盘下面那一行，一次露一句 */
@@ -30,6 +31,7 @@ const en = {
   mac: "Downloading. Nothing after a few seconds? Press the key again. What to do next is right below.",
   android: "Downloading. Nothing after a few seconds? Press the key again. Open the file once it’s here. If Android won’t install it, turn on “Allow from this source” for your browser.",
   pasted: "Copied. Paste it into a terminal and press Return. It goes on to sign you in and connect your tools.",
+  pastedWin: "Copied. Paste it into PowerShell and press Enter. It goes on to sign you in and connect your tools.",
   intel: "This Mac has an Intel chip and the Mac app needs Apple silicon. The command line runs here.",
   all: "All versions", sums: "Command line checksums", web: "Web app",
   desk: "Your sessions run on your computer, so put Imbo there too.",
@@ -64,7 +66,8 @@ const zh: typeof en = {
     ios: { name: "iPhone", need: `${minIos}或更高版本`, go: "下载", sr: "下载Imbo：" },
     android: { name: "安卓", need: `${minAndroid}或更高版本，64位`, go: "下载", sr: "下载Imbo：" },
     cli: { name: "命令行", need: "Mac（Intel的也行）、Linux和服务器", go: "复制", sr: "" },
-    web: { name: "网页版", need: homeZh.get.noWin, go: "打开", sr: "打开" },
+    wincli: { name: "命令行（Windows试用版）", about: homeZh.get.needWin, need: `在PowerShell里运行。${minWin}或更高版本，arm64和x86_64`, go: "复制", sr: "" },
+    web: { name: "网页版", need: "在浏览器里就能用", go: "打开", sr: "打开" },
   },
   scan: "用手机相机扫", qr: "imbo.dev/zh/download的二维码",
 
@@ -72,6 +75,7 @@ const zh: typeof en = {
   mac: "在下载了。过几秒没动静就再按一次，下完怎么装写在下面。",
   android: "在下载了，过几秒没动静就再按一次。下完点开它，系统不让装的话，给浏览器打开「允许来自此来源的应用」。",
   pasted: "复制好了。粘贴到终端里按回车，它会接着带你登录、接工具。",
+  pastedWin: "复制好了。粘贴到PowerShell里按回车，它会接着带你登录、接工具。",
   intel: "这台Mac是Intel芯片，桌面端要Apple芯片才能装。命令行在这台上能用。",
   all: "全部版本", sums: "命令行的校验和", web: "网页版",
   desk: "会话在电脑上跑，电脑上也要装。",

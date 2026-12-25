@@ -24,8 +24,12 @@ export const links = {
 export const minMac = "macOS\u00a012";
 /** 手机最低的系统版本，照 App 仓库的 ios/Podfile 和 android/build.gradle 写。安卓包只有 64 位的 */
 export const minIos = "iOS\u00a016.4", minAndroid = "Android\u00a09";
+/** Windows 上只有命令行，下限照 Claude Code 的要求写 */
+export const minWin = "Windows\u00a010\u00a01809";
 
 /** 隐私政策和服务条款页首的日期，写 2.0 上线那天 */
 export const lawDate = "December 25, 2026";
 
 export const install = "curl -fsSL https://imbo.dev/install | sh";
+/** 在 PowerShell 里跑 */
+export const installWin = "irm https://imbo.dev/install.ps1 | iex";

@@ -7,12 +7,12 @@ import Icon from "../components/Icon.astro";
 import T from "../components/T.astro";
 import Title from "../components/Title.astro";
 import { download as jsonld } from "../config/jsonld";
-import { install, links } from "../config/links";
+import { install, installWin, links } from "../config/links";
 import { facts, release } from "../config/release";
 import { download } from "../copy/download";
 import type { Copy } from "../copy/en";
 interface Props { t: Copy }
-const { t } = Astro.props, lang = t.lang === "en" ? "en" : "zh", c = download[lang], s = c.steps, cli = c.caps.cli, cliHas = facts(release.cli), url = `https://imbo.dev${c.path}`;
+const { t } = Astro.props, lang = t.lang === "en" ? "en" : "zh", c = download[lang], s = c.steps, url = `https://imbo.dev${c.path}`;
 
 /** file 有值的按一下就直接下来；auto 是构建那天真见过这个包，带着 ?get= 来的就自动下。桌面端还没有包的时候那颗键去发布页 */
 const at = {
@@ -21,11 +21,13 @@ const at = {
   android: { href: links.android, file: release.android.bytes ? "auto" : "", has: facts(release.android) },
   web: { href: links.web, file: null, has: [] },
 };
+/** 命令行没有文件可下，键上写着命令。Windows 的那条单独一颗，只给 Windows 看 */
+const cmds = { wincli: { cmd: installWin, has: facts(release.wincli) }, cli: { cmd: install, has: facts(release.cli) } };
 /** 大键上的字按长短定大小，中文一个字算两个 */
 const long = (name: string) => `--len: ${[...name].reduce((n, x) => n + (x > "\u2e80" ? 2 : 1), 0)}`;
 
 const day = new Intl.DateTimeFormat(lang === "en" ? "en-US" : "zh-CN", { dateStyle: "long" }).format(release.on);
-const notes = { now: [...Object.values(at).map((x) => x.has), cliHas].some((x) => x.length) ? c.now(day) : "", mac: c.mac, android: c.android, intel: c.intel, cli: c.pasted };
+const notes = { now: [...Object.values(at), ...Object.values(cmds)].some((x) => x.has.length) ? c.now(day) : "", mac: c.mac, android: c.android, intel: c.intel, cli: c.pasted, wincli: c.pastedWin };
 const more = [[c.all, `${links.github}/releases`], [c.sums, `${links.latest}/download/checksums.txt`], [c.web, links.web]];
 
 /** 后两步的图是真桌面端的截图：2480×1520 的原图，从左上角裁 1080×840。换图只换同名文件 */
@@ -50,19 +52,20 @@ const shots = [{ ...s.sign, id: `step-sign-in-${lang}` }, { ...s.tools, id: `ste
                 <span class:list={["dl-g", { "is-down": file !== null }]} aria-hidden="true"><b>{x.go}</b><Icon name={file !== null ? "arrow-up" : "arrow-right"} /></span>
               </a></li>); return id === "web" ? <template>{li}</template> : li; })}
             <li data-cap="qr"><div class="dl-r"><img src={pic(`qr-${lang}.svg`)} alt={c.qr} width="33" height="33" /><p>{c.scan}</p></div></li>
-            <li data-cap="cli" style={long(cli.name)}><div class="dl-c state-layer focus-ring is-field">
-              <b class="dl-t">{cli.name}</b><code class="dl-m" id="dl-m">{install}</code>
-              <span class="dl-q"><T s={cli.need} /></span>{cliHas.length > 0 && <span class="dl-v">{cliHas.map((x, i) => <>{i > 0 && " "}<span>{x}</span></>)}</span>}
-              <button class="dl-g" type="button" data-copy={install} data-done={t.get.copied} aria-describedby="dl-m"><span>{cli.go}</span><i class="cmd-i"><Icon name="copy" /><Icon name="check" /></i></button>
-            </div></li>
+            {(["wincli", "cli"] as const).map((id) => { const x = c.caps[id], { cmd, has } = cmds[id], li = (
+              <li data-cap={id} style={long(x.name)}><div class="dl-c state-layer focus-ring is-field">
+                <b class="dl-t">{x.name}</b><code class="dl-m" id={`dl-m-${id}`}>{cmd}</code>
+                <span class="dl-q">{x.about && <span class="dl-z"><T s={x.about} /></span>}<T s={x.need} /></span>{has.length > 0 && <span class="dl-v">{has.map((v, i) => <>{i > 0 && " "}<span>{v}</span></>)}</span>}
+                <button class="dl-g" type="button" data-copy={cmd} data-done={t.get.copied} aria-describedby={`dl-m-${id}`}><span>{x.go}</span><i class="cmd-i"><Icon name="copy" /><Icon name="check" /></i></button>
+              </div></li>); return id === "wincli" ? <template>{li}</template> : li; })}
           </ul>
-          {/* 来的是哪种设备，它那颗排第一。画第一笔之前就排好，键盘和读屏走的也是这个顺序。网页版只给 Windows */}
+          {/* 来的是哪种设备，它那颗排第一。画第一笔之前就排好，键盘和读屏走的也是这个顺序。写在 template 里的两颗只给 Windows；以后有了桌面端，它叫 win、排第一，wincli 挪到最后 */}
           <script is:inline>
             (() => {
-              const order = { linux: "cli ios android qr mac", win: "web ios android qr mac cli", ios: "ios android mac cli", android: "android ios mac cli" }[document.documentElement.dataset.os];
+              const order = { linux: "cli ios android qr mac", win: "wincli ios android qr mac web", ios: "ios android mac cli", android: "android ios mac cli" }[document.documentElement.dataset.os];
               if (!order) return;
-              const ul = document.querySelector("[data-caps]"), web = ul.querySelector("template").content.firstElementChild;
-              ul.replaceChildren(...order.split(" ").map((id) => ul.querySelector(`[data-cap="${id}"]`) ?? web));
+              const ul = document.querySelector("[data-caps]"), extra = [...ul.querySelectorAll("template")].map((x) => x.content.firstElementChild);
+              ul.replaceChildren(...order.split(" ").map((id) => ul.querySelector(`[data-cap="${id}"]`) ?? extra.find((li) => li.dataset.cap === id)));
             })();
           </script>
         </div>
@@ -142,6 +145,7 @@ const shots = [{ ...s.sign, id: `step-sign-in-${lang}` }, { ...s.tools, id: `ste
   .dl-t { grid-area: t; font-size: clamp(19px, 1.65vw, 32px); font-weight: 700; line-height: 1.1; letter-spacing: -.025em; white-space: nowrap; } :lang(zh) .dl-t { letter-spacing: 0; }
   .dl-g { grid-area: g; place-self: start end; display: flex; align-items: center; gap: .45em; margin: 0; padding: 0; border: 0; background: none; font: inherit; font-size: clamp(14px, 1.05vw, 20px); font-weight: 600; line-height: 1.6; color: var(--on2); } .dl-g b { display: none; font-weight: inherit; } .dl-g svg { width: 1.35em; height: 1.35em; stroke-width: 2; } .dl-g.is-down svg { rotate: 180deg; }
   .dl-q, .dl-v { font-size: clamp(13px, .95vw, 17px); line-height: 1.4; color: var(--on2); } .dl-q { grid-area: q; align-self: end; text-wrap: balance; } .dl-v { grid-area: v; align-self: end; display: flex; gap: .8em; font-variant-numeric: tabular-nums; }
+  .dl-z { display: block; margin-bottom: .5em; text-wrap: pretty; }
   .dl-m { grid-area: m; place-self: center start; position: relative; z-index: 1; font: 500 max(12px, min(3.5cqw, 22px))/1.5 var(--code); overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; cursor: text; }
   /* 占一整排的那颗宽，要求和版本分在两头 */
   .dl-k > li:last-child .dl-c { grid-template: "t g" auto "m m" minmax(0, 1fr) "q v" auto / minmax(0, 1fr) auto; }
@@ -189,7 +193,7 @@ const shots = [{ ...s.sign, id: `step-sign-in-${lang}` }, { ...s.tools, id: `ste
   /* 横着放不下六格：大键占一排，下面三格一排 */
   @media (max-width: 1000px) {
     .dl-a { --r: 10vw; } :lang(zh) .dl .h { font-size: 9vw; } .dl-b { margin-top: calc(var(--r) * .72); }
-    .dl-k { grid-template-rows: none; min-height: 0; } .dl-k > li { grid-column: span 4; min-height: 176px; } .dl-k > li:first-child { grid-column: 1 / -1; grid-row: auto; min-height: 236px; } .dl-k > li:last-child { grid-column: 1 / -1; min-height: 150px; } [data-os="win"] .dl-k > li:last-child { grid-column: span 8; } :is([data-os="ios"], [data-os="android"]) .dl-k > li:is(:nth-child(2), :nth-child(3)) { grid-column: span 6; }
+    .dl-k { grid-template-rows: none; min-height: 0; } .dl-k > li { grid-column: span 4; min-height: 176px; } .dl-k > li:first-child { grid-column: 1 / -1; grid-row: auto; min-height: 236px; } .dl-k > [data-cap="wincli"] .dl-c { row-gap: 14px; } .dl-k > li:last-child { grid-column: 1 / -1; min-height: 150px; } [data-os="win"] .dl-k > li:last-child { grid-column: span 8; } :is([data-os="ios"], [data-os="android"]) .dl-k > li:is(:nth-child(2), :nth-child(3)) { grid-column: span 6; }
     /* 空着的那几行归到下面的留白里 */
     .dl-s { flex-direction: column-reverse; justify-content: start; } .dl-o { min-height: 3em; padding: 0; }
     .dl-w ol { padding-bottom: calc(var(--step) * 2); } .dl-w .dl-e { place-self: start; width: auto; min-height: 0; } .dl-f text { font-size: 31px; }

@@ -10,16 +10,16 @@ const ask = (url: string, init?: RequestInit) => fetch(url, { ...init, signal: A
 const json = <T>(url: string): Promise<T | null> => ask(url).then((r) => r?.json() ?? null).catch(() => null);
 const size = async (file: string) => Number((await ask(`${from}/${file}`, { method: "HEAD" }))?.headers.get("content-length")) || undefined;
 
-const [version, desk, droid, zip, apk, mac, linux, store] = await Promise.all([
+const [version, desk, droid, zip, apk, mac, linux, winArm, winX64, store] = await Promise.all([
   ask(`${from}/version`).then((r) => r?.text()).catch(() => undefined),
   json<{ version: string; builds: Record<string, { size: number }> }>(`${from}/desktop.json`), json<{ version: string; size: number }>(`${from}/android.json`),
-  size("Imbo-macos-aarch64.zip"), size("Imbo-android.apk"), size("imbo-macos-aarch64.tar.gz"), size("imbo-linux-x86_64.tar.gz"),
+  size("Imbo-macos-aarch64.zip"), size("Imbo-android.apk"), size("imbo-macos-aarch64.tar.gz"), size("imbo-linux-x86_64.tar.gz"), size("imbo-windows-aarch64.tar.gz"), size("imbo-windows-x86_64.tar.gz"),
   json<{ results: { version: string; fileSizeBytes: string }[] }>("https://itunes.apple.com/lookup?bundleId=dev.imbo.app"),
 ]);
-const app = store?.results[0];
+const app = store?.results[0], cli = version?.trim().replace(/^v/, "") || undefined;
 
 // 部署的人在终端里看得见：少了哪样，页面上就不写哪样
-const lack = [!version && "命令行的版本", !zip && "桌面端的包", !apk ? "安卓包" : !droid && "安卓的版本"].filter(Boolean);
+const lack = [!version && "命令行的版本", !zip && "桌面端的包", !apk ? "安卓包" : !droid && "安卓的版本", !(winArm && winX64) && "Windows 的命令行"].filter(Boolean);
 if (lack.length) console.warn(`下载页：${from} 里没读到${lack.join("、")}`);
 
 export const release = {
@@ -29,7 +29,8 @@ export const release = {
   mac: zip ? ({ bytes: zip, version: desk?.builds["macos-aarch64"]?.size === zip ? desk.version : undefined } as Build) : null,
   ios: (app ? { version: app.version, bytes: Number(app.fileSizeBytes) } : {}) as Build,
   android: { bytes: apk, version: droid && droid.size === apk ? droid.version : undefined } as Build,
-  cli: { version: version?.trim().replace(/^v/, "") || undefined, bytes: Math.max(mac ?? 0, linux ?? 0) || undefined } as Build,
+  cli: { version: cli, bytes: Math.max(mac ?? 0, linux ?? 0) || undefined } as Build,
+  wincli: (winArm && winX64 ? { version: cli, bytes: Math.max(winArm, winX64) } : {}) as Build,
 };
 
 /** 和访达里看到的一样，按 1000 进位 */
