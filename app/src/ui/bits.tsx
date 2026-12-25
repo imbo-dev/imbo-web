@@ -227,17 +227,28 @@ export const Edges = ({ is }: { is: "" | "is-dim" | "is-view" | "is-look" }) => 
   </>
 )
 
-/** A frame whose content changed grows from its old height to the new one: that of the last thing in it. While something in it is still growing by itself, it goes along. */
+/** Something in it, or it itself, grows or folds of its own accord. */
+const growing = (el: Element) => el.getAnimations({ subtree: true }).some((x) => x.id === "h" || x.id === "grow" || (x instanceof CSSTransition && x.transitionProperty === "grid-template-rows"))
+/**
+ * A frame whose content changed grows from its old height to the new one: that of the last thing in it. Changed again on its
+ * way, it goes on from how high it is by then. While something in it is growing by itself, it goes along.
+ */
 export function useHeight(ref: RefObject<HTMLElement | null>, also?: Keyframe) {
   const was = useRef(0)
   useLayoutEffect(() => {
     const el = ref.current
     if (!el) return
     const watch = new ResizeObserver(() => {
+      const own = el.getAnimations().find((x) => x.id === "h"), way = own?.effect as KeyframeEffect | undefined, keys = way?.getKeyframes()
+      const from = own ? el.offsetHeight : was.current
+      // How high it is without its own way there.
+      way?.setKeyframes([])
       const now = el.offsetHeight
-      if (was.current && Math.abs(was.current - now) > 2 && !calm() && !el.getAnimations({ subtree: true }).some((x) => x.id === "h" || x.id === "grow" || (x instanceof CSSTransition && x.transitionProperty === "grid-template-rows")))
-        el.animate([was.current, now].map((h) => ({ height: `${h}px`, ...also })), { id: "h", duration: 300, easing: "cubic-bezier(.2, .8, .2, 1)" })
+      if (keys && Math.abs(was.current - now) <= 2) return way!.setKeyframes(keys)
+      own?.cancel()
       was.current = now
+      if (from && Math.abs(from - now) > 2 && !calm() && (own || !growing(el)))
+        el.animate([from, now].map((h) => ({ height: `${h}px`, ...also })), { id: "h", duration: 300, easing: "cubic-bezier(.2, .8, .2, 1)" })
     })
     watch.observe(el.lastElementChild ?? el)
     return () => watch.disconnect()

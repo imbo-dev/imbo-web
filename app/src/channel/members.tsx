@@ -140,7 +140,7 @@ export function Members({ s, dev, c }: View & { c: Conversation }) {
             </B>
           )
         }),
-        ...(c.viewers && !v ? [<p key="only" className="mem-none" data-flip="only">{t("Nobody else in the group can see this channel.")}</p>] : []),
+        ...(c.viewers && !v && people.length < g.members.filter((m) => m.active).length ? [<p key="only" className="mem-none" data-flip="only">{t("Nobody else in the group can see this channel.")}</p>] : []),
       ]}
       {!!v && !found.length && !who.length && <p className="mem-none">{t("Nothing named “{word}”.", { word: q.trim() })}</p>}
     </div>

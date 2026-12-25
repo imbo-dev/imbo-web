@@ -498,6 +498,13 @@ async function fetchChannels(group: number, quiet: boolean) {
 }
 const loadChannels = (group: number) => load(channelsKey(group), true)
 export const retryChannels = (group: number) => load(channelsKey(group))
+/** The channels of a group, once they are here. Throws ApiError when they can't be had. */
+export async function channelsOf(group: number) {
+  if (state.channels[group]?.status !== "ready") await poll(channelsKey(group))
+  const l = state.channels[group]
+  if (l?.status === "error") throw l.error
+  return dataOf(l ?? LOADING)?.channels ?? []
+}
 /** What is unread in a group isn't what its channels here say. */
 function moved(g: Group) {
   const { channels, topics } = dataOf(state.channels[g.id] ?? LOADING) ?? { channels: [], topics: [] }
@@ -880,10 +887,10 @@ async function wipe() {
   settled = Math.max(settled ?? 0, from === undefined ? p.next : 0, ...before.values(), ...p.visibility.map((v) => v.before))
   if (settled !== from) keep({ settled })
   if (p.visibility.length) {
-    // Out of one and back in while nobody looked: what was here of it went all the same.
-    const now = new Map(p.visibility.map((v) => [v.conversation, v.visible]))
-    lose(p.visibility.filter((v) => !v.visible).map((v) => v.conversation), (id) => !!now.get(id))
-    regain([...now].filter(([, visible]) => visible).map(([id]) => id))
+    // In the order it happened: the last of one is how it is now. Out and back in while nobody looked, it is only fetched again.
+    const now = [...new Map(p.visibility.map((v) => [v.conversation, v.visible]))]
+    lose(now.filter(([, visible]) => !visible).map(([id]) => id))
+    regain(now.filter(([, visible]) => visible).map(([id]) => id))
   }
   if (!before.size) return
   const gone = (m?: Message) => !!m && m.id < (before.get(m.from.account_id) ?? 0)
@@ -915,14 +922,14 @@ const lostListeners = new Set<(gone: Lost) => void>()
 export const onLost = (l: (gone: Lost) => void) => (lostListeners.add(l), () => void lostListeners.delete(l))
 /**
  * These channels aren't for me any more (RULE-SEEN-004), nor are the topics in them: what this browser has of them goes,
- * with what I was writing there and what hasn't gone out. `back`: I can see it again by now, so nobody is told.
+ * with what I was writing there and what hasn't gone out.
  */
-function lose(ids: number[], back: (id: number) => boolean = () => false) {
+function lose(ids: number[]) {
   if (!ids.length) return
   const gone = new Set(ids)
   const listed = Object.values(state.channels).flatMap((l) => dataOf(l ?? LOADING)?.topics ?? []), asked = Object.values(state.details).flatMap((l) => dataOf(l ?? LOADING) ?? [])
   for (const c of [...listed, ...asked]) if (c.channel !== undefined && gone.has(c.channel)) gone.add(c.id)
-  const chats = [...gone].filter((id) => !back(id)).flatMap((id) => conversationOf(state, id) ?? [])
+  const chats = [...gone].flatMap((id) => conversationOf(state, id) ?? [])
   const inside = (m?: Message) => !!m && gone.has(m.conversation.id)
   // A topic not opened yet hangs in the message it is from.
   const isOf = (key: string) => (key.startsWith("c:") ? gone.has(Number(key.slice(2))) : key.startsWith("t:") && inside(state.roots[Number(key.slice(2))]))
@@ -953,8 +960,7 @@ function lose(ids: number[], back: (id: number) => boolean = () => false) {
     roots: Object.fromEntries(Object.entries(state.roots).filter(([, m]) => !inside(m))),
   })
   for (const key of carry) if (openKeys.has(key)) void loadThread(key, true)
-  const ids_ = new Set([...gone].filter((id) => !back(id)))
-  if (ids_.size) lostListeners.forEach((l) => l({ ids: ids_, chats }))
+  lostListeners.forEach((l) => l({ ids: gone, chats }))
 }
 /** I can see these now, with everything said in them so far: what the page had of them is from before, or that they weren't there. */
 function regain(ids: number[]) {

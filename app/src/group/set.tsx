@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from "react"
 import { Ellipsis, KeyRound, Search, Shield, User, UserMinus, UserPlus } from "lucide-react"
 import { seek } from "@/chat/pick"
-import type { Group } from "@/data/contract"
+import type { Conversation, Group } from "@/data/contract"
 import {
+  channelsOf,
   conversationTitle,
   dataOf,
   dissolveGroup,
@@ -281,7 +282,7 @@ function Row({ s, u, g, m, dev, asks, onAsk }: Props & { m: Folk; asks?: Asked; 
   }
   const admin = m.role === "admin", n = list.length
   // Those an admin sees only for being one: no longer that, they'd be gone from their list.
-  const unpicked = admin ? (dataOf(s.channels[g.id] ?? LOADING)?.channels.filter((c) => c.viewers && !c.viewers.includes(m.id)).length ?? 0) : 0
+  const without = (all: Conversation[] = []) => all.filter((c) => c.viewers && !c.viewers.includes(m.id)).length, unpicked = without(dataOf(s.channels[g.id] ?? LOADING)?.channels)
   const says = admin ? t("{name} is no longer an admin of {group}.", { name: m.name, group: g.name }) : t("{name} is now an admin of {group}.", { name: m.name, group: g.name })
   return (
     <div className="folk" data-flip={`folk:${m.id}`}>
@@ -307,7 +308,12 @@ function Row({ s, u, g, m, dev, asks, onAsk }: Props & { m: Folk; asks?: Asked; 
               <Item
                 icon={icon(Shield)}
                 name={admin ? t("Remove admin") : t("Make admin")}
-                onClick={() => (unpicked ? (clear(), onAsk("admin")) : void attempt(async () => (await setGroupAdmin(g.id, m.id, !admin)) && toast(says, "success")))}
+                onClick={() =>
+                  void attempt(async () => {
+                    if (admin && without(await channelsOf(g.id))) return clear(), onAsk("admin")
+                    if (await setGroupAdmin(g.id, m.id, !admin)) toast(says, "success")
+                  })
+                }
               />
               {ownsIt(s, g) && m.active && <Item icon={icon(KeyRound)} name={t("Make them the owner…")} onClick={() => (clear(), onAsk("give"))} />}
               <Item icon={icon(UserMinus)} name={t("Remove from group…")} red onClick={() => (clear(), onAsk("out"))} />
