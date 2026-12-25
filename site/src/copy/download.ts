@@ -47,7 +47,7 @@ const en = {
     /** Windows 上换掉标题、第一步和第三步：下载完先要过几道警告才装得上。按钮上的字照系统里的写，smart 是「智能应用控制」开着时的情形 */
     win: {
       title: ["Downloaded?", "Three steps."], name: "Install it",
-      open: "The installer isn’t signed yet, so you’ll be stopped three times. In Edge’s downloads, choose “Keep”. On the card that opens, click the small arrow next to “Delete” and choose “Keep anyway”. Then double-click the file, click “More info” in the blue window, and “Run anyway”.",
+      open: "The installer isn’t signed yet, so you’ll be stopped three times. In Edge’s downloads, point at the file, click “…” and choose “Keep”. On the card that opens, click the small arrow next to “Delete” and choose “Keep anyway”. Then double-click the file, click “More info” in the blue window, and “Run anyway”.",
       smart: "If Smart App Control is on in Windows\u00a011, you can’t install Imbo: Windows blocks it, with no button to let it through. The same goes for the command line.",
       tools: "Imbo finds Claude\u00a0Code and Codex on this computer. Connect them, and their sessions show up in the list.",
       alt: "The blue Windows window: first click More info, then Run anyway.", box: "Windows protected your PC", more: "More info", run: "Run anyway", stop: "Don’t run",
@@ -100,7 +100,7 @@ const zh: typeof en = {
     open: { name: "打开", text: "双击解开，把Imbo拖进「应用程序」，再从那里打开。留在「下载」里直接开，它以后自己更新不了。", from: "Imbo", to: "应用程序", alt: "Imbo的图标被拖进「应用程序」文件夹。" },
     win: {
       title: ["下载以后，", "三步。"], name: "安装",
-      open: "安装包还没有签名，会被拦三次。在Edge的下载条上点「保留」；弹出的卡片上，点「删除」旁边的小箭头，选「仍然保留」；再双击打开，出来蓝框，先点「更多信息」，再点「仍要运行」。",
+      open: "安装包还没有签名，会被拦三次。在Edge的下载列表里，鼠标移到它上面，点「…」，选「保留」；弹出的卡片上，点「删除」旁边的小箭头，选「仍然保留」；再双击打开，出来蓝框，先点「更多信息」，再点「仍要运行」。",
       smart: "Windows\u00a011开着「智能应用控制」的话装不了，它没有放行的键。命令行也一样。",
       tools: "它会找到这台电脑上的Claude\u00a0Code和Codex。接上以后，它们的会话就出现在列表里。",
       alt: "Windows的蓝框：先点「更多信息」，再点「仍要运行」。", box: "Windows已保护你的电脑", more: "更多信息", run: "仍要运行", stop: "不运行",
