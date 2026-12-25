@@ -84,14 +84,14 @@ const shots = [{ ...s.sign, id: `step-sign-in-${lang}` }, { ...s.tools, id: `ste
 
     <section class="dl-n">
       <div class="dl-w">
-        <h2 class="h-s"><Title lines={s.title} /></h2>
+        <h2 class:list={["h-s", mac]}><Title lines={s.title} /></h2>{release.win && <h2 class="h-s" data-for="win"><Title lines={s.win.title} /></h2>}
         <ol role="list">
           <li>
-            <h3>{s.open.name}</h3><p class={mac}><T s={s.open.text} /></p>{release.win && <><p data-for="win"><T s={s.win.open} /><span class="dl-sm"><T s={s.win.smart} /></span></p>
+            <h3 class={mac}>{s.open.name}</h3>{release.win && <h3 data-for="win">{s.win.name}</h3>}<p class={mac}><T s={s.open.text} /></p>{release.win && <><p data-for="win"><T s={s.win.open} /><span class="dl-sm"><T s={s.win.smart} /></span></p>
             <figure class="dl-f" data-for="win">
               <svg viewBox="10 0 540 420" role="img" aria-label={s.win.alt}>
                 {[[52, 48], [178, 142]].map(([x, y], i) => <g class="dl-bl" transform={`translate(${x} ${y})`}>
-                  <rect width="330" height="226" rx="6" /><text x="22" y="42">{s.win.title}</text><path d="M22 66h270M22 82h196" />
+                  <rect width="330" height="226" rx="6" /><text x="22" y="42">{s.win.box}</text><path d="M22 66h270M22 82h196" />
                   {i === 0 ? <text class="dl-on" x="22" y="118">{s.win.more}</text> : <><rect class="dl-bt" x="24" y="170" width="136" height="36" /><text class="dl-bx" x="92" y="194">{s.win.run}</text><rect class="dl-bt" x="172" y="170" width="136" height="36" /><text class="dl-bx" x="240" y="194">{s.win.stop}</text></>}
                   <path class="dl-ptr" transform={i ? "translate(-292 38)" : "translate(-331 -42)"} d="M432 156v34l8-7 5 12 6-3-5-11h11z" />
                 </g>)}
@@ -200,7 +200,7 @@ const shots = [{ ...s.sign, id: `step-sign-in-${lang}` }, { ...s.tools, id: `ste
   .dl-f { position: relative; height: min(25vw, 480px); border-radius: clamp(18px, 1.7vw, 30px); background: var(--bg); overflow: clip; }
   .dl-f picture { position: absolute; left: 7%; top: 10%; width: 102%; } .dl-f img { width: 100%; height: auto; border-radius: 12px 0 0; box-shadow: 0 0 0 1px var(--semantic-color-border-subtle), 0 26px 50px -18px #00000047; }
   .dl-f svg { width: 100%; height: 100%; } .dl-f text { font-size: 21px; font-weight: 500; text-anchor: middle; fill: var(--fg2); } .dl-from { fill: none; stroke: var(--fg3); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; opacity: .6; } .dl-ptr { fill: #161618; stroke: #fff; stroke-width: 2.4; stroke-linejoin: round; paint-order: stroke; }
-  [data-os="win"] .is-mac { display: none; } .dl-sm { display: block; margin-top: .5em; } .dl-bl > rect:first-child { fill: #0063b1; stroke: #ffffff59; } .dl-bl > path:not([class]) { stroke: #ffffff80; stroke-width: 5; stroke-linecap: round; } .dl-f .dl-bl text { font-size: 21px; font-weight: 400; text-anchor: start; fill: #fff; } .dl-f .dl-bl .dl-on { font-size: 18px; text-decoration: underline; } .dl-bt { fill: #fff; } .dl-f .dl-bl .dl-bx { font-size: 17px; font-weight: 600; text-anchor: middle; fill: #111; }
+  [data-os="win"] .is-mac { display: none; } [data-os="win"] .dl-w :is(h2, h3)[data-for="win"] { display: block !important; } .dl-sm { display: block; margin-top: .5em; } .dl-bl > rect:first-child { fill: #0063b1; stroke: #ffffff59; } .dl-bl > path:not([class]) { stroke: #ffffff80; stroke-width: 5; stroke-linecap: round; } .dl-f .dl-bl text { font-size: 21px; font-weight: 400; text-anchor: start; fill: #fff; } .dl-f .dl-bl .dl-on { font-size: 18px; text-decoration: underline; } .dl-bt { fill: #fff; } .dl-f .dl-bl .dl-bx { font-size: 17px; font-weight: 600; text-anchor: middle; fill: #111; }
   /* 看到了才拖，只拖一次。横着和竖着分开走，合起来是一条弧 */
   [data-play] :is(.dl-x, .dl-up) { animation: dl-x 1.15s .25s var(--move) backwards paused; } [data-play] .dl-up { animation-name: dl-up; animation-timing-function: ease-in-out; } [data-play] .is-on :is(.dl-x, .dl-up) { animation-play-state: running; } @keyframes dl-x { from { transform: translateX(-288px); } } @keyframes dl-up { from { transform: translateY(84px); } 62% { transform: translateY(-30px); } }
 
