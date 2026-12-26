@@ -21,7 +21,7 @@ const { t } = Astro.props, a = t.ask, e = t.end, name = { white: a.white, ink: a
         <li class="last" data-last><p class="nm">{name.you}</p>
           <div class="big" data-big>
             <svg class="big-tail" viewBox="0 0 100 150" aria-hidden="true"><path d="M0 100C36 100 60 122 98 146 86 120 87 84 100 42V0H0z" /></svg>
-            <div class="big-in"><h2><Title lines={e.title} /></h2><div class="big-b"><div class="big-k"><Get t={t} /><div><p>{t.get.terms}</p><p data-for="mac"><T s={t.get.need} /></p><p data-for="win"><T s={t.get.noWin} /></p></div></div><p class="now" data-now hidden></p></div></div>
+            <div class="big-in"><h2><Title lines={e.title} /></h2><div class="big-b"><div class="big-k"><Get t={t} /><div><p>{t.get.terms}</p><p data-for="mac"><T s={t.get.need} /></p><p data-for="win"><T s={t.get.needWin} /></p></div></div><p class="now" data-now hidden></p></div></div>
           </div>
         </li>
       </ol>
