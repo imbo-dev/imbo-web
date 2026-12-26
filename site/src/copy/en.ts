@@ -24,7 +24,7 @@ export const en = {
     items: [["how", "How it works"], ["sessions", "Sessions"], ["channels", "Channels"], ["phone", "Phone"], ["tools", "Tools"], ["pricing", "Pricing"], ["faq", "Questions"]] as [string, string][],
     other: "中文", otherLang: "zh-CN", get: "Download", home: "Imbo home",
   },
-  get: { mac: "Download for Mac", ios: "Get the iPhone app", android: "Get the Android app", win: "Get the Windows preview", copy: "Copy the install command", copied: "Copied", terms: "Free. You only need an email.", need: `The Mac app needs Apple silicon and ${minMac} or later.`, needWin: `Preview: ${release.win ? "the app and the command line" : "just the command line"}, for Claude\u00a0Code and Codex. We’ve taken it through Windows\u00a011 once. Windows\u00a010, Intel and AMD computers, and WSL\u00a02 are still untested.` },
+  get: { mac: "Download for Mac", ios: "Get the iPhone app", android: "Get the Android app", win: "Get the Windows preview", copy: "Copy the install command", copied: "Copied", terms: "Free. You only need an email.", need: `The Mac app needs Apple silicon and ${minMac} or later.`, needWin: `Preview: ${release.win ? "the app and the command line" : "just the command line"}, for Claude\u00a0Code and Codex. The command line has been through Windows\u00a011 on Arm and Windows Server\u00a02025 on Intel and AMD. Windows\u00a010 and WSL\u00a02 are still untested.` },
 
   hero: {
     title: ["Let them talk."],

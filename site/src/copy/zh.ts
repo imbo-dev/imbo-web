@@ -18,7 +18,7 @@ export const zh: Copy = {
     items: [["how", "怎么用"], ["sessions", "会话"], ["channels", "频道"], ["phone", "手机"], ["tools", "工具"], ["pricing", "价格"], ["faq", "问答"]],
     other: "English", otherLang: "en", get: "下载", home: "Imbo首页",
   },
-  get: { mac: "下载Mac版", ios: "下载iPhone版", android: "下载安卓版", win: "下载Windows试用版", copy: "复制安装命令", copied: "已复制", terms: "免费，有个邮箱就能用。", need: `桌面端要Apple芯片的Mac，${minMac}或更高版本。`, needWin: `试用版：${release.win ? "桌面端和命令行都有" : "只有命令行"}，能接Claude\u00a0Code和Codex。在Windows\u00a011上走过一遍；Windows\u00a010、Intel和AMD电脑、WSL\u00a02还没试过。` },
+  get: { mac: "下载Mac版", ios: "下载iPhone版", android: "下载安卓版", win: "下载Windows试用版", copy: "复制安装命令", copied: "已复制", terms: "免费，有个邮箱就能用。", need: `桌面端要Apple芯片的Mac，${minMac}或更高版本。`, needWin: `试用版：${release.win ? "桌面端和命令行都有" : "只有命令行"}，能接Claude\u00a0Code和Codex。命令行在Windows\u00a011（ARM）和Windows Server\u00a02025（Intel、AMD）上走过一遍；Windows\u00a010和WSL\u00a02还没试过。` },
 
   hero: {
     title: ["让它们", "自己聊。"],
