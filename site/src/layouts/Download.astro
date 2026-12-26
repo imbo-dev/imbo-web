@@ -83,7 +83,7 @@ const shots = [{ ...s.sign, id: `step-sign-in-${lang}` }, { ...s.tools, id: `ste
     </section>
 
     <section class="dl-n">
-      <div class="dl-w">
+      <div class:list={["dl-w", release.win && "has-win"]}>
         <h2 class:list={["h-s", mac]}><Title lines={s.title} /></h2>{release.win && <h2 class="h-s" data-for="win"><Title lines={s.win.title} /></h2>}
         <ol role="list">
           <li>
@@ -115,7 +115,7 @@ const shots = [{ ...s.sign, id: `step-sign-in-${lang}` }, { ...s.tools, id: `ste
           {shots.map(({ name, text, alt, id }) => (
             <li>
               <h3>{name}</h3>{release.win && text === s.tools.text ? <><p class={mac}><T s={text} /></p><p data-for="win"><T s={s.win.tools} /></p></> : <p><T s={text} /></p>}
-              <figure class="dl-f"><picture><source media="(prefers-color-scheme: dark)" srcset={pic(`${id}-dark.avif`)} type="image/avif" /><source media="(prefers-color-scheme: dark)" srcset={pic(`${id}-dark.webp`)} /><source srcset={pic(`${id}.avif`)} type="image/avif" /><img src={pic(`${id}.webp`)} width="1480" height="1150" alt={alt} loading="lazy" decoding="async" /></picture></figure>
+              <figure class:list={["dl-f", mac]}><picture><source media="(prefers-color-scheme: dark)" srcset={pic(`${id}-dark.avif`)} type="image/avif" /><source media="(prefers-color-scheme: dark)" srcset={pic(`${id}-dark.webp`)} /><source srcset={pic(`${id}.avif`)} type="image/avif" /><img src={pic(`${id}.webp`)} width="1480" height="1150" alt={alt} loading="lazy" decoding="async" /></picture></figure>
             </li>))}
         </ol>
         <div class="dl-e"><p><T s={s.more} /></p>{[s.server, s.again].map((p) => <p>{p.map((x, i) => i % 2 ? <code>{x}</code> : <T s={x} />)}</p>)}</div>
@@ -200,7 +200,14 @@ const shots = [{ ...s.sign, id: `step-sign-in-${lang}` }, { ...s.tools, id: `ste
   .dl-f { position: relative; height: min(25vw, 480px); border-radius: clamp(18px, 1.7vw, 30px); background: var(--bg); overflow: clip; }
   .dl-f picture { position: absolute; left: 7%; top: 10%; width: 102%; } .dl-f img { width: 100%; height: auto; border-radius: 12px 0 0; box-shadow: 0 0 0 1px var(--semantic-color-border-subtle), 0 26px 50px -18px #00000047; }
   .dl-f svg { width: 100%; height: 100%; } .dl-f text { font-size: 21px; font-weight: 500; text-anchor: middle; fill: var(--fg2); } .dl-from { fill: none; stroke: var(--fg3); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; opacity: .6; } .dl-ptr { fill: #161618; stroke: #fff; stroke-width: 2.4; stroke-linejoin: round; paint-order: stroke; }
-  [data-os="win"] .is-mac { display: none; } [data-os="win"] .dl-w :is(h2, h3)[data-for="win"] { display: block !important; } .dl-sm { display: block; margin-top: .5em; } .dl-bl > rect:first-child { fill: #0063b1; stroke: #ffffff59; } .dl-bl > path:not([class]) { stroke: #ffffff80; stroke-width: 5; stroke-linecap: round; } .dl-f .dl-bl text { font-size: 21px; font-weight: 400; text-anchor: start; fill: #fff; } .dl-f .dl-bl .dl-on { font-size: 18px; text-decoration: underline; } .dl-bt { fill: #fff; } .dl-f .dl-bl .dl-bx { font-size: 17px; font-weight: 600; text-anchor: middle; fill: #111; }
+  [data-os="win"] .is-mac { display: none; } [data-os="win"] .dl-w :is(h2, h3, figure)[data-for="win"] { display: block !important; } .dl-sm { display: block; margin-top: .5em; } .dl-bl > rect:first-child { fill: #0063b1; stroke: #ffffff59; } .dl-bl > path:not([class]) { stroke: #ffffff80; stroke-width: 5; stroke-linecap: round; } .dl-f .dl-bl text { font-size: 21px; font-weight: 400; text-anchor: start; fill: #fff; } .dl-f .dl-bl .dl-on { font-size: 18px; text-decoration: underline; } .dl-bt { fill: #fff; } .dl-f .dl-bl .dl-bx { font-size: 17px; font-weight: 600; text-anchor: middle; fill: #111; }
+  /* Windows 上只有第一步有图：它占上面一整条，后两步并排在它下面。够宽的话标题和最后那几句在左边另占一列 */
+  @media (min-width: 761px) {
+    [data-os="win"] .has-win { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px var(--gap3); } [data-os="win"] .has-win > * { grid-area: auto / 1 / auto / -1; justify-self: stretch; width: auto; min-height: 0; margin: 0; }
+    [data-os="win"] .has-win ol { grid-template: auto auto / subgrid; row-gap: clamp(36px, 3.4vw, 64px); padding: 0; } [data-os="win"] .has-win li:nth-child(n) { top: 0; display: block; grid-row: auto; } [data-os="win"] .has-win li p { margin-bottom: 0; }
+    [data-os="win"] .has-win li:first-child { display: grid; grid-template: auto 1fr / subgrid; grid-column: 1 / -1; } [data-os="win"] .has-win li:first-child figure { grid-area: 1 / 2 / span 2; }
+  }
+  @media (min-width: 1101px) { [data-os="win"] .has-win { grid-template: auto 1fr / repeat(3, minmax(0, 1fr)); } [data-os="win"] .has-win > :is(h2, .dl-e) { grid-column: 1; } [data-os="win"] .has-win > .dl-e { align-self: end; } [data-os="win"] .has-win > ol { grid-area: 1 / 2 / span 2 / -1; } }
   /* 看到了才拖，只拖一次。横着和竖着分开走，合起来是一条弧 */
   [data-play] :is(.dl-x, .dl-up) { animation: dl-x 1.15s .25s var(--move) backwards paused; } [data-play] .dl-up { animation-name: dl-up; animation-timing-function: ease-in-out; } [data-play] .is-on :is(.dl-x, .dl-up) { animation-play-state: running; } @keyframes dl-x { from { transform: translateX(-288px); } } @keyframes dl-up { from { transform: translateY(84px); } 62% { transform: translateY(-30px); } }
 
