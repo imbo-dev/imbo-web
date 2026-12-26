@@ -24,6 +24,8 @@ for (const [p, type, r] of await all(files, async ([p, type]) => [p, type, await
 }
 const sh = await get("/install"), script = await get("/install", { redirect: "follow" });
 say(sh.is === 302 && script.is === 200 && script.body.startsWith("#!"), "/install 是安装脚本", sh.to);
+const ps = await get("/install.ps1"), windows = await get("/install.ps1", { redirect: "follow" });
+say(ps.is === 302 && windows.is === 200 && windows.body.startsWith("# Imbo installer for Windows"), "/install.ps1 是 Windows 的安装脚本", ps.to);
 // 这两类网址里有码：不能记进访问统计，也不能让别处看到从哪来
 for (const [p, r] of await all(["/i/AbCd1234", "/q/AbCd1234"], async (p) => [p, await get(p)])) { html[p] = r.body; say(r.is === 200 && r.h("referrer-policy") === "no-referrer" && r.h("cache-control").includes("no-transform") && r.h("x-robots-tag").includes("noindex") && !r.body.includes("cloudflareinsights"), `${p} 不留痕迹`, r.is); }
 if (live) {
@@ -39,7 +41,7 @@ if (live) {
 const newest = async (file) => { const r = await get(`https://github.com/imbo-dev/imbo/releases/latest/download/${file}`, { redirect: "follow" }); return r.is !== 200 ? "" : file.endsWith(".json") ? JSON.parse(r.body).version : r.body.trim().replace(/^v/, ""); };
 const [mac, droid, cli] = await all(["desktop.json", "android.json", "version"], newest), cards = html["/download"].split('class="dl-t">').slice(1);
 const card = (k) => cards.find(k)?.match(/class="dl-v"><span>([^<]+)<\/span>(?: <span>([^<]+)<)?/)?.slice(1).filter(Boolean).join(" ") ?? "没写";
-for (const [name, want, has] of [["Mac", mac, card((c) => /^[^]{0,60}Mac<\/b>/.test(c))], ["安卓", droid, card((c) => /^[^]{0,60}Android<\/b>/.test(c))], ["命令行", cli, card((c) => c.includes("imbo.dev/install"))]]) say(want ? has.startsWith(`${want} `) : has === "没写" || !/^\d+\./.test(has), `下载页的${name}`, `写着 ${has}，GitHub 上最新是 ${want || "还没有"}`);
+for (const [name, want, has] of [["Mac", mac, card((c) => /^[^]{0,60}Mac<\/b>/.test(c))], ["安卓", droid, card((c) => /^[^]{0,60}Android<\/b>/.test(c))], ["命令行", cli, card((c) => c.includes("imbo.dev/install |"))], ["Windows 命令行", cli, card((c) => c.includes("imbo.dev/install.ps1"))]]) say(want ? has.startsWith(`${want} `) : has === "没写" || !/^\d+\./.test(has), `下载页的${name}`, `写着 ${has}，GitHub 上最新是 ${want || "还没有"}`);
 console.log(`  法律页日期：${["/privacy", "/terms"].map((p) => html[p].match(/Last updated ([^<]+)</)?.[1]).join("、")}`);
 
 const links = [...new Set(Object.values(html).flatMap((h) => [...h.matchAll(/<a\b[^>]*? href="(https:\/\/[^"]+)"/g)].map((m) => decodeURI(m[1].replaceAll("&amp;", "&")))))].filter((u) => !u.startsWith("https://imbo.dev"));

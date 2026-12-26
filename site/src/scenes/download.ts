@@ -1,7 +1,7 @@
 import { calm, cue, once } from "../lib/clock";
 
 type Spot = { x: number; y: number };
-/** 是不是 Intel 的 Mac 只有 Chromium 说得出来，别的浏览器一律当 Apple 芯片 */
+/** 是哪种芯片只有 Chromium 说得出来。别的浏览器里，Mac 一律当 Apple 芯片，Windows 一律当 x86_64 */
 const chip = (navigator as { userAgentData?: { getHighEntropyValues(hints: string[]): Promise<{ architecture?: string }> } }).userAgentData;
 /** 等页面画完第一屏再动手 */
 const loaded = new Promise<void>((go) => { if (document.readyState === "complete") go(); else addEventListener("load", () => setTimeout(go, 60), { once: true }); });
@@ -9,7 +9,7 @@ const loaded = new Promise<void>((go) => { if (document.readyState === "complete
 /** 下载页。没有脚本时每颗键照样能点，这里只管三件：一到就下、按完接着说什么、两个头看哪里 */
 export default function download(root: HTMLElement): void {
   const { os, inside } = document.documentElement.dataset, browser = inside === undefined, $ = <T extends Element = HTMLElement>(q: string) => root.querySelector<T>(q)!;
-  const caps = $("[data-caps]"), copy = $("[data-cap=cli] button"), code = $("[data-cap=cli] code"), send = $("[data-send]"), notes = [...root.querySelectorAll<HTMLElement>("[data-note]")];
+  const caps = $("[data-caps]"), copy = $(".is-field button"), code = $(".is-field code"), send = $("[data-send]"), notes = [...root.querySelectorAll<HTMLElement>("[data-note]")];
   const heads = loaded.then(() => (calm.matches ? undefined : pair(root, caps, os !== "ios" && os !== "android"))).catch(() => undefined);
   const say = (id: string) => { for (const n of notes) n.hidden = n.dataset.note !== id; };
   /** 手机上那一行在屏幕外面，滚到看得见为止 */
@@ -19,8 +19,9 @@ export default function download(root: HTMLElement): void {
   const url = new URL(location.href), want = url.searchParams.get("get");
   // 先把参数去掉，刷新、后退、转给别人都不会再下一次。聊天软件里留着它，换到浏览器里打开就接着下
   if (want && browser) { url.searchParams.delete("get"); history.replaceState(null, "", url); }
-  void Promise.all([os === "mac" ? chip?.getHighEntropyValues(["architecture"]).catch(() => undefined) : undefined, loaded]).then(([about]) => {
-    intel = about?.architecture === "x86";
+  void Promise.all([os === "mac" || os === "win" ? chip?.getHighEntropyValues(["architecture"]).catch(() => undefined) : undefined, loaded]).then(([about]) => {
+    intel = os === "mac" && about?.architecture === "x86";
+    const win = root.querySelector<HTMLAnchorElement>("a[data-arm]"); if (win && about?.architecture === "arm") win.href = win.dataset.arm!;
     if (intel) { say("intel"); copy.closest(".dl-c")!.classList.add("is-hint"); return; }
     // 网址写着给 Mac 的，在别的设备上打开就不下
     if (!want || want !== os || !browser) return;

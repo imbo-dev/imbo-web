@@ -13,7 +13,7 @@
 | 域名 | `imbo.dev`（自定义域名，规范地址）。`www.imbo.dev` 与 `imbo-6vs.pages.dev`（项目默认域名）一跳 301 到 `https://imbo.dev/`，保留路径与查询参数；单次部署地址 `<id>.imbo-6vs.pages.dev` 不跳转。`imbo.pages.dev` 是别人的项目，与本站无关 |
 | DNS | Cloudflare zone `imbo.dev`：根域由 Pages 自定义域名接管；`www` 是只为跳转存在的 AAAA `100::`（代理） |
 | 跳转规则 | www：zone `imbo.dev` 的 Single Redirect（`http_request_dynamic_redirect` 阶段，规则「www.imbo.dev -> imbo.dev」）；pages.dev：账号级 Bulk Redirect 列表 `imbo_pages_dev` 加 `http_request_redirect` 阶段规则「imbo-6vs.pages.dev -> imbo.dev」 |
-| 健康检查 | `curl -sS "https://imbo.dev/?v=$(date +%s)"` 返回 200 且含 `<meta property="og:site_name" content="Imbo"`；`curl -sS -o /dev/null -w '%{http_code}' https://imbo.dev/install` 返回 302 |
+| 健康检查 | `curl -sS "https://imbo.dev/?v=$(date +%s)"` 返回 200 且含 `<meta property="og:site_name" content="Imbo"`；`curl -sS -o /dev/null -w '%{http_code}' https://imbo.dev/install` 返回 302，`/install.ps1` 也是 |
 | 版本标识 | commit 哈希：工作区干净时 `deploy.sh` 发布，Pages 部署元数据记录当时的 commit；每次发布在第 7 节登记 deployment id 与 commit |
 | 网页项目 | Cloudflare Pages 项目 `imbo-app`，生产分支 `main`；源码 `app/`，产物 `app/dist/`。产物里没有 `404.html`，Pages 把未知路径都交给 `index.html`，由前端路由处理 |
 | 网页域名 | `app.imbo.dev`（Pages 自定义域名）；DNS 是 zone `imbo.dev` 里代理的 CNAME `app` → `imbo-app.pages.dev`。`imbo-app.pages.dev` 与单次部署地址也能打开页面，但服务端只认 `https://app.imbo.dev` 这个来源，在别的地址登录会被拒 |
@@ -31,7 +31,7 @@ site/deploy.sh
 
 网页端用 `app/deploy.sh` 发布，步骤与上面相同，发到项目 `imbo-app`，末行地址形如 `https://<id>.imbo-app.pages.dev`；发布后跑第 1 节的网页健康检查和 `../docs/TEST.md` 的 TC-104（`node app/tests/prod.mjs <截图目录>`，用线上测试账号登录走一遍），在第 7 节登记。
 
-`site/public/_redirects` 让 `/install` 与 `/install.sh` 302 到 GitHub 最新 release 的 `install.sh`，安装命令 `curl -fsSL https://imbo.dev/install | sh` 依赖它，改页面时保留。`site/public/_headers` 让 `/assets/*` 长缓存、HTML 每次回源校验。
+`site/public/_redirects` 让 `/install` 与 `/install.sh` 302 到 GitHub 最新 release 的 `install.sh`，安装命令 `curl -fsSL https://imbo.dev/install | sh` 依赖它；`/install.ps1` 跳到同一次发布的 `install.ps1`，Windows 的安装命令 `irm https://imbo.dev/install.ps1 | iex` 依赖它。改页面时都保留。`site/public/_headers` 让 `/assets/*` 长缓存、HTML 每次回源校验。
 
 ## 3. 查日志 / 排障
 

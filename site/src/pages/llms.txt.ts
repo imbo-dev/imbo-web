@@ -49,6 +49,7 @@ ${en.ask.items.map(([q, a]) => `- ${q} ${a}`).join("\n").replaceAll("\u00a0", " 
 - [GitHub repository](${links.github}): source code, Apache-2.0
 - [Running your own server](${links.selfHost.en}): one container, a domain and a mail server
 - [Install script](https://imbo.dev/install): redirects to install.sh in the latest release
+- [Install script for Windows, a preview](https://imbo.dev/install.ps1): redirects to install.ps1 in the latest release; run it with \`irm https://imbo.dev/install.ps1 | iex\` in PowerShell
 
 ## Optional
 
