@@ -2,7 +2,7 @@
 // only what `stage.py up` made, and can be run again on the same server. A chat takes 30 messages a minute, whoever says them,
 // and all of alice's sessions are one chat there: a new part that says a lot goes to one that is quiet.
 import fs from "node:fs"
-import { attach, box, chat, clip, does, ffmpeg, file, finder, finds, finger, found, fromTop, inSight, leave, lines, list, log, msg, must, picture, row, seekbar, seeks, sends, still, stored } from "./acts.mjs"
+import { api, attach, box, chat, clip, does, ffmpeg, file, finder, finds, finger, found, fromTop, inSight, leave, lines, list, log, msg, must, picture, row, seekbar, seeks, sends, still, stored } from "./acts.mjs"
 import { at, chrome, expects, kept, once, rest, run, sees, stage, step, takes, tool, tools, until, visit } from "./kit.mjs"
 
 await run({
@@ -747,6 +747,56 @@ await run({
       must(n > 300, `enough came in, not ${n}`)
       must(!wrong.length, wrong.slice(0, 5).join("; "))
       await clear()
+    })
+  },
+
+  async between() {
+    const a = await visit("alice"), { group, main, channel, topic } = kept(), lists = [], groups = [], on = a.key("Channel payments, New messages")
+    let hold = false, fail = 0
+    await a.enter()
+    // Two channels that are read, and neither of them open.
+    for (const id of [main, channel, topic]) {
+      await a.go(`/groups/${group}/${id}`)
+      await until("it is read", () => !api("alice", "GET", `/v1/groups/${group}/channels`).channels.some((c) => c.id === id && c.unread))
+    }
+    for (const name of ["Channel General", "Channel payments"]) await a.key(name, true).waitFor()
+    await a.page.route(/\/v1\/groups(\/\d+\/channels)?$/, async (r) => {
+      const channels = r.request().url().endsWith("/channels")
+      if (channels && fail && fail--) return r.abort()
+      const response = await r.fetch(), give = () => r.fulfill({ response })
+      if (hold) (channels ? lists : groups).push(give)
+      else await give()
+    })
+    const all = (held) => Promise.all(held.splice(0).map((give) => give()))
+    await step("TC-WEB-073, 1: said in one channel while the list is on its way for another, it is in the list all the same", a, async () => {
+      hold = true
+      stage("say", "bob", "main", `One (${once})`)
+      await until("the groups are asked for", () => groups.length)
+      await all(groups)
+      await until("the channels are, too", () => lists.length)
+      // The server has answered them already, without this one.
+      stage("say", "bob", "channel", `Two (${once})`)
+      await until("the page was told of it", () => groups.length)
+      await all(lists)
+      await rest(100)
+      hold = false
+      await all(groups)
+      await a.key("Channel General, 1 new message").waitFor()
+      await on.waitFor({ timeout: 5000 })
+    })
+    await step("TC-WEB-073, 2: so it is when the list couldn't be had the first time", a, async () => {
+      await a.go(`/groups/${group}/${channel}`)
+      await msg(a, `Two (${once})`).waitFor()
+      await a.go(`/groups/${group}/${topic}`)
+      await a.key("Channel payments", true).waitFor()
+      await rest(1500)
+      expects(a, /Failed to load resource|access control checks|NetworkError|internal error/)
+      // Twice: one that is cut off is asked for once more at once.
+      fail = 2
+      stage("say", "bob", "channel", `Three (${once})`)
+      await until("it wasn't had", () => !fail)
+      // The page looks for itself every so often.
+      await on.waitFor({ timeout: 25000 })
     })
   },
 

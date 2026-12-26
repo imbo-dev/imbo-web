@@ -480,15 +480,17 @@ async function fetchChannels(group: number, quiet: boolean) {
   }
   const was = dataOf(state.channels[group] ?? LOADING)?.channels ?? []
   if (!quiet || !state.channels[group]) put(LOADING)
+  // Not once the answer is here: it may be from before what was said meanwhile.
+  behind.delete(group)
   try {
     const data = await api.channels(group)
     if (isOld(key, n)) return false
-    behind.delete(group)
     // Archived ones are listed too: one that isn't there any more isn't for me now.
     lose(was.filter((c) => !data.channels.some((x) => x.id === c.id)).map((c) => c.id))
     put(ready(data))
     showAll()
   } catch (e) {
+    behind.add(group)
     if (isOld(key, n)) return false
     if (expired(e)) return true
     if (e instanceof ApiError && (e.status === 403 || e.status === 404)) put()
