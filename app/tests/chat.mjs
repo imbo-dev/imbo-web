@@ -676,6 +676,80 @@ await run({
     })
   },
 
+  async coming() {
+    const a = await visit("alice"), value = () => box(a).inputValue(), clear = () => box(a).fill("")
+    // Answers that keep coming in, after each of which the box is drawn anew, as it is when a list was fetched. The event it
+    // is told of is made up; what it does with it, and when, is its own.
+    const feed = () =>
+      a.page.evaluate(() => {
+        window.fed = 0
+        const lane = async () => {
+          while (window.fed >= 0) {
+            await (await fetch("/favicon.svg")).text()
+            const el = document.activeElement
+            for (const type of window.fed++ % 2 ? ["focusout"] : ["focusin", "mouseup"]) el.dispatchEvent(new Event(type, { bubbles: true }))
+          }
+        }
+        for (let i = 0; i < 3; i++) void lane()
+      })
+    const full = () => a.page.evaluate(() => [window.fed, (window.fed = -9)][0])
+    await a.enter()
+    stage("say", "bob", "alice", `Keep it (${once})`)
+    await chat(a, "bob")
+    await clear()
+    await box(a).focus()
+    await step("TC-WEB-072, 1: words put in at once stay, whatever comes in meanwhile", a, async () => {
+      const lost = []
+      await feed()
+      for (let i = 0; i < 300; i++) {
+        const had = i % 10 ? await value() : (await clear(), "")
+        await a.page.keyboard.insertText(`w${i}.`)
+        if ((await value()) !== `${had}w${i}.`) lost.push(i)
+      }
+      const n = await full()
+      must(n > 300, `enough came in, not ${n}`)
+      must(!lost.length, `none of 300 is lost, not ${lost.length}: ${lost.slice(0, 20)}`)
+    })
+    await step("TC-WEB-072, 2: nor is a word lost, doubled or ended early that an input method is still making", a, async () => {
+      const cdp = chrome ? await tools(a) : undefined
+      // Only Chromium lets a script be an input method; elsewhere the page gets the events of one.
+      const tell = (kind, words, isComposing) =>
+        a.page.evaluate(
+          ([kind, words, isComposing]) => {
+            const el = document.activeElement, from = (window.from ??= el.value)
+            if (kind) el.dispatchEvent(new CompositionEvent(kind, { bubbles: true, data: words }))
+            if (kind === "compositionstart") return
+            Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set.call(el, from + words)
+            el.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: isComposing ? "insertCompositionText" : "insertFromComposition", data: words, isComposing }))
+            if (!isComposing) window.from = undefined
+          },
+          [kind, words, isComposing],
+        )
+      await a.page.evaluate(() => ((window.ends = 0), addEventListener("compositionend", () => window.ends++, true)))
+      await clear()
+      await feed()
+      const wrong = []
+      for (let i = 0; i < 30; i++) {
+        const had = i % 10 ? await value() : (await clear(), "")
+        if (!cdp) await tell("compositionstart", "")
+        for (const words of ["n", "ni", "ni h", "ni ha", "ni hao"]) {
+          await (cdp ? cdp.send("Input.imeSetComposition", { text: words, selectionStart: words.length, selectionEnd: words.length }) : tell("compositionupdate", words, true))
+          await rest(10)
+          if ((await value()) !== had + words) wrong.push(`${i}: “${await value()}”, not “${had + words}”`)
+        }
+        const early = await a.page.evaluate(() => window.ends)
+        if (early !== i) wrong.push(`${i}: ended ${early} times before it was picked`)
+        await (cdp ? cdp.send("Input.insertText", { text: "你好" }) : tell("compositionend", "你好", false))
+        await rest(10)
+        if ((await value()) !== `${had}你好`) wrong.push(`${i}: “${await value()}”, not “${had}你好”`)
+      }
+      const n = await full()
+      must(n > 300, `enough came in, not ${n}`)
+      must(!wrong.length, wrong.slice(0, 5).join("; "))
+      await clear()
+    })
+  },
+
   async refused() {
     const a = await visit("alice")
     await a.enter()
