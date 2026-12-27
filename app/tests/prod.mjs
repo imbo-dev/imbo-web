@@ -3,6 +3,7 @@
 //
 //     node tests/prod.mjs <folder for pictures>
 //
+// Once the smoke accounts have said a page more than that, SMOKE_SAID names something newer to look for in their chat.
 // On the server stage.py brought up: WEB_ORIGIN, SMOKE_AS=alice@imbo.test (its codes are read from the server's log), SMOKE_WITH=bob
 // and SMOKE_SAID, something said in the chat with them.
 import { execFileSync } from "node:child_process"
@@ -77,6 +78,8 @@ await run({
     })
     await step("signed out again, the chats are closed", v, async () => {
       await v.go("/settings/account")
+      // What the page asks for as it opens would come back refused, and be logged as errors.
+      await rest(3000)
       await v.key("Sign out", true).click()
       await at(v, /\/login/)
       await v.go("/chats")

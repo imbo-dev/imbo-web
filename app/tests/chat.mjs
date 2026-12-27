@@ -764,7 +764,9 @@ await run({
       const channels = r.request().url().endsWith("/channels")
       if (channels && fail && fail--) return r.abort()
       const response = await r.fetch(), give = () => r.fulfill({ response })
-      if (hold) (channels ? lists : groups).push(give)
+      // A list from before the first words may still be on its way: it is let through, and the one that follows it is held.
+      const early = channels && !(await response.json()).channels.some((c) => c.id === main && c.unread)
+      if (hold && !early) (channels ? lists : groups).push(give)
       else await give()
     })
     const all = (held) => Promise.all(held.splice(0).map((give) => give()))
