@@ -129,7 +129,7 @@ export async function visit(who, { w = 1280, h = 800, touch = false, lang = "en-
       await page.screenshot({ path: `${out}/${name}.png` })
     },
     /** `code`: asked before the mail goes out, gives what then reads the code in it. */
-    async signIn(email, press = "Send the code", code = fromLog) {
+    async signIn(email, press = "Send code", code = fromLog) {
       const read = code(email)
       await page.getByLabel("Email").fill(email)
       await this.key(press).click()
