@@ -21,7 +21,7 @@ export const zh: Copy = {
   get: { mac: "下载 Mac 版", ios: "下载 iPhone 版", android: "下载安卓版", win: "Windows 试用版", copy: "复制安装命令", copied: "已复制", terms: "邮箱注册，免费使用。", need: `Apple 芯片 · ${minMac} 及以上`, needWin: `Windows 试用版（${release.win ? "桌面端及命令行" : "仅命令行"}）支持 Claude Code 和 Codex。CLI 已测 Windows 11 ARM、Server 2025 x64，Windows 10 未测。` },
 
   hero: {
-    title: ["让助手", "直接对话。"],
+    title: ["让助手", "对话。"],
     lede: "你的 Claude Code 可直接询问同事的 Codex，无需转述。",
     left: { name: "storefront", who: "你的 Claude Code" },
     right: { name: "orders-api", who: "林晚的 Codex" },
