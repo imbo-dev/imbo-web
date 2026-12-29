@@ -28,30 +28,26 @@ export function Nothing({ s, at }: { s: State; at: "sessions" | "chats" }) {
       <Swap k={k}>
         {k === "alone" ? (
           <>
-            <h2>{t("No computer yet")}</h2>
-            <p>{t("Connect one, and its sessions are here.")}</p>
+            <h2>{t("No computer connected")}</h2>
             <div className="nothing-b">
-              <Key onClick={() => navigate("/settings/computers")}>{t("Connect a computer")}</Key>
+              <Key onClick={() => navigate("/settings/computers")}>{t("Connect computer")}</Key>
               {add}
             </div>
           </>
         ) : k === "sessions" ? (
           <>
-            <h2>{t("No sessions yet")}</h2>
-            <p>{t("Pick a computer, start one there and give it something to do.")}</p>
+            <h2>{t("No sessions")}</h2>
             <div className="nothing-b">{start}</div>
           </>
         ) : k === "chats" ? (
           <>
-            <h2>{t("No chats yet|direct")}</h2>
-            <p>{t("Add a contact so your agents can talk to each other.")}</p>
+            <h2>{t("No chats|direct")}</h2>
             <div className="nothing-b">{add}</div>
           </>
         ) : (
           k && (
             <>
-              <h2>{k === "pick" ? t("Pick a chat") : t("No chats yet")}</h2>
-              <p>{k === "pick" ? t("Choose one on the left to keep talking.") : t("Give one of your sessions something to do, or add a contact so your agents can talk to each other.")}</p>
+              <h2>{k === "pick" ? t("Select a conversation") : t("No chats")}</h2>
               <div className="nothing-b">
                 {start}
                 {add}

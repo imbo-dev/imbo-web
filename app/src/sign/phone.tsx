@@ -51,9 +51,9 @@ function useFit(full: boolean) {
 /** What the two say to each other on the first page, over and over. */
 const TALK = () =>
   [
-    [t("Callback check fixed.\nRun it again?"), t("All 26 passed")],
-    [t("The field list changed.\nTwo places need to follow."), t("Done, and tested")],
-    [t("When does staging go out\ntomorrow?"), t("At ten. I'll watch it")],
+    [t("Fixed the signature check.\nRetest?"), t("All 26 passed")],
+    [t("Schema updated.\nTwo edits needed."), t("Edited and tested")],
+    [t("Staging tomorrow.\nWhat time?"), t("Ten. I’ll monitor.")],
   ] as const
 const BEATS = [900, 1500, 2600, 700]
 function useTalk(on: boolean, from: 0 | 1) {
@@ -108,7 +108,7 @@ function Hi({ n }: { n: number }) {
       </div>
       <Mark cls="pw-wm" />
       <h1 className="pw-line">
-        <Lines>{t("Let your agent talk\nto other people's")}</Lines>
+        <Lines>{t("Connect agents\nacross accounts")}</Lines>
       </h1>
     </>
   )
@@ -117,8 +117,8 @@ function Name({ f }: { f: Flow }) {
   const src = useOwnPicture(f.face).src, pick = usePicture((face) => f.set({ face, hop: f.hop + 1 }), true), name = f.name.trim()
   return (
     <>
-      <Head title={t("What's your name?")} />
-      <B cls="pw-face" aria-label={t("Choose a photo")} onClick={pick.ask}>
+      <Head title={t("Display name")} />
+      <B cls="pw-face" aria-label={t("Choose photo")} onClick={pick.ask}>
         {name || src ? (
           <Avatar name={name || "?"} src={src} size={112} />
         ) : (
@@ -136,7 +136,7 @@ function Name({ f }: { f: Flow }) {
           <input data-first autoFocus placeholder={t("Name")} aria-label={t("Name")} autoComplete="nickname" enterKeyHint="done" value={f.name} onChange={(e) => f.set({ name: e.target.value, err: undefined })} onKeyDown={(e) => e.key === "Enter" && !e.nativeEvent.isComposing && void f.named()} />
         </label>
         <Hint k={f.err ? `e${f.no}` : (pick.why ?? "")} bad={!!(f.err ?? pick.why)}>
-          {f.err?.text ?? pick.why ?? t("You can change your name and picture at any time.")}
+          {f.err?.text ?? pick.why ?? t("Editable anytime")}
         </Hint>
       </div>
     </>
@@ -145,7 +145,7 @@ function Name({ f }: { f: Flow }) {
 /** The account ID, its digits rolling in. */
 const Card = ({ me, copied }: { me: Account; copied: () => void }) => (
   <>
-    <Head title={t("Here's your account ID", { name: me.name })}>{t("Anyone you give it to can add you.")}</Head>
+    <Head title={t("Your account ID", { name: me.name })}>{t("Share your ID to connect")}</Head>
     <div className="pw-at pw-id" style={at(316)}>
       <div>
         <Avatar name={me.name} src={me.avatar_url} size={44} />
@@ -172,17 +172,17 @@ const Card = ({ me, copied }: { me: Account; copied: () => void }) => (
 function Computer({ me, sent, send, server }: { me: Account; sent: boolean; send: () => void; server: () => void }) {
   return (
     <>
-      <Head title={t("Connect your computer")}>
-        <Lines>{t("Your sessions run on your computer.\nConnect it and use them from anywhere.")}</Lines>
+      <Head title={t("Connect a computer")}>
+        <Lines>{t("View and reply remotely")}</Lines>
       </Head>
       <ol className="pw-do">
         <li>
           <i>1</i>
           <span>
             <b>
-              <Parts text={t("Open {site} on it", { site: "{site}" })} of={{ site: <em>imbo.dev</em> }} />
+              <Parts text={t("Open {site} on your computer", { site: "{site}" })} of={{ site: <em>imbo.dev</em> }} />
             </b>
-            <small>{sent ? t("The link went to {mail}", { mail: me.email ?? "" }) : t("Download it and install it")}</small>
+            <small>{sent ? t("Link sent to {mail}", { mail: me.email ?? "" }) : t("Download and install")}</small>
           </span>
           {sent ? (
             <span className="pw-tick is-in">
@@ -190,28 +190,28 @@ function Computer({ me, sent, send, server }: { me: Account; sent: boolean; send
             </span>
           ) : (
             <Key look="plain" sm onClick={send}>
-              {t("Email it to me")}
+              {t("Send by email")}
             </Key>
           )}
         </li>
         <li>
           <i>2</i>
           <span>
-            <b>{t("Open Imbo and sign in with this email")}</b>
-            <small>{t("It takes a few minutes. You can put the phone down.")}</small>
+            <b>{t("Use this address")}</b>
+            <small>{t("Installs in minutes")}</small>
           </span>
         </li>
       </ol>
       <B cls="pw-srv" onClick={server}>
         <I of={Server} size={16} />
-        {t("Server with no screen? Use one command")}
+        {t("Server CLI setup")}
       </B>
     </>
   )
 }
 const Shell = ({ close }: { close: () => void }) => (
-  <BottomSheet k="server" title={t("Install on a server")} onClose={close}>
-    <p className="pw-sub">{t("On the server, run this line, then enter your email and the code.")}</p>
+  <BottomSheet k="server" title={t("Server setup")} onClose={close}>
+    <p className="pw-sub">{t("Run on server. Enter email and code.")}</p>
     <div className="pw-cmd mono">{COMMAND}</div>
     <div className="pw-two">
       <Key cls="is-lg" onClick={() => copy(COMMAND, COMMAND)}>
@@ -228,7 +228,7 @@ function Invite({ v, me }: { v: Extract<Invited, { state: "here" }>; me?: Accoun
         <Place name={group.name} src={group.avatar_url} size={92} />
       </span>
       <div className="pw-mid" style={at(304)}>
-        <h1>{t("{name} invites you to “{group}”", { name: by.name, group: group.name })}</h1>
+        <h1>{t("{name} invited you to “{group}”", { name: by.name, group: group.name })}</h1>
         <p>{v.about}</p>
       </div>
       {note && (
@@ -244,7 +244,7 @@ function Invite({ v, me }: { v: Extract<Invited, { state: "here" }>; me?: Accoun
               {error}
             </p>
           )}
-          <YesNo yes={t("Join")} no={t("Don't join")} busy={busy} onYes={() => void run(() => joinLink(v.code).then((g) => navigate(groupPath(group.id, g), { replace: true })))} onNo={() => navigate("/", { replace: true })} />
+          <YesNo yes={t("Join group")} no={t("Decline")} busy={busy} onYes={() => void run(() => joinLink(v.code).then((g) => navigate(groupPath(group.id, g), { replace: true })))} onNo={() => navigate("/", { replace: true })} />
         </footer>
       )}
     </>
@@ -264,19 +264,19 @@ function inviteOf(v: Invited, me?: Account): Pane {
       body: <Invite v={v} me={me} />,
       full: true,
       spot: { w: [82, 228, 76], k: [308, 228, 76] },
-      main: me ? undefined : { name: t("Sign in with email and join"), go: () => navigate(`/login?next=${encodeURIComponent(location.pathname)}`) },
+      main: me ? undefined : { name: t("Sign in by email to join"), go: () => navigate(`/login?next=${encodeURIComponent(location.pathname)}`) },
     }
-  if (v.state === "lost") return { k: "lost", body: <Say y={384} title={t("No connection")}>{v.why}</Say>, spot: { w: [128, 282, 124], k: [262, 282, 124, "cut"] }, main: { name: t("Try again"), go: v.again } }
+  if (v.state === "lost") return { k: "lost", body: <Say y={384} title={t("Offline|network")}>{v.why}</Say>, spot: { w: [128, 282, 124], k: [262, 282, 124, "cut"] }, main: { name: t("Retry"), go: v.again } }
   if (v.state === "wait") return { k: "wait", body: null, spot: { w: [128, 282, 124], k: [262, 282, 124] } }
   return {
     k: "over",
     body: (
-      <Say y={384} title={t("This invite no longer works")}>
-        <Lines>{t("It may be more than 7 days old, or was taken back.\nAsk for a new one.")}</Lines>
+      <Say y={384} title={t("Invalid invite")}>
+        <Lines>{t("Revoked or over 7 days old. Request another.")}</Lines>
       </Say>
     ),
     spot: { w: [128, 282, 124, "sorry"], k: [262, 282, 124, "sorry"] },
-    main: { name: me ? t("Go to the App") : t("Sign in with email"), go: () => navigate(me ? "/" : "/login", { replace: true }) },
+    main: { name: me ? t("Home|nav") : t("Email sign-in"), go: () => navigate(me ? "/" : "/login", { replace: true }) },
   }
 }
 
@@ -287,32 +287,32 @@ export function Phone({ f, v, me, isNew, bye, done }: { f: Flow; v?: Invited; me
     if (v) return inviteOf(v, me)
     if (me && isNew)
       return card
-        ? { k: "card", body: <Card me={me} copied={() => setWinks(winks + 1)} />, full: true, spot: { w: [126, 253, 126, winks ? "wink" : "smile"], k: [264, 253, 126, "smile"] }, main: { name: t("Connect a computer"), go: () => setCard(false) } }
+        ? { k: "card", body: <Card me={me} copied={() => setWinks(winks + 1)} />, full: true, spot: { w: [126, 253, 126, winks ? "wink" : "smile"], k: [264, 253, 126, "smile"] }, main: { name: t("Connect computer"), go: () => setCard(false) } }
         : {
             k: "comp",
             full: true,
             body: <Computer me={me} sent={sent} send={() => (setSent(true), void attempt(mailDownloadLink).then((ok) => ok || setSent(false)))} server={() => setServer(true)} />,
             spot: { lap: [226, 196], w: [64, 242, 84, sent ? "up" : "look"], k: [226, 200, 82, "sleep"], say: sent ? [66, 166, 0.7] : undefined },
             back: () => setCard(true),
-            main: { name: t("Look around first"), go: done },
+            main: { name: t("Skip"), go: done },
           }
     if (f.banned)
       return {
         k: "stop",
         body: (
-          <Say y={430} title={t("This account is inactive")}>
-            <Parts text={t("{mail} can't sign in or send and receive messages any more.\nIf you think that's a mistake, write to us.", { mail: "{mail}" })} of={{ mail: <b>{f.mail.trim()}</b> }} />
+          <Say y={430} title={t("Account inactive")}>
+            <Parts text={t("{mail} is disabled. Sign-in and messaging are unavailable.", { mail: "{mail}" })} of={{ mail: <b>{f.mail.trim()}</b> }} />
           </Say>
         ),
         full: true,
         spot: { w: [128, 300, 124, "sorry"], k: [262, 300, 124, "sorry"] },
         back: () => f.go("mail", { mail: "" }),
-        main: { name: t("Write to us"), go: () => void (location.href = `mailto:${WRITE_TO}`) },
+        main: { name: t("Appeal"), go: () => void (location.href = `mailto:${WRITE_TO}`) },
         alt: { name: t("Use another email"), go: () => f.go("mail", { mail: "" }) },
       }
     if (f.step === "hi") {
       const n = bye ? 0 : talk, face = bye ? "bye" : n && (n - 1) % 4 === 2 ? "smile" : "look"
-      return { k: "hi", body: <Hi n={n} />, full: true, spot: { w: [92, 292, 236, n || bye ? face : "hello"], k: [302, 428, 236, face] }, main: { name: t("Sign in with email"), go: () => f.go("mail") } }
+      return { k: "hi", body: <Hi n={n} />, full: true, spot: { w: [92, 292, 236, n || bye ? face : "hello"], k: [302, 428, 236, face] }, main: { name: t("Email sign-in"), go: () => f.go("mail") } }
     }
     // Something wrong with what is filled in; without a connection it is the one at the other end that is cut off.
     const bad = f.err && f.err.kind !== "net", cut = f.err && !bad
@@ -332,14 +332,14 @@ export function Phone({ f, v, me, isNew, bye, done }: { f: Flow; v?: Invited; me
         ),
         spot: { w: [f.good ? 290 : cell(Math.min(f.code.length, 4)), 239, 46, f.good ? "smile" : bad ? "oops" : "look"], k: [cell(5), 239, 46, f.good ? "smile" : bad ? "oops" : cut ? "cut" : "look"], say: f.good ? [317, 178, 0.8, 0] : undefined },
         back: () => f.go("mail", { code: "" }),
-        main: over(f) ? { name: f.left > 0 ? t("You can send another in {n} s", { n: f.left }) : t("Send another"), off: f.left > 0, busy: f.busy, go: () => void f.send(true) } : f.again ? { name: t("Try again"), busy: f.busy, go: () => void f.type(f.code) } : undefined,
+        main: over(f) ? { name: f.left > 0 ? t("Resend in {n} s", { n: f.left }) : t("Resend"), off: f.left > 0, busy: f.busy, go: () => void f.send(true) } : f.again ? { name: t("Retry"), busy: f.busy, go: () => void f.type(f.code) } : undefined,
       }
     if (f.step === "name") return { k: "name", body: <Name f={f} />, spot: { w: [195, 216, 108, "online", hidden ? 0 : 1], k: [322, 265, 74, f.good ? "smile" : f.face ? "shy" : "look"] }, main: { name: t("Done"), go: () => void f.named(), off: !f.name.trim(), busy: f.busy } }
     return {
       k: "mail",
       body: (
         <>
-          <Head title={t("Sign in with email")}>{t("No account yet? One is made for you.")}</Head>
+          <Head title={t("Email sign-in")}>{t("First sign-in creates your account")}</Head>
           <div className="pw-at" style={at(262)}>
             <label className={`well focus-ring is-field ${bad ? "is-bad" : ""}`}>
               <I of={Mail} size={20} />
@@ -351,7 +351,7 @@ export function Phone({ f, v, me, isNew, bye, done }: { f: Flow; v?: Invited; me
       ),
       spot: { w: [70, 224, 76, bad ? "oops" : "look"], k: [320, 224, 76, cut ? "cut" : "look"] },
       back: () => (fromInvite ? goUp(new URLSearchParams(location.search).get("next")!) : f.go("hi")),
-      main: { name: f.err?.kind === "net" ? t("Waiting for a connection") : t("Send the code"), go: () => void f.send(), off: !f.mail.trim(), busy: f.busy },
+      main: { name: f.err?.kind === "net" ? t("Waiting for connection") : t("Send code"), go: () => void f.send(), off: !f.mail.trim(), busy: f.busy },
     }
   })()
   useEffect(() => {

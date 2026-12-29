@@ -35,7 +35,7 @@ function OneLink({ s, g, l, onGone }: { s: State; g: Group; l: GroupLink; onGone
         <span className="num" title={l.url}>
           {l.url.replace(/^https?:\/\//, "")}
         </span>
-        <Key look="plain" sm onClick={() => void copy(l, l.url).then((ok) => ok || toast(t("Couldn't copy it")))}>
+        <Key look="plain" sm onClick={() => void copy(l, l.url).then((ok) => ok || toast(t("Copy failed")))}>
           <Copied k={l} size={15} text={t("Copy")} done={t("Done")} />
         </Key>
       </div>
@@ -48,7 +48,7 @@ function OneLink({ s, g, l, onGone }: { s: State; g: Group; l: GroupLink; onGone
       </p>
       <Slot on={asking}>
         <Sure yes={t("Turn off|link")} busy={busy} onYes={() => void run(() => revokeGroupLink(g.id, l.id)).then((ok) => ok && onGone())} onNo={() => setAsking(false)}>
-          <p>{t("Turn off this link? Nobody can join with it any more. People who already joined stay.")}</p>
+          <p>{t("Revoke link? Members stay.")}</p>
           <Oops>{error}</Oops>
         </Sure>
       </Slot>
@@ -104,16 +104,16 @@ function Links({ s, g }: { s: State; g: Group }) {
                   </span>
                   <span className="line-t">
                     <b>{t("Make an invite link")}</b>
-                    <small>{t("Good for 7 days. Anyone with it can join. Turn it off at any time.")}</small>
+                    <small>{t("Open link · Valid 7 days · Revocable")}</small>
                   </span>
                 </B>
-                <Ghost label={t("Add a note")} aria-expanded={open} onClick={() => setOpen(!open)}>
+                <Ghost label={t("Add note")} aria-expanded={open} onClick={() => setOpen(!open)}>
                   <I of={Pencil} size={20} />
                 </Ghost>
               </div>
               <Fold open={open}>
                 <label className="well focus-ring is-field">
-                  <input maxLength={200} placeholder={t("A word for whoever opens it (optional)")} aria-label={t("Add a note")} value={note} autoComplete="off" onChange={(e) => setNote(e.target.value)} onKeyDown={onEnter(() => busy || void make())} />
+                  <input maxLength={200} placeholder={t("Note (optional)")} aria-label={t("Add note")} value={note} autoComplete="off" onChange={(e) => setNote(e.target.value)} onKeyDown={onEnter(() => busy || void make())} />
                 </label>
               </Fold>
               <Oops>{error}</Oops>
@@ -124,7 +124,7 @@ function Links({ s, g }: { s: State; g: Group }) {
       </div>
       {g.discoverable && !links.length && (
         <div className="own-id">
-          <span>{t("Not a contact? Give them the group ID to search for.")}</span>
+          <span>{t("Or share the group ID")}</span>
           <b className="num">{g.id}</b>
           <CopyKey label={t("Copy group ID")} text={String(g.id)} />
         </div>
@@ -136,7 +136,7 @@ function Links({ s, g }: { s: State; g: Group }) {
 export function InvitePage({ s, g }: View & { g: Group }): ReactNode {
   const [f, put] = useKept(`invite:${g.id}`, { pick: [] as string[], sent: [] as string[] })
   const { error, busy, run, clear } = useTry(), [refused, setRefused] = useState<string>()
-  const [part] = choices(s, { only: "people", off: (id) => (f.sent.includes(id) ? t("Waiting for them to accept") : undefined) })
+  const [part] = choices(s, { only: "people", off: (id) => (f.sent.includes(id) ? t("Pending") : undefined) })
   const rows = part.groups[0][1].filter((x) => !g.members.some((m) => x.id === `p:${m.id}`)).sort((a, b) => Number(!!a.off) - Number(!!b.off))
   const picked = f.pick.filter((id) => rows.some((x) => x.id === id && !x.off)), n = picked.length
   const go = () =>
@@ -147,7 +147,7 @@ export function InvitePage({ s, g }: View & { g: Group }): ReactNode {
         if (why.length) no.push(...why)
         else sent.push(`p:${id}`)
       }
-      if (sent.length) toast(sent.length === 1 ? t("Invitation sent to {name}", { name: nameOf(s, split(sent).accounts[0]) ?? "" }) : t("Invitations sent to {n} people", { n: sent.length }), "success")
+      if (sent.length) toast(sent.length === 1 ? t("Invited {name}", { name: nameOf(s, split(sent).accounts[0]) ?? "" }) : t("{n} invited", { n: sent.length }), "success")
       put({ pick: picked.filter((id) => !sent.includes(id)), sent: [...f.sent, ...sent] })
       setRefused(no.join(" "))
       if (!no.length && placeOf(location.pathname)?.page === "invite") goUp(parentOf(location.pathname))
@@ -170,14 +170,14 @@ export function InvitePage({ s, g }: View & { g: Group }): ReactNode {
           place={t("Search contacts")}
         />
       ) : (
-        <p className="mem-none">{s.contacts.data.length ? t("All your contacts are already in this group.") : t("You have no contacts yet. Send a link instead.")}</p>
+        <p className="mem-none">{s.contacts.data.length ? t("All contacts are members") : t("Share an invite link")}</p>
       )}
       <Oops>{error ?? refused}</Oops>
       <Links key={g.id} s={s} g={g} />
       <footer>
         <small>
           <I of={Eye} size={15} />
-          <span>{t("They join once they accept, and can read earlier messages")}</span>
+          <span>{t("Joining reveals history")}</span>
         </small>
         <Key look="send" busy={busy} disabled={!n} onClick={() => void go()}>
           {n === 0 ? t("Invite") : n === 1 ? t("Invite 1 person") : t("Invite {n} people", { n })}

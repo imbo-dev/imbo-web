@@ -64,7 +64,7 @@ function Name({ f }: { f: Flow }) {
   return (
     <form noValidate onSubmit={go(() => void f.named())}>
       <div className="hi-faces" role="radiogroup" aria-label={t("Profile photo")}>
-        <button type="button" role="radio" aria-checked={!f.face} aria-label={t("Use the first letter of your name")} title={t("Use the first letter of your name")} className="focus-ring" onClick={() => f.set({ face: undefined })}>
+        <button type="button" role="radio" aria-checked={!f.face} aria-label={t("Use initial")} title={t("Use initial")} className="focus-ring" onClick={() => f.set({ face: undefined })}>
           <Avatar name={name || "?"} size={60} />
         </button>
         {src ? (
@@ -72,7 +72,7 @@ function Name({ f }: { f: Flow }) {
             <Avatar name={name} src={src} size={60} />
           </button>
         ) : (
-          <button type="button" className="hi-pick state-layer focus-ring" aria-label={t("Choose a photo")} title={t("Choose a photo")} onClick={pick.ask}>
+          <button type="button" className="hi-pick state-layer focus-ring" aria-label={t("Choose photo")} title={t("Choose photo")} onClick={pick.ask}>
             {pick.busy ? <Spin size={22} /> : <I of={ImagePlus} size={22} />}
           </button>
         )}
@@ -82,7 +82,7 @@ function Name({ f }: { f: Flow }) {
         <input data-first autoFocus aria-label={t("Name")} placeholder={t("Name")} autoComplete="nickname" value={f.name} onChange={(e) => f.set({ name: e.target.value, err: undefined })} />
       </label>
       <Hint k={f.err ? `e${f.no}` : (pick.why ?? "")} bad={!!(f.err ?? pick.why)}>
-        {f.err?.text ?? pick.why ?? t("You can change your name and picture at any time.")}
+        {f.err?.text ?? pick.why ?? t("Editable anytime")}
       </Hint>
       <Go type="submit" busy={f.busy}>
         {t("Use this")}
@@ -95,7 +95,7 @@ function Seen({ f }: { f: Flow }) {
   const src = useOwnPicture(f.face).src, name = f.name.trim()
   return (
     <div className="hi-prev">
-      <small>{t("What people see")}</small>
+      <small>{t("Profile preview")}</small>
       <div>
         <Avatar name={name || "?"} src={src} size={44} />
         <span>
@@ -111,9 +111,9 @@ function Join({ v, me }: { v: Invited; me?: Account }) {
   const { busy, error, run } = useTry()
   if (v.state === "over")
     return (
-      <Key onClick={() => navigate(me ? "/" : "/login", { replace: true })}>{me ? t("Go to the App") : t("Sign in with email")}</Key>
+      <Key onClick={() => navigate(me ? "/" : "/login", { replace: true })}>{me ? t("Home|nav") : t("Email sign-in")}</Key>
     )
-  if (v.state === "lost") return <Key onClick={v.again}>{t("Try again")}</Key>
+  if (v.state === "lost") return <Key onClick={v.again}>{t("Retry")}</Key>
   if (v.state === "wait") return null
   return (
     <>
@@ -124,9 +124,9 @@ function Join({ v, me }: { v: Invited; me?: Account }) {
         </div>
       )}
       {me ? (
-        <YesNo yes={t("Join")} no={t("Don't join")} busy={busy} onYes={() => void run(() => joinLink(v.code).then((g) => navigate(groupPath(v.link.group.id, g), { replace: true })))} onNo={() => navigate("/", { replace: true })} />
+        <YesNo yes={t("Join group")} no={t("Decline")} busy={busy} onYes={() => void run(() => joinLink(v.code).then((g) => navigate(groupPath(v.link.group.id, g), { replace: true })))} onNo={() => navigate("/", { replace: true })} />
       ) : (
-        <Key onClick={() => navigate(`/login?next=${encodeURIComponent(location.pathname)}`)}>{t("Sign in with email and join")}</Key>
+        <Key onClick={() => navigate(`/login?next=${encodeURIComponent(location.pathname)}`)}>{t("Sign in by email to join")}</Key>
       )}
       <Oops>{error}</Oops>
     </>
@@ -139,14 +139,14 @@ function Computer({ me, done }: { me: Account; done: () => void }) {
   return (
     <>
       <a className="key state-layer focus-ring" href={SITE} target="_blank" rel="noreferrer">
-        {t("Get Imbo at {site}", { site: "imbo.dev" })}
+        {t("Download Imbo from {site}", { site: "imbo.dev" })}
         <I of={ArrowUpRight} size={18} />
       </a>
-      <Go look="plain" busy={busy} onClick={() => void run(mailDownloadLink).then((ok) => ok && toast(t("The link went to {mail}", { mail: me.email ?? "" }), "success"))}>
-        {t("Email it to me")}
+      <Go look="plain" busy={busy} onClick={() => void run(mailDownloadLink).then((ok) => ok && toast(t("Link sent to {mail}", { mail: me.email ?? "" }), "success"))}>
+        {t("Send by email")}
       </Go>
       <hr className="hi-or" />
-      <p className="hi-fine is-first">{t("Server with no screen? Use one command")}</p>
+      <p className="hi-fine is-first">{t("Server CLI setup")}</p>
       <div className="hi-cmd well">
         <code>{COMMAND}</code>
         <Ghost label={t("Copy")} onClick={() => copy(COMMAND, COMMAND)}>
@@ -154,14 +154,14 @@ function Computer({ me, done }: { me: Account; done: () => void }) {
         </Ghost>
       </div>
       <button type="button" className="hi-link focus-ring" onClick={done}>
-        {t("Look around first")}
+        {t("Skip")}
       </button>
     </>
   )
 }
 const IdCard = ({ me }: { me: Account }) => (
   <div className="hi-prev">
-    <small>{t("Anyone you give it to can add you.")}</small>
+    <small>{t("Share your ID to connect")}</small>
     <div>
       <Avatar name={me.name} src={me.avatar_url} size={44} />
       <span>
@@ -179,8 +179,8 @@ function paneOf(f: Flow, v: Invited | undefined, me: Account | undefined, isNew:
   if (v)
     return {
       k: `invite/${v.state}/${!!me}`,
-      title: v.state === "over" ? t("This invite no longer works") : v.state === "lost" ? t("No connection") : v.state === "here" ? t("{name} invites you to “{group}”", { name: v.link.by.name, group: v.link.group.name }) : "",
-      lead: v.state === "over" ? <Lines>{t("It may be more than 7 days old, or was taken back.\nAsk for a new one.")}</Lines> : v.state === "lost" ? v.why : v.state === "here" ? v.about : undefined,
+      title: v.state === "over" ? t("Invalid invite") : v.state === "lost" ? t("Offline|network") : v.state === "here" ? t("{name} invited you to “{group}”", { name: v.link.by.name, group: v.link.group.name }) : "",
+      lead: v.state === "over" ? <Lines>{t("Revoked or over 7 days old. Request another.")}</Lines> : v.state === "lost" ? v.why : v.state === "here" ? v.about : undefined,
       mood: v.state === "over" ? { white: "sorry", ink: "sorry" } : v.state === "lost" ? { ink: "cut" } : { card: v.state === "here", look: v.state === "here" ? "card" : undefined },
       body: <Join v={v} me={me} />,
       card:
@@ -191,18 +191,18 @@ function paneOf(f: Flow, v: Invited | undefined, me: Account | undefined, isNew:
           </div>
         ) : undefined,
     }
-  if (me && isNew) return { k: "welcome", title: t("Connect your computer"), lead: <Lines>{t("Your sessions run on your computer.\nConnect it and use them from anywhere.")}</Lines>, mood: { card: true, white: "smile", ink: "smile" }, body: <Computer me={me} done={done} />, card: <IdCard me={me} /> }
+  if (me && isNew) return { k: "welcome", title: t("Connect a computer"), lead: <Lines>{t("View and reply remotely")}</Lines>, mood: { card: true, white: "smile", ink: "smile" }, body: <Computer me={me} done={done} />, card: <IdCard me={me} /> }
   const glad: Mood = f.good ? { white: "smile", ink: "smile" } : {}
-  if (f.step === "name") return { k: "name", title: t("How people know it's you"), mood: { white: f.good ? "hello" : undefined, ink: glad.ink, card: true, look: f.good ? undefined : "card", hop: f.hop, no: f.no }, body: <Name f={f} />, card: <Seen f={f} /> }
+  if (f.step === "name") return { k: "name", title: t("Your profile"), mood: { white: f.good ? "hello" : undefined, ink: glad.ink, card: true, look: f.good ? undefined : "card", hop: f.hop, no: f.no }, body: <Name f={f} />, card: <Seen f={f} /> }
   if (f.step === "code")
     return {
       k: "code",
-      title: t("The code is in your email"),
+      title: t("Code sent"),
       lead: (
         <>
           <b className="is-text">{f.mail.trim()}</b>
           <br />
-          {over(f) ? t("Send a new one, then enter its 6 digits") : t("Good for 10 minutes. You're signed in once you fill it in.")}
+          {over(f) ? t("Enter the new code") : t("Enter within 10 minutes to sign in")}
         </>
       ),
       back: () => f.go("mail", { code: "" }),
@@ -218,12 +218,12 @@ function paneOf(f: Flow, v: Invited | undefined, me: Account | undefined, isNew:
           )}
           {f.again && (
             <Go busy={f.busy} onClick={() => void f.type(f.code)}>
-              {t("Try again")}
+              {t("Retry")}
             </Go>
           )}
           {over(f) && (
             <Go busy={f.busy} disabled={f.left > 0} onClick={() => void f.send(true)}>
-              {f.left > 0 ? t("You can send another in {n} s", { n: f.left }) : t("Send another")}
+              {f.left > 0 ? t("Resend in {n} s", { n: f.left }) : t("Resend")}
             </Go>
           )}
         </>
@@ -232,25 +232,25 @@ function paneOf(f: Flow, v: Invited | undefined, me: Account | undefined, isNew:
   const mail: Mood = bye ? { white: "bye", ink: "bye" } : f.err?.kind === "net" ? { ink: "cut" } : f.banned ? { ink: "sorry" } : f.err ? { white: "oops" } : f.mail ? { say: "w", look: "field" } : {}
   return {
     k: "mail",
-    title: t("Let your agent talk\nto other people's"),
+    title: t("Connect agents\nacross accounts"),
     mood: { ...mail, no: f.no },
     body: (
       <form noValidate onSubmit={go(() => void f.send())}>
         <label className={`well focus-ring is-field ${f.err && f.err.kind !== "net" ? "is-err" : ""}`}>
           <input data-first autoFocus type="email" inputMode="email" autoComplete="email" placeholder={t("Email")} aria-label={t("Email")} value={f.mail} onChange={(e) => f.set({ mail: e.target.value, err: undefined, banned: false })} />
         </label>
-        {f.err || f.meant ? <MailHint f={f} /> : <Hint k="">{t("No account yet? One is made for you.")}</Hint>}
+        {f.err || f.meant ? <MailHint f={f} /> : <Hint k="">{t("First sign-in creates your account")}</Hint>}
         {f.err?.kind === "net" ? (
           <Key busy>
-            {t("Waiting for a connection")}
+            {t("Waiting for connection")}
             <Spin size={16} />
           </Key>
         ) : (
           <Go type="submit" busy={f.busy} disabled={!f.mail.trim()}>
-            {t("Send the code")}
+            {t("Send code")}
           </Go>
         )}
-        <p className="hi-fine">{f.banned ? <Parts text={t("Think that's a mistake? Write to {mail}.", { mail: "{mail}" })} of={{ mail: <a className="pw-link focus-ring" href={`mailto:${WRITE_TO}`}>{WRITE_TO}</a> }} /> : <Agree />}</p>
+        <p className="hi-fine">{f.banned ? <Parts text={t("Appeals: {mail}", { mail: "{mail}" })} of={{ mail: <a className="pw-link focus-ring" href={`mailto:${WRITE_TO}`}>{WRITE_TO}</a> }} /> : <Agree />}</p>
       </form>
     ),
   }

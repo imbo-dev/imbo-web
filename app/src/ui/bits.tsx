@@ -419,7 +419,7 @@ export const BarBones = () => (
   </span>
 )
 /** Something couldn't be fetched or shown, where it would have been. */
-export function Failed({ why, again, act = t("Try again") }: { why: string; again: () => void | Promise<void>; act?: string }) {
+export function Failed({ why, again, act = t("Retry") }: { why: string; again: () => void | Promise<void>; act?: string }) {
   const [busy, setBusy] = useState(false)
   const go = async () => {
     setBusy(true)
@@ -471,7 +471,7 @@ export function Slot({ on, children }: { on: boolean; children: ReactNode }) {
 export const Offline = ({ sends }: { sends?: boolean }) => (
   <div className={`offline notice is-warning is-in ${sends ? "" : "is-old"}`} role="status">
     <I of={WifiOff} size={16} />
-    <span>{sends ? t("You're offline. What you send is kept and goes out once you're back.") : t("You're offline. This is how it stood before. It's brought up to date once you're back.")}</span>
+    <span>{sends ? t("Queued until online") : t("Offline · Sync pending")}</span>
   </div>
 )
 /** The time a sentence waits for: a line of it stays, `role="status"`. */

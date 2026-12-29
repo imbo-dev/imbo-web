@@ -22,7 +22,7 @@ function refused(r: Response, json: unknown) {
   const p = c.problem.safeParse(json)
   const retry = Number(r.headers.get("retry-after")) || undefined
   // Answered, but by what stands in front of the server: the connection is fine.
-  return new ApiError(r.status, p.success ? p.data.type : "unknown", (p.success && worded(p.data.type, p.data.detail ?? p.data.title)) || t("The server didn't answer. Try again in a moment."), retry, p.data?.reason, p.data?.attempts_left, p.data?.sessions)
+  return new ApiError(r.status, p.success ? p.data.type : "unknown", (p.success && worded(p.data.type, p.data.detail ?? p.data.title)) || t("Server unavailable. Retry later."), retry, p.data?.reason, p.data?.attempts_left, p.data?.sessions)
 }
 /** `timeout`: it was on its way for `ANSWER_MS`, and the server may have done what it says. */
 const lost = (e?: unknown) => new ApiError(0, e instanceof DOMException && e.name === "TimeoutError" ? "timeout" : "network", noAnswer())
@@ -75,7 +75,7 @@ async function call<T extends z.ZodType>(schema: T, method: string, path: string
   const parsed = schema.safeParse(json)
   if (!parsed.success) {
     if (import.meta.env.DEV) console.error(`${method} ${path} doesn't match src/data/contract.ts:\n${z.prettifyError(parsed.error)}`)
-    throw new ApiError(r.status, "contract", t("Imbo answered in a form this page doesn't understand. Reload to get the latest version."))
+    throw new ApiError(r.status, "contract", t("Incompatible response. Refresh."))
   }
   return parsed.data
 }

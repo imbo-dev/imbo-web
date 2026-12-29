@@ -38,9 +38,9 @@ function Hit({ s, g, onAsked }: { s: State; g: GroupHit; onAsked: (g: GroupHit) 
           () => applyToGroup(g.id, note.trim() || undefined),
           (e) =>
             e.type === "/errors/not-found"
-              ? t("{group} can't be found any more. Its owner may have turned off “Searchable”.", { group: g.name })
+              ? t("{group} not found or hidden", { group: g.name })
               : e.type === "/errors/rate-limited"
-                ? t("You've asked to join 20 groups today. Try again tomorrow.")
+                ? t("20 requests. Retry tomorrow.")
                 : undefined,
         )
       } catch (e) {
@@ -64,7 +64,7 @@ function Hit({ s, g, onAsked }: { s: State; g: GroupHit; onAsked: (g: GroupHit) 
               {t("Open|go")}
             </Key>
           ) : end === "wait" ? (
-            <small className="okay">{t("Requested")}</small>
+            <small className="okay">{t("Awaiting owner approval")}</small>
           ) : (
             end === "ask" && (
               <Key look="plain" sm onClick={() => setOpen(true)}>
@@ -75,7 +75,7 @@ function Hit({ s, g, onAsked }: { s: State; g: GroupHit; onAsked: (g: GroupHit) 
         </Swap>
       </div>
       <Fold open={open}>
-        <Note label={t("Add a note")} place={t("Say who you are (optional)")} text={note} onText={setNote} go={t("Send request")} busy={busy} onGo={() => void ask()} />
+        <Note label={t("Add note")} place={t("Intro (optional)")} text={note} onText={setNote} go={t("Send request")} busy={busy} onGo={() => void ask()} />
         <Oops>{error}</Oops>
       </Fold>
     </div>
@@ -110,7 +110,7 @@ function Linked({ s, code }: { s: State; code: string }) {
     return (
       <div className="no-hit is-in">
         <Head who="w" face="lost" size={60} />
-        <p className="mem-none" style={{ whiteSpace: "pre-line" }}>{`${t("This invite no longer works")}\n${t("It may be more than 7 days old, or was taken back.\nAsk for a new one.")}`}</p>
+        <p className="mem-none" style={{ whiteSpace: "pre-line" }}>{`${t("Invalid invite")}\n${t("Revoked or over 7 days old. Request another.")}`}</p>
       </div>
     )
   const { group, by, member_count: n, note, member } = got.to
@@ -120,7 +120,7 @@ function Linked({ s, code }: { s: State; code: string }) {
         <Place name={group.name} src={group.avatar_url} size={48} />
         <span className="line-t">
           <b title={group.name}>{group.name}</b>
-          <small>{n === 1 ? t("{name} invited you · 1 person", { name: by.name }) : t("{name} invited you · {n} people", { name: by.name, n })}</small>
+          <small>{n === 1 ? t("Invite from {name} · 1 member", { name: by.name }) : t("Invite from {name} · {n} members", { name: by.name, n })}</small>
         </span>
         {member || groupOf(s, group.id) ? (
           <Key look="plain" sm onClick={() => navigate(groupPath(group.id))}>
@@ -128,7 +128,7 @@ function Linked({ s, code }: { s: State; code: string }) {
           </Key>
         ) : (
           <Key look="send" sm busy={busy} onClick={() => void run(() => joinLink(code).then((main) => navigate(groupPath(group.id, main))))}>
-            {t("Join")}
+            {t("Join group")}
           </Key>
         )}
       </div>
@@ -188,23 +188,23 @@ function Find({ s, f, put }: Part) {
             {!got.hits.length && got.q === q && (
               <div className="no-hit is-in">
                 <Head who="w" face="lost" size={60} />
-                <p className="mem-none">{t("Nothing found. A group shows up only if its owner made it searchable. Ask them to invite you.")}</p>
+                <p className="mem-none">{t("No results. Hidden groups require an invite.")}</p>
               </div>
             )}
           </div>
         )
       ) : (
         <>
-          <p className="mem-none">{t("Type part of a name, or the whole group ID.")}</p>
+          <p className="mem-none">{t("Partial name or full ID")}</p>
           {invited.length > 0 && (
             <div>
-              <h4>{t("You're invited to")}</h4>
+              <h4>{t("Invitations")}</h4>
               <Requests all={invited} />
             </div>
           )}
           {s.joinRequests.length > 0 && (
             <div className="g-hits">
-              <h4>{t("Requested")}</h4>
+              <h4>{t("Awaiting owner approval")}</h4>
               {s.joinRequests.map(({ id, group: g, member_count: n, group_owner: owner }) => (
                 <div key={id} className="hit">
                   <div className="line">
@@ -260,17 +260,17 @@ function Make({ s, f, put, drop }: Part & { drop: () => void }) {
       </div>
       <Oops>{wrong}</Oops>
       <div>
-        <h4>{t("Who")}</h4>
-        {late ? <Bones n={4} kind="list" /> : lost ? <Failed why={lost.message} again={() => retry("contacts")} /> : <Finder parts={all} picked={f.pick} onPick={(id) => put({ pick: flip(f.pick, id) })} place={t("Search contacts")} none={t("No contacts to invite yet.")} />}
+        <h4>{t("Participants")}</h4>
+        {late ? <Bones n={4} kind="list" /> : lost ? <Failed why={lost.message} again={() => retry("contacts")} /> : <Finder parts={all} picked={f.pick} onPick={(id) => put({ pick: flip(f.pick, id) })} place={t("Search contacts")} none={t("No eligible contacts")} />}
       </div>
       <Oops>{error}</Oops>
       <footer>
         <small>
           <I of={ChannelMark} size={15} />
-          <span>{t("Comes with a General channel. No session listens until you turn it on.")}</span>
+          <span>{t("Includes General. Add sessions separately.")}</span>
         </small>
         <Key look="send" busy={busy} disabled={!name || !!wrong} onClick={go}>
-          {t("Make a group|new")}
+          {t("Create group|new")}
         </Key>
       </footer>
     </>
@@ -284,12 +284,12 @@ export function NewGroup({ s, dev }: View): ReactNode {
     <div className="make">
       <Tabs
         cls="is-flat"
-        label={t("Find or make a group")}
+        label={t("Create or find group")}
         value={f.tab}
         pick={(tab) => put({ tab })}
         options={[
           ["find", t("Find a group")],
-          ["make", t("Make a group|new")],
+          ["make", t("Create group|new")],
         ]}
       />
       <Swap k={f.tab} how={dev === "p" ? cut : sideOf("find", "make")} cls="is-make">

@@ -29,9 +29,9 @@ export function PickBar({ s, u, sub }: { s: State; u: Ui; sub: Subject }) {
   const text = () => transcriptOf(pickedIn(s, key, ids, sub.c?.root === undefined ? undefined : s.roots[sub.c.root]))
   return (
     <div className="pickbar notice is-in">
-      <b role="status">{n === 1 ? t("1 picked") : n < PICKS ? t("{n} picked", { n }) : t("{n} is the most you can pick at once", { n })}</b>
+      <b role="status">{n === 1 ? t("1 picked") : n < PICKS ? t("{n} picked", { n }) : t("Limit reached ({n})", { n })}</b>
       <i className="grow" />
-      <Key look="plain" sm disabled={!n} onClick={() => void copy("picked", text()).then((ok) => (ok ? setTimeout(unpick, 1000) : toast(t("Couldn't copy it"))))}>
+      <Key look="plain" sm disabled={!n} onClick={() => void copy("picked", text()).then((ok) => (ok ? setTimeout(unpick, 1000) : toast(t("Copy failed"))))}>
         <Copied k="picked" size={15} text={t("Copy text")} />
       </Key>
       <Key look="plain" sm disabled={!n} onClick={() => openSheet({ name: "image", key, ids })}>
@@ -42,7 +42,7 @@ export function PickBar({ s, u, sub }: { s: State; u: Ui; sub: Subject }) {
         <I of={Forward} size={15} />
         {t("Forward")}
       </Key>
-      <Ghost label={t("Stop picking")} onClick={unpick}>
+      <Ghost label={t("Deselect")} onClick={unpick}>
         <I of={X} size={18} />
       </Ghost>
     </div>
@@ -111,8 +111,8 @@ export function SeekBar({ s, u, sub, keep }: { s: State; u: Ui; sub: Subject; ke
         <input
           ref={box}
           value={q}
-          placeholder={t("Search here")}
-          aria-label={t("Search here")}
+          placeholder={t("Search conversation")}
+          aria-label={t("Search conversation")}
           autoComplete="off"
           enterKeyHint="search"
           onChange={(e) => setUi((x) => ({ seek: x.seek && { ...x.seek, q: e.target.value } }))}
@@ -124,9 +124,9 @@ export function SeekBar({ s, u, sub, keep }: { s: State; u: Ui; sub: Subject; ke
         />
         <small role="status">{count}</small>
         {words && !long && found?.failed && (
-          <button type="button" className="retry focus-ring" title={t("Try again")} onClick={() => (setFound(undefined), setTries(tries + 1))}>
+          <button type="button" className="retry focus-ring" title={t("Retry")} onClick={() => (setFound(undefined), setTries(tries + 1))}>
             <I of={RotateCcw} size={14} w={2} />
-            {t("Couldn't search")}
+            {t("Search failed")}
           </button>
         )}
       </label>
@@ -136,7 +136,7 @@ export function SeekBar({ s, u, sub, keep }: { s: State; u: Ui; sub: Subject; ke
       <Ghost label={t("The one after")} disabled={!shown.length} onClick={() => move(1)}>
         <I of={ChevronDown} size={18} />
       </Ghost>
-      <Ghost label={t("Stop searching")} onClick={() => setUi({ seek: null })}>
+      <Ghost label={t("End search")} onClick={() => setUi({ seek: null })}>
         <I of={X} size={18} />
       </Ghost>
     </div>

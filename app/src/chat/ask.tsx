@@ -53,7 +53,7 @@ export function useFolded() {
   // Not there before it is known, or it would open as the card comes.
   const why = Object.keys(all).length > 0 && (
     <div className={`nod-why ${folded ? "is-open" : ""}`} inert={!folded}>
-      <small id={id}>{t("There's more. Show it all before allowing it.")}</small>
+      <small id={id}>{t("Expand before approving")}</small>
     </div>
   )
   return [onFold, { off: folded ? id : undefined, why }] as const
@@ -137,11 +137,11 @@ function Open({ a, x }: { a: Asked; x?: MyAgent }) {
   }
   return (
     <div className="nod notice is-info is-in" key="open">
-      <Asks a={a} x={x} title={a.about === "command" ? t("Wants to run a command") : a.about === "edit" ? (n === 1 ? t("Wants to change 1 file") : t("Wants to change {n} files", { n })) : t("Has something to ask")} onFold={onFold} />
+      <Asks a={a} x={x} title={a.about === "command" ? t("Command request") : a.about === "edit" ? (n === 1 ? t("Edit 1 file") : t("Edit {n} files", { n })) : t("Response needed")} onFold={onFold} />
       {!!a.content.why && <Long text={a.content.why} lines={SAID} />}
-      {a.partial && <p className="is-warn">{t("Too long to show it all here. Read it on the computer before allowing it.")}</p>}
+      {a.partial && <p className="is-warn">{t("Review in full on desktop first")}</p>}
       <footer>
-        <YesNo yes={t("Allow")} no={t("Don't allow")} busy={busy} only={a.partial ? "no" : undefined} {...held} onYes={() => void answer(true)} onNo={() => void answer(false)} />
+        <YesNo yes={t("Allow")} no={t("Deny")} busy={busy} only={a.partial ? "no" : undefined} {...held} onYes={() => void answer(true)} onNo={() => void answer(false)} />
       </footer>
     </div>
   )
@@ -150,8 +150,8 @@ function Open({ a, x }: { a: Asked; x?: MyAgent }) {
 /** Its tool asks the same again in its own window, and only takes the answer there. */
 const There = ({ a, x }: { a: Asked; x?: MyAgent }) => (
   <div className="nod notice is-warning is-in" key="there">
-    <Asks a={a} x={x} title={t("Needs your OK at the computer")} />
-    <p>{t("This time it only takes an answer in its own window.")}</p>
+    <Asks a={a} x={x} title={t("Approve on computer")} />
+    <p>{t("Original window only")}</p>
   </div>
 )
 
@@ -172,7 +172,7 @@ function Done({ a }: { a: Asked }) {
         ) : (
           a.content.text
         )}
-        {a.answered_at && !a.allow && t(". Tell it what to do instead")}
+        {a.answered_at && !a.allow && t(". Suggest changes")}
       </span>
     </div>
   )

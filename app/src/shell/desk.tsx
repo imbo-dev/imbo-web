@@ -58,12 +58,12 @@ function Rail({ s, u, at }: { s: State; u: View["u"]; at: Place }) {
     </B>
   )
   return (
-    <nav className="rail" aria-label={t("Go to")}>
+    <nav className="rail" aria-label={t("Destination")}>
       {fixed("sessions", t("Sessions"), now === "sessions" ? <I of={SessionSolid} size={22} /> : <I of={SessionIcon} size={22} />, waitingTotal(s) + questionsTotal(s))}
       {fixed("chats", t("Chats"), now === "chats" ? <I of={ChatSolid} size={22} /> : <I of={ChatIcon} size={22} />, pendingTotal(s) + callsOf(s).length)}
       <hr />
       <GroupKeys s={s} now={at.tab === "groups" && at.page !== "new-group" ? at.group : undefined} go={(path, id) => to(u.last[id] ?? path)}>
-        <B cls="rail-add" title={t("Add a group")} aria-label={t("Add a group")} aria-current={now === "+" ? "page" : undefined} onClick={() => navigate("/groups/new")}>
+        <B cls="rail-add" title={t("Add group")} aria-label={t("Add group")} aria-current={now === "+" ? "page" : undefined} onClick={() => navigate("/groups/new")}>
           <I of={Plus} size={20} />
         </B>
       </GroupKeys>
@@ -108,7 +108,7 @@ function Column({ s, u, dev, at }: View & { at: Place }) {
   const pressed = (e: React.MouseEvent) => (e.target as Element).closest(".row, .ses, .chan, .knock") && setUi({ list: null })
   const find = (
     <div className="list-find">
-      <Search text={t("Jump to…")} kbd={PALETTE_KEYS} onClick={() => setUi({ palette: "" })} />
+      <Search text={t("Sessions, people, channels")} kbd={PALETTE_KEYS} onClick={() => setUi({ palette: "" })} />
     </div>
   )
   if (at.tab === "groups")
@@ -168,7 +168,7 @@ function Column({ s, u, dev, at }: View & { at: Place }) {
           <div className="scroll">
             {s.agents.status === "loading" && <TabBones />}
             <Listed l={s.agents} again={() => retry("agents")}>
-              {dataOf(s.agents)?.length ? <Directory s={s} u={u} dev={dev} at={at.key?.slice(2)} /> : <p className="mem-none">{t("Open Claude Code or Codex on a computer with Imbo, and the session shows up here.")}</p>}
+              {dataOf(s.agents)?.length ? <Directory s={s} u={u} dev={dev} at={at.key?.slice(2)} /> : <p className="mem-none">{t("Open a tool on a connected computer")}</p>}
             </Listed>
           </div>
         </div>
@@ -185,7 +185,7 @@ function Column({ s, u, dev, at }: View & { at: Place }) {
               <I of={Plus} size={16} w={2.25} />
             </Key>
             <Menu name="plus" label={t("New")} style={{ right: 0, top: 36 }}>
-              <Item icon={<I of={MessagesSquare} size={18} />} name={t("Start a huddle")} onClick={() => openSheet({ name: "temp" })} />
+              <Item icon={<I of={MessagesSquare} size={18} />} name={t("New huddle")} onClick={() => openSheet({ name: "temp" })} />
               <Item icon={<I of={UserPlus} size={18} />} name={t("Add a contact")} onClick={() => navigate("/contacts/new")} />
             </Menu>
           </span>
@@ -266,13 +266,13 @@ function Chat({ s, u, dev, sub, topic }: View & { sub: Subject; topic: boolean }
         </Ghost>
         <Id s={s} sub={sub} />
         {!sub.opening && (
-          <Ghost label={t("Search here")} on={u.seek?.key === key} onClick={() => seek(key)}>
+          <Ghost label={t("Search conversation")} on={u.seek?.key === key} onClick={() => seek(key)}>
             <I of={Glass} size={18} />
           </Ghost>
         )}
         {kind === "h" && <KeepKey s={s} u={u} dev={dev} sub={sub} />}
         {has && (
-          <Ghost label={kind === "g" ? t("Who's listening") : t("Details")} on={shown && !topic} onClick={() => (topic ? (showBeside(side, key), navigate(parentOf(location.pathname))) : showBeside(side, key, !shown))}>
+          <Ghost label={kind === "g" ? t("Listening sessions") : t("Details")} on={shown && !topic} onClick={() => (topic ? (showBeside(side, key), navigate(parentOf(location.pathname))) : showBeside(side, key, !shown))}>
             <I of={kind === "g" ? Users : PanelRight} size={18} />
           </Ghost>
         )}
@@ -318,11 +318,11 @@ function Side({ s, u, dev, sub }: View & { sub: Subject }) {
     <aside className="side is-who" aria-label={t("Channel details")}>
       <header className="bar">
         <Tabs
-          label={t("What to show")}
+          label={t("Filter")}
           value={u.side}
           pick={(side) => setUi({ side })}
           options={[
-            ["who", t("Who's listening")],
+            ["who", t("Listening sessions")],
             ["topics", t("Topics"), open],
             ["files", t("Files")],
           ]}
@@ -338,7 +338,7 @@ function Side({ s, u, dev, sub }: View & { sub: Subject }) {
 
 /** In place of a chat, or of a topic beside its channel: it is on its way, isn't there, or couldn't be fetched. */
 const Missing = ({ found }: { found: Exclude<Found, Subject> }) => (
-  <div className="t-box">{found === "loading" ? <Bones n={5} kind="talk" /> : <div className="mem-none is-failed is-mid">{found === "gone" ? <p>{t("This chat isn't here, or you're no longer in it.")}</p> : <Failed why={found.error} again={found.again} />}</div>}</div>
+  <div className="t-box">{found === "loading" ? <Bones n={5} kind="talk" /> : <div className="mem-none is-failed is-mid">{found === "gone" ? <p>{t("Conversation deleted or left")}</p> : <Failed why={found.error} again={found.again} />}</div>}</div>
 )
 const NoChat = ({ found }: { found: Exclude<Found, Subject> }) => (
   <section className="chat">
@@ -442,7 +442,7 @@ function firstIn(s: State, at: Place) {
 function Main({ s, u, dev, at }: View & { at: Place }) {
   if (at.page === "new-group")
     return (
-      <Page name={t("Add a group")}>
+      <Page name={t("Add group")}>
         <Part of={rest}>{({ NewGroup }) => <NewGroup s={s} u={u} dev={dev} />}</Part>
       </Page>
     )
@@ -453,14 +453,14 @@ function Main({ s, u, dev, at }: View & { at: Place }) {
     <>
       <Column s={s} u={u} dev={dev} at={at} />
       {at.page === "invite" && g ? (
-        <Page name={t("Invite people to “{group}”", { group: g.name })}>
+        <Page name={t("Invite to “{group}”", { group: g.name })}>
           <Part of={rest}>{({ InvitePage }) => <InvitePage s={s} u={u} dev={dev} g={g} />}</Part>
         </Page>
       ) : at.tab === "people" ? (
         <People s={s} u={u} dev={dev} at={at} />
       ) : at.tab === "groups" && !g && dataOf(s.groups) ? (
         <section className="chat">
-          <p className="mem-none is-failed is-mid">{t("This group is gone, or you're no longer in it.")}</p>
+          <p className="mem-none is-failed is-mid">{t("Group dissolved or membership ended")}</p>
         </section>
       ) : !found ? (
         at.tab === "groups" ? (
@@ -504,7 +504,7 @@ function Dialog({ s, u, dev, sheet, SHEETS }: View & { sheet: Sheet; SHEETS: Res
 }
 
 const lostOver = (close: () => void) => (x: ReactNode) => (
-  <Modal bare title={t("This page couldn't be loaded.")} onClose={close}>
+  <Modal bare title={t("Page failed to load")} onClose={close}>
     {x}
   </Modal>
 )

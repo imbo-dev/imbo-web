@@ -20,7 +20,7 @@ export function GroupMenu({ s, g }: { s: State; g: Group }): ReactNode {
           <Item icon={icon(FolderPlus)} name={t("Add a section")} onClick={() => openSheet({ name: "section", group: g.id })} />
         </>
       )}
-      <Item icon={icon(g.muted ? Bell : BellOff)} name={g.muted ? t("Unmute") : t("Mute the whole group")} onClick={() => void attempt(() => muteGroup(g.id, !g.muted))} />
+      <Item icon={icon(g.muted ? Bell : BellOff)} name={g.muted ? t("Unmute") : t("Mute group")} onClick={() => void attempt(() => muteGroup(g.id, !g.muted))} />
       <Item icon={icon(Settings)} name={can ? t("Group settings") : t("About|group")} onClick={() => navigate(groupSetPath(g.id, "profile"))} />
     </>
   )

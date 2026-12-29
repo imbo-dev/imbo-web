@@ -28,7 +28,7 @@ function AskKey({ id, name }: { id: number; name: string }) {
         {t("Add a contact")}
       </Key>
       <Fold open={open}>
-        <Note label={t("Add a note")} place={t("Say who you are (optional)")} text={note} onText={setNote} go={t("Send request")} busy={busy} onGo={() => void go()} />
+        <Note label={t("Add note")} place={t("Intro (optional)")} text={note} onText={setNote} go={t("Send request")} busy={busy} onGo={() => void go()} />
         <Oops>{error}</Oops>
       </Fold>
     </>
@@ -42,8 +42,8 @@ function Blocked({ id }: { id: number }) {
     <div className="halt notice is-warning is-in">
       <I of={Ban} size={18} />
       <span>
-        <b>{t("You blocked them")}</b>
-        <small>{error ?? t("They can't message you, and you don't see what they say in groups.")}</small>
+        <b>{t("Blocked")}</b>
+        <small>{error ?? t("Chats blocked · Their posts hidden")}</small>
       </span>
       <Key look="plain" sm busy={busy} onClick={() => void run(() => unblock(id))}>
         {t("Unblock|row")}
@@ -67,7 +67,7 @@ function Asked({ id, name, what }: { id: number; name: string; what: "block" | "
     })
   return (
     <Sure yes={what === "block" ? t("Block") : t("Remove|contact")} busy={busy} onYes={() => void go()} onNo={() => askOn()}>
-      <p>{what === "block" ? t("Block {name}? They can't message you, send requests or invite you, and you don't see what they say in groups you share. They aren't told.", { name }) : t("Remove {name}? You're no longer each other's contacts. Your messages stay.", { name })}</p>
+      <p>{what === "block" ? t("Block {name} silently? Stops chats, requests and invites. Hides their group posts.", { name }) : t("Remove {name} for both sides? History stays.", { name })}</p>
       <Oops>{error}</Oops>
     </Sure>
   )
@@ -78,7 +78,7 @@ function Shares({ s, id }: { s: State; id: number }) {
   const l = s.shares[id] ?? { status: "loading" }
   return (
     <section>
-      <h4>{t("What you let them see")}</h4>
+      <h4>{t("Shared with them")}</h4>
       {l.status === "loading" ? (
         <Bones n={1} kind="list" />
       ) : l.status === "error" ? (
@@ -147,7 +147,7 @@ export function PersonPage({ s, u, dev, id }: View & { id: number }): ReactNode 
           }}
         />
       )
-    return <p className="mem-none">{t("No one here by that ID: not one of your contacts, and in none of your groups.")}</p>
+    return <p className="mem-none">{t("No contact or group in common")}</p>
   }
   const { name } = who, both = dataOf(s.groups)?.filter((g) => g.members.some((x) => x.id === id)) ?? [], active = c?.active ?? m?.active ?? true
   const online = new Set(both.flatMap((g) => dataOf(s.channels[g.id] ?? { status: "loading" })?.sessions.filter((x) => x.online).map((x) => x.id) ?? []))
@@ -160,13 +160,13 @@ export function PersonPage({ s, u, dev, id }: View & { id: number }): ReactNode 
       {isBlocked(s, id) ? (
         <Blocked id={id} />
       ) : !active ? (
-        <p className="mem-none">{t("{name}'s account is inactive, so they can't receive messages.", { name })}</p>
+        <p className="mem-none">{t("{name}’s account is inactive", { name })}</p>
       ) : c ? (
         <Key onClick={() => navigate(chatPath(`p:${id}`))}>{t("Message")}</Key>
       ) : asks ? (
         <Requests all={[asks]} />
       ) : sent ? (
-        <small>{t("Waiting for them to accept")}</small>
+        <small>{t("Pending")}</small>
       ) : (
         <AskKey id={id} name={name} />
       )}
@@ -174,10 +174,10 @@ export function PersonPage({ s, u, dev, id }: View & { id: number }): ReactNode 
         <Asked key={what} id={id} name={name} what={what === "remove" ? "remove" : "block"} />
       </Slot>
       {c && <Shares s={s} id={id} />}
-      {c ? <Sessions title={t("What they let you see")} all={c.sessions} none={t("Nothing yet. Messages go to their inbox.")} /> : theirs.length > 0 && <Sessions title={t("Their sessions in your groups")} all={theirs.map((x) => ({ ...x, online: online.has(x.id) }))} />}
+      {c ? <Sessions title={t("Shared with me")} all={c.sessions} none={t("No sessions · Inbox delivery")} /> : theirs.length > 0 && <Sessions title={t("Their group sessions")} all={theirs.map((x) => ({ ...x, online: online.has(x.id) }))} />}
       {both.length > 0 && (
         <section>
-          <h4>{t("Groups you share")}</h4>
+          <h4>{t("Shared groups")}</h4>
           {both.map((g) => (
             <Line key={g.id} low face={<Place name={g.name} src={g.avatar_url} size={28} />} name={<span title={g.name}>{g.name}</span>} onClick={() => navigate(groupPath(g.id))} go />
           ))}

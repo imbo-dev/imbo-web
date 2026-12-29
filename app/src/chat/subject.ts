@@ -57,12 +57,12 @@ export function subOf(s: State, c: Conversation) {
     const n = p?.sessions.filter((x) => x.online).length ?? 0
     return !p ? "" : n === 1 ? t("1 session online") : n ? t("{n} sessions online", { n }) : t("No sessions online")
   }
-  if (c.kind === "channel") return c.about || listenLine(liveIn(s, c)) || (c.listening?.length ? t("People only|channel") : t("No session listening"))
+  if (c.kind === "channel") return c.about || listenLine(liveIn(s, c)) || (c.listening?.length ? t("People only|channel") : t("No sessions listening"))
   if (c.kind === "topic") {
     const home = c.channel === undefined ? undefined : conversationOf(s, c.channel)
     return home ? t("Topic in # {name}", { name: conversationTitle(home) }) : t("Topic")
   }
-  return t("Huddle · put away after a quiet day")
+  return t("Huddle · Hides after 1 day idle")
 }
 
 export function subjectOf(s: State, key: ThreadKey): Found {
@@ -124,10 +124,10 @@ export type Shut = { why: "archived" | "gone" | "inactive" | "blocked"; title: s
 export function shutOf(s: State, sub: Subject): Shut | undefined {
   const c = sub.c
   if (!c) return undefined
-  if ((c.kind === "channel" ? c : sub.channel)?.archived) return { why: "archived", title: t("This channel is archived"), text: t("Everything said here stays, but nothing new can be.") }
+  if ((c.kind === "channel" ? c : sub.channel)?.archived) return { why: "archived", title: t("Channel archived"), text: t("Read-only history") }
   if (c.kind !== "direct" || !c.peer || isMe(s, c.peer.id)) return undefined
   const { id: peer, name } = c.peer, p = contactOf(s, peer)
-  if (p?.blocked || dataOf(s.blocks)?.some((b) => b.account.id === peer)) return { why: "blocked", title: t("You blocked {name}", { name }), text: t("Unblock them to send messages."), peer }
-  if (dataOf(s.contacts) && !p) return { why: "gone", title: t("{name} isn't your contact any more", { name }), text: t("Messages can't be sent here.") }
-  if (p && !p.active) return { why: "inactive", title: t("{name}'s account is inactive", { name }), text: t("Messages can't reach them.") }
+  if (p?.blocked || dataOf(s.blocks)?.some((b) => b.account.id === peer)) return { why: "blocked", title: t("{name} blocked", { name }), text: t("Unblock first"), peer }
+  if (dataOf(s.contacts) && !p) return { why: "gone", title: t("{name} no longer a contact", { name }), text: t("Sending disabled") }
+  if (p && !p.active) return { why: "inactive", title: t("{name}’s account is inactive", { name }), text: t("Recipient unavailable") }
 }

@@ -56,10 +56,10 @@ function Findable({ g }: { g: Group }) {
   return (
     <>
       <div className="field is-tall">
-        <span>{t("Searchable")}</span>
-        <small>{g.discoverable ? t("Anyone can find it by name or ID. You or an admin lets them in.") : t("Only people you invite can join.")}</small>
+        <span>{t("Discoverable")}</span>
+        <small>{g.discoverable ? t("Find by name or ID · Owner or admin approval") : t("Invite only")}</small>
         <span>
-          <Switch on={g.discoverable} label={t("Searchable")} disabled={busy} onClick={() => void run(() => setDiscoverable(g.id, !g.discoverable))} />
+          <Switch on={g.discoverable} label={t("Discoverable")} disabled={busy} onClick={() => void run(() => setDiscoverable(g.id, !g.discoverable))} />
         </span>
       </div>
       <Oops>{error}</Oops>
@@ -111,10 +111,10 @@ function Mine({ s, g, first }: { s: State; g: Group; first: boolean }) {
       </div>
       <Fold open={open}>
         <div className="g-mine">
-          {s.agents.status === "loading" ? <Bones n={3} kind="list" /> : s.agents.status === "error" ? <Failed why={s.agents.error.message} again={() => retry("agents")} /> : <Finder parts={m.parts(m.all)} picked={m.picked} onPick={m.flip} place={t("Search your sessions")} none={t("No sessions are open.")} />}
+          {s.agents.status === "loading" ? <Bones n={3} kind="list" /> : s.agents.status === "error" ? <Failed why={s.agents.error.message} again={() => retry("agents")} /> : <Finder parts={m.parts(m.all)} picked={m.picked} onPick={m.flip} place={t("Search my sessions")} none={t("No open sessions")} />}
           <Oops>{m.error}</Oops>
           <div>
-            <small>{t("They get what is said there and can reply.")}</small>
+            <small>{t("Can read and post")}</small>
             <Key sm busy={m.busy} disabled={m.same} onClick={() => void m.save().then((ok) => ok && shut())}>
               {t("Save")}
             </Key>
@@ -138,7 +138,7 @@ export function MinePage({ s, g }: { s: State; g: Group }): ReactNode {
   if (s.agents.status === "error") return <Failed why={s.agents.error.message} again={() => retry("agents")} />
   return (
     <div className="make">
-      <Finder parts={m.parts(rows)} picked={m.picked} chips={false} onPick={m.flip} place={t("Search your sessions")} none={t("No sessions are open.")} />
+      <Finder parts={m.parts(rows)} picked={m.picked} chips={false} onPick={m.flip} place={t("Search my sessions")} none={t("No open sessions")} />
       <Oops>{m.error}</Oops>
       <footer>
         <Key look="send" busy={m.busy} disabled={m.same} onClick={() => void m.save().then((ok) => ok && goUp(parentOf(location.pathname)))}>
@@ -161,10 +161,10 @@ function More({ s, g }: { s: State; g: Group }) {
       <Line low name={mineTitle(s, g)} onClick={() => navigate(groupSetPath(g.id, "sessions"))} go>
         <small>{n === 0 ? t("None|yet") : n === 1 ? t("1 session") : t("{n} sessions", { n })}</small>
       </Line>
-      <Line low name={t("Mute the whole group")}>
-        <Switch on={g.muted} label={t("Mute the whole group")} onClick={() => void attempt(() => muteGroup(g.id, !g.muted))} />
+      <Line low name={t("Mute group")}>
+        <Switch on={g.muted} label={t("Mute group")} onClick={() => void attempt(() => muteGroup(g.id, !g.muted))} />
       </Line>
-      {main && <Line low name={t("Search this group")} onClick={find} go />}
+      {main && <Line low name={t("Search group")} onClick={find} go />}
     </div>
   )
 }
@@ -192,7 +192,7 @@ function End({ s, dev, g, asked }: Props & { asked: boolean }) {
     <div className="set-end" ref={box}>
       {asked ? (
         <Sure yes={mine ? t("Dissolve") : t("Leave")} busy={busy} off={!ok} onYes={go} onNo={() => ask(false)}>
-          <p>{mine ? <Bold words={t("for good")} say={(gone) => ends(g.members.length, channels, gone)} /> : t("You stop seeing its messages, and your sessions leave too. To come back, someone has to invite you.")}</p>
+          <p>{mine ? <Bold words={t("for good")} say={(gone) => ends(g.members.length, channels, gone)} /> : t("You and your sessions lose access. Rejoin by invite only.")}</p>
           {mine && (
             <Retype label={t("Type the group's name to confirm")} value={typed} onChange={(e) => setTyped(e.target.value)} onKeyDown={onEnter(go)}>
               <b>{g.name}</b>
@@ -205,7 +205,7 @@ function End({ s, dev, g, asked }: Props & { asked: boolean }) {
           <Key look="danger" sm onClick={() => ask(true)}>
             {mine ? t("Dissolve group…") : t("Leave group…")}
           </Key>
-          {mine && <small>{t("To leave, first make someone else the owner in Members")}</small>}
+          {mine && <small>{t("Transfer ownership before leaving")}</small>}
         </>
       )}
     </div>
@@ -215,17 +215,17 @@ function End({ s, dev, g, asked }: Props & { asked: boolean }) {
 /** What dissolving takes: of `n` people, and with more than one of `m` channels. */
 const ends = (n: number, m: number, gone: string) =>
   n === 1
-    ? t("This group and its messages are deleted {gone}. Type the group's name to confirm.", { gone })
+    ? t("Delete group and messages {gone}.", { gone })
     : m > 1
-      ? t("All {n} people lose this group, and the messages in its {m} channels are deleted {gone}. Type the group's name to confirm.", { n, m, gone })
-      : t("All {n} people lose this group, and its messages are deleted {gone}. Type the group's name to confirm.", { n, gone })
+      ? t("{n} lose access. Clear {m} channels {gone}.", { n, m, gone })
+      : t("{n} lose access. Delete messages {gone}.", { n, gone })
 
 function Profile({ s, u, dev, g, at }: Props & { at?: string }) {
   const can = iRun(s, g), face = <Place name={g.name} src={g.avatar_url} size={76} />
   return (
     <div className="set-c">
       {can ? (
-        <Picture face={face} change={t("Change picture|group")} has={!!g.avatar_url} tired={t("The group's picture was changed too many times today. Try again tomorrow.")} onPick={(picture) => setGroupAvatar(g.id, picture)} onDrop={() => removeGroupAvatar(g.id)} />
+        <Picture face={face} change={t("Change image|group")} has={!!g.avatar_url} tired={t("Photo limit. Retry tomorrow.")} onPick={(picture) => setGroupAvatar(g.id, picture)} onDrop={() => removeGroupAvatar(g.id)} />
       ) : (
         <div className="g-top">{face}</div>
       )}
@@ -272,7 +272,7 @@ function Row({ s, u, g, m, dev, asks, onAsk }: Props & { m: Folk; asks?: Asked; 
       {tags.map((x) => x && <em key={x} className="role">{x}</em>)}
     </>
   )
-  const sub = <span title={all}>{!list.length ? t("No sessions here") : more > 0 ? t("Sessions: {list} and more, {n} in all", { list: list.slice(0, NAMED).join(t(", ")), n: list.length }) : t("Sessions: {list}", { list: all })}</span>
+  const sub = <span title={all}>{!list.length ? t("No sessions in group") : more > 0 ? t("Sessions: {list} and more, {n} in all", { list: list.slice(0, NAMED).join(t(", ")), n: list.length }) : t("Sessions: {list}", { list: all })}</span>
   const icon = (of: typeof User) => <I of={of} size={17} />
   const see = () => navigate(personPath(m.id))
   const sure = async (f: () => Promise<unknown>, says: string) => {
@@ -307,7 +307,7 @@ function Row({ s, u, g, m, dev, asks, onAsk }: Props & { m: Folk; asks?: Asked; 
               <Item icon={icon(User)} name={t("View profile")} onClick={see} />
               <Item
                 icon={icon(Shield)}
-                name={admin ? t("Remove admin") : t("Make admin")}
+                name={admin ? t("Remove admin role") : t("Make admin")}
                 onClick={() =>
                   void attempt(async () => {
                     if (admin && without(await channelsOf(g.id))) return clear(), onAsk("admin")
@@ -315,7 +315,7 @@ function Row({ s, u, g, m, dev, asks, onAsk }: Props & { m: Folk; asks?: Asked; 
                   })
                 }
               />
-              {ownsIt(s, g) && m.active && <Item icon={icon(KeyRound)} name={t("Make them the owner…")} onClick={() => (clear(), onAsk("give"))} />}
+              {ownsIt(s, g) && m.active && <Item icon={icon(KeyRound)} name={t("Transfer ownership…")} onClick={() => (clear(), onAsk("give"))} />}
               <Item icon={icon(UserMinus)} name={t("Remove from group…")} red onClick={() => (clear(), onAsk("out"))} />
             </Menu>
           </span>
@@ -324,21 +324,21 @@ function Row({ s, u, g, m, dev, asks, onAsk }: Props & { m: Folk; asks?: Asked; 
       <Slot on={!!asks}>
         {asks === "give" ? (
           <Sure yes={t("Make owner")} danger={false} busy={busy} onYes={() => void sure(() => makeOwner(g.id, m.id), t("{name} is now the owner of {group}", { name: m.name, group: g.name }))} onNo={() => onAsk()}>
-            <p>{t("Make {name} the owner? From then on they can dissolve the group or change its owner. You become a member.", { name: m.name })}</p>
+            <p>{t("Make {name} owner? You’ll lose the right to dissolve or transfer the group.", { name: m.name })}</p>
             <Oops>{error}</Oops>
           </Sure>
         ) : asks === "admin" ? (
-          <Sure yes={t("Remove|admin")} danger={false} busy={busy} onYes={() => void sure(() => setGroupAdmin(g.id, m.id, false), says)} onNo={() => onAsk()}>
+          <Sure yes={t("Remove role|admin")} danger={false} busy={busy} onYes={() => void sure(() => setGroupAdmin(g.id, m.id, false), says)} onNo={() => onAsk()}>
             <p>
               {unpicked === 1
-                ? t("Remove {name} as admin? 1 channel is only for people who were picked. They weren't, so they won't see it any more.", { name: m.name })
-                : t("Remove {name} as admin? {n} channels are only for people who were picked. They weren't, so they won't see those any more.", { name: m.name, n: unpicked })}
+                ? t("Demote {name}? They’ll lose access to 1 channel.", { name: m.name })
+                : t("Demote {name}? They’ll lose access to {n} channels.", { name: m.name, n: unpicked })}
             </p>
             <Oops>{error}</Oops>
           </Sure>
         ) : (
           <Sure yes={t("Remove|member")} busy={busy} onYes={() => void sure(() => removeMember(g.id, m.id), t("{name} removed from {group}", { name: m.name, group: g.name }))} onNo={() => onAsk()}>
-            <p>{n === 0 ? t("Remove {name} from the group? After that only the owner and admins can invite them back.", { name: m.name }) : n === 1 ? t("Remove {name} from the group? Their session leaves too. After that only the owner and admins can invite them back.", { name: m.name }) : t("Remove {name} from the group? Their {n} sessions leave too. After that only the owner and admins can invite them back.", { name: m.name, n })}</p>
+            <p>{n === 0 ? t("Remove {name}? Only owners or admins can reinvite.", { name: m.name }) : n === 1 ? t("Remove {name} and 1 session? Only owners or admins can reinvite.", { name: m.name }) : t("Remove {name} and {n} sessions? Only owners or admins can reinvite.", { name: m.name, n })}</p>
             <Oops>{error}</Oops>
           </Sure>
         )}
@@ -357,13 +357,13 @@ function Members({ s, u, dev, g }: Props) {
       {g.members.length > MANY && (
         <label className="well focus-ring is-field mem-q">
           <I of={Search} size={16} />
-          <input placeholder={t("Find a member or session")} aria-label={t("Find a member or session")} value={q} autoComplete="off" spellCheck={false} onChange={(e) => setQ(e.target.value)} />
+          <input placeholder={t("Members or sessions")} aria-label={t("Members or sessions")} value={q} autoComplete="off" spellCheck={false} onChange={(e) => setQ(e.target.value)} />
         </label>
       )}
       {all.map((m) => (
         <Row key={m.id} s={s} u={u} g={g} m={m} dev={dev} asks={asks?.id === m.id ? asks.what : undefined} onAsk={(what) => setAsks(what && { id: m.id, what })} />
       ))}
-      {!all.length && <p className="mem-none">{t("Nothing named “{word}”.", { word: q.trim() })}</p>}
+      {!all.length && <p className="mem-none">{t("No results for “{word}”", { word: q.trim() })}</p>}
       <B cls="line is-add" data-flip="inv" onClick={() => navigate(`/groups/${g.id}/invite`)}>
         <span className="act-i">
           <I of={UserPlus} size={18} />

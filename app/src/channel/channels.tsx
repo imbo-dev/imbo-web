@@ -50,7 +50,7 @@ function Channel({ s, u, dev, g, c, at, topic, topics }: View & { g: Group; c: C
         on={on && !up}
         cls={`${on ? (up ? "is-up" : "is-on") : ""} ${isNew ? "is-new" : ""} ${isNew && !n ? "has-dot" : ""} ${muted ? "is-muted" : ""}`}
         name={name}
-        label={told(t("Channel {name}", { name }), c, n, isNew, !!c.viewers && t("Only people who were picked can see it"), draft && t("Has a draft"), muted && t("Muted"))}
+        label={told(t("Channel {name}", { name }), c, n, isNew, !!c.viewers && t("Selected members only"), draft && t("Has a draft"), muted && t("Muted"))}
         go={() => navigate(groupPath(g.id, c.id))}
       >
         <I of={ChannelMark} size={17} />
@@ -91,7 +91,7 @@ export function Channels({ s, u, dev, g, at, topic }: View & { g: Group; at?: Th
   if (l.status === "error") return <Failed why={l.error.message} again={() => retryChannels(g.id)} />
   const { sections, channels, topics } = l.data, runs = iRun(s, g)
   const knocks = runs ? joinsOf(s, g) : [], first = knocks[0]?.from
-  const asking = (name: string) => (knocks.length > 1 ? t("{n} people want to join|bar", { name, n: knocks.length }) : t("{name} wants to join", { name }))
+  const asking = (name: string) => (knocks.length > 1 ? t("{n} join requests|bar", { name, n: knocks.length }) : t("{name} requests access", { name }))
   const menu = u.menu?.name ?? "", held = dev === "d" && Number(/^chan:(\d+)$/.exec(menu)?.[1])
   return (
     <div className="chans">

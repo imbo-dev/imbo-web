@@ -23,7 +23,7 @@ function Code({ email, next, onBack, onDone }: { email: string; next: number; on
         const me = await changeEmail(email, code)
         if (!me) return
         onDone()
-        toast(t("Email changed to {email}.", { email: me.email ?? email }), "success")
+        toast(t("Email changed to {email}", { email: me.email ?? email }), "success")
       } catch (e) {
         if (typeOf(e) === "/errors/email-taken") return onBack((e as ApiError).message)
         setCode("")
@@ -49,7 +49,7 @@ function Code({ email, next, onBack, onDone }: { email: string; next: number; on
   return (
     <>
       <p className="lead">
-        <Bold words={email} say={(email) => t("We sent a code to {email}. It's good for 10 minutes.", { email })} />
+        <Bold words={email} say={(email) => t("Sent to {email} · Valid 10 min", { email })} />
       </p>
       <label className="codes focus-ring is-field">
         <input
@@ -76,15 +76,15 @@ function Code({ email, next, onBack, onDone }: { email: string; next: number; on
           </i>
         ))}
       </label>
-      <Oops>{locked ? t("Five wrong tries. This code no longer works.") : error}</Oops>
+      <Oops>{locked ? t("5 failed attempts. Request a new code.") : error}</Oops>
       <div className="mail-more">
         <button type="button" className="link focus-ring" disabled={busy || wait > 0} onClick={() => void resend()}>
-          {wait > 0 ? t("Send another in {n} s", { n: wait }) : t("Send a new code")}
+          {wait > 0 ? t("Resend in {n} s", { n: wait }) : t("Resend code")}
         </button>
         <button type="button" className="link focus-ring" disabled={busy} onClick={() => onBack()}>
           {t("Use another email")}
         </button>
-        <small role="status">{sent && t("We sent a new code.")}</small>
+        <small role="status">{sent && t("Code resent")}</small>
       </div>
     </>
   )
@@ -95,7 +95,7 @@ export function EmailForm({ s, sheet }: SheetOf<"email">): ReactNode {
   const { error, busy, run, clear } = useTry(), email = to.trim()
   useDirty(!!email)
   const send = () => {
-    const wrong = email.toLowerCase() === s.account?.email?.toLowerCase() ? t("That's the email you have now.") : problem(emailSchema, email)
+    const wrong = email.toLowerCase() === s.account?.email?.toLowerCase() ? t("Same email") : problem(emailSchema, email)
     setWhy(wrong)
     if (wrong) return
     void run(async () => {
@@ -137,10 +137,10 @@ export function EmailForm({ s, sheet }: SheetOf<"email">): ReactNode {
           <footer>
             <small>
               <I of={LogIn} size={15} />
-              <span>{t("You'll sign in with the new email. Contacts and groups stay.")}</span>
+              <span>{t("New sign-in email · Same contacts and groups")}</span>
             </small>
             <Key look="send" type="submit" busy={busy} disabled={!email}>
-              {t("Send the code")}
+              {t("Send code")}
             </Key>
           </footer>
         </form>

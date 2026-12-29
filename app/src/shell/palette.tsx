@@ -68,7 +68,7 @@ export function Palette({ s, q, dev }: { s: State; q: string; dev: Dev }) {
     },
     {
       id: "temp",
-      name: t("Start a huddle"),
+      name: t("New huddle"),
       face: (
         <span className="pal-i">
           <I of={MessagesSquare} size={18} />
@@ -91,7 +91,7 @@ export function Palette({ s, q, dev }: { s: State; q: string; dev: Dev }) {
   const input = (
     <input
       value={q}
-      placeholder={t("Jump to a session, person, channel or project")}
+      placeholder={t("Sessions, people, channels, projects")}
       aria-label={t("Search")}
       role="combobox"
       aria-expanded
@@ -117,7 +117,7 @@ export function Palette({ s, q, dev }: { s: State; q: string; dev: Dev }) {
       {words && !hits.length && (
         <div className="no-hit is-in">
           <Head who="w" face="lost" size={60} />
-          <p className="mem-none">{t("No session, person or channel named “{word}”.", { word: q.trim() })}</p>
+          <p className="mem-none">{t("No results for “{word}”", { word: q.trim() })}</p>
         </div>
       )}
       <h4>{t("Actions")}</h4>

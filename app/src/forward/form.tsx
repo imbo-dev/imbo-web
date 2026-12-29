@@ -60,15 +60,15 @@ function placesIn(s: State, from: ThreadKey): Part[] {
 function whyNot(e: NonNullable<Forwarded[number]["error"]>) {
   switch (e.type) {
     case "/errors/recipient-not-found":
-      return t("This chat is gone")
+      return t("Conversation unavailable")
     case "/errors/not-contact":
-      return t("Add them as a contact first")
+      return t("Add contact first")
     case "/errors/blocked":
-      return t("They can't receive your messages")
+      return t("Recipient unavailable")
     case "/errors/recipient-inactive":
-      return t("Their account is inactive, so they can't receive messages")
+      return t("Account inactive|recipient")
     case "/errors/rate-limited":
-      return t("Too fast. Wait a moment, then try again.")
+      return t("Too many attempts. Try again later.")
   }
   return messageOf(new ApiError(e.status, e.type, e.detail ?? e.title))
 }
@@ -87,7 +87,7 @@ export function ForwardForm({ s, dev, sheet }: SheetOf<"forward">) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const places = useMemo(() => placesIn(s, key), [key, s.agents.status, s.contacts.status, s.conversations.status, s.groups.status, groupsIn])
   const spots = places.flatMap((p) => p.groups).flatMap(([, l]) => l as Spot[]), full = picked.length >= PLACES
-  const parts = full ? places.map((p) => ({ ...p, groups: p.groups.map(([name, l, at]): Rows => [name, l.map((x) => (picked.includes(x.id) ? x : { ...x, off: t("Up to {n} at a time", { n: PLACES }) })), at]) })) : places
+  const parts = full ? places.map((p) => ({ ...p, groups: p.groups.map(([name, l, at]): Rows => [name, l.map((x) => (picked.includes(x.id) ? x : { ...x, off: t("Up to {n} destinations", { n: PLACES }) })), at]) })) : places
   const messages = isHere(sub) ? pickedIn(s, key, ids, sub.c?.root === undefined ? undefined : s.roots[sub.c.root]) : []
 
   const go = () => {
@@ -116,18 +116,18 @@ export function ForwardForm({ s, dev, sheet }: SheetOf<"forward">) {
       {s.agents.status === "loading" || s.contacts.status === "loading" || s.conversations.status === "loading" ? (
         <Bones kind="list" n={5} />
       ) : (
-        <Finder parts={parts} picked={picked} onPick={(id) => (clear(), setPicked(flip(picked, id)))} place={t("Search sessions, people, channels")} none={t("Nowhere to forward to yet.")} />
+        <Finder parts={parts} picked={picked} onPick={(id) => (clear(), setPicked(flip(picked, id)))} place={t("Sessions, people, channels")} none={t("No eligible chats")} />
       )}
       {isHere(sub) && messages.length > 0 && <ForwardCard still s={s} m={{ forward: { ...recordOf(s, sub, messages), count: ids.length } } as Message} dev={dev} />}
       <Oops>{error}</Oops>
       {missed.map((x) => (
-        <Oops key={x.id}>{t("Not sent to “{name}”: {why}", { name: x.name, why: x.why })}</Oops>
+        <Oops key={x.id}>{t("Failed to send to “{name}”: {why}", { name: x.name, why: x.why })}</Oops>
       ))}
       <footer>
         <label className="well focus-ring is-field">
           <input
-            placeholder={t("Add a note")}
-            aria-label={t("Add a note")}
+            placeholder={t("Add note")}
+            aria-label={t("Add note")}
             value={text}
             autoComplete="off"
             onChange={(e) => setText(e.target.value)}

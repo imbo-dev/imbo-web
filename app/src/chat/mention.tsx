@@ -79,8 +79,8 @@ export function MentionList({ id, items, at, onPick, onMore, onHover }: { id: st
     )
   return (
     <div ref={box} id={id} className="menu at-menu is-pop" role="listbox" aria-label={t("Mention")}>
-      {part("session", t("A session: only it gets this"))}
-      {part("member", t("A person: they are told"))}
+      {part("session", t("Mention a session to reach it alone"))}
+      {part("member", t("Mention to notify"))}
       {onMore && (
         <div className="at-more" role="none">
           {items.length > 0 && <hr />}
@@ -88,7 +88,7 @@ export function MentionList({ id, items, at, onPick, onMore, onHover }: { id: st
             <span className="mem-add">
               <I of={Plus} size={16} w={2.25} />
             </span>
-            <span>{t("Bring in other sessions…")}</span>
+            <span>{t("Add more sessions…")}</span>
           </button>
         </div>
       )}

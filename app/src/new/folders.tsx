@@ -18,11 +18,11 @@ const SLOW = 1500
 /** Why a computer didn't do what was asked of it. */
 export function whyNot(e: unknown, computer: string) {
   if (!(e instanceof ApiError)) return messageOf(e)
-  if (e.reason === "missing") return t("This folder is gone")
-  if (e.reason === "permission") return t("macOS hasn't let Imbo see this folder. It may be asking on the computer.")
-  if (e.type === "/errors/body-invalid") return t("Messages are 1 to 32,000 characters.")
-  if (e.status === 403) return t("“Allow new sessions from your phone” is off. Turn it on at that computer.")
-  if (e.status === 503) return t("{computer} didn't answer. Try again in a moment.", { computer })
+  if (e.reason === "missing") return t("Folder not found")
+  if (e.reason === "permission") return t("Grant access in macOS")
+  if (e.type === "/errors/body-invalid") return t("1–32,000 characters")
+  if (e.status === 403) return t("Enable mobile session creation on desktop")
+  if (e.status === 503) return t("{computer} unresponsive. Retry.", { computer })
   return messageOf(e)
 }
 
@@ -65,7 +65,7 @@ export function Browse({ on, from, count, onPick }: { on: Device; from?: string;
         <I of={Search} size={16} />
         <input
           placeholder={t("Find a folder on {computer}", { computer: on.name })}
-          aria-label={t("Find a folder")}
+          aria-label={t("Find folder")}
           value={q}
           autoComplete="off"
           spellCheck={false}
@@ -77,7 +77,7 @@ export function Browse({ on, from, count, onPick }: { on: Device; from?: string;
           }}
         />
       </label>
-      <nav className="crumbs" aria-label={t("Folder path")}>
+      <nav className="crumbs" aria-label={t("Folder level")}>
         {word ? (
           <span role="status">{now?.word === word && list && t("{n} found", { n: rows.length })}</span>
         ) : (
@@ -111,10 +111,10 @@ export function Browse({ on, from, count, onPick }: { on: Device; from?: string;
             </div>
           )
         })}
-        {list && !rows.length && <p className="mem-none">{now!.word ? t("No folder named “{word}” on {computer}.", { computer: on.name, word: now!.word }) : t("No folders in here.")}</p>}
-        {list?.more && <p className="mem-none">{now!.word ? t("Too many to list them all. Type a little more.") : t("Too many to list them all. Search by name above.")}</p>}
+        {list && !rows.length && <p className="mem-none">{now!.word ? t("{computer} · “{word}” not found", { computer: on.name, word: now!.word }) : t("No subfolders")}</p>}
+        {list?.more && <p className="mem-none">{now!.word ? t("Refine search for more") : t("Search by name for more")}</p>}
       </div>
-      {wait === "long" && !word && on.platform.startsWith("macos") && <p className="mem-none is-in">{t("macOS asks once before showing Desktop, Documents or Downloads. Press “Allow”.")}</p>}
+      {wait === "long" && !word && on.platform.startsWith("macos") && <p className="mem-none is-in">{t("Allow folder access when prompted")}</p>}
     </div>
   )
 }

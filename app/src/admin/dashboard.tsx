@@ -18,20 +18,20 @@ import { Broken, count, Head, scrolls, turn, when } from "./parts"
 type Day = Stats["days"][number]
 type Series = { key: "accounts" | "active_7d" | "messages"; bar?: boolean; title: () => string; note: () => string; short: () => string; now: (d: Stats) => number }
 const SERIES: Series[] = [
-  { key: "accounts", title: () => t("Accounts"), note: () => t("Deleted ones aren't counted"), short: () => t("Accounts"), now: (d) => d.accounts },
-  { key: "active_7d", title: () => t("Active in the last 7 days"), note: () => t("Sent at least one message"), short: () => t("Active, 7 days"), now: (d) => d.days.at(-1)?.active_7d ?? d.active_7d },
-  { key: "messages", bar: true, title: () => t("Messages today"), note: () => t("Since 00:00 Beijing time"), short: () => t("Messages|count"), now: (d) => d.messages_today },
+  { key: "accounts", title: () => t("Accounts"), note: () => t("Excludes deleted accounts"), short: () => t("Accounts"), now: (d) => d.accounts },
+  { key: "active_7d", title: () => t("Active in the last 7 days"), note: () => t("Sent ≥1 message"), short: () => t("Active, 7 days"), now: (d) => d.days.at(-1)?.active_7d ?? d.active_7d },
+  { key: "messages", bar: true, title: () => t("Today’s messages"), note: () => t("Since midnight (UTC+8)"), short: () => t("Messages|count"), now: (d) => d.messages_today },
 ]
 type Server = NonNullable<Stats["server"]>
 /** What each figure is called, and how it reads. */
 const FIGURES: { [K in Exclude<keyof Server, "over">]-?: [name: () => string, reads: (n: number) => string] } = {
-  computers_online: [() => t("Computers connected"), count],
-  stuck_deliveries: [() => t("Messages waiting over 5 minutes for an open session"), (n) => (n < 1000 ? count(n) : "1,000+")],
-  ack_p95_ms: [() => t("Delivery in the last hour, slowest 5%"), (n) => t("{n} s", { n: +(n / 1000).toFixed(1) })],
+  computers_online: [() => t("Connected computers"), count],
+  stuck_deliveries: [() => t("Open sessions · Undelivered after 5 min"), (n) => (n < 1000 ? count(n) : "1,000+")],
+  ack_p95_ms: [() => t("Delivery p95 · 1h"), (n) => t("{n} s", { n: +(n / 1000).toFixed(1) })],
   backup_age_h: [() => t("Latest backup"), (n) => t("{n} h ago", { n })],
   disk_free_pct: [() => t("Disk space left"), (n) => `${n}%`],
-  billing_webhook_errors_24h: [() => t("Payment notices that failed, last 24 hours"), count],
-  oldest_open_report_h: [() => t("Oldest report still open"), (n) => t("{n} h", { n })],
+  billing_webhook_errors_24h: [() => t("Payment alert errors · 24h"), count],
+  oldest_open_report_h: [() => t("Oldest pending report"), (n) => t("{n} h", { n })],
 }
 /** `2026-10-27` is a day in Beijing; noon keeps it that day in any time zone. */
 const dayName = (d: Day) => shortDate(`${d.date}T12:00:00`, false)
@@ -43,7 +43,7 @@ export function Dashboard({ dev }: { dev: Dev }) {
   return (
     <>
       <Head dev={dev} name={t("Dashboard")}>
-        <Ghost label={table ? t("Show as charts") : t("Show as a table")} onClick={() => turn({ view: table ? undefined : "table" })}>
+        <Ghost label={table ? t("Charts") : t("Table")} onClick={() => turn({ view: table ? undefined : "table" })}>
           <I of={table ? ChartColumn : Table2} size={dev === "p" ? 24 : 20} />
         </Ghost>
       </Head>
@@ -66,8 +66,8 @@ export function Dashboard({ dev }: { dev: Dev }) {
             {table && (d ? <Days days={d.days} /> : <i className="ad-bone is-chart" />)}
             {d && (
               <div className="mem-none">
-                <p>{t("Counted on {time}. An account is active when it sent a message in the 7 days up to that day. Today isn't over, so its messages are those so far.", { time: when(d.at) })}</p>
-                {!table && <p>{t("Each chart has its own scale.")}</p>}
+                <p>{t("Through {time} · Active if sent in 7 days including today. Today partial.", { time: when(d.at) })}</p>
+                {!table && <p>{t("Scales vary")}</p>}
               </div>
             )}
             {!first && server}
@@ -89,7 +89,7 @@ const Figures = ({ of }: { of: Server }) => (
             <tr key={k} className={over ? "is-over" : undefined}>
               <th scope="row">
                 {name()}
-                {over && <small>{t("Needs attention")}</small>}
+                {over && <small>{t("Pending|report")}</small>}
               </th>
               <td>{reads(n)}</td>
             </tr>
@@ -148,7 +148,7 @@ function Chart({ x: { key, bar, title }, days }: { x: Series; days: Day[] }) {
         className="focus-ring"
         tabIndex={0}
         role="img"
-        aria-label={t("{title}. From {a} on {from} to {b} on {to}. The left and right arrow keys read each day.", { title: title(), a: count(values[0]), from: dayName(days[0]), b: count(values[end]), to: dayName(days[end]) })}
+        aria-label={t("{title}. {from}: {a}, {to}: {b}. ←/→ by day.", { title: title(), a: count(values[0]), from: dayName(days[0]), b: count(values[end]), to: dayName(days[end]) })}
         style={{ height: H }}
         onPointerMove={(e) => hovers() && pick(e.clientX)}
         onPointerLeave={() => hovers() && setAt(undefined)}
@@ -196,7 +196,7 @@ function Chart({ x: { key, bar, title }, days }: { x: Series; days: Day[] }) {
 }
 
 const Days = ({ days }: { days: Day[] }) => (
-  <table className="ad-days num" aria-label={t("The last 30 days, newest first")}>
+  <table className="ad-days num" aria-label={t("30 days · Newest first")}>
     <thead>
       <tr>
         <th scope="col">{t("Day")}</th>

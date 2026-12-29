@@ -50,9 +50,9 @@ export function Coming({ why }: { why?: string }) {
 /** How a job is said to stand. */
 export const STATE: Record<Job["state"], () => string> = {
   queued: () => t("Queued"),
-  working: () => t("Working"),
-  waiting: () => t("Waiting for your OK"),
-  done: () => t("Done|job"),
+  working: () => t("Running"),
+  waiting: () => t("Awaiting approval"),
+  done: () => t("Completed|job"),
   failed: () => t("Failed"),
   canceled: () => t("Canceled"),
   expired: () => t("Timed out"),

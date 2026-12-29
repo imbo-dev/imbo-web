@@ -62,7 +62,7 @@ export function Whom({ s, u, sub, dev, listed }: { s: State; u: Ui; sub: Subject
         <button type="button" className={cls} aria-expanded={u.menu?.name === name} onClick={() => (dev === "p" ? setUi({ sheet: { name: "send-to", key } }) : toggleMenu(name))}>
           <span>
             {x ? (
-              <Cut bold="name" name={x.title} say={(to) => (x.online ? t("To {to}", { to }) : t("To {to}, once it's back online", { to }))} />
+              <Cut bold="name" name={x.title} say={(to) => (x.online ? t("To {to}", { to }) : t("To {to} when online", { to }))} />
             ) : (
               <Cut bold="rest" name={peer} say={(name) => t("To {to}", { to: t("{name}'s inbox", { name }) })} />
             )}
@@ -84,8 +84,8 @@ export function Whom({ s, u, sub, dev, listed }: { s: State; u: Ui; sub: Subject
   if (!only && c.kind === "channel" && !c.listening?.length && canBring(s, c))
     return (
       <button type="button" className={`${cls} is-none`} onClick={() => openSheet({ name: "bring", id: c.id })}>
-        <span>{t("No session listening")}</span>
-        <b>{t("Bring one in")}</b>
+        <span>{t("No sessions listening")}</span>
+        <b>{t("Add a session")}</b>
       </button>
     )
   if (listed && !only) return null
@@ -154,7 +154,7 @@ function Att({ k, a, nth }: { k: ThreadKey; a: Attachment; nth: string }) {
       <span className="sr">{nth}</span>
       {up && <i className="bar-up" role="status" aria-label={t("Uploading…")} />}
       {a.error && (
-        <button type="button" className="att-again focus-ring" aria-label={t("Upload {name} again", { name: a.name })} onClick={() => reupload(k, a.key)}>
+        <button type="button" className="att-again focus-ring" aria-label={t("Reupload {name}", { name: a.name })} onClick={() => reupload(k, a.key)}>
           <I of={RotateCw} size={15} w={2} />
         </button>
       )}
@@ -177,7 +177,7 @@ function Above({ s, k }: { s: State; k: ThreadKey }) {
             <b>{re.from_name}</b>
             <Said>{quoted(re)}</Said>
           </span>
-          <Ghost label={t("Stop replying")} onClick={() => stopReplying(k)}>
+          <Ghost label={t("Cancel reply")} onClick={() => stopReplying(k)}>
             <I of={X} size={15} />
           </Ghost>
         </div>
@@ -303,7 +303,7 @@ export function Composer({ s, u, sub, dev, listed }: { s: State; u: Ui; sub: Sub
   const [held, setHeld] = useState(false)
   const go = () => {
     if (blank || refused) return
-    if (long > MAX) return toast(t("Messages can be up to 32,000 characters. This one has {n}.", { n: long.toLocaleString("en-US") }), "warning")
+    if (long > MAX) return toast(t("{n}/32,000 characters", { n: long.toLocaleString("en-US") }), "warning")
     if (rising) return setHeld(true)
     setHeld(false)
     // The conversation as it is now: who it goes to may have been picked since this was drawn.

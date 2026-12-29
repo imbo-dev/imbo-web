@@ -41,7 +41,7 @@ const nameOf = (x: Said) => (x.gone ? t("Deleted account") : x.name)
 export const whose = (x: Said) => x.session?.title ?? (x.mine ? t("You") : nameOf(x))
 /** More than this of a message never fits the lines it has. */
 const LONG = 400
-const goneText = () => t("This account was deleted, so its message is gone")
+const goneText = () => t("Account deleted · Message hidden")
 const blockOf = (tk: Token) =>
   tk.type === "code"
     ? t("[Code] {name}", { name: (tk as Tokens.Code).lang ?? "" }).trim()

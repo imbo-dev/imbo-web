@@ -346,7 +346,7 @@ export function Thread({ s, u, sub, dev, slim, says, branches, empty, foot }: { 
     if (jump === undefined || !ready) return
     setUi({ jump: null })
     void bringIn(key, jump).then((ok) => {
-      if (!ok) return toast(t("The message is too far back"), "warning")
+      if (!ok) return toast(t("Message too old"), "warning")
       setUi((x) => ({ long: { ...x.long, [jump]: true } }))
       setLit(jump)
     })
@@ -360,7 +360,7 @@ export function Thread({ s, u, sub, dev, slim, says, branches, empty, foot }: { 
   useEffect(() => {
     if (hit === undefined || !ready) return
     void bringIn(key, hit).then((ok) => {
-      if (!ok) return toast(t("The message is too far back"), "warning")
+      if (!ok) return toast(t("Message too old"), "warning")
       setUi((x) => ({ long: { ...x.long, [hit]: true } }))
       go.current(hit)
     })
@@ -395,7 +395,7 @@ export function Thread({ s, u, sub, dev, slim, says, branches, empty, foot }: { 
             <div className="older">
               {thread.older === "error" ? (
                 <button type="button" className="focus-ring" onClick={() => void loadOlder(key)}>
-                  {t("Couldn't load earlier messages. Tap to try again")}
+                  {t("Tap to reload history")}
                 </button>
               ) : (
                 <Spin size={16} />
@@ -461,7 +461,7 @@ export function Thread({ s, u, sub, dev, slim, says, branches, empty, foot }: { 
         </div>
       </div>
       {far && (
-        <button type="button" className="down is-pop state-layer focus-ring" aria-label={!below ? t("Jump to latest") : below === 1 ? t("Jump to latest, 1 new message") : t("Jump to latest, {n} new messages", { n: below })} onClick={() => glide(box.current!, "end", 360)}>
+        <button type="button" className="down is-pop state-layer focus-ring" aria-label={!below ? t("Jump to latest") : below === 1 ? t("1 new · Jump to latest") : t("{n} new · Jump to latest", { n: below })} onClick={() => glide(box.current!, "end", 360)}>
           <I of={ArrowDown} size={18} w={2} />
           {below > 0 && <em className="unread">{below}</em>}
         </button>

@@ -10,9 +10,9 @@ const to = (path: string) => () => (closeSheet(), navigate(path))
 /** On a phone: what can be started. */
 export const Plus = () => (
   <>
-    <Act icon={<I of={SessionIcon} size={22} />} name={t("New session")} sub={t("Opens on one of your computers")} onClick={() => openSheet({ name: "new-session" })} />
-    <Act icon={<I of={MessagesSquare} size={22} />} name={t("Start a huddle")} sub={t("A few sessions and people, just for now")} onClick={() => openSheet({ name: "temp" })} />
-    <Act icon={<I of={Users} size={22} />} name={t("Add a group")} sub={t("Find someone's, or make your own")} onClick={to("/groups/new")} />
-    <Act icon={<I of={UserPlus} size={22} />} name={t("Add a contact")} sub={t("With their account ID or email")} onClick={to("/contacts/new")} />
+    <Act icon={<I of={SessionIcon} size={22} />} name={t("New session")} sub={t("Start jobs on desktop")} onClick={() => openSheet({ name: "new-session" })} />
+    <Act icon={<I of={MessagesSquare} size={22} />} name={t("New huddle")} sub={t("Hides when idle")} onClick={() => openSheet({ name: "temp" })} />
+    <Act icon={<I of={Users} size={22} />} name={t("Add group")} sub={t("Find or create a group")} onClick={to("/groups/new")} />
+    <Act icon={<I of={UserPlus} size={22} />} name={t("Add a contact")} sub={t("Account ID or email")} onClick={to("/contacts/new")} />
   </>
 )

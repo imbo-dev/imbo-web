@@ -15,36 +15,36 @@ export function eventOf(s: State, m: Message): { icon: LucideIcon; text: string 
   const sessions = all(e.sessions), group = e.group?.name ?? ""
   switch (e.kind) {
     case "migrated":
-      return { icon: ChannelMark, text: t("This group has channels now. What was said before is in General") }
+      return { icon: ChannelMark, text: t("History in General") }
     case "joined":
-      return e.accounts.some(mine) ? { icon: Users, text: t("You joined the group") } : { icon: UserPlus, text: t("{who} joined the group", { who }) }
+      return e.accounts.some(mine) ? { icon: Users, text: t("You joined") } : { icon: UserPlus, text: t("{who} joined", { who }) }
     // A session taken out by whoever's it is; with someone who left, theirs go without saying.
     case "left":
       if (!e.accounts.length && sessions) return { icon: SessionIcon, text: t("{who} left", { who: sessions }) }
-      return { icon: UserMinus, text: m.conversation.kind === "channel" ? t("{who} left the group", { who }) : t("{who} left", { who }) }
+      return { icon: UserMinus, text: m.conversation.kind === "channel" ? t("{who} left|group", { who }) : t("{who} left", { who }) }
     case "removed":
       // Told to the one it happened to, in the chat with whoever did it.
-      if (e.group) return { icon: UserMinus, text: e.by && mine(e.by) ? t("You took {who} out of “{group}”", { who, group }) : t("{who} took you out of “{group}”", { who: by, group }) }
-      return sessions ? { icon: SessionIcon, text: t("{who} isn't here any more", { who: sessions }) } : { icon: UserMinus, text: t("{who} was taken out of the group", { who }) }
+      if (e.group) return { icon: UserMinus, text: e.by && mine(e.by) ? t("You removed {who} from “{group}”", { who, group }) : t("{who} removed you from “{group}”", { who: by, group }) }
+      return sessions ? { icon: SessionIcon, text: t("{who} left this chat", { who: sessions }) } : { icon: UserMinus, text: t("Removed from group: {who}", { who }) }
     case "dissolved":
-      return { icon: Users, text: !e.by ? t("“{group}” was dissolved because its owner deleted their account", { group }) : mine(e.by) ? t("You dissolved “{group}”", { group }) : t("{who} dissolved “{group}”", { who: by, group }) }
+      return { icon: Users, text: !e.by ? t("Owner’s account deleted. “{group}” dissolved.", { group }) : mine(e.by) ? t("You dissolved “{group}”", { group }) : t("{who} dissolved “{group}”", { who: by, group }) }
     case "created":
-      return { icon: ChannelMark, text: t("{who} made this channel", { who: by }) }
+      return { icon: ChannelMark, text: t("{who} created this channel", { who: by }) }
     case "archived":
-      return { icon: Archive, text: t("Archived: nothing more can be said here until it's restored") }
+      return { icon: Archive, text: t("Archived · Restorable") }
     case "restored":
       return { icon: RotateCcw, text: t("Restored") }
     // Someone else's session comes with whoever's it is: of those two the session says it.
     case "pulled": {
-      if (e.seen === "shared") return { icon: Users, text: t("Now the whole group can see this channel, including what was said before") }
-      if (e.seen === "added" && crowd) return { icon: UserPlus, text: t("{n} people, {list} among them, came in and can read what's above", crowd) }
+      if (e.seen === "shared") return { icon: Users, text: t("Group-wide access including history") }
+      if (e.seen === "added" && crowd) return { icon: UserPlus, text: t("{list} ({n} total) joined and can read earlier messages", crowd) }
       const owners = conversationOf(s, m.conversation.id)?.sessions?.map((x) => x.account_id), alone = owners ? all(e.accounts.filter((x) => !owners.includes(x.account!))) : ""
-      return { icon: sessions ? SessionIcon : UserPlus, text: t("{who} came in and can read what's above", { who: [sessions, alone].filter(Boolean).join(t(", ")) || who }) }
+      return { icon: sessions ? SessionIcon : UserPlus, text: t("{who} joined and can read earlier messages", { who: [sessions, alone].filter(Boolean).join(t(", ")) || who }) }
     }
     // Said to those who still see the channel, not to whom it is about.
     case "unseen":
-      if (e.seen === "limited") return { icon: Lock, text: t("Now only people who were picked can see this channel") }
-      return { icon: UserMinus, text: crowd ? t("{n} people, {list} among them, can't see this channel any more", crowd) : t("{list} can't see this channel any more", { list: who }) }
+      if (e.seen === "limited") return { icon: Lock, text: t("Now restricted") }
+      return { icon: UserMinus, text: crowd ? t("Access removed for {list} ({n} total)", crowd) : t("Access removed for {list}", { list: who }) }
     case "reopened":
       return { icon: RotateCcw, text: t("Reopened") }
     case "moved":

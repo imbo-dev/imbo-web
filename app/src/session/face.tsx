@@ -75,7 +75,7 @@ function Form({ s, dev, x }: Pick<View, "dev"> & { s: State; x: MyAgent }) {
       </div>
       <div className="faces-t">
         <Tabs
-          label={t("Which pictures")}
+          label={t("Filter")}
           value={kind}
           pick={setKind}
           options={[
@@ -98,12 +98,12 @@ function Form({ s, dev, x }: Pick<View, "dev"> & { s: State; x: MyAgent }) {
             </button>
           )
         })}
-        {!list.length && <p className="mem-none">{t("None by that name.")}</p>}
+        {!list.length && <p className="mem-none">{t("No matches")}</p>}
       </div>
       <footer>
         <small>
           <I of={Eye} size={15} />
-          <span>{t("Others see this one too. Faded ones are used by your other sessions.")}</span>
+          <span>{t("Visible to others · Dimmed if in use")}</span>
         </small>
       </footer>
     </div>
@@ -112,5 +112,5 @@ function Form({ s, dev, x }: Pick<View, "dev"> & { s: State; x: MyAgent }) {
 /** Picks one of the 160 pictures for a session of mine. */
 export function FaceForm({ s, dev, sheet }: SheetOf<"face">): ReactNode {
   const x = dataOf(s.agents)?.find((a) => a.id === sheet.agent)
-  return x ? <Form s={s} dev={dev} x={x} /> : <p className="mem-none">{t("It isn't there any more.")}</p>
+  return x ? <Form s={s} dev={dev} x={x} /> : <p className="mem-none">{t("No longer available")}</p>
 }

@@ -6,7 +6,7 @@ import { closeSheet } from "@/ui/state"
 import { Members } from "./members"
 import { mateActs } from "./topic"
 
-const Gone = () => <p className="mem-none">{t("It isn't there any more.")}</p>
+const Gone = () => <p className="mem-none">{t("No longer available")}</p>
 
 /** On a phone: who gets what is said in a channel. */
 export function Hears({ sheet, ...x }: SheetOf<"hears">) {

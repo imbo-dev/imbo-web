@@ -191,7 +191,7 @@ async function press(...names: string[]) {
     await new Promise((r) => setTimeout(r, 60))
   }
 }
-const SOME = () => t("Only people you pick")
+const SOME = () => t("Selected members")
 /** A new channel that has its name. */
 const adding = (...names: (string | (() => string))[]) => () => {
   openSheet({ name: "channel", group: 7042118, section: 1 })
@@ -268,11 +268,11 @@ const SCENES: Record<string, Scene> = {
   "seen-list": { path: innerWidth < 700 ? G : CANARY, before: withBudget },
   "seen-menu": { path: budget, before: withBudget, after: () => (innerWidth < 700 ? openSheet({ name: "channel-menu", id: BUDGET }) : toggleMenu("talk")) },
   "seen-set": { path: `${G}/settings/channels`, before: withBudget },
-  "seen-admin": { path: `${G}/settings/members`, before: withBudget, after: () => void press(t("Manage {name}", { name: "周牧" }), t("Remove admin")) },
+  "seen-admin": { path: `${G}/settings/members`, before: withBudget, after: () => void press(t("Manage {name}", { name: "周牧" }), t("Remove admin role")) },
   "seen-in": { path: innerWidth < 700 ? PAY : `${PAY}/112`, before: (w) => (withDeal(w), void (w.chats.at(-1)!.marked_unread = true)) },
   "seen-in-ch": { path: `${PAY}/${DEAL}`, before: withDeal },
   "seen-out": { path: `${PAY}/${DEAL}`, before: withDeal, after: outOfDeal },
-  "seen-keep": { path: "/chats/141", after: () => (innerWidth < 700 ? (openSheet({ name: "channel-menu", id: 141 }), void press(t("Make it a channel"), t("Only for the people here"))) : (toggleMenu("keep"), void press(t("Only for the people here")))) },
+  "seen-keep": { path: "/chats/141", after: () => (innerWidth < 700 ? (openSheet({ name: "channel-menu", id: 141 }), void press(t("Make it a channel"), t("Participants only"))) : (toggleMenu("keep"), void press(t("Participants only")))) },
   sessions: { path: "/sessions/lcp" },
   // One that can't be woken; on a phone, one that opens once something is said to it.
   closed: { path: innerWidth < 700 ? "/sessions/launch" : "/sessions/survey", before: shut("launch") },

@@ -66,17 +66,17 @@ function Topics({ s, c }: View & { c: Conversation }) {
   return (
     <div className="mems">
       <Part name={t("Open")} n={open.length} list={open} />
-      <Part name={t("Wrapped up|list")} n={done?.more ? undefined : over.length} list={over} />
+      <Part name={t("Closed|list")} n={done?.more ? undefined : over.length} list={over} />
       {error ? (
         <Failed why={error.why} again={() => void load(error.before)} />
       ) : !done ? (
         <Bones kind="list" n={3} />
       ) : done.more ? (
         <Key look="plain" sm busy={busy} onClick={() => void load(over.at(-1)?.id)}>
-          {t("Look further back")}
+          {t("Search earlier")}
         </Key>
       ) : (
-        !open.length && !over.length && <p className="mem-none">{t("No topics yet. Point at a message and press “Open a topic”.")}</p>
+        !open.length && !over.length && <p className="mem-none">{t("Hover → Open topic")}</p>
       )}
     </div>
   )
@@ -97,12 +97,12 @@ export function FileList({ s, c }: View & { c: Conversation }) {
           <FileCard f={f} onOpen={() => setUi({ view: { files, i: files.indexOf(f), at: mediaOf(f) ? { key, id } : undefined } })} />
         </div>
       ))}
-      {!all.length && <p className="mem-none">{hasMore ? t("No files since {date}.", { date: since }) : t("No files in this channel yet.")}</p>}
+      {!all.length && <p className="mem-none">{hasMore ? t("No files since {date}", { date: since }) : t("No files")}</p>}
       {hasMore && (
         <div className="mem-more">
-          {older === "error" ? <Oops>{t("Couldn't get the earlier messages.")}</Oops> : all.length > 0 && <small>{t("Files since {date}", { date: since })}</small>}
+          {older === "error" ? <Oops>{t("History unavailable")}</Oops> : all.length > 0 && <small>{t("Files since {date}", { date: since })}</small>}
           <Key look="plain" sm busy={older === "loading"} onClick={() => void loadOlder(key)}>
-            {t("Look further back")}
+            {t("Search earlier")}
           </Key>
         </div>
       )}

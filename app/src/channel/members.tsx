@@ -94,7 +94,7 @@ export function Members({ s, dev, c }: View & { c: Conversation }) {
       {rows.length + people.length > MANY && (
         <label className="well focus-ring is-field mem-q">
           <I of={Search} size={16} />
-          <input placeholder={t("Search sessions or people")} aria-label={t("Search sessions or people")} value={q} autoComplete="off" spellCheck={false} onChange={(e) => setQ(e.target.value)} />
+          <input placeholder={t("Sessions or people")} aria-label={t("Sessions or people")} value={q} autoComplete="off" spellCheck={false} onChange={(e) => setQ(e.target.value)} />
         </label>
       )}
       {canBring(s, c) && (
@@ -102,20 +102,20 @@ export function Members({ s, dev, c }: View & { c: Conversation }) {
           <span className="mem-add">
             <I of={Plus} size={dev === "p" ? 20 : 16} w={2.25} />
           </span>
-          <span className="mem-n">{t("Bring in sessions")}</span>
+          <span className="mem-n">{t("Add sessions")}</span>
         </B>
       )}
       {[
-        ...part(t("Listening"), found.filter((x) => x.online && hears(x)), v ? undefined : t("No session listens here. What you say is for people only.")),
+        ...part(t("Listening"), found.filter((x) => x.online && hears(x)), v ? undefined : t("People only")),
         ...part(t("Not listening here"), found.filter((x) => x.online && !hears(x))),
         ...part(t("Offline"), found.filter((x) => !x.online)),
         ...(who.length
           ? [
               <h4 key="people" data-flip="people">
-                {c.viewers ? t("Who can see it") : t("People")}
+                {c.viewers ? t("Viewers") : t("People")}
                 <em>{who.length}</em>
                 {c.viewers && iRun(s, g) && takesViewers(s, g.id) && (
-                  <Ghost label={t("Change who can see it")} onClick={() => openSheet({ name: "channel", group: g.id, id: c.id, seen: "alone", back: dev === "p" ? { name: "hears", id: c.id } : undefined })}>
+                  <Ghost label={t("Edit visibility")} onClick={() => openSheet({ name: "channel", group: g.id, id: c.id, seen: "alone", back: dev === "p" ? { name: "hears", id: c.id } : undefined })}>
                     <I of={Pencil} size={16} />
                   </Ghost>
                 )}
@@ -140,9 +140,9 @@ export function Members({ s, dev, c }: View & { c: Conversation }) {
             </B>
           )
         }),
-        ...(c.viewers && !v && people.length < g.members.filter((m) => m.active).length ? [<p key="only" className="mem-none" data-flip="only">{t("Nobody else in the group can see this channel.")}</p>] : []),
+        ...(c.viewers && !v && people.length < g.members.filter((m) => m.active).length ? [<p key="only" className="mem-none" data-flip="only">{t("Hidden from others")}</p>] : []),
       ]}
-      {!!v && !found.length && !who.length && <p className="mem-none">{t("Nothing named “{word}”.", { word: q.trim() })}</p>}
+      {!!v && !found.length && !who.length && <p className="mem-none">{t("No results for “{word}”", { word: q.trim() })}</p>}
     </div>
   )
 }

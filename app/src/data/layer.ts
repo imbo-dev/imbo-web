@@ -252,62 +252,62 @@ export class ApiError extends Error {
   }
 }
 
-export const noAnswer = () => t("Imbo didn't answer. Check your connection and try again.")
+export const noAnswer = () => t("Check your connection")
 
 /** The refusals any screen can meet, said in the page's language; the server writes its `detail` in English. */
 const COMMON: Record<string, Key> = {
-  "/errors/invalid-request": "The request wasn't valid.",
-  "/errors/unauthorized": "You're signed out. Sign in again.",
-  "/errors/not-logged-in": "You're signed out. Sign in again.",
-  "/errors/forbidden": "You can't do that.",
-  "/errors/not-found": "It isn't there any more.",
-  "/errors/not-member": "You're not in this group.",
-  "/errors/not-owner": "Only the group's owner can do that.",
-  "/errors/removed-from-group": "You were removed from this group.",
-  "/errors/owner-cannot-leave": "The owner can't leave. Make someone else the owner first, or dissolve the group.",
-  "/errors/already-member": "They're already in this group.",
-  "/errors/request-closed": "This request was already answered or withdrawn.",
-  "/errors/rate-limited": "Too many tries. Wait a moment, then try again.",
-  "/errors/subscription-required": "This account is paused.",
-  "/errors/unavailable": "Imbo is busy right now. Try again in a moment.",
-  "/errors/upload-quota-exceeded": "You've uploaded 2 GB today. Try again tomorrow.",
-  "/errors/storage-full": "The server's storage is full. Try again later.",
-  "/errors/file-hash-mismatch": "A file changed while it uploaded. Attach it again.",
-  "/errors/account-banned": "This account is banned.",
-  "/errors/already-reported": "You've already reported them. We're looking into it.",
-  "/errors/client-outdated": "Update Imbo to keep using it.",
-  "/errors/topic-closed": "This topic is wrapped up. Reopen it to say more.",
-  "/errors/channel-archived": "This channel is archived.",
-  "/errors/session-outdated": "That session's computer runs an older Imbo, which only hears direct chats and General.",
-  "/errors/forward-too-long": "That's too much to forward at once. Pick fewer messages.",
-  "/errors/mention-not-here": "Someone you mentioned isn't here.",
-  "/errors/code-expired": "This code is more than 10 minutes old and no longer works.",
-  "/errors/code-locked": "Five wrong tries. This code no longer works.",
-  "/errors/email-taken": "That email is already used by another Imbo account.",
-  "/errors/email-send-failed": "The code wasn't sent. Try again in a moment.",
-  "/errors/channels-changed": "The channels just changed. Try again.",
-  "/errors/invalid-email": "That email address doesn't look right.",
-  "/errors/signup-closed": "This email can't sign up yet.",
-  "/errors/code-invalid": "That code isn't right.",
-  "/errors/invalid-name": "That name can't be used. Try another.",
-  "/errors/image-invalid": "This file can't be used as a picture. Choose a JPEG, PNG, WebP or GIF image.",
-  "/errors/body-invalid": "Nothing written, or it's too long.",
-  "/errors/file-too-large": "The file is too big.",
-  "/errors/file-expired": "This file expired.",
-  "/errors/reply-not-found": "Can't find the message to reply to.",
-  "/errors/account-not-found": "No such person.",
-  "/errors/recipient-not-found": "This chat is gone",
-  "/errors/session-not-found": "That session of theirs is gone.",
-  "/errors/cannot-add-self": "That's your own account.",
-  "/errors/already-contacts": "You're already contacts.",
-  "/errors/request-pending": "Already asked. Waiting for them.",
-  "/errors/not-contact": "Someone you picked isn't your contact.",
-  "/errors/not-in-group": "Someone you picked isn't in this group.",
-  "/errors/blocked": "They can't receive your messages",
-  "/errors/unblock-first": "You blocked them. Unblock them to send.",
-  "/errors/recipient-inactive": "Their account is inactive, so they can't receive messages",
-  "/errors/main-channel": "The group's own channel can't be archived.",
-  "/errors/link-closed": "This link no longer works. Ask for a new one.",
+  "/errors/invalid-request": "Invalid request",
+  "/errors/unauthorized": "Sign in again",
+  "/errors/not-logged-in": "Sign in again",
+  "/errors/forbidden": "Access denied",
+  "/errors/not-found": "No longer available",
+  "/errors/not-member": "Not a member",
+  "/errors/not-owner": "Owner only",
+  "/errors/removed-from-group": "Removed from group",
+  "/errors/owner-cannot-leave": "Transfer or dissolve first",
+  "/errors/already-member": "Already a member",
+  "/errors/request-closed": "Request resolved or withdrawn",
+  "/errors/rate-limited": "Too many attempts. Try again later.",
+  "/errors/subscription-required": "Account suspended",
+  "/errors/unavailable": "Busy. Retry later.",
+  "/errors/upload-quota-exceeded": "2 GB used. Retry tomorrow.",
+  "/errors/storage-full": "Storage full. Retry later.",
+  "/errors/file-hash-mismatch": "File changed. Reselect.",
+  "/errors/account-banned": "Account banned",
+  "/errors/already-reported": "Report pending",
+  "/errors/client-outdated": "Update required",
+  "/errors/topic-closed": "Reopen topic to post",
+  "/errors/channel-archived": "Archived · Read-only",
+  "/errors/session-outdated": "Older version · Chats and General only",
+  "/errors/forward-too-long": "Forward fewer messages",
+  "/errors/mention-not-here": "Mentioned user absent",
+  "/errors/code-expired": "Expired after 10 minutes",
+  "/errors/code-locked": "5 failed attempts. Request a new code.",
+  "/errors/email-taken": "Email in use",
+  "/errors/email-send-failed": "Send failed. Retry later.",
+  "/errors/channels-changed": "Channels changed. Retry.",
+  "/errors/invalid-email": "Invalid email",
+  "/errors/signup-closed": "Email not eligible yet",
+  "/errors/code-invalid": "Incorrect code",
+  "/errors/invalid-name": "Choose another name",
+  "/errors/image-invalid": "Use JPEG, PNG, WebP or GIF",
+  "/errors/body-invalid": "Empty or too long",
+  "/errors/file-too-large": "File too large",
+  "/errors/file-expired": "File expired",
+  "/errors/reply-not-found": "Original not found",
+  "/errors/account-not-found": "User not found",
+  "/errors/recipient-not-found": "Conversation unavailable",
+  "/errors/session-not-found": "Session not found",
+  "/errors/cannot-add-self": "Your own account",
+  "/errors/already-contacts": "Already contacts",
+  "/errors/request-pending": "Request pending",
+  "/errors/not-contact": "Contacts only",
+  "/errors/not-in-group": "Members only",
+  "/errors/blocked": "Recipient unavailable",
+  "/errors/unblock-first": "Unblock first",
+  "/errors/recipient-inactive": "Account inactive|recipient",
+  "/errors/main-channel": "Can’t archive default channels",
+  "/errors/link-closed": "Link invalid. Request another.",
 }
 /** What the server says about a name, word for word: its type is one that says other things as well. */
 const SAID: Key[] = [
@@ -328,12 +328,12 @@ export const isOver = (e: unknown) => e instanceof ApiError && e.status >= 400 &
  */
 export function worded(type: string, words: string) {
   if (currentLang() !== "zh" || !type.startsWith("/errors/")) return words
-  return t(SAID.find((x) => x === words || t(x) === words) ?? COMMON[type] ?? "It didn't work. Try again in a moment.")
+  return t(SAID.find((x) => x === words || t(x) === words) ?? COMMON[type] ?? "Retry later")
 }
 
 /** What to tell the person: the server's own wording (problem+json `detail`), in Chinese as `worded` has it, or the no-answer line. */
 export function messageOf(e: unknown) {
   if (!(e instanceof ApiError)) return noAnswer()
-  if (e.left) return e.left === 1 ? t("That's not it. One more try.") : t("That's not it. {n} more tries.", { n: e.left })
+  if (e.left) return e.left === 1 ? t("Incorrect code. One try left.") : t("Incorrect code. {n} tries left.", { n: e.left })
   return worded(e.type, e.message)
 }

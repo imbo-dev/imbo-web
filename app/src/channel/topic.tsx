@@ -25,8 +25,8 @@ const mayEnd = (s: State, { c, group }: Subject) => !!c && (!!c.joined || (!!gro
 
 /** What can be done with a session of mine that is in it. */
 export const mateActs = (c: Conversation, session: string) => [
-  { key: "go", icon: <I of={SessionIcon} size={18} />, name: t("Go to this session"), run: () => navigate(sessionPath(session)) },
-  { key: "out", icon: <I of={LogOut} size={18} />, name: c.kind === "topic" ? t("Take it out of the topic") : t("Take it out of the huddle"), run: () => void attempt(() => takeOut(c.id, session)), red: true },
+  { key: "go", icon: <I of={SessionIcon} size={18} />, name: t("View session"), run: () => navigate(sessionPath(session)) },
+  { key: "out", icon: <I of={LogOut} size={18} />, name: c.kind === "topic" ? t("Remove from topic") : t("Remove from huddle"), run: () => void attempt(() => takeOut(c.id, session)), red: true },
 ]
 
 /** Over what is said in a topic or a huddle: who is in it, and the key that brings in more. */
@@ -141,7 +141,7 @@ export function WrapKey({ s, u, dev, sub }: View & { sub: Subject }) {
   return (
     <Key look="plain" sm aria-expanded={on} onClick={() => (on ? away(c.id) : (write(c.id, kept.get(c.id) ?? ""), void openDraft(c.id)))}>
       {dev === "d" && <I of={Check} size={15} />}
-      {t("Wrap up")}
+      {t("Close topic")}
     </Key>
   )
 }
@@ -152,20 +152,20 @@ const failed = ({ reason, session }: Draft) => {
   const tool = toolName(session.tool)
   switch (reason) {
     case "lost":
-      return t("That computer went offline before the draft was done.")
+      return t("Offline. Draft stopped.")
     case "slow":
-      return t("It took over two minutes, so it was stopped.")
+      return t("2-minute draft timeout")
     case "quota":
-      return t("{tool} has used up its limit.", { tool })
+      return t("{tool} quota exhausted", { tool })
     case "signed_out":
-      return t("{tool} isn't signed in on that computer.", { tool })
+      return t("Signed out of {tool} on computer", { tool })
     case "plan":
-      return t("The plan {tool} is on doesn't allow this.", { tool })
+      return t("{tool} plan unsupported", { tool })
     default:
-      return t("Couldn't write it")
+      return t("Draft failed")
   }
 }
-const CANNOT = { offline: "Computer offline", outdated: "Needs a newer Imbo", tool: "Can't draft yet" } as const
+const CANNOT = { offline: "Computer offline", outdated: "Update Imbo", tool: "Drafting unavailable" } as const
 
 /** Drafts that went into the box once. */
 const used = new Set<string>()
@@ -203,7 +203,7 @@ function Wrap({ s, u, dev, sub, text }: View & { sub: Subject; text: string }) {
     })
   }
   const who = draft && { name: draft.session.title, tool: toolName(draft.session.tool) }
-  const from = !who ? "" : draft!.read === 1 ? t("Drafted by “{name}” with {tool}, from 1 message", who) : t("Drafted by “{name}” with {tool}, from {n} messages", { ...who, n: draft!.read })
+  const from = !who ? "" : draft!.read === 1 ? t("{name} · {tool} · 1 source", who) : t("{name} · {tool} · {n} sources", { ...who, n: draft!.read })
   const says: ReactNode =
     draft && who ? (
       writing ? (
@@ -213,14 +213,14 @@ function Wrap({ s, u, dev, sub, text }: View & { sub: Subject; text: string }) {
             <i />
             <i />
           </span>
-          <span>{t("“{name}” is writing with {tool}", who)}</span>
+          <span>{t("Drafting with {name} · {tool}", who)}</span>
         </>
       ) : draft.state === "ready" ? (
         <>
-          <span>{draft.left_out > 0 ? t("{from}. The earliest {m} didn't fit", { from, m: draft.left_out }) : from}</span>
+          <span>{draft.left_out > 0 ? t("{from} · First {m} didn’t fit", { from, m: draft.left_out }) : from}</span>
           {!!text.trim() && !used.has(draft.id) && (
             <button type="button" className="link focus-ring" onClick={() => (used.add(draft.id), write(id, draft.body))}>
-              {t("Use the draft")}
+              {t("Use draft")}
             </button>
           )}
         </>
@@ -230,30 +230,30 @@ function Wrap({ s, u, dev, sub, text }: View & { sub: Subject; text: string }) {
         </span>
       )
     ) : (
-      t("Once it's sent, the topic is put away")
+      t("Closes on send")
     )
   return (
     <div className="t-wrap is-in">
       <header>
-        <b>{t("Wrap up|topic")}</b>
+        <b>{t("Post summary to channel|topic")}</b>
         {writing ? (
           <Key look="plain" sm busy={drafting.busy} onClick={() => void drafting.run(() => dropDraft(id))}>
-            {t("Stop")}
+            {t("Stop drafting")}
           </Key>
         ) : (
           by && (
             <span className="has-menu t-by">
-              {draft?.state === "ready" && draft.newer > 0 && <small>{draft.newer === 1 ? t("1 message since") : t("{n} messages since", { n: draft.newer })}</small>}
+              {draft?.state === "ready" && draft.newer > 0 && <small>{draft.newer === 1 ? t("1 new since draft") : t("{n} new since draft", { n: draft.newer })}</small>}
               <Key look="plain" sm busy={drafting.busy} title={by.title} onClick={() => ask(by)}>
-                {draft ? draft.state === "ready" ? t("Rewrite") : t("Try again") : <span>{t("Ask “{name}” to draft", { name: by.title })}</span>}
+                {draft ? draft.state === "ready" ? t("Redraft") : t("Retry") : <span>{t("Draft with “{name}”", { name: by.title })}</span>}
               </Key>
               {sessions.length > 1 && (
-                <Key look="plain" sm icon aria-label={t("Pick another session to draft")} title={t("Pick another session to draft")} aria-expanded={u.menu?.name === "drafter"} onClick={() => toggleMenu("drafter")}>
+                <Key look="plain" sm icon aria-label={t("Switch session")} title={t("Switch session")} aria-expanded={u.menu?.name === "drafter"} onClick={() => toggleMenu("drafter")}>
                   <I of={ChevronDown} size={15} />
                 </Key>
               )}
-              <Menu name="drafter" label={t("Which session writes it")} cls="is-names">
-                <h4>{t("Which session writes it")}</h4>
+              <Menu name="drafter" label={t("Choose drafting tool")} cls="is-names">
+                <h4>{t("Choose drafting tool")}</h4>
                 {sessions.map((x) => (
                   <B key={x.id} disabled={!!x.cannot} onClick={() => ask(x)}>
                     <Tile of={x} tool={x.tool} size={24} />
@@ -272,7 +272,7 @@ function Wrap({ s, u, dev, sub, text }: View & { sub: Subject; text: string }) {
           rows={2}
           autoFocus={dev === "d"}
           aria-label={t("What came of it")}
-          placeholder={t("What was decided, in a sentence or two")}
+          placeholder={t("Summarize the decision")}
           value={text}
           maxLength={32_000}
           onChange={(e) => write(id, e.target.value)}
@@ -288,7 +288,7 @@ function Wrap({ s, u, dev, sub, text }: View & { sub: Subject; text: string }) {
       <Oops>{sending.error ?? drafting.error}</Oops>
       <div>
         <Key look="plain" sm onClick={() => away(id)}>
-          {t("Keep talking")}
+          {t("Reopen topic")}
         </Key>
         <Key look="send" sm busy={sending.busy} disabled={!text.trim()} title={`# ${to}`} onClick={() => void send()}>
           <span>{t("Send to # {to}", { to })}</span>
@@ -303,7 +303,7 @@ const Ended = ({ c }: { c: Conversation }) => (
   <div className="t-done notice is-success">
     <I of={CircleCheck} size={18} />
     <span>
-      <b>{t("Wrapped up")}</b>
+      <b>{t("Closed|topic")}</b>
       <Text body={c.closed?.body ?? ""} />
     </span>
   </div>

@@ -69,7 +69,7 @@ function useDrop(on: boolean, take: (files: File[]) => void) {
         e.preventDefault()
         out()
         const all = [...e.dataTransfer.items].filter((i) => i.kind === "file"), folders = all.filter((i) => i.webkitGetAsEntry()?.isDirectory)
-        if (folders.length) toast(t("Only files can be attached, not folders."), "warning")
+        if (folders.length) toast(t("Files only"), "warning")
         take(all.filter((i) => !folders.includes(i)).flatMap((i) => i.getAsFile() ?? []))
       },
     },
@@ -78,10 +78,10 @@ function useDrop(on: boolean, take: (files: File[]) => void) {
 
 /** Said where nothing was said yet; a closed session says so here, one whose computer can't be reached says that at its foot. */
 function emptyOf(s: State, { kind, name, x }: Subject) {
-  if (kind === "p") return t("Nothing said yet. What you say goes to {name}.", { name })
-  if (kind !== "s") return t("Nothing said here yet.")
-  if (x?.online !== false) return t("You haven't talked with it yet. If it's busy, it sees your message once this turn is done.")
-  if (closed(s, x)) return x.wakeable ? t("It's closed. Message it and it opens on that computer.") : t("It's closed. Messages wait until it's open again.")
+  if (kind === "p") return t("Messages go to {name}", { name })
+  if (kind !== "s") return t("No messages")
+  if (x?.online !== false) return t("Busy · Delivered after this turn")
+  if (closed(s, x)) return x.wakeable ? t("Closed. Send to reopen.") : t("Closed · Messages queued")
 }
 
 type Shown = { s: State; u: Ui; sub: Subject; dev: Dev; head?: ReactNode; dock?: { k: string; node: ReactNode }; listed?: boolean; branches?: boolean; slim?: boolean }
@@ -91,7 +91,7 @@ export const Talk = (x: Shown) => (
     lost={(again) => (
       <div className="t-box">
         <div className="mem-none is-failed is-mid">
-          <Failed why={t("This page didn't open.")} again={() => (void loadThread(x.sub.key), again())} />
+          <Failed why={t("Page failed to load")} again={() => (void loadThread(x.sub.key), again())} />
         </div>
       </div>
     )}

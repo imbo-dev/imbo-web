@@ -26,9 +26,9 @@ const pickedOf = (g: Group, viewers: number[]) => viewers.flatMap((id) => g.memb
 /** Who it is for, in the form of a channel: on to the page where that is chosen. */
 export function SeenChip({ g, viewers, disabled, onClick }: { g: Group; viewers: Viewers; disabled: boolean; onClick: () => void }) {
   const { list, all } = some(viewers ? pickedOf(g, viewers) : [], 2)
-  const says = !viewers ? t("Everyone in the group") : all ? t("{list} and others, {n} in all", { list, n: all }) : list || (hasAdmins(g) ? t("Only the owner and admins") : t("Only the owner"))
+  const says = !viewers ? t("Everyone in the group") : all ? t("{list} and others, {n} in all", { list, n: all }) : list || (hasAdmins(g) ? t("Owner and admins only") : t("Owner only|visibility"))
   return (
-    <B cls="chip is-who" aria-label={`${t("Visible to")} ${says}`} title={says} disabled={disabled} onClick={onClick}>
+    <B cls="chip is-who" aria-label={`${t("Visibility")} ${says}`} title={says} disabled={disabled} onClick={onClick}>
       <I of={viewers ? Lock : Users} size={16} />
       <span>{says}</span>
       <I of={ChevronRight} size={16} />
@@ -44,21 +44,21 @@ function afterOf(s: State, g: Group, c: Conversation, viewers: Viewers): [cls: s
     const { list, all: n } = some(out), theirs = dataOf(s.channels[g.id] ?? { status: "loading" })?.sessions.filter((x) => x.online && c.listening?.includes(x.id) && out.some((m) => m.id === x.account_id)) ?? [], m = theirs.length
     const says = n
       ? m === 0
-        ? t("{n} people, {list} among them, won't see this channel any more. Messages saved on their devices are cleared.", { n, list })
+        ? t("{list} ({n} total) · Access and local history removed", { n, list })
         : m === 1
-          ? t("{n} people, {list} among them, won't see this channel any more. Messages saved on their devices are cleared, and their session stops listening.", { n, list })
-          : t("{n} people, {list} among them, won't see this channel any more. Messages saved on their devices are cleared, and their {m} sessions stop listening.", { n, list, m })
+          ? t("{list} ({n} total) · Access and local history removed. 1 session stops listening.", { n, list })
+          : t("{list} ({n} total) · Access and local history removed. {m} sessions stop listening.", { n, list, m })
       : m === 0
-        ? t("{list} won't see this channel any more. Messages saved on their devices are cleared.", { list })
+        ? t("{list} · Access and local history removed", { list })
         : m === 1
-          ? t("{list} won't see this channel any more. Messages saved on their devices are cleared, and their session stops listening.", { list })
-          : t("{list} won't see this channel any more. Messages saved on their devices are cleared, and their {n} sessions stop listening.", { list, n: m })
+          ? t("{list} · Access and local history removed. 1 session stops listening.", { list })
+          : t("{list} · Access and local history removed. {n} sessions stop listening.", { list, n: m })
     return ["is-warning", EyeOff, says]
   }
-  if (c.viewers && !viewers) return ["is-info", Eye, t("Once you save, the whole group can see it, including everything said so far.")]
+  if (c.viewers && !viewers) return ["is-info", Eye, t("Group-wide access including history")]
   if (!more.length) return undefined
   const { list, all: n } = some(more)
-  return ["is-info", Eye, n ? t("{n} people, {list} among them, can read everything said so far. None of it counts as unread.", { n, list }) : t("{list} can read everything said so far. None of it counts as unread.", { list })]
+  return ["is-info", Eye, n ? t("{list} ({n} total) · History visible, marked read", { n, list }) : t("{list} · History visible, marked read", { list })]
 }
 /** Said before a channel that is there is saved. */
 export function SeenAfter({ s, g, c, viewers }: { s: State; g: Group; c: Conversation; viewers: Viewers }) {
@@ -79,8 +79,8 @@ export function SeenAfter({ s, g, c, viewers }: { s: State; g: Group; c: Convers
 /** Who sees it without being picked: me, and whoever else runs the group. */
 function always(s: State, top: Member[]) {
   const others = top.filter((m) => !isMe(s, m.id)), n = top.length
-  if (!others.length) return t("Always included: you")
-  return n > 3 ? t("Always included: you, {name} and others, {n} in all", { name: others[0].name, n }) : t("Always included: you, {list}", { list: others.map((m) => m.name).join(t(", ")) })
+  if (!others.length) return t("Always visible to you as owner")
+  return n > 3 ? t("Owner and admins always have access ({n}, including you and {name})", { name: others[0].name, n }) : t("Owner and admins always have access (you and {list})", { list: others.map((m) => m.name).join(t(", ")) })
 }
 
 /** The page where it is chosen. `picked`: those picked before, there again when it goes back to them. `children`: what else is said before the key. */
@@ -92,11 +92,11 @@ export function SeenPage({ s, g, viewers, picked, onChange, children, done, busy
   return (
     <div className="make is-seen" style={{ "--rows": rest.length } as CSSProperties}>
       <Modes
-        label={t("Visible to")}
+        label={t("Visibility")}
         value={viewers ? "some" : "all"}
         options={[
-          ["all", t("Everyone in the group"), t("Including people who join later")],
-          ["some", t("Only people you pick"), t("Nobody else can see it or know it's there")],
+          ["all", t("Everyone in the group"), t("Includes future members")],
+          ["some", t("Selected members"), t("Hidden from others")],
         ]}
         pick={(k) => (k === "some") === !viewers && onChange(k === "all" ? null : picked)}
       />
@@ -109,15 +109,15 @@ export function SeenPage({ s, g, viewers, picked, onChange, children, done, busy
             <span>{always(s, top)}</span>
           </p>
           {rest.length ? (
-            <Finder parts={parts} picked={pickedOf(g, on).map((m) => `p:${m.id}`)} onPick={(id) => viewers && onChange(flip(viewers, split([id]).accounts[0]))} place={t("Search people in the group")} />
+            <Finder parts={parts} picked={pickedOf(g, on).map((m) => `p:${m.id}`)} onPick={(id) => viewers && onChange(flip(viewers, split([id]).accounts[0]))} place={t("Find members")} />
           ) : (
-            <p className="mem-none">{t("Nobody else is in this group.")}</p>
+            <p className="mem-none">{t("No other members")}</p>
           )}
         </div>
       </Fold>
       {children}
       <footer>
-        <small>{viewers && !pickedOf(g, viewers).length && (hasAdmins(g) ? t("Pick nobody, and only the owner and admins can see it.") : t("Pick nobody, and only the owner can see it."))}</small>
+        <small>{viewers && !pickedOf(g, viewers).length && (hasAdmins(g) ? t("Default: owner and admins only") : t("Default: owner only"))}</small>
         <Key look="send" busy={busy} onClick={onDone}>
           {done}
         </Key>

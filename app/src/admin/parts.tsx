@@ -132,6 +132,6 @@ export function Asked({ children, field, error, onNo, ...rest }: Asks) {
 }
 
 export const banWords = (name: string) =>
-  t("Ban {name}? They're signed out everywhere at once. Messages not delivered yet are canceled, open requests are declined, and every open report about them is closed. They aren't told. You can unban them later under Users.", { name })
+  t("Ban {name}? Signs out all devices, cancels undelivered messages, rejects pending requests and closes reports. No notice. Unban in Users.", { name })
 /** The one ban the server refuses, which it says in English. */
-export const banning = <T,>(run: () => Promise<T>) => inWords(run, (e) => (e.status === 403 ? t("Admins can't be banned.") : undefined))
+export const banning = <T,>(run: () => Promise<T>) => inWords(run, (e) => (e.status === 403 ? t("Admins exempt") : undefined))

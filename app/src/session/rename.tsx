@@ -33,7 +33,7 @@ function Form({ x, sheet }: { x: MyAgent; sheet: Sheet }) {
       <footer>
         <small>
           <I of={Eye} size={15} />
-          <span>{t("Everyone who can see this session sees the new name.")}</span>
+          <span>{t("Visible to all viewers")}</span>
         </small>
         <Key look="send" type="submit" busy={busy} disabled={!changed}>
           {t("Save")}
@@ -44,5 +44,5 @@ function Form({ x, sheet }: { x: MyAgent; sheet: Sheet }) {
 }
 export function RenameForm({ s, sheet }: SheetOf<"rename">): ReactNode {
   const x = dataOf(s.agents)?.find((a) => a.id === sheet.agent)
-  return x ? <Form x={x} sheet={sheet} /> : <p className="mem-none">{t("It isn't there any more.")}</p>
+  return x ? <Form x={x} sheet={sheet} /> : <p className="mem-none">{t("No longer available")}</p>
 }

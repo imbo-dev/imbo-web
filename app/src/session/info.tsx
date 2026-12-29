@@ -47,7 +47,7 @@ function Hears({ s, x }: { s: State; x: MyAgent }) {
   }
   return (
     <section className="info-in">
-      <h4>{t("Where it listens")}</h4>
+      <h4>{t("Listening in")}</h4>
       {all.slice(0, FIRST).map(row)}
       {all.length > FIRST && (
         <>
@@ -58,11 +58,11 @@ function Hears({ s, x }: { s: State; x: MyAgent }) {
         </>
       )}
       {lost.length > 0 ? (
-        <Failed why={t("Some groups didn't load.")} again={() => lost.forEach((g) => void retryChannels(g.id))} />
+        <Failed why={t("Some groups failed to load")} again={() => lost.forEach((g) => void retryChannels(g.id))} />
       ) : coming ? (
         !all.length && <Bones n={2} kind="list" />
       ) : (
-        !all.length && <p className="mem-none">{t("It doesn't listen in any channel or huddle.")}</p>
+        !all.length && <p className="mem-none">{t("No channels or huddles")}</p>
       )}
     </section>
   )
@@ -123,10 +123,10 @@ export function Info({ s, u, x }: View & { x: MyAgent }): ReactNode {
           </dd>
           {job && (
             <>
-              <dt>{t("Sent by")}</dt>
+              <dt>{t("Assigned by")}</dt>
               <dd>
                 <button type="button" className="link focus-ring" onClick={() => navigate(setPath("programs", job.program, job.id))}>
-                  {s.programs.find((p) => p.id === job.program)?.name ?? t("See the job")}
+                  {s.programs.find((p) => p.id === job.program)?.name ?? t("View job")}
                 </button>
               </dd>
             </>

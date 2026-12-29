@@ -36,8 +36,8 @@ export function usePicture(use: (picture: Blob) => unknown, round = false) {
     why: !bad
       ? undefined
       : heic
-        ? t("This file can't be used as a picture. Choose a JPEG, PNG, WebP, GIF or HEIC image.")
-        : t("This file can't be used as a picture. Choose a JPEG, PNG, WebP or GIF image."),
+        ? t("Use JPEG, PNG, WebP, GIF or HEIC")
+        : t("Use JPEG, PNG, WebP or GIF"),
     input: (
       <input
         ref={ref}
@@ -175,7 +175,7 @@ export function Crop({ dev, crop }: { dev: Dev; crop: NonNullable<Ui["crop"]> })
       <Ghost label={t("Zoom out")} aria-disabled={small} onClick={() => small || step(1 / STEP)}>
         <I of={Minus} size={size} />
       </Ghost>
-      <input type="range" className="focus-ring" min={0} max={1} step="any" aria-label={t("Zoom|slider")} aria-valuetext={times(look.z)} style={{ "--p": way } as React.CSSProperties} value={way} onChange={(e) => { const z = zoomAt(+e.target.value); go((now) => zoomed(now, z), true) }} />
+      <input type="range" className="focus-ring" min={0} max={1} step="any" aria-label={t("Zoom level|slider")} aria-valuetext={times(look.z)} style={{ "--p": way } as React.CSSProperties} value={way} onChange={(e) => { const z = zoomAt(+e.target.value); go((now) => zoomed(now, z), true) }} />
       <Ghost label={t("Zoom in")} aria-disabled={near} onClick={() => near || step(STEP)}>
         <I of={Plus} size={size} />
       </Ghost>
@@ -193,7 +193,7 @@ export function Crop({ dev, crop }: { dev: Dev; crop: NonNullable<Ui["crop"]> })
         </B>
       )}
       <Key busy={busy} onClick={() => void done()}>
-        {t("Use this|picture")}
+        {t("Use photo|picture")}
       </Key>
     </footer>
   )

@@ -32,10 +32,10 @@ const same = (a: Spot, b: Spot) => (a.key && b.key ? a.key === b.key : !!a.path 
 /** Why no session can be opened on it from here. */
 function shutOf(d: Device) {
   if (d.spawn?.length) return undefined
-  if (!d.online) return t("Can't be reached. Wait until it's back.")
+  if (!d.online) return t("Retry when online")
   // The server leaves `spawn` out both while that is off there and when no tool is connected.
-  if (d.spawn || d.tools?.every((x) => !x.connected)) return t("No tool on that computer can open sessions yet")
-  return t("“Allow new sessions from your phone” is off. Turn it on at that computer.")
+  if (d.spawn || d.tools?.every((x) => !x.connected)) return t("No compatible tools installed")
+  return t("Enable mobile session creation on desktop")
 }
 
 const lastAt = (a: MyAgent) => a.last_message_at ?? a.state_at ?? a.last_online_at ?? ""
@@ -68,10 +68,10 @@ function In({ path, say }: { path: string; say: (path: string) => string }) {
 }
 /** Where it opens, and whether it asks first. */
 function Where({ spot, on, dev }: { spot: Spot | null; on: Device; dev: Dev }) {
-  if (!spot) return <In path="~/Imbo" say={(path) => t("Opens in a new empty folder in ~/Imbo. Asks before it changes anything.").replace("~/Imbo", path)} />
+  if (!spot) return <In path="~/Imbo" say={(path) => t("New in ~/Imbo · Approval required").replace("~/Imbo", path)} />
   const path = spot.path ?? spot.name
-  if (!spot.used) return <In path={path} say={(path) => t("First time in {path}: {computer} asks you to allow it once", { path, computer: on.name })} />
-  return <In path={path} say={(path) => (dev === "p" ? t("Opens in {path}. Asks before it changes anything.", { path }) : t("Opens in {path}. Asks before it changes files or runs commands.", { path }))} />
+  if (!spot.used) return <In path={path} say={(path) => t("{path} · Approve first use on {computer}", { path, computer: on.name })} />
+  return <In path={path} say={(path) => (dev === "p" ? t("{path} · Approval required", { path }) : t("{path} · Approve edits and commands", { path }))} />
 }
 
 export function SessionForm({ s, dev, sheet }: SheetOf<"new-session">) {
@@ -157,12 +157,12 @@ export function SessionForm({ s, dev, sheet }: SheetOf<"new-session">) {
       <Failed why={s.devices.error.message} again={() => retry("devices")} />
     ) : !devices.length ? (
       <div className="mem-none">
-        <p>{t("Connect one, and its sessions are here.")}</p>
-        <Key onClick={() => (closeSheet(), navigate("/settings/computers"))}>{t("Connect a computer")}</Key>
+        <p>{t("Connect to view sessions")}</p>
+        <Key onClick={() => (closeSheet(), navigate("/settings/computers"))}>{t("Connect computer")}</Key>
       </div>
     ) : (
       <div className="make" {...dropsOn(KEY)}>
-        <First s={s} k={KEY} text={made.text} rows={3} place={t("What should it do?")} busy={busy} onText={(text) => change({ text })} onGo={go} had={made.had} onHad={(had) => change({ had })} />
+        <First s={s} k={KEY} text={made.text} rows={3} place={t("Task description")} busy={busy} onText={(text) => change({ text })} onGo={go} had={made.had} onHad={(had) => change({ had })} />
         <div className="make-g">
           <Fold open={!!on}>
             <div className="make-row" role="radiogroup" aria-label={t("Tool")} onKeyDown={onArrows}>
@@ -196,7 +196,7 @@ export function SessionForm({ s, dev, sheet }: SheetOf<"new-session">) {
                   {spots.map((x) => chip(x.key ?? x.path!, !!spot && same(x, spot), <I of={FolderIcon} size={16} />, labelOf(x), () => pick(x), x.path ?? x.name))}
                   {chip("none", !spot, <I of={FolderX} size={16} />, t("None"), () => pick(null))}
                   <B cls="chip is-more" aria-expanded={look.on} onClick={() => setLook({ on: !look.on, n: look.n + Number(!look.on) })}>
-                    {t("Other")}
+                    {t("Choose another")}
                     <I of={ChevronDown} size={14} />
                   </B>
                 </div>

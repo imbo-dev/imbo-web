@@ -151,11 +151,11 @@ function Asks({ r }: { r: Request }) {
             <b title={name}>{name}</b>
             <small className="num">{r.kind === "group" ? group?.id : from.id}</small>
           </span>
-          <small>{r.kind === "group" ? (r.member_count === undefined ? t("{name} invited you", { name: from.name }) : r.member_count === 1 ? t("{name} invited you · 1 person", { name: from.name }) : t("{name} invited you · {n} people", { name: from.name, n: r.member_count })) : r.kind === "contact" ? t("Wants to add you as a contact") : t("Wants to join")}</small>
+          <small>{r.kind === "group" ? (r.member_count === undefined ? t("Invite from {name}", { name: from.name }) : r.member_count === 1 ? t("Invite from {name} · 1 member", { name: from.name }) : t("Invite from {name} · {n} members", { name: from.name, n: r.member_count })) : r.kind === "contact" ? t("Contact request") : t("Join request")}</small>
         </span>
       </div>
       {r.note && <p>{r.note}</p>}
-      <YesNo yes={r.kind === "group" ? t("Join") : r.kind === "contact" ? t("Accept") : t("Allow")} no={t("Decline")} busy={busy} onYes={() => void yes()} onNo={() => void go(() => declineRequest(r))} />
+      <YesNo yes={r.kind === "group" ? t("Join group") : r.kind === "contact" ? t("Accept") : t("Allow")} no={t("Decline")} busy={busy} onYes={() => void yes()} onNo={() => void go(() => declineRequest(r))} />
     </div>
   )
 }

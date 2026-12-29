@@ -33,7 +33,7 @@ function short(body: string) {
   const all = Array.from(body)
   if (all.length <= LONG) return body
   const start = all.slice(0, LONG).join(""), n = all.length - LONG
-  const rest = n === 1 ? t("1 more character not shown") : t("{n} more characters not shown", { n }), open = (start.match(/^\s*```/gm)?.length ?? 0) % 2
+  const rest = n === 1 ? t("1 more character") : t("{n} more characters", { n }), open = (start.match(/^\s*```/gm)?.length ?? 0) % 2
   return open && onlyCode(body) ? `${start}…\n\n${rest}\n\`\`\`` : `${start}…${open ? "\n```" : ""}\n\n*${rest}*`
 }
 /** Code, which keeps the @ it has. */
@@ -118,7 +118,7 @@ export function ImageForm({ s, u, dev, sheet }: SheetOf<"image">) {
     let live = true
     setFile(undefined)
     setError(undefined)
-    draw(card.current).then((f) => live && setFile(f), () => live && setError(t("The image couldn't be made. Pick fewer messages and try again.")))
+    draw(card.current).then((f) => live && setFile(f), () => live && setError(t("Select fewer messages")))
     return () => void (live = false)
   }, [shown, theme, dev, tries, ready])
   if (!sub || !list.length) return null
@@ -136,8 +136,8 @@ export function ImageForm({ s, u, dev, sheet }: SheetOf<"image">) {
     setTimeout(() => URL.revokeObjectURL(url), 60_000)
     end("save")
   }
-  const put = async () => ((await copy("image", file!)) ? end("copy") : setError(t("Couldn't copy it")))
-  const share = () => navigator.share({ files: [file!] }).then(() => end("share"), (e: Error) => e.name !== "AbortError" && setError(t("Couldn't share it. Save it, then send the file.")))
+  const put = async () => ((await copy("image", file!)) ? end("copy") : setError(t("Copy failed")))
+  const share = () => navigator.share({ files: [file!] }).then(() => end("share"), (e: Error) => e.name !== "AbortError" && setError(t("Save before sharing")))
   const shares = dev === "p" && canShare(), busy = !file && !error
   return (
     <div className="make">
@@ -151,8 +151,8 @@ export function ImageForm({ s, u, dev, sheet }: SheetOf<"image">) {
           </footer>
         </div>
       </div>
-      <Line low name={t("Hide names and pictures")}>
-        <Switch on={hide} label={t("Hide names and pictures")} onClick={() => setHide(!hide)} />
+      <Line low name={t("Hide names and photos")}>
+        <Switch on={hide} label={t("Hide names and photos")} onClick={() => setHide(!hide)} />
       </Line>
       <footer>
         {error ? (
@@ -161,11 +161,11 @@ export function ImageForm({ s, u, dev, sheet }: SheetOf<"image">) {
             <span>{error}</span>
           </small>
         ) : (
-          <small>{t("Made in this browser, never uploaded.")}</small>
+          <small>{t("Generated locally · No upload")}</small>
         )}
         {error && !file ? (
           <Key look="plain" onClick={() => setTries(tries + 1)}>
-            {t("Try again")}
+            {t("Retry")}
           </Key>
         ) : (
           <>

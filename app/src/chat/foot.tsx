@@ -36,7 +36,7 @@ export function EventLine({ s, m }: { s: State; m: Message }) {
 }
 /** In a channel, what came of a topic. */
 export const EndCard = ({ m }: { m: Message }) => (
-  <Told icon={CircleCheck} tone="success" cls="end" title={t("{title}, wrapped up", { title: m.closes?.title || t("Topic") })}>
+  <Told icon={CircleCheck} tone="success" cls="end" title={t("{title}, closed", { title: m.closes?.title || t("Topic") })}>
     <Text body={m.body} />
   </Told>
 )
@@ -63,30 +63,30 @@ export function Working({ s, x, bare }: { s: State; x: MyAgent; bare: boolean })
   if (now === "stuck" && askedThere(x, s.asks)) return null
   if (now === "stuck")
     return (
-      <Told key="stuck" icon={Laptop} title={t("Waiting for you at the computer")}>
-        {x.stuck_on === "login" ? t("Go to {on} and sign in to {tool} again, then it goes on.", { on, tool: toolName(x.tool) }) : t("Go to {on} and answer it, then it goes on.", { on })}
+      <Told key="stuck" icon={Laptop} title={t("Action needed on computer")}>
+        {x.stuck_on === "login" ? t("On {on}, sign back into {tool}", { on, tool: toolName(x.tool) }) : t("Reply on {on}", { on })}
       </Told>
     )
   if (now !== "off") return null
   if (x.wake?.state === "failed") {
-    const why = x.wake.detail && whyOf(x.wake.detail), kept = t("What you say now is kept, and it gets it once it's open again.")
+    const why = x.wake.detail && whyOf(x.wake.detail), kept = t("Queued until reopened")
     return (
-      <Told key="failed" icon={Unplug} title={t("Couldn't open it on {on}", { on })}>
+      <Told key="failed" icon={Unplug} title={t("Failed to open on {on}", { on })}>
         {why ? `${why}${why.endsWith("。") ? "" : " "}${kept}` : kept}
       </Told>
     )
   }
   if (closed(s, x))
     return bare ? null : (
-      <Told key="closed" tone="plain" icon={Laptop} title={t("It's closed")}>
-        {x.wakeable ? t("Message it and it opens on that computer.") : t("Messages wait until it's open again.")}
+      <Told key="closed" tone="plain" icon={Laptop} title={t("Closed")}>
+        {x.wakeable ? t("Send to reopen") : t("Queued until reopened")}
       </Told>
     )
   return (
     <Told key="lost" icon={Unplug} title={t("{on} can't be reached", { on })}>
       {x.last_online_at
-        ? t("Last online {at}. It may be asleep or offline. What you say now arrives as soon as it's back.", { at: within(x.last_online_at) })
-        : t("It may be asleep or offline. What you say now arrives as soon as it's back.")}
+        ? t("Last online {at} · Delivery pending", { at: within(x.last_online_at) })
+        : t("Asleep or offline · Delivery pending")}
     </Told>
   )
 }

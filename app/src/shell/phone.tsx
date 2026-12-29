@@ -80,7 +80,7 @@ function Tabs({ s, now, group }: { s: State; now: TabId; group?: number }) {
   )
   return (
     <div className="ptabs">
-      <nav aria-label={t("Go to")} style={{ "--at": at, "--past": at > 1 ? 1 : 0 } as React.CSSProperties}>
+      <nav aria-label={t("Destination")} style={{ "--at": at, "--past": at > 1 ? 1 : 0 } as React.CSSProperties}>
         <i />
         {all.slice(0, 2).map(tab)}
         <button type="button" className="key is-send focus-ring" aria-label={t("New")} onClick={() => openSheet({ name: "plus" })}>
@@ -102,7 +102,7 @@ function Groups({ s, u, dev, g }: View & { g: Group }) {
     <div className="pg">
       <nav className="prail" aria-label={t("Groups")}>
         <GroupKeys s={s} now={g.id} size={48} go={(path) => navigate(path, { replace: true })}>
-          <B cls="rail-add" aria-label={t("Add a group")} onClick={() => navigate("/groups/new")}>
+          <B cls="rail-add" aria-label={t("Add group")} onClick={() => navigate("/groups/new")}>
             <I of={Plus} size={22} />
           </B>
         </GroupKeys>
@@ -303,7 +303,7 @@ const Missing = ({ found }: { found: Exclude<Found, Subject> }) =>
     </section>
   ) : (
     <Plain title="">
-      <div className="mem-none is-failed is-mid">{found === "gone" ? <p>{t("This chat isn't here, or you're no longer in it.")}</p> : <Failed why={found.error} again={found.again} />}</div>
+      <div className="mem-none is-failed is-mid">{found === "gone" ? <p>{t("Conversation deleted or left")}</p> : <Failed why={found.error} again={found.again} />}</div>
     </Plain>
   )
 
@@ -311,7 +311,7 @@ function Page({ s, u, dev, at }: View & { at: Place }) {
   const x = { s, u, dev }, g = at.group === undefined ? undefined : groupOf(s, at.group)
   if (at.page === "new-group")
     return (
-      <Plain title={t("Add a group")} bare>
+      <Plain title={t("Add group")} bare>
         <div className="pscroll pgx on-p">
           <Part of={rest}>{({ NewGroup }) => <NewGroup {...x} />}</Part>
         </div>
@@ -345,7 +345,7 @@ function Page({ s, u, dev, at }: View & { at: Place }) {
     return !g ? (
       <Plain title="">
         <Listed l={s.groups} again={() => retry("groups")}>
-          <p className="mem-none">{t("This group is gone, or you're no longer in it.")}</p>
+          <p className="mem-none">{t("Group dissolved or membership ended")}</p>
         </Listed>
       </Plain>
     ) : at.set?.[0] === "sessions" ? (
@@ -363,7 +363,7 @@ function Page({ s, u, dev, at }: View & { at: Place }) {
         <Part of={rest}>{({ GroupSet }) => <GroupSet {...x} g={g} part={at.set!} />}</Part>
       </Plain>
     ) : (
-      <Plain title={t("Invite people to “{group}”", { group: g.name })} bare>
+      <Plain title={t("Invite to “{group}”", { group: g.name })} bare>
         <div className="pscroll pgx on-p">
           <Part of={rest}>{({ InvitePage }) => <InvitePage {...x} g={g} />}</Part>
         </div>
@@ -372,7 +372,7 @@ function Page({ s, u, dev, at }: View & { at: Place }) {
   if (at.group !== undefined && !g && dataOf(s.groups))
     return (
       <Plain title="">
-        <p className="mem-none is-failed is-mid">{t("This group is gone, or you're no longer in it.")}</p>
+        <p className="mem-none is-failed is-mid">{t("Group dissolved or membership ended")}</p>
       </Plain>
     )
   const found = subjectOf(s, (at.topic ?? at.key)!)

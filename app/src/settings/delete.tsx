@@ -27,16 +27,16 @@ export function DeleteForm({ s }: SheetOf<"delete-account">): ReactNode {
       <div className="lose-w">
         <ul className="lose">
           <li>
-            <Bold words={t("for good")} say={(gone) => t("Contacts, messages and files are deleted, {gone}", { gone })} />
+            <Bold words={t("for good")} say={(gone) => t("Contacts, messages and files deleted {gone}", { gone })} />
           </li>
           {own.length > 0 && (
             <li>
-              {t("Groups you own are dissolved too: {groups}", { groups: own.map((g) => g.name).join(t(", ")) })}
-              <small>{t("To keep one, first make someone else its owner in Members")}</small>
+              {t("Dissolve your groups: {groups}", { groups: own.map((g) => g.name).join(t(", ")) })}
+              <small>{t("Transfer groups to keep them")}</small>
             </li>
           )}
-          <li>{t("Account ID {id} is never given to anyone else", { id: s.account!.id })}</li>
-          <li>{t("Messages already in other people's sessions can't be taken back")}</li>
+          <li>{t("ID {id} retired", { id: s.account!.id })}</li>
+          <li>{t("Delivered messages can’t be recalled")}</li>
         </ul>
         <Head who="k" face="warn" size={88} />
       </div>
@@ -47,7 +47,7 @@ export function DeleteForm({ s }: SheetOf<"delete-account">): ReactNode {
       <footer>
         <small>
           <I of={Terminal} size={15} />
-          <span>{t("Sessions and code on your computers aren't touched")}</span>
+          <span>{t("Local sessions and code stay")}</span>
         </small>
         <Key look="danger" type="submit" busy={busy} disabled={!ok}>
           {t("Delete account")}

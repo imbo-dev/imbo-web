@@ -4,7 +4,7 @@ import fs from "node:fs"
 import { agent, api, box, channel, clear, codes, does, field, file, finger, flat, friends, gone, group, groupMenu, hand, idOf, inside, LATE, list, log, msg, must, named, newCode, night, none, one, opens, person, picture, press, puts, rail, sends, share, signs, small, still, stored, top, whole, zh } from "./acts.mjs"
 import { at, expects, kept, L, once, rest, run, sees, stage, step, tool, until, visit } from "./kit.mjs"
 
-const wait = "Waiting for them to accept", off = (v, name) => v.page.getByRole("button", { name, exact: true, disabled: true }).last()
+const wait = "Pending", off = (v, name) => v.page.getByRole("button", { name, exact: true, disabled: true }).last()
 /** The requests that wait for someone. */
 const asks = (who, kind) => api(who, "GET", "/v1/requests").requests.filter((r) => r.kind === kind)
 /** Has the box say `why` once `words` are in it, or are sent with Enter. */
@@ -48,39 +48,39 @@ await run({
     const a = await inside("alice"), dark = await inside("alice", { dark: true }), name = `Night shift ${once}`
     await step("1: the page for a group has a part to find one and a part to make one", a, async () => {
       await a.go("/contacts")
-      await rail(a, "Add a group").click()
+      await rail(a, "Add group").click()
       await at(a, /\/groups\/new/)
-      await one(a, "region", "Add a group").waitFor()
+      await one(a, "region", "Add group").waitFor()
       await one(a, "radio", "Find a group", { checked: true }).waitFor()
     })
     await step("2: to make one it takes a name, and lists who can be asked", a, async () => {
-      await one(a, "radio", "Make a group").click()
+      await one(a, "radio", "Create group").click()
       for (const who of ["bob", "carol"]) await one(a, "checkbox", who).waitFor()
-      await sees(a, "Comes with a General channel. No session listens until you turn it on.")
-      await off(a, "Make a group").waitFor()
+      await sees(a, "Includes General. Add sessions separately.")
+      await off(a, "Create group").waitFor()
     })
     await step("3, 4: what can't be its name is said", a, async () => {
-      for (const [words, why] of [["a/b", "A group name can't contain /."], ["#ops", "A group name can't start with #."], ["a".repeat(65), "A group name is at most 64 characters."]]) {
+      for (const [words, why] of [["a/b", "Group names can’t contain /"], ["#ops", "Group names can’t start with #"], ["a".repeat(65), "64 characters max"]]) {
         await refused(a, "Name", words, why)
-        await off(a, "Make a group").waitFor()
+        await off(a, "Create group").waitFor()
       }
     })
     await step("6: who was asked has it among their requests", a, async () => {
       await field(a, "Name").fill(name)
       await one(a, "checkbox", "bob").click()
-      await press(a, "Make a group").click()
+      await press(a, "Create group").click()
       await rail(a, name).waitFor()
       must(asks("bob", "group").some((r) => r.group.name === name), "bob was asked")
     })
     await step("7: in the dark it can all be read, and what was typed is kept", dark, async () => {
       await dark.go("/contacts")
-      await rail(dark, "Add a group").click()
-      await one(dark, "radio", "Make a group").click()
+      await rail(dark, "Add group").click()
+      await one(dark, "radio", "Create group").click()
       await field(dark, "Name").fill("Half a name")
       await clear(dark)
       await press(dark, "Back").click()
-      await rail(dark, "Add a group").click()
-      await until("the name is still there", async () => (await one(dark, "radio", "Make a group").click(), (await field(dark, "Name").inputValue()) === "Half a name"))
+      await rail(dark, "Add group").click()
+      await until("the name is still there", async () => (await one(dark, "radio", "Create group").click(), (await field(dark, "Name").inputValue()) === "Half a name"))
     })
   },
 
@@ -183,13 +183,13 @@ await run({
     })
     await step("2: the menu opens under it", p, async () => {
       await press(p, "Manage bob").click()
-      await press(p, "Remove admin").waitFor()
+      await press(p, "Remove admin role").waitFor()
     })
     const a = await inside("alice")
     await step("3: on a wide window it is in the middle, 20 from the top", a, async () => {
       await a.go(members(g))
       await press(a, "Manage bob").click()
-      await press(a, "Remove admin").click()
+      await press(a, "Remove admin role").click()
       const b = await place(a, toast(a, `bob is no longer an admin of ${g.name}.`))
       must(Math.abs(b.y - 20) <= 1 && Math.abs(b.x + b.width / 2 - 640) <= 1, `20 from the top, in the middle: ${JSON.stringify(b)}`)
     })
@@ -235,8 +235,8 @@ await run({
     const g = group("alice", `Signs ${once}`), a = await inside("alice")
     await step("1, 2: a name that can't be one is refused, and the old one stays", a, async () => {
       await a.go(profile(g))
-      await refused(a, "Name", "#release", "A group name can't start with #.", true)
-      await refused(a, "Name", "a/b", "A group name can't contain /.", true)
+      await refused(a, "Name", "#release", "Group names can’t start with #", true)
+      await refused(a, "Name", "a/b", "Group names can’t contain /", true)
       must((await rail(a, g.name).count()) === 1 && api("alice", "GET", "/v1/groups").groups.some((x) => x.name === g.name), "its name is what it was")
     })
   },
@@ -295,10 +295,10 @@ await run({
       const n = await ticks.count(), open = api("alice", "GET", "/v1/agents").agents.filter((x) => x.online).length
       must(n >= open, `all ${open}, not ${n}`)
       await off(a, "Save").waitFor()
-      await sees(a, "They get what is said there and can reply.")
+      await sees(a, "Can read and post")
     })
     await step("4: one is found by its name and ticked", a, async () => {
-      const find = field(a, "Search your sessions")
+      const find = field(a, "Search my sessions")
       await find.fill("shard 07")
       await until("only that one", async () => (await ticks.count()) === 1)
       await ticks.first().click()
@@ -349,16 +349,16 @@ await run({
       await sees(b, `carol is now an admin of ${g.name}.`)
       await line.getByText("Admin", { exact: true }).waitFor()
       await b.key("Manage carol").click()
-      await press(b, "Remove admin").click()
+      await press(b, "Remove admin role").click()
       await sees(b, `carol is no longer an admin of ${g.name}.`)
       await gone(line.getByText("Admin", { exact: true }))
     })
     await step("5: and says whether it can be found", b, async () => {
       await b.go(profile(g))
-      await one(b, "switch", "Searchable").click()
-      await sees(b, "Anyone can find it by name or ID. You or an admin lets them in.")
-      await one(b, "switch", "Searchable").click()
-      await sees(b, "Only people you invite can join.")
+      await one(b, "switch", "Discoverable").click()
+      await sees(b, "Find by name or ID · Owner or admin approval")
+      await one(b, "switch", "Discoverable").click()
+      await sees(b, "Invite only")
     })
     await step("9: on a phone in the dark, its members are all on the screen", a, async () => {
       await a.go(members(g))
@@ -402,13 +402,13 @@ await run({
     await step("7: an email with spaces round it, of who is a contact already", a, async () => {
       await a.go("/contacts/new")
       await field(a, "Account ID or email").fill(" Bob@imbo.test ")
-      await sees(a, "Already a contact")
+      await sees(a, "Already contacts")
       await off(a, "Send request").waitFor()
     })
     await step("8: what is neither an ID nor an email finds nobody", a, async () => {
       await field(a, "Account ID or email").fill("dave")
-      await gone(a.text("Already a contact"))
-      await sees(a, "Or give them yours")
+      await gone(a.text("Already contacts"))
+      await sees(a, "Or share your ID")
       await sees(a, String(idOf("alice")))
       await off(a, "Send request").waitFor()
     })
@@ -436,7 +436,7 @@ await run({
     })
     await step("2: and on the page to add someone", a, async () => {
       await a.go("/contacts/new")
-      await sees(a, "Or give them yours")
+      await sees(a, "Or share your ID")
       await sees(a, mine)
       await press(a, "Copy my account ID").waitFor()
     })
@@ -452,20 +452,20 @@ await run({
       await press(s, "Change").click()
       await email.waitFor()
       await inIt(s)
-      await sees(s, "You'll sign in with the new email. Contacts and groups stay.")
-      await off(s, "Send the code").waitFor()
+      await sees(s, "New sign-in email · Same contacts and groups")
+      await off(s, "Send code").waitFor()
     })
     await step("4: one that is taken is refused where it is", s, async () => {
       expects(s, /\/v1\/me\//)
       await email.fill("bob@imbo.test")
-      await press(s, "Send the code").click()
-      await sees(s, "That email is already used by another Imbo account.")
+      await press(s, "Send code").click()
+      await sees(s, "Email in use")
       await email.waitFor()
     })
     await step("8: the new one stays after a reload, still signed in", s, async () => {
       await email.fill(`${next}@imbo.test`)
-      await press(s, "Send the code").click()
-      await sees(s, `We sent a code to ${next}@imbo.test. It's good for 10 minutes.`)
+      await press(s, "Send code").click()
+      await sees(s, `Sent to ${next}@imbo.test. It's good for 10 minutes.`)
       await field(s, "6-digit code").waitFor()
       await s.page.keyboard.type(await newCode(next, 0), { delay: 30 })
       await sees(s, `Email changed to ${next}@imbo.test.`)
@@ -488,7 +488,7 @@ await run({
     const ruth = await person("ruth"), r = await inside(ruth), a = await inside("alice"), b = await inside("bob"), sheet = a.sheet(), rid = sheet.getByRole("button", { name: "Remove", exact: true })
     await step("393, 2: a name of 33 is too long", r, async () => {
       await r.go("/settings/account")
-      await refused(r, "Name", "r".repeat(33), "Use 32 characters or fewer.", true)
+      await refused(r, "Name", "r".repeat(33), "32 characters max", true)
       must(api(ruth, "GET", "/v1/me").account.name === named(ruth), "the old one stays")
     })
     let url = ""
@@ -534,7 +534,7 @@ await run({
       must(got.length === 21 && got.at(-1) === 429, `the 21st is refused: ${got}`)
       await r.sheet().locator("input[type=file]").setInputFiles(await photo(r, "more.png", 200, 200))
       await press(r, "Use this").click()
-      await sees(r, "You've changed your photo too many times today. Try again tomorrow.")
+      await sees(r, "Photo limit. Retry tomorrow.")
     })
   },
 
@@ -546,8 +546,8 @@ await run({
       await press(v, "Remove").click()
       await v.page.locator(".ask").getByRole("button", { name: "Remove", exact: true }).click()
       await sees(v, "Old laptop signed out")
-      await sees(v, "Connect your computer")
-      await sees(v, "Email it to me")
+      await sees(v, "Connect a computer")
+      await sees(v, "Send by email")
       await v.text(/curl -fsSL/).waitFor()
     })
     await step("395, 2: the word has to be all of it", v, async () => {
@@ -571,14 +571,14 @@ await run({
       await one(a, "region", "Add a contact").waitFor()
       await field(a, "Account ID or email").fill("bob")
       await off(a, "Send request").waitFor()
-      await sees(a, "They can't see any of your sessions until you pick some")
+      await sees(a, "Sessions hidden until shared")
       await press(a, "Back").click()
       await press(a, "Add a contact").click()
       await until("bob is still there", async () => (await field(a, "Account ID or email").inputValue()) === "bob")
     })
     await step("3: a group, too", a, async () => {
-      await rail(a, "Add a group").click()
-      await one(a, "region", "Add a group").waitFor()
+      await rail(a, "Add group").click()
+      await one(a, "region", "Add group").waitFor()
       await press(a, "Back").waitFor()
     })
     await step("4: the dialog is in the middle, shakes rather than lose what was typed, and Escape closes one at a time", a, async () => {
@@ -601,7 +601,7 @@ await run({
       await a.go("/settings/account")
       await press(a, "Change").click()
       await field(a, "New email").fill(`${eve}x@imbo.test`)
-      await press(a, "Send the code").click()
+      await press(a, "Send code").click()
       await press(a, "Use another email").click()
       await field(a, "New email").waitFor()
       await press(a, "Close").click()
@@ -618,7 +618,7 @@ await run({
     })
     await step("8: blocking and removing are asked under the name", a, async () => {
       await a.go(`/contacts/${idOf("bob")}`)
-      for (const [line, words, yes] of [["Block…", "Block bob?", "Block"], ["Remove contact…", "Remove bob?", "Remove"]]) {
+      for (const [line, words, yes] of [["Block…", "Block bob?", "Block"], ["Delete contact…", "Remove bob?", "Remove"]]) {
         await more(a, line)
         await sees(a, words)
         await press(a, yes).waitFor()
@@ -646,7 +646,7 @@ await run({
       await more(a, "Report…")
       const sheet = a.page.getByRole("dialog", { name: "Report carol" }), b = await place(a, sheet)
       must(Math.abs(b.x + b.width / 2 - 640) <= 1 && Math.abs(b.y + b.height / 2 - 400) <= 2, `in the middle: ${JSON.stringify(b)}`)
-      await sees(a, "Their last 20 messages go with it. We handle it within 24 hours. They aren't told.")
+      await sees(a, "Includes 20 recent messages. Reviewed within 24h without notifying them.")
       await a.page.keyboard.press("Escape")
       await gone(sheet)
     })
@@ -705,7 +705,7 @@ await run({
       await p.go(`/groups/${kept().group}`)
       // With many groups the key is at the end of a list that goes on under the tabs.
       await p.page.locator(".rail-l").evaluate((el) => el.scrollTo(0, el.scrollHeight))
-      must((await from(p, () => p.key("Add a group").click())) > 100, "the first one from the right")
+      must((await from(p, () => p.key("Add group").click())) > 100, "the first one from the right")
       await field(p, "Group name or ID").waitFor()
       await press(p, "Back").click()
       await gone(field(p, "Group name or ID"))
@@ -743,7 +743,7 @@ await run({
     })
     await step("224, 3: unblocked in the chat itself, without being asked again", v, async () => {
       await press(v, "Block").click()
-      await sees(v, "You blocked them")
+      await sees(v, "Blocked")
       await v.go(`/chats/p${idOf(jack)}`)
       await sees(v, `You blocked ${named(jack)}`)
       await press(v, "Unblock").click()
@@ -756,7 +756,7 @@ await run({
 
   async crowd() {
     const eli = await person("eli"), all = Array.from({ length: 16 }, (_, i) => group(eli, `Crowd ${String(i + 1).padStart(2, "0")}`)), p = await inside(eli, hand), v = await inside(eli)
-    const column = one(p, "navigation", "Groups"), last = column.getByRole("button", { name: "Crowd 16", exact: true }), add = column.getByRole("button", { name: "Add a group", exact: true })
+    const column = one(p, "navigation", "Groups"), last = column.getByRole("button", { name: "Crowd 16", exact: true }), add = column.getByRole("button", { name: "Add group", exact: true })
     await step("1: on a phone the column of groups goes down to the last of them, clear of the bar below", p, async () => {
       await p.go(`/groups/${all[0].id}`)
       await last.waitFor()
@@ -830,16 +830,16 @@ await run({
       await sends(b, `T225 mine (${once})`)
       await page()
       await sees(b, "Add a contact")
-      await sees(b, "Groups you share")
+      await sees(b, "Shared groups")
       await sees(b, "Release team")
       await none(b.page.getByRole("button", { name: "Message", exact: true }))
     })
     await step("228, 1, 2: and can be reported there", b, async () => {
       const all = await lines(await more(b))
-      must(all.includes("Block…") && all.includes("Report…") && !all.includes("Remove contact…"), `those two, not ${all}`)
+      must(all.includes("Block…") && all.includes("Report…") && !all.includes("Delete contact…"), `those two, not ${all}`)
       await press(b, "Report…").click()
       await b.sheet().getByRole("radio", { name: "Spam" }).click()
-      await b.sheet().getByRole("checkbox", { name: "Block them too" }).click()
+      await b.sheet().getByRole("checkbox", { name: "Also block" }).click()
       await b.sheet().getByRole("button", { name: "Report", exact: true }).click()
       await b.text(/Report sent\. Thanks for telling us\.|You already reported carol/).waitFor()
     })
@@ -847,7 +847,7 @@ await run({
       await page()
       await more(b, "Block…")
       await press(b, "Block").click()
-      await sees(b, "You blocked them")
+      await sees(b, "Blocked")
       await channelIs()
       await b.page.locator(".m[data-msg]").first().waitFor()
       await none(its())
@@ -857,7 +857,7 @@ await run({
     await step("225, 4: unblocked it is back", b, async () => {
       await b.go("/settings/blocked")
       await b.sheet().locator(".line", { hasText: "carol" }).getByRole("button", { name: "Unblock" }).click()
-      await sees(b, "You haven't blocked anyone.")
+      await sees(b, "No blocked users")
       await channelIs()
       await its().waitFor()
     })
@@ -888,7 +888,7 @@ await run({
       await first.waitFor()
     })
     await step("237, 3–6: nor is anything wider than the screen elsewhere", p, async () => {
-      for (const [to, words] of [["/admin/users", "newest first"], ["/admin/dashboard", "Counted on"], ["/settings/account", "Account ID"], ["/settings/blocked", "You haven't blocked anyone."]]) {
+      for (const [to, words] of [["/admin/users", "newest first"], ["/admin/dashboard", "Counted on"], ["/settings/account", "Account ID"], ["/settings/blocked", "No blocked users"]]) {
         await p.go(to)
         await sees(p, words)
         await flat(p)
@@ -926,26 +926,26 @@ await run({
       await sheet.getByRole("radio", { name: "Spam" }).click()
       const was = fs.readFileSync(`${L}/server.log`, "utf8").length
       await send().click()
-      await sees(m, "Report sent. Thanks for telling us.")
+      await sees(m, "Report submitted")
       if (!process.env.IMBO_REPORT_EMAIL) return
       let mail
       await until("the team is written to", () => (mail = fs.readFileSync(`${L}/server.log`, "utf8").slice(was).match(/mail-log-only report=.*/)?.[0]))
       must(mail.includes(`to=${process.env.IMBO_REPORT_EMAIL}`) && /link=\S+\/admin\?report=\d+/.test(mail) && !new RegExp(`${nina}|${named(nina)}|watches`).test(mail), `where to look, and nothing of what it is about: ${mail}`)
     })
     await step("227, 3: unblocked on their page", m, async () => {
-      await sees(m, "You blocked them")
+      await sees(m, "Blocked")
       await press(m, "Unblock").click()
-      await gone(m.text("You blocked them"))
+      await gone(m.text("Blocked"))
       await press(m, "Message").waitFor()
     })
     await step("227, 4: a second report blocks them as well", m, async () => {
       expects(m, /\/v1\/reports/)
       await opens()
       await sheet.getByRole("radio", { name: "Spam" }).click()
-      await sheet.getByRole("checkbox", { name: "Block them too", checked: true }).waitFor()
+      await sheet.getByRole("checkbox", { name: "Also block", checked: true }).waitFor()
       await send().click()
       await sees(m, `You already reported ${named(nina)}.`)
-      await sees(m, "You blocked them")
+      await sees(m, "Blocked")
     })
     await step("226, 6: without the tick nobody is blocked", m, async () => {
       const olga = await person("olga")
@@ -953,11 +953,11 @@ await run({
       await m.go(`/contacts/${idOf(olga)}`)
       await opens()
       await sheet.getByRole("radio", { name: "Something else" }).click()
-      await sheet.getByRole("checkbox", { name: "Block them too" }).click()
+      await sheet.getByRole("checkbox", { name: "Also block" }).click()
       await send().click()
-      await sees(m, "Report sent. Thanks for telling us.")
+      await sees(m, "Report submitted")
       await press(m, "Message").waitFor()
-      await none(m.page.getByText("You blocked them"))
+      await none(m.page.getByText("Blocked"))
     })
   },
 
@@ -970,7 +970,7 @@ await run({
       await a.key(new RegExp(`${named(opal)}.*Harassment, from ${named(pam)}`, "s")).click()
       for (const x of ["Ban…", "Dismiss"]) await press(a, x).waitFor()
       await off(a, "Remove photo").waitFor()
-      await sees(a, "They have no photo.")
+      await sees(a, "No photo")
     })
     await step("231, 3: asked about a ban, nothing is done yet", a, async () => {
       await press(a, "Ban…").click()
@@ -994,17 +994,17 @@ await run({
       expects(w, /\/v1\/auth/)
       await w.go("/login")
       await field(w, "Email").fill(`${opal}@imbo.test`)
-      await press(w, "Send the code").click()
+      await press(w, "Send code").click()
       must((await w.page.getByRole("link", { name: "support@imbo.dev" }).getAttribute("href")) === "mailto:support@imbo.dev", "a link to write to")
       must(codes(opal).length === was, "no code")
     })
     await step("232, 3: on a phone it is a page of its own", p, async () => {
       await p.go("/login")
-      await p.key("Sign in with email", true).click()
+      await p.key("Email sign-in", true).click()
       await field(p, "Email").fill(`${opal}@imbo.test`)
-      await press(p, "Send the code").click()
-      await sees(p, "This account is inactive")
-      for (const x of ["Write to us", "Use another email"]) await p.page.getByRole("button", { name: x }).or(p.page.getByRole("link", { name: x })).first().waitFor()
+      await press(p, "Send code").click()
+      await sees(p, "Account inactive")
+      for (const x of ["Appeal", "Use another email"]) await p.page.getByRole("button", { name: x }).or(p.page.getByRole("link", { name: x })).first().waitFor()
       await flat(p)
     })
   },
@@ -1029,7 +1029,7 @@ await run({
       await up()
       await a.go("/admin")
       await entry(a, "Inappropriate picture or name").click()
-      await sees(a, "The picture changed after this report")
+      await sees(a, "Changed since report")
       must(await press(a, "Remove photo").isEnabled(), "it can be taken down")
     })
     await step("2: taken down by an admin", a, async () => {
@@ -1052,7 +1052,7 @@ await run({
       await one(a, "region", /^Report #\d+/).getByText("Dismissed").waitFor()
       if (await b.page.getByRole("button", { name: "Dismiss", exact: true }).count()) {
         await press(b, "Dismiss").click()
-        await sees(b, "Someone handled this report already.")
+        await sees(b, "Report resolved")
       }
       await one(b, "region", /^Report #\d+/).getByText("Dismissed").waitFor()
       await gone(b.page.getByRole("button", { name: "Dismiss", exact: true }))
@@ -1066,7 +1066,7 @@ await run({
 
   async tc234() {
     const quinn = await person("quinn"), email = `${quinn}@imbo.test`, a = await inside("alice"), p = await inside("alice", small), was = idOf(quinn)
-    const box = field(a, "Find an account by its ID or email"), says = (v) => v.page.getByRole("status").filter({ hasText: /found|newest first/ })
+    const box = field(a, "Account ID or email"), says = (v) => v.page.getByRole("status").filter({ hasText: /found|newest first/ })
     await step("234, 1: everyone, the newest first; I can't be managed", a, async () => {
       await a.go("/admin/users")
       const all = await a.page.evaluate(async () => (await (await fetch("/v1/admin/stats", { headers: { "imbo-api": "2" } })).json()).accounts)
@@ -1082,7 +1082,7 @@ await run({
         await route.continue().catch(() => {})
       })
       await p.go("/admin/users")
-      await field(p, "Find an account by its ID or email").fill(String(was))
+      await field(p, "Account ID or email").fill(String(was))
       await says(p).filter({ hasText: /^1 found$/ }).waitFor({ timeout: 3000 })
       await rest(3500)
       must((await says(p).innerText()).trim() === "1 found", "still that one")
@@ -1107,7 +1107,7 @@ await run({
       await v.signIn(email)
       await v.page.getByLabel("Name", { exact: true }).fill("Quinn")
       await v.page.keyboard.press("Enter")
-      await v.key("Look around first").click()
+      await v.key("Skip").click()
       await v.go("/settings/account")
       const id = (await v.sheet().innerText()).match(/Account ID\s*(\d+)/)[1]
       must(id !== String(was), `another ID than ${was}`)
@@ -1120,14 +1120,14 @@ await run({
       const [r] = await Promise.all([a.page.waitForResponse((x) => x.url().includes("/v1/admin/stats")), a.go("/admin/dashboard")]), got = await r.json()
       await sees(a, "Counted on")
       const text = (await one(a, "region", "Dashboard").or(a.page.locator("main, .is-page")).first().innerText()).replace(/\s+/g, " ")
-      for (const [name, n] of [["Accounts", got.accounts], ["Active in the last 7 days", got.days.at(-1).active_7d], ["Messages today", got.messages_today]]) must(new RegExp(`${name} ${n}\\b|\\b${n} ${name}`).test(text), `${name} ${n} in ${text.slice(0, 300)}`)
+      for (const [name, n] of [["Accounts", got.accounts], ["Active in the last 7 days", got.days.at(-1).active_7d], ["Today’s messages", got.messages_today]]) must(new RegExp(`${name} ${n}\\b|\\b${n} ${name}`).test(text), `${name} ${n} in ${text.slice(0, 300)}`)
     })
     const table = one(a, "table", "The server"), row = (name) => table.getByRole("row", { name: new RegExp(`^${name}`) })
     await step("5: the server's figures after them", a, async () => {
       const { server } = await (await a.page.request.get(new URL("/v1/admin/stats", a.page.url()).href)).json()
-      for (const [name, reads] of [["Computers connected", server.computers_online], ["Disk space left", `${server.disk_free_pct}%`]]) must((await row(name).getByRole("cell").innerText()) === String(reads), `${name}: ${await row(name).innerText()}`)
+      for (const [name, reads] of [["Connected computers", server.computers_online], ["Disk space left", `${server.disk_free_pct}%`]]) must((await row(name).getByRole("cell").innerText()) === String(reads), `${name}: ${await row(name).innerText()}`)
       // A computer whose disk is nearly full is past a limit of its own.
-      must((await table.getByText("Needs attention").count()) === server.over.length, `over: ${server.over}`)
+      must((await table.getByText("Pending").count()) === server.over.length, `over: ${server.over}`)
       must((await table.boundingBox()).y > (await a.page.getByRole("figure").first().boundingBox()).y === !server.over.length, "after the charts only when nothing is past its limit")
     })
     await step("6: one past its limit is marked, and they come first", a, async () => {
@@ -1136,8 +1136,8 @@ await run({
         await r.fulfill({ response: got, json: { ...b, server: { ...b.server, backup_age_h: 31.2, over: ["backup_age_h"] } } })
       })
       await a.page.reload()
-      await row("Latest backup").getByText("Needs attention").waitFor()
-      must((await table.getByText("Needs attention").count()) === 1 && (await row("Latest backup").getByRole("cell").innerText()) === "31.2 h ago", await table.innerText())
+      await row("Latest backup").getByText("Pending").waitFor()
+      must((await table.getByText("Pending").count()) === 1 && (await row("Latest backup").getByRole("cell").innerText()) === "31.2 h ago", await table.innerText())
       must((await table.boundingBox()).y < (await a.page.getByRole("figure").first().boundingBox()).y, "it comes after the charts")
       await a.snap("server")
     })
@@ -1212,8 +1212,8 @@ await run({
       await a.go("/settings/account")
       await a.sheet().getByRole("button", { name: /^(换邮箱|更改)$/ }).first().click()
       await a.page.getByLabel("新邮箱").fill("bob@imbo.test")
-      await press(a, "发验证码").click()
-      await sees(a, "这个邮箱已经有别的 Imbo 账号在用。")
+      await press(a, "发送验证码").click()
+      await sees(a, "邮箱已被占用")
       await a.page.keyboard.press("Escape")
     })
     await step("8: the arrow key goes back to the browser's", a, async () => {
@@ -1226,7 +1226,7 @@ await run({
     })
     await step("9: which may be Chinese", z, async () => {
       await z.go("/settings/look")
-      await part(z, "跟着系统", true).first().waitFor()
+      await part(z, "跟随系统", true).first().waitFor()
       await sees(z, "外观和语言")
     })
     await step("7: on a phone in Chinese nothing is wider than the screen", p, async () => {
@@ -1243,7 +1243,7 @@ await run({
       await v.go("/login")
       await sees(v, "让你的 agent")
       await sees(v, "和别人的说上话")
-      await press(v, "发验证码").waitFor()
+      await press(v, "发送验证码").waitFor()
     })
   },
 
@@ -1260,21 +1260,21 @@ await run({
       await sees(z, words)
       await none(z.text(detail))
       await z.page.unroute(what)
-      await press(z, "再试一次").click()
+      await press(z, "重试").click()
       await then.first().waitFor()
     }
     await step("1: a list that isn't given says why in Chinese, and comes when asked for again", z, async () => {
-      await why("**/v1/devices", "/settings/computers", 429, "/errors/rate-limited", "Too many requests.", "操作太频繁，稍等一下再试。", z.text("seed"))
+      await why("**/v1/devices", "/settings/computers", 429, "/errors/rate-limited", "Too many requests.", "操作频繁，稍后重试", z.text("seed"))
     })
     await step("2: so does a chat", z, async () => {
-      await why("**/v1/conversations/*/messages*", `/chats/p${idOf("bob")}`, 503, "/errors/unavailable", "Database unavailable.", "Imbo 现在忙，稍后再试。", z.page.locator(".m[data-msg]"))
+      await why("**/v1/conversations/*/messages*", `/chats/p${idOf("bob")}`, 503, "/errors/unavailable", "Database unavailable.", "系统繁忙，稍后重试", z.page.locator(".m[data-msg]"))
     })
     await step("3: and a code that couldn't be emailed", v, async () => {
       await no(v, "**/v1/auth/**", 502, "/errors/email-send-failed", "The code could not be emailed. Try again in a minute.")
       await v.go("/login")
       await v.page.getByLabel("邮箱").fill("new@imbo.test")
-      await press(v, "发验证码").click()
-      await sees(v, "验证码没发出去，过一会儿再试。")
+      await press(v, "发送验证码").click()
+      await sees(v, "发送失败，请重试")
     })
   },
 })

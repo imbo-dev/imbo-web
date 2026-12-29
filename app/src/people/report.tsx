@@ -23,7 +23,7 @@ export function ReportForm({ s, sheet }: SheetOf<"report">): ReactNode {
       try {
         await inWords(
           () => report(account, why, text.trim() || undefined, group),
-          (e) => (e.status === 429 ? t("You've sent too many reports today. Try again tomorrow.") : undefined),
+          (e) => (e.status === 429 ? t("Report limit. Retry tomorrow.") : undefined),
         )
       } catch (e) {
         again = e instanceof ApiError && e.type === "/errors/already-reported"
@@ -31,7 +31,7 @@ export function ReportForm({ s, sheet }: SheetOf<"report">): ReactNode {
       }
       if (also && !blocked) await block(account)
       doneWith(sheet)
-      toast(again ? t("You already reported {name}. The Imbo team handles it within 24 hours.", { name }) : t("Report sent. Thanks for telling us."), "success")
+      toast(again ? t("{name} reported · Review within 24h", { name }) : t("Report submitted"), "success")
     })
   return (
     <form
@@ -42,7 +42,7 @@ export function ReportForm({ s, sheet }: SheetOf<"report">): ReactNode {
       }}
     >
       <Modes
-        label={t("Why are you reporting them")}
+        label={t("Reason")}
         value={why}
         pick={setWhy}
         options={[
@@ -53,13 +53,13 @@ export function ReportForm({ s, sheet }: SheetOf<"report">): ReactNode {
         ]}
       />
       <label className="well focus-ring is-field make-text">
-        <textarea rows={2} placeholder={t("Anything to add (optional)")} aria-label={t("Details")} value={text} readOnly={busy} maxLength={500} onChange={(e) => setText(e.target.value)} />
+        <textarea rows={2} placeholder={t("Details (optional)")} aria-label={t("Details")} value={text} readOnly={busy} maxLength={500} onChange={(e) => setText(e.target.value)} />
       </label>
       {!blocked && (
         <B cls="line is-low" role="checkbox" aria-checked={also} onClick={() => setAlso(!also)}>
           <Tick on={also} />
           <span className="line-t">
-            <b>{t("Block them too")}</b>
+            <b>{t("Also block")}</b>
           </span>
         </B>
       )}
@@ -67,7 +67,7 @@ export function ReportForm({ s, sheet }: SheetOf<"report">): ReactNode {
       <footer>
         <small>
           <I of={Flag} size={15} />
-          <span>{t("Their last 20 messages go with it. We handle it within 24 hours. They aren't told.")}</span>
+          <span>{t("Includes 20 recent messages. Reviewed within 24h without notifying them.")}</span>
         </small>
         <Key look="send" type="submit" busy={busy} disabled={!why}>
           {t("Report")}

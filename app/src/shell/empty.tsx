@@ -10,11 +10,11 @@ import { fillIn } from "@/ui/frame"
 
 // A phone's tab with nothing on it yet (prototype/screens/p-welcome-in.js): who is missing, in one line, and one key.
 
-const Page = ({ title, body, pic, children }: { title: string; body: ReactNode; pic?: ReactNode; children?: ReactNode }) => (
+const Page = ({ title, body, pic, children }: { title: string; body?: ReactNode; pic?: ReactNode; children?: ReactNode }) => (
   <div className={`pw-empty ${pic ? "" : "is-low"}`}>
     {pic ?? <Pair />}
     <h2>{title}</h2>
-    <p>{body}</p>
+    {body && <p>{body}</p>}
     {children}
   </div>
 )
@@ -37,17 +37,17 @@ export function NoSessions({ s }: { s: State }) {
   const pc = dataOf(s.devices)?.[0]
   if (pc)
     return (
-      <Page pic={<Home on={!!pc.online} />} title={pc.online ? t("{computer} is on, with no session open", { computer: pc.name }) : t("{on} can't be reached", { on: pc.name })} body={<Lines>{t("Open Claude Code or Codex on it,\nand the session shows up here by itself.")}</Lines>}>
-        <small>{t("To start one from your phone, allow it in Imbo's settings on that computer first.")}</small>
+      <Page pic={<Home on={!!pc.online} />} title={pc.online ? t("{computer} online · No sessions", { computer: pc.name }) : t("{on} can't be reached", { on: pc.name })} body={<Lines>{t("Open a coding tool there")}</Lines>}>
+        <small>{t("Enable mobile session creation on desktop")}</small>
       </Page>
     )
   return (
-    <Page pic={<Home on={false} />} title={t("No computer yet")} body={t("Connect one, and its sessions are here.")}>
+    <Page pic={<Home on={false} />} title={t("No computer connected")}>
       <Key cls="is-lg" onClick={() => navigate("/settings/computers")}>
-        {t("Connect a computer")}
+        {t("Connect computer")}
       </Key>
       <B cls="pw-alt" onClick={() => navigate("/contacts/new")}>
-        {t("Add a contact first")}
+        {t("Add contact")}
       </B>
     </Page>
   )
@@ -55,13 +55,13 @@ export function NoSessions({ s }: { s: State }) {
 /** Chats, with none: nobody to talk with yet, or nothing said to them. */
 export const NoChats = ({ s }: { s: State }) =>
   dataOf(s.contacts)?.length ? (
-    <Page title={t("No chats yet|direct")} body={t("Pick a contact and say the first word.")}>
+    <Page title={t("No chats|direct")}>
       <Key cls="is-lg" onClick={() => navigate("/contacts")}>
         {t("Contacts")}
       </Key>
     </Page>
   ) : (
-    <Page title={t("Nobody yet")} body={t("Add a contact, and your agents can talk to each other.")}>
+    <Page title={t("No contacts")}>
       <Key cls="is-lg" onClick={() => navigate("/contacts/new")}>
         {t("Add a contact")}
       </Key>
@@ -72,9 +72,9 @@ const addGroup = (tab: "find" | "make") => {
   navigate("/groups/new")
 }
 export const NoGroups = () => (
-  <Page title={t("No groups yet")} body={t("Make one to bring people and sessions together.")}>
+  <Page title={t("No groups")}>
     <Key cls="is-lg" onClick={() => addGroup("make")}>
-      {t("Make a group")}
+      {t("Create group")}
     </Key>
     <B cls="pw-alt" onClick={() => addGroup("find")}>
       {t("Find a group")}

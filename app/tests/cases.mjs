@@ -21,22 +21,22 @@ await run({
       await w.go("/register")
       await at(w, /\/login/)
       await field(w, "Email").fill(`${who}@imbo.test`)
-      await w.key("Send the code").click()
-      await one(w, "heading", "The code is in your email").waitFor()
+      await w.key("Send code").click()
+      await one(w, "heading", "Code sent").waitFor()
       await rest(600)
       await w.page.keyboard.type("000000", { delay: 30 })
-      await sees(w, "That's not it. 4 more tries.")
+      await sees(w, "Incorrect code. 4 tries left.")
     })
     await step("31: the right one asks for a name", w, async () => {
       await rest(600)
       await w.page.keyboard.type(codes(who).at(-1), { delay: 30 })
-      await one(w, "heading", "How people know it's you").waitFor()
+      await one(w, "heading", "Your profile").waitFor()
       await field(w, "Name").waitFor()
     })
     await step("32: a name of digits is refused, a good one leads to the page that welcomes", w, async () => {
       await field(w, "Name").fill("12345")
       await press(w, "Use this").click()
-      await sees(w, "A name can't be only digits.")
+      await sees(w, "Names can’t be all digits")
       await field(w, "Name").fill("Wren")
       await press(w, "Use this").click()
       await at(w, /\/welcome/)
@@ -44,10 +44,10 @@ await run({
       must(/\b\d{8}\b/.test(await w.page.locator("body").innerText()), "the account ID is on the card")
     })
     await step("33: without a computer and without a chat, both pages say so", w, async () => {
-      await w.key("Look around first").click()
-      await sees(w, "No computer yet")
+      await w.key("Skip").click()
+      await sees(w, "No computer connected")
       await rail(w, /^Chats/).click()
-      await sees(w, "No chats yet")
+      await sees(w, "No chats")
     })
     const a = await inside("alice")
     // Its cookies are taken away while it still asks.
@@ -56,9 +56,9 @@ await run({
       const all = /\/v1\/conversations(\?.*)?$/
       await a.page.route(all, (r) => r.abort())
       await a.go("/chats")
-      await list(a).getByText("Imbo didn't answer. Check your connection and try again.").waitFor({ timeout: 30_000 })
+      await list(a).getByText("Check your connection").waitFor({ timeout: 30_000 })
       // The page asks again by itself too, and the key is gone once that answers.
-      await Promise.all([list(a).getByRole("button", { name: "Try again" }).click({ timeout: 4000 }).catch(() => {}), a.page.unroute(all)])
+      await Promise.all([list(a).getByRole("button", { name: "Retry" }).click({ timeout: 4000 }).catch(() => {}), a.page.unroute(all)])
       await row(a, "bob").waitFor()
     })
     await step("35: signed out under a chat, it opens again after signing in", a, async () => {
@@ -100,7 +100,7 @@ await run({
           await a.key("End session…").click()
           await a.key("End session", true).click()
         }
-        await log(a).getByText("Message it and it opens on that computer.").waitFor({ timeout: 20_000 })
+        await log(a).getByText("Send to reopen").waitFor({ timeout: 20_000 })
         fs.writeFileSync(quiet, "")
         await sends(a, first)
         await log(a).getByRole("status").getByText("Opening on seed").waitFor()
@@ -121,7 +121,7 @@ await run({
       fakes(id, title, "--remove")
       await until("it is closed", () => api("alice", "GET", "/v1/agents").agents.some((x) => x.title === title && !x.online), 15_000)
       await a.go(`/sessions/${api("alice", "GET", "/v1/agents").agents.find((x) => x.title === title).id}`)
-      await sees(a, "Message it and it opens on that computer.")
+      await sees(a, "Send to reopen")
       await sends(a, second)
       await log(a).getByText("Couldn't open it on seed").waitFor({ timeout: 15_000 })
       await log(a).getByText("No record of this session on that computer. What you say now is kept, and it gets it once it's open again.").waitFor()
@@ -151,7 +151,7 @@ await run({
     const a = await inside("alice"), page = `/contacts/${idOf(ida)}`
     await step("2: below, that a shared group shows them more", a, async () => {
       await a.go(page)
-      await (await opens(a, NONE)).getByText("Sessions you put in a shared group still show to them there").waitFor()
+      await (await opens(a, NONE)).getByText("Shared group sessions stay visible").waitFor()
     })
     const n = await inside("alice", night)
     await step("6: on a phone it comes from below, and all of it is on the screen", n, async () => {
@@ -165,10 +165,10 @@ await run({
     const c = await inside("alice", zh)
     await step("7: in Chinese", c, async () => {
       await c.go(page)
-      await sees(c, "你让 TA 看到的")
-      const sheet = await opens(c, "一个都看不到，只能发到你的收件箱")
+      await sees(c, "对方可见")
+      const sheet = await opens(c, "仅限收件箱")
       for (const name of [/^全部/, /^一个都不给/, /^挑着给/]) await sheet.getByRole("radio", { name }).waitFor()
-      await sheet.getByRole("button", { name: "好了", exact: true }).waitFor()
+      await sheet.getByRole("button", { name: "完成", exact: true }).waitFor()
     })
   },
 
@@ -193,7 +193,7 @@ await run({
         const sheet = a.sheet()
         await sheet.getByRole("switch", { name: "Let them see all of seed" }).click()
         await blog(sheet).click()
-        for (const name of ["seed", "shop", "blog"]) await sheet.locator(".line", { hasText: name }).first().getByText("All, new ones too").waitFor()
+        for (const name of ["seed", "shop", "blog"]) await sheet.locator(".line", { hasText: name }).first().getByText("All, including future sessions").waitFor()
         for (const name of ["shop", "blog"]) must(await sheet.getByRole("switch", { name: `Let them see all of ${name}`, checked: true }).isDisabled(), `${name} goes with it`)
         must((await notes(sheet).getAttribute("aria-checked")) === "true" && (await notes(sheet).isDisabled()), "Release notes goes with it")
       })
@@ -251,7 +251,7 @@ await run({
     await step("2: without an answer it stays open, says so and keeps what was picked", a, async () => {
       await a.page.route(where, (r) => (r.request().method() === "PUT" ? r.abort() : r.fallback()))
       await done(a)
-      await a.sheet().getByText("Imbo didn't answer. Check your connection and try again.").waitFor()
+      await a.sheet().getByText("Check your connection").waitFor()
       await a.sheet().getByRole("radio", { name: /^Pick/, checked: true }).waitFor()
       await a.sheet().getByRole("checkbox", { name: /^Release notes/, checked: true }).waitFor()
     })
@@ -566,7 +566,7 @@ await run({
       await attach(a, pro)
       await sends(a, `T533 prores (${once})`)
       await shot(pro).click()
-      await open(pro).getByText("This video can't play here").waitFor()
+      await open(pro).getByText("Playback unavailable here").waitFor()
       const [saved] = await Promise.all([a.page.waitForEvent("download"), open(pro).getByRole("button", { name: "Save to Downloads" }).first().click()])
       must(saved.suggestedFilename() === path.basename(pro), `saved as ${saved.suggestedFilename()}`)
       await none(open(pro).locator("video, .look-t"))
@@ -607,7 +607,7 @@ await run({
       await z.go(`/chats/p${idOf("bob")}`)
       await log(z).getByRole("button", { name: path.basename(pro) }).first().click()
       const it = z.page.getByRole("dialog", { name: path.basename(pro) })
-      await it.getByText("这里放不了这个视频").waitFor()
+      await it.getByText("此处无法播放").waitFor()
       await it.getByRole("button", { name: "存到「下载」" }).first().waitFor()
     })
   },
@@ -746,7 +746,7 @@ await run({
       must(!tabs, "no new tab")
     })
     await step("6, 7: the key and Escape end it", a, async () => {
-      await a.key("Stop picking").click()
+      await a.key("Deselect").click()
       await over()
       await tool(a, pick, "Select several")
       await bar.waitFor()
@@ -770,7 +770,7 @@ await run({
       await bar.getByText("0 picked").waitFor()
       must((await a.page.getByRole("checkbox", { checked: true }).count()) === 0, "none is picked")
       for (const name of ["Copy text", "As image", "Forward"]) must(await bar.getByRole("button", { name }).isDisabled(), `${name} waits for one`)
-      await a.key("Stop picking").click()
+      await a.key("Deselect").click()
     })
   },
 
@@ -858,7 +858,7 @@ await run({
 
   // Something the server said that can't be drawn: a time that is none, which this page throws at.
   async broken() {
-    const { group, channel, topic } = kept(), a = await inside("alice"), p = await inside("alice", { ...small, ...zh }), [words, other] = [`Broken (${once})`, `Whole (${once})`], no = "This page didn't open."
+    const { group, channel, topic } = kept(), a = await inside("alice"), p = await inside("alice", { ...small, ...zh }), [words, other] = [`Broken (${once})`, `Whole (${once})`], no = "Page failed to load"
     stage("say", "carol", "alice", other)
     stage("say", "bob", "alice", words)
     for (const v of [a, p]) {
@@ -894,10 +894,10 @@ await run({
       await its(a).getByText(no).last().waitFor()
     })
     await step("2: asked again it is there, once it can be drawn", a, async () => {
-      await Promise.all([a.page.waitForResponse(of(id("bob"))), press(a, "Try again").click()])
+      await Promise.all([a.page.waitForResponse(of(id("bob"))), press(a, "Retry").click()])
       await its(a).getByText(no).last().waitFor()
       await a.page.unrouteAll({ behavior: "ignoreErrors" })
-      await press(a, "Try again").click()
+      await press(a, "Retry").click()
       await msg(a, words).waitFor()
       await sends(a, `And here (${once})`)
     })
@@ -911,8 +911,8 @@ await run({
     await step("4: on a phone, in Chinese, the way back is there", p, async () => {
       await spoils(p, of(id("bob")), all)
       await p.go(`/chats/${id("bob")}`)
-      await p.text("这一页没打开。").waitFor()
-      await press(p, "再试一次").waitFor()
+      await p.text("页面加载失败").waitFor()
+      await press(p, "重试").waitFor()
       await p.key("返回").click()
       await p.page.getByText("carol", { exact: true }).first().click()
       await msg(p, other).waitFor()
@@ -1154,25 +1154,25 @@ await run({
 
   async minute() {
     for (const [name, how] of [["on a wide screen", {}], ["on a phone", hand]]) {
-      const who = `min${how.touch ? "p" : "d"}-${once}`, w = await visit(who, how), other = "Send another"
+      const who = `min${how.touch ? "p" : "d"}-${once}`, w = await visit(who, how), other = "Resend"
       expects(w, /\/v1\/(auth|web|me)/)
       const asks = async () => {
         await field(w, "Email").fill(`${who}@imbo.test`)
-        await press(w, "Send the code").click()
+        await press(w, "Send code").click()
         await field(w, "6-digit code").waitFor()
       }
       // The page's minute is hurried on, the server's isn't, and the local one doesn't refuse the second.
       const answers = (status, json) => w.page.route("**/v1/auth/code", (r) => r.fulfill({ status, json, headers: { "access-control-allow-origin": r.request().headers().origin ?? "*", "access-control-allow-credentials": "true", "access-control-allow-headers": "*", "access-control-expose-headers": "retry-after", "retry-after": "60" } }))
       await w.page.clock.install()
       await w.go("/login")
-      if (how.touch) await w.key("Sign in with email", true).click()
+      if (how.touch) await w.key("Email sign-in", true).click()
       await step(`1, ${name}: asked for within a minute, it says one a minute, and after it that another can be sent`, w, async () => {
         await asks()
-        await w.text(/You can send another in \d+ s/).waitFor()
+        await w.text(/Resend in \d+ s/).waitFor()
         await w.key("Back").click()
         await answers(429, { type: "/errors/rate-limited", title: "Too many requests", status: 429, detail: "One code a minute" })
         await asks()
-        await sees(w, "One code a minute. The last one still works.")
+        await sees(w, "Once per minute. Your code still works.")
         await w.page.clock.fastForward(61_000)
         await press(w, other).waitFor()
         await gone(w.text("One code a minute."))
@@ -1180,10 +1180,10 @@ await run({
       await step(`2, ${name}: sent again it says so, and a minute later another can be sent`, w, async () => {
         await answers(202, { retry_after_s: 60 })
         await press(w, other).click()
-        await sees(w, "Another one is on its way. If it isn't there, look in your spam.")
+        await sees(w, "Code resent. Check spam.")
         await w.page.clock.fastForward(61_000)
         await press(w, other).waitFor()
-        await gone(w.text("Another one is on its way."))
+        await gone(w.text("Code resent. Check spam."))
       })
     }
   },
@@ -1196,22 +1196,22 @@ await run({
       const answers = (status, type, detail, headers) => w.page.route(code, (r) => r.fulfill({ status, json: { type: `/errors/${type}`, title: "No", status, detail }, headers: { "access-control-allow-origin": r.request().headers().origin ?? "*", "access-control-allow-credentials": "true", "access-control-expose-headers": "retry-after", ...headers } }))
       const unsent = "The code could not be emailed. Try again in a minute."
       const often = () => answers(429, "rate-limited", "A code was just sent. Wait a minute before asking again.", { "retry-after": "60" })
-      const asks = async () => (await field(w, "Email").fill(`${who}@imbo.test`), await press(w, "Send the code").click())
+      const asks = async () => (await field(w, "Email").fill(`${who}@imbo.test`), await press(w, "Send code").click())
       const says = async (words) => {
         await sees(w, words)
-        must(!(await w.text("The last one still works.").count()), "it isn't said to work")
+        must(!(await w.text("Your code still works.").count()), "it isn't said to work")
       }
-      const waits = async () => must(await press(w, /^You can send another in \d+ s$/).isDisabled(), "the key waits for the minute")
+      const waits = async () => must(await press(w, /^Resend in \d+ s$/).isDisabled(), "the key waits for the minute")
       await w.page.clock.install()
       await w.go("/login")
-      if (how.touch) await w.key("Sign in with email", true).click()
+      if (how.touch) await w.key("Email sign-in", true).click()
       await step(`1, ${name}: after five wrong tries, another asked for within the minute says that this one is of no use, and when there can be another`, w, async () => {
         await asks()
         await field(w, "6-digit code").waitFor()
         const wrong = codes(who).at(-1) === "000000" ? "111111" : "000000"
         for (let i = 4; i >= 0; i--) {
           await field(w, "6-digit code").pressSequentially(wrong)
-          await sees(w, i ? new RegExp(`That's not it\\. (${i}|One) more`) : "Five wrong tries. This code no longer works.")
+          await sees(w, i ? new RegExp(`That's not it\\. (${i}|One) more`) : "5 failed attempts. Request a new code.")
         }
         await w.key("Back").click()
         // The page that fades out still says it.
@@ -1219,11 +1219,11 @@ await run({
         await often()
         await asks()
         await field(w, "6-digit code").waitFor()
-        await says("Five wrong tries. This code no longer works.")
+        await says("5 failed attempts. Request a new code.")
         await waits()
         await w.snap(`dead-code-${name}`)
         await w.page.clock.fastForward(61_000)
-        await press(w, "Send another").waitFor()
+        await press(w, "Resend").waitFor()
       })
       await step(`2, ${name}: one that couldn't be mailed isn't said to work`, w, async () => {
         await w.key("Back").click()
@@ -1250,13 +1250,13 @@ await run({
         await press(w, how.touch ? "Me" : "Settings").click()
         if (how.touch) await w.page.locator(".me-card").click()
         await press(w, "Sign out").click()
-        const mail = w.key("Sign in with email", true)
+        const mail = w.key("Email sign-in", true)
         await field(w, "Email").or(mail).first().waitFor()
         if (await mail.isVisible()) await mail.click()
         await often()
         await asks()
         await field(w, "6-digit code").waitFor()
-        await says("That code was already used. Send another.")
+        await says("Used. Request another code.")
         await waits()
       })
       await w.page.context().close()
@@ -1268,11 +1268,11 @@ await run({
     for (const [name, how] of [["wide", {}], ["phone", hand]]) {
       const w = await visit(who, how), codeIs = async (code) => (await rest(600), await field(w, "6-digit code").fill(code)), session = "**/v1/web/session"
       expects(w, /\/v1\/(auth|web|me)/)
-      const asks = async () => (await field(w, "Email").fill(`${who}@imbo.test`), await press(w, "Send the code").click())
-      const bad = (r) => r.fulfill({ status: 502, contentType: "text/html", body: "<h1>502 Bad Gateway</h1>" }), busy = w.text("The server didn't answer. Try again in a moment.")
+      const asks = async () => (await field(w, "Email").fill(`${who}@imbo.test`), await press(w, "Send code").click())
+      const bad = (r) => r.fulfill({ status: 502, contentType: "text/html", body: "<h1>502 Bad Gateway</h1>" }), busy = w.text("Server unavailable. Retry later.")
       await w.page.clock.install()
       await w.go("/login")
-      if (how.touch) await w.key("Sign in with email", true).click()
+      if (how.touch) await w.key("Email sign-in", true).click()
       await step(`1, ${name}: with only what stands in front of the server answering, it doesn't blame the connection, and says so until the server is back`, w, async () => {
         await w.page.route("**/v1/{auth/code,me}", bad)
         await asks()
@@ -1281,26 +1281,26 @@ await run({
         must(await busy.count(), "it still isn't back")
         await w.page.unroute("**/v1/{auth/code,me}")
         await gone(busy)
-        await press(w, "Send the code").click()
+        await press(w, "Send code").click()
         await field(w, "6-digit code").waitFor()
       })
       await step(`2, ${name}: no answer to the code, there is a key to try it again; signed in though, it says that the code was used`, w, async () => {
-        const none = w.text("Imbo didn't answer. Check your connection and try again."), used = w.text("That code was already used. Send another.")
+        const none = w.text("Check your connection"), used = w.text("Used. Request another code.")
         await w.page.route(session, async (r) => (await r.fetch(), r.abort()), { times: 1 })
         await codeIs(codes(who).at(-1))
         await none.waitFor()
         await w.snap(`lost-code-${name}`)
         await gone(none)
-        await press(w, "Try again").click()
+        await press(w, "Retry").click()
         await used.waitFor()
-        await gone(press(w, "Try again"))
+        await gone(press(w, "Retry"))
         await w.snap(`used-code-${name}`)
       })
       await step(`3, ${name}: another code signs in`, w, async () => {
         const n = codes(who).length
-        await w.key(/^You can send another in \d+ s$/).waitFor()
+        await w.key(/^Resend in \d+ s$/).waitFor()
         await w.page.clock.fastForward(61_000)
-        await w.key("Send another", true).click()
+        await w.key("Resend", true).click()
         await until("another one came", () => codes(who).length > n)
         await codeIs(codes(who).at(-1))
         await at(w, (u) => !u.pathname.startsWith("/login"))
@@ -1310,7 +1310,7 @@ await run({
   },
 
   async marks() {
-    const it = await person("deep"), gets = await person("gets"), me = await person("reads"), a = await inside(me), w = await inside("alice"), no = "This page didn't open."
+    const it = await person("deep"), gets = await person("gets"), me = await person("reads"), a = await inside(me), w = await inside("alice"), no = "Page failed to load"
     for (const x of [it, gets]) friends(me, x)
     const says = (body) => api(it, "POST", "/v1/messages", { to: String(idOf(me)), body, client_msg_id: crypto.randomUUID() })
     /** Marks no one writes: thousands inside one another, or that never end. Each says its number at the end. */
@@ -1350,9 +1350,9 @@ await run({
       await a.page.keyboard.press("Escape")
       await gone(a.sheet())
       await press(a, "Forward").click()
-      await a.sheet().getByLabel("Search sessions, people, channels").fill(named(gets))
+      await a.sheet().getByLabel("Sessions, people, channels").fill(named(gets))
       await a.sheet().getByRole("checkbox", { name: new RegExp(named(gets)) }).first().click()
-      await a.sheet().getByLabel("Add a note").fill(`Passed on (${once})`)
+      await a.sheet().getByLabel("Add note").fill(`Passed on (${once})`)
       await a.sheet().getByRole("button", { name: /Forward/ }).last().click()
       await a.sheet().waitFor({ state: "detached" })
       await row(a, named(gets)).click()
@@ -1428,7 +1428,7 @@ await run({
       await none(card.getByRole("button", { name: "Show more" }))
     })
     await step("6: without names the channel's stays", a, async () => {
-      await a.sheet().getByRole("switch", { name: "Hide names and pictures" }).click()
+      await a.sheet().getByRole("switch", { name: "Hide names and photos" }).click()
       await gone(card.getByText("carol", { exact: true }))
       const text = await card.innerText()
       must(text.includes("General") && !/\b(bob|carol)\b/.test(text), "General, and nobody")
@@ -1498,7 +1498,7 @@ await run({
       await none(p.sheet().getByRole("alert"))
       await p.page.evaluate(() => (window.fails = "NotAllowedError"))
       await p.key("Share…").click()
-      await p.sheet().getByText("Couldn't share it. Save it, then send the file.").waitFor()
+      await p.sheet().getByText("Save before sharing").waitFor()
       for (const name of ["Save to Downloads", "Share…"]) must(await p.key(name).isEnabled(), `${name} can be pressed`)
     })
     await step("433, 7: shared, it is a PNG with a name, and the picking is over", p, async () => {
@@ -1517,11 +1517,11 @@ await run({
         window.createImageBitmap = () => Promise.reject(new Error("no"))
       })
       await a.key("As image").click()
-      await a.sheet().getByText("The image couldn't be made. Pick fewer messages and try again.").waitFor({ timeout: 15_000 })
-      await keys(a, "Try again")
+      await a.sheet().getByText("Select fewer messages").waitFor({ timeout: 15_000 })
+      await keys(a, "Retry")
       await a.page.evaluate(() => (window.createImageBitmap = window.was))
-      await a.key("Try again").click()
-      await a.sheet().getByText("Made in this browser, never uploaded.").waitFor()
+      await a.key("Retry").click()
+      await a.sheet().getByText("Generated locally · No upload").waitFor()
       await a.sheet().locator("button[aria-busy=true]").first().waitFor({ state: "detached", timeout: 15_000 })
       const [saved] = await Promise.all([a.page.waitForEvent("download"), a.key("Save to Downloads").click()])
       must(sizeOf(await saved.path())[0] > 0, "a PNG")
@@ -1545,24 +1545,24 @@ await run({
       await p.sheet().getByRole("button", { name: "多选" }).click()
       await p.page.getByRole("checkbox", { name: two }).click()
       await said("选了 2 条").waitFor()
-      await p.key("不选了").waitFor()
+      await p.key("取消选择").waitFor()
       const wide = []
-      for (const name of ["复制文字", "存成图", "转发"]) wide.push((await p.key(name).boundingBox()).width)
+      for (const name of ["复制文字", "保存为图片", "转发"]) wide.push((await p.key(name).boundingBox()).width)
       must(Math.max(...wide) - Math.min(...wide) < 1.5, `one width: ${wide}`)
     })
     const card = p.sheet().locator(".shotcard")
     await step("3: the sheet has the picture, the switch, and two keys under each other", p, async () => {
-      await p.key("存成图").click()
-      await p.sheet().getByRole("heading", { name: "存成图" }).or(p.sheet().getByText("存成图", { exact: true })).first().waitFor()
+      await p.key("保存为图片").click()
+      await p.sheet().getByRole("heading", { name: "保存为图片" }).or(p.sheet().getByText("保存为图片", { exact: true })).first().waitFor()
       const head = await card.locator("header").innerText()
       must(/bob/.test(head) && /\d+ ?月 ?\d+ ?日/.test(head), `bob and the day, not ${head}`)
-      await p.sheet().getByRole("switch", { name: "隐去名字和头像" }).waitFor()
-      await p.sheet().getByText("图在这个浏览器里画，不会上传").waitFor()
+      await p.sheet().getByRole("switch", { name: "隐藏名称和头像" }).waitFor()
+      await p.sheet().getByText("本地生成，不上传").waitFor()
       const [x, y] = await Promise.all(["存到「下载」", "复制图片"].map((name) => p.sheet().getByRole("button", { name }).boundingBox()))
       must(y.y >= x.y + x.height && Math.abs(x.width - y.width) < 1 && x.width > 300, "each on a line of its own")
     })
     await step("4: without names", p, async () => {
-      await p.sheet().getByRole("switch", { name: "隐去名字和头像" }).click()
+      await p.sheet().getByRole("switch", { name: "隐藏名称和头像" }).click()
       await card.getByText("一段对话").waitFor()
     })
     await step("5, 6: Back closes the sheet, then ends the picking", p, async () => {
@@ -1578,10 +1578,10 @@ await run({
       await f.holds(msg(p, one_).locator(".bubble"), p.sheet().getByRole("button", { name: "多选" }))
       await p.sheet().getByRole("button", { name: "多选" }).click()
       await p.page.getByRole("checkbox", { name: two }).click()
-      await p.key("存成图").click()
+      await p.key("保存为图片").click()
       await p.sheet().locator("button[aria-busy=true]").first().waitFor({ state: "detached", timeout: 15_000 })
       const [saved] = await Promise.all([p.page.waitForEvent("download"), p.sheet().getByRole("button", { name: "存到「下载」" }).click()])
-      await p.key("存好了").waitFor()
+      await p.key("已保存").waitFor()
       must(sizeOf(await saved.path())[0] === 1050, `1050 wide, not ${sizeOf(await saved.path())[0]}`)
       await gone(p.page.getByRole("dialog"))
       await gone(said("选了 2 条"))
@@ -1822,7 +1822,7 @@ await run({
       await view("txt").getByText("Some words of a txt.").waitFor()
       await a.page.keyboard.press("Escape")
       await card("docx").click()
-      await view("docx").getByText("Can't show this kind of file").waitFor()
+      await view("docx").getByText("Preview unavailable").waitFor()
       await view("docx").getByRole("link", { name: "Download" }).waitFor()
       await a.page.keyboard.press("Escape")
     })
@@ -1836,7 +1836,7 @@ await run({
   },
 
   async tc714() {
-    const a = await inside("alice", { w: 1440, h: 900 }), { group, channel, people } = kept(), side = a.page.getByRole("complementary").last(), who = a.page.locator(".bar").getByRole("button", { name: "Who's listening" })
+    const a = await inside("alice", { w: 1440, h: 900 }), { group, channel, people } = kept(), side = a.page.getByRole("complementary").last(), who = a.page.locator(".bar").getByRole("button", { name: "Listening sessions" })
     const tab = (name) => side.getByRole("tab", { name }).or(side.getByRole("radio", { name })).or(side.getByRole("button", { name, exact: true })).first(), home = `/groups/${group}/${channel}`
     await step("1: beside a channel stand its details, against the right edge", a, async () => {
       await a.go(home)
@@ -1845,7 +1845,7 @@ await run({
         const b = await side.boundingBox()
         return Math.abs(b.x + b.width - 1440) < 1
       })
-      for (const name of ["Who's listening", "Topics", "Files"]) await tab(name).waitFor()
+      for (const name of ["Listening sessions", "Topics", "Files"]) await tab(name).waitFor()
       must((await who.first().getAttribute("aria-pressed")) === "true", "its key is pressed in")
     })
     await step("2: who listens, which of mine don't, and the people; only mine have a switch", a, async () => {
@@ -1888,7 +1888,7 @@ await run({
       if (!(await a.page.getByRole("complementary", { name: "Session details" }).count())) await a.key("Details", true).click()
       const info = one(a, "complementary", "Session details"), text = async () => (await info.innerText()).replace(/\s+/g, " ")
       await info.getByRole("button", { name: "End session…" }).waitFor()
-      for (const words of ["Status", "Tool Claude Code", "Computer seed", "Folder blog", "ID", "Where it listens"]) must((await text()).includes(words), `${words} in ${await text()}`)
+      for (const words of ["Status", "Tool Claude Code", "Computer seed", "Folder blog", "ID", "Listening in"]) must((await text()).includes(words), `${words} in ${await text()}`)
     })
     await step("6: with a person there is none; the menu leads to their page", a, async () => {
       share("bob", "alice", "all")
@@ -1899,7 +1899,7 @@ await run({
       await a.key("More", true).click()
       await a.page.getByRole("group", { name: "More" }).getByRole("button", { name: "View profile" }).click()
       await at(a, new RegExp(`/contacts/${people.bob}$`))
-      for (const words of [String(people.bob), "Message", "What you let them see", "What they let you see", "Groups you share"]) await sees(a, words)
+      for (const words of [String(people.bob), "Message", "Shared with them", "Shared with me", "Shared groups"]) await sees(a, words)
     })
     await step("7: a group's menu", a, async () => {
       await rail(a, /^Release team/).click()
@@ -1939,7 +1939,7 @@ await run({
     const who = await person("sort"), other = await person("kin")
     friends(who, other)
     const [b, c, d] = ["Beta", "Gamma", "Delta"].map((x) => group(who, `${x} ${once}`, [other]))
-    const a = await inside(who), nav = one(a, "navigation", "Go to"), keys = (v) => v.page.locator(".rail-l .rail-g"), key = (v, g) => v.page.locator(`.rail-l .rail-g[aria-label^="${g.name}"]`)
+    const a = await inside(who), nav = one(a, "navigation", "Destination"), keys = (v) => v.page.locator(".rail-l .rail-g"), key = (v, g) => v.page.locator(`.rail-l .rail-g[aria-label^="${g.name}"]`)
     const names = (v) => keys(v).evaluateAll((l) => l.map((e) => e.ariaLabel.split(" ")[0]).join()), kept = (x) => api(x, "GET", "/v1/groups").groups.map((g) => g.name.split(" ")[0]).join()
     const shown = (v, l) => until(`${l} down the side`, async () => (await names(v)) === l), stays = (l) => until(`${l} on the server`, () => kept(who) === l)
     const mid = async (v, g) => ((r) => [r.x + r.width / 2, r.y + r.height / 2])(await key(v, g).boundingBox())
@@ -1997,7 +1997,7 @@ await run({
       await a.page.route("**/v1/groups/order", (r) => rest(900).then(() => r.abort()))
       await drag(c, d)
       await shown(a, "Beta,Delta,Gamma")
-      await sees(a, "Imbo didn't answer. Check your connection and try again.")
+      await sees(a, "Check your connection")
       await shown(a, "Gamma,Beta,Delta")
       await a.page.unroute("**/v1/groups/order")
     })
@@ -2039,7 +2039,7 @@ await run({
       await stays("Gamma,Delta,Beta")
       // Safari goes past keys with Tab alone, unless the Mac is told otherwise.
       await a.page.keyboard.press(process.env.ENGINE === "webkit" ? "Alt+Tab" : "Tab")
-      must((await a.page.evaluate(() => document.activeElement.ariaLabel)) === "Add a group", "the next stop is after them")
+      must((await a.page.evaluate(() => document.activeElement.ariaLabel)) === "Add group", "the next stop is after them")
     })
     await step("7: a new one comes last, though its name is the first", a, async () => {
       const e = group(who, `Alpha ${once}`)
@@ -2211,10 +2211,10 @@ await run({
       await a.page.reload()
       const on = looked(a, names[1])
       await msg(a, `L5 big (${once})`).getByRole("button", { name: names[1] }).click()
-      await on.getByRole("alert").getByRole("button", { name: "Try again" }).waitFor()
+      await on.getByRole("alert").getByRole("button", { name: "Retry" }).waitFor()
       must((await on.locator(".look-r").getByRole("button").evaluateAll((l) => l.map((x) => x.ariaLabel).join())) === "Forward,Close", "only those two")
       await a.page.unroute(/\/v1\/files\/[^/]+$/)
-      await on.getByRole("button", { name: "Try again" }).click()
+      await on.getByRole("button", { name: "Retry" }).click()
       await on.getByRole("img", { name: names[1] }).waitFor({ timeout: 20_000 })
       await on.getByRole("button", { name: "Save to Downloads" }).waitFor()
       await a.page.keyboard.press("Escape")
@@ -2537,22 +2537,22 @@ await run({
   },
 
   async tc716() {
-    const a = await inside("alice", { w: 1440, h: 900 }), rail$ = a.page.getByRole("navigation", { name: "Go to" }), now = (v) => v.page.getByRole("navigation").first().locator("[aria-current=page]").innerText()
+    const a = await inside("alice", { w: 1440, h: 900 }), rail$ = a.page.getByRole("navigation", { name: "Destination" }), now = (v) => v.page.getByRole("navigation").first().locator("[aria-current=page]").innerText()
     await step("1: the rail", a, async () => {
       await a.go("/sessions")
       await rail$.getByRole("button", { name: /^Release team/ }).waitFor()
       const b = await rail$.boundingBox(), keys = await rail$.getByRole("button").evaluateAll((l) => l.map((x) => (x.ariaLabel ?? x.innerText).replace(/^\d+\s*/, "").trim()))
       must(b.x === 0 && b.width === 76, `76 wide at the left edge, not ${b.width}`)
-      must(keys[0] === "Sessions" && keys[1] === "Chats" && keys.some((x) => x.startsWith("Release team")) && keys.at(-1) === "Add a group" && (await rail$.locator("hr").count()) === 1, `in that order: ${keys}`)
+      must(keys[0] === "Sessions" && keys[1] === "Chats" && keys.some((x) => x.startsWith("Release team")) && keys.at(-1) === "Add group" && (await rail$.locator("hr").count()) === 1, `in that order: ${keys}`)
       must((await now(a)).includes("Sessions"), "Sessions is the one that's open")
     })
     await step("2: the list beside it", a, async () => {
       const list$ = one(a, "region", "Sessions"), b = await list$.boundingBox()
       must(b.x === 76 && b.width === 264, `264 wide beside it, not ${b.width} at ${b.x}`)
       await list$.getByRole("button", { name: "New", exact: true }).waitFor()
-      await list$.getByText("Jump to…").waitFor()
+      await list$.getByText("Sessions, people, channels").waitFor()
       await list$.getByText("blog", { exact: true }).waitFor()
-      const text = await list$.innerText(), order = ["Sessions", "New", "All", "Waiting", "Busy", "shop"].map((x) => text.indexOf(x))
+      const text = await list$.innerText(), order = ["Sessions", "New", "All", "Awaiting reply", "Busy", "shop"].map((x) => text.indexOf(x))
       must(order.every((x, i) => x >= 0 && (!i || x > order[i - 1])) && text.indexOf("blog") > order[4], `from top to bottom: ${text}`)
       must(/alice\s+\d+ sessions? online/.test(text), "me, and how many of mine are online")
       await list$.getByRole("button", { name: "Settings" }).waitFor()
@@ -2804,7 +2804,7 @@ await run({
       await drag(v, 60, 0)
       await v.page.mouse.up()
       await rest(400)
-      const laid = await stand(v), none = "Imbo didn't answer. Check your connection and try again."
+      const laid = await stand(v), none = "Check your connection"
       await v.page.context().setOffline(true)
       await key(v, "Use this").click()
       await win(v).getByText(none).waitFor()
@@ -2886,7 +2886,7 @@ await run({
         const who = `new-${how ? "p" : "w"}-${once}`, w = await visit(who, how)
         expects(w, /\/v1\/(auth|web|me)/)
         await w.go("/login")
-        if (how) await w.key("Sign in with email").click()
+        if (how) await w.key("Email sign-in").click()
         await field(w, "Email").fill(`${who}@imbo.test`)
         await w.key(/^(Send the code|Next)$/).click()
         await until("the code came", () => codes(who).length)
@@ -2940,19 +2940,19 @@ await run({
       for (const v of [a, b]) for (const x of [mine[0], mine[2]]) await listens(v, x)
     })
     await step("TC-WEB-053, 3: from the top row of who listens; those in it are grey", a, async () => {
-      await press(a, "Bring in sessions").click()
+      await press(a, "Add sessions").click()
       await row(a, mine[0]).waitFor()
       must((await row(a, mine[0]).isDisabled()) && (await row(a, mine[2]).isDisabled()) && !(await row(a, mine[1]).isDisabled()), "two are in already")
       await a.page.keyboard.press("Escape")
       await gone(a.page.getByRole("dialog"))
       // Only Chromium gives a clicked key the focus everywhere.
-      if (chrome) must(await press(a, "Bring in sessions").evaluate((x) => x === document.activeElement), "the focus is back on the row")
+      if (chrome) must(await press(a, "Add sessions").evaluate((x) => x === document.activeElement), "the focus is back on the row")
     })
     await step("TC-WEB-053, 4: one that isn't let in stays, with whose computer it is and why", a, async () => {
       const to = `**/v1/conversations/${id}/sessions/${agents[mine[1]]}`
       expects(a, /409/)
       await a.page.route(to, (r) => r.fulfill({ status: 409, contentType: "application/problem+json", body: JSON.stringify({ type: "/errors/session-outdated", title: "Old", status: 409, detail: "Old", sessions: [agents[mine[1]]] }) }))
-      await press(a, "Bring in sessions").click()
+      await press(a, "Add sessions").click()
       await row(a, mine[1]).click()
       await go(a).click()
       await until("it says which and why", async () => new RegExp(`${mine[1]}[^]*Imbo on .+ is too old for channels`).test(await win(a).getByRole("alert").innerText()))
@@ -2970,7 +2970,7 @@ await run({
       await p.page.keyboard.press("End")
       await p.page.keyboard.type("e")
       const all = p.page.getByRole("listbox", { name: "Mention" }).getByRole("option")
-      await until("only that row", async () => (await all.allInnerTexts()).join() === "Bring in other sessions…")
+      await until("only that row", async () => (await all.allInnerTexts()).join() === "Add more sessions…")
       await all.click()
       await row(p, mine[1]).waitFor()
       must((await win(p).getByRole("checkbox").count()) === 1 && (await win(p).getByRole("textbox").inputValue()) === "faste" && (await box(p).inputValue()).trim() === "Look", "the word went along")
@@ -3111,20 +3111,20 @@ await run({
       await chat(a, "bob")
       must((await sideOf(msg(a, its))) === "left" && new RegExp(`^bob\\s*${title}$`).test((await msg(a, its).locator(".who").innerText()).trim()), `bob → ${title}`)
       await msg(a, its).getByTitle("0 of 1 read").waitFor()
-      await none(msg(a, mine).getByRole("button", { name: "Who's read it" }))
+      await none(msg(a, mine).getByRole("button", { name: "Read by" }))
     })
     await step("3: it names only that session", a, async () => {
-      await mark(a, "Who's read it").click()
-      await menu(a, "Who's read it").getByText(title).waitFor()
-      const words = (await menu(a, "Who's read it").innerText()).split("\n").map((x) => x.trim()).filter(Boolean)
+      await mark(a, "Read by").click()
+      await menu(a, "Read by").getByText(title).waitFor()
+      const words = (await menu(a, "Read by").innerText()).split("\n").map((x) => x.trim()).filter(Boolean)
       must(words.join() === `Not yet,${title}`, `not yet, and only that one: ${words}`)
       await a.page.keyboard.press("Escape")
-      await gone(menu(a, "Who's read it"))
+      await gone(menu(a, "Read by"))
     })
     await step("4: in Chinese", z, async () => {
       await chat(z, "bob")
       await msg(z, its).getByTitle("0/1 已读").click()
-      await msg(z, its).getByRole("group").getByText("还没看").waitFor()
+      await msg(z, its).getByRole("group").getByText("未读").waitFor()
       await msg(z, its).getByRole("group").getByText(title).waitFor()
     })
     await step("5: once the session took it, the mark is a tick by itself", a, async () => {
@@ -3138,7 +3138,7 @@ await run({
       await chat(a, "bob")
       await msg(a, its).waitFor()
       await rest(500)
-      await none(msg(a, its).getByRole("button", { name: "Who's read it" }))
+      await none(msg(a, its).getByRole("button", { name: "Read by" }))
     })
   },
 
@@ -3201,7 +3201,7 @@ await run({
       await types("@")
       await names.getByRole("option", { name: /Payments API/ }).waitFor()
       const text = await names.innerText(), after = (x, y) => text.indexOf(x) >= 0 && text.lastIndexOf(y) > text.indexOf(x)
-      must(after("A session: only it gets this", "Payments API") && after("A person: they are told", "bob") && after("Payments API", "A person: they are told") && !text.includes("alice"), `two parts: ${text}`)
+      must(after("Mention a session to reach it alone", "Payments API") && after("Mention to notify", "bob") && after("Payments API", "Mention to notify") && !text.includes("alice"), `two parts: ${text}`)
       must((await all.first().getAttribute("aria-selected")) === "true", "the first is on")
     })
     await step("460, 7, 8: capitals don't matter, and what nobody is called opens nothing", a, async () => {
@@ -3283,7 +3283,7 @@ await run({
       await msg(p, other).scrollIntoViewIfNeeded()
       await f.holds(msg(p, other).locator(".bubble"), p.sheet().getByRole("button", { name: "Select text" }))
       await p.sheet().getByRole("button", { name: "Select text" }).click()
-      const key = p.sheet().getByRole("button", { name: "Reply to this part" })
+      const key = p.sheet().getByRole("button", { name: "Reply to selection" })
       await key.waitFor()
       must(await key.isDisabled(), "nothing is selected yet")
       await selects(p.sheet().locator(".part-t"), "another")
@@ -3543,7 +3543,7 @@ await run({
       for (const x of ["First", "Second", "Third"]) stage("say", "bob", "alice", `${x} ${word}`)
       await chat(p, "bob")
       await p.key("View profile").click()
-      await p.key("Search here").click()
+      await p.key("Search conversation").click()
       await seekbar(p).getByRole("textbox").fill(word)
       await found(p, "3 / 3")
       for (const x of ["The one before", "The one after"]) await whole(p, p.key(x))
@@ -3634,7 +3634,7 @@ await run({
       await z.go("/sessions")
       await z.key("查找", true).click()
       const field = z.page.getByRole("combobox")
-      must((await field.getAttribute("placeholder")) === "找会话、人、频道，或项目名", `it says what for: ${await field.getAttribute("placeholder")}`)
+      must((await field.getAttribute("placeholder")) === "会话、成员、频道、项目", `it says what for: ${await field.getAttribute("placeholder")}`)
       await field.fill("agy")
       await z.page.getByRole("option", { name: /t648-agy/ }).first().waitFor()
       await flat(z)
@@ -3646,7 +3646,7 @@ await run({
   async tc730() {
     const { group, channel } = kept(), [id, code] = kept().bob, a = await inside("alice"), z = await inside("alice", zh), b = await inside("bob"), words = `T730 to all (${once})`
     const mark = (v, words, title) => msg(v, words).getByTitle(title), menu = (v) => v.page.getByRole("group", { name: /^(Who's read it|谁看过|.*看过.*)$/ }).last()
-    const read = (words) => msg(a, words).getByRole("button", { name: "Who's read it" }), theirs = () => stage("hears", "bob", `claude-code:${code}`), said = async () => (await menu(a).innerText()).split("\n").map((x) => x.trim()).filter(Boolean)
+    const read = (words) => msg(a, words).getByRole("button", { name: "Read by" }), theirs = () => stage("hears", "bob", `claude-code:${code}`), said = async () => (await menu(a).innerText()).split("\n").map((x) => x.trim()).filter(Boolean)
     theirs()
     await step("730, 1: in a channel it goes from nobody to some of those who listen", a, async () => {
       await a.go(`/groups/${group}/${channel}`)
@@ -3666,7 +3666,7 @@ await run({
     await step("730, 5: in Chinese", z, async () => {
       await z.go(`/groups/${group}/${channel}`)
       await mark(z, words, "全部已读").click()
-      await msg(z, words).getByRole("group").getByText("看过了").waitFor()
+      await msg(z, words).getByRole("group").getByText("已读").waitFor()
     })
     const one_ = `T731 to the session (${once})`
     await step("731, 4: what goes to someone's session is read by it alone", a, async () => {
@@ -3688,7 +3688,7 @@ await run({
       expects(a, /receipts/)
       await a.page.route(/\/v1\/messages\/\d+\/receipts/, (r) => r.abort())
       await read(one_).click()
-      await menu(a).getByText("Imbo didn't answer. Check your connection and try again.").waitFor()
+      await menu(a).getByText("Check your connection").waitFor()
       await a.page.unrouteAll()
       await a.page.keyboard.press("Escape")
       await gone(menu(a))
@@ -3713,7 +3713,7 @@ await run({
       if (!(await a.page.getByRole("complementary", { name: "Session details" }).count())) await a.key("Details", true).click()
       await opens$()
       must((await name.inputValue()) === "Release notes", "Release notes in the box")
-      await sees(a, "Everyone who can see this session sees the new name.")
+      await sees(a, "Visible to all viewers")
       must(await save.isDisabled(), "nothing to save yet")
     })
     await step("2: 200 characters at most", a, async () => {
@@ -3820,11 +3820,11 @@ await run({
     })
     await step("4: with no answer for 30 seconds it says so, until it is tried again", a, async () => {
       await goes("/sessions", 90_000)
-      const says = a.page.getByRole("region", { name: "Sessions", exact: true }).getByText("Imbo didn't answer. Check your connection and try again.")
+      const says = a.page.getByRole("region", { name: "Sessions", exact: true }).getByText("Check your connection")
       await says.waitFor({ timeout: 35_000 })
       for (const end = Date.now() + 12_000; Date.now() < end; await rest(100)) must(await says.isVisible(), "it goes on saying so")
       ms = 0
-      await a.key("Try again", true).click()
+      await a.key("Retry", true).click()
       await ses(other).waitFor({ timeout: 5000 })
     })
     await step("5: while a chat goes on and is read, what is said in others still shows", a, async () => {
@@ -3840,7 +3840,7 @@ await run({
       }
     })
     await step("6: what a session is doing isn't put back by a list that was asked for before", a, async () => {
-      const it = going("there"), first = `ls ${once}`, on = a.page.locator(".ses.is-on"), waits = async () => (await on.innerText()).includes("Waiting for you at the computer")
+      const it = going("there"), first = `ls ${once}`, on = a.page.locator(".ses.is-on"), waits = async () => (await on.innerText()).includes("Action needed on computer")
       ms = 0
       it.tell(`ask ${first}`)
       let its
@@ -3863,13 +3863,13 @@ await run({
       const me = /\/v1\/me$/, never = () => {}
       await a.page.route(me, never)
       await goes("/sessions", 0)
-      await a.page.getByText("Imbo didn't answer. Check your connection and try again.").waitFor({ timeout: 35_000 })
+      await a.page.getByText("Check your connection").waitFor({ timeout: 35_000 })
       await a.page.unroute(me, never)
-      await a.key("Try again", true).click()
+      await a.key("Retry", true).click()
       await ses(other).waitFor({ timeout: 5000 })
     })
     await step("8: one lost at once as the page opens is asked for again before it says so", a, async () => {
-      const me = /\/v1\/me$/, says = a.page.getByText("The server didn't answer. Try again in a moment.")
+      const me = /\/v1\/me$/, says = a.page.getByText("Server unavailable. Retry later.")
       let n = 0
       await a.page.route(me, (r) => (n++ ? r.continue() : r.fulfill({ status: 502, contentType: "text/html", body: "<h1>502 Bad Gateway</h1>" })))
       await goes("/sessions", 0)
@@ -3907,7 +3907,7 @@ await run({
       await a.page.unroute(others, holds)
     })
     await step("11: what is asked for and cut off on its way, or answered by what stands in front of the server, is asked for once more; no better then, it says so", a, async () => {
-      const pages = /\/v1\/conversations\/\d+\/messages(\?|$)/, older = a.page.getByText("Couldn't load earlier messages. Tap to try again")
+      const pages = /\/v1\/conversations\/\d+\/messages(\?|$)/, older = a.page.getByText("Tap to reload history")
       const up = () => log(a).evaluate((el) => (el.scrollTop = 0))
       let n = 0, bad = 1, how
       // There is a page before the first, whatever has been said.
@@ -3951,12 +3951,12 @@ await run({
         await a.go("/sessions")
         await a.page.getByRole("button", { name: "New session", exact: true }).first().click()
         await a.sheet().getByRole("radio", { name: "seed", exact: true }).click()
-        await says("No tool on that computer can open sessions yet")
+        await says("No compatible tools installed")
         await a.snap("no-tool")
       })
       await step("with one connected it says that it is off, and once it is on a session can be opened", a, async () => {
         stage("plugged", "off", "claude-code")
-        await says("“Allow new sessions from your phone” is off. Turn it on at that computer.")
+        await says("Enable mobile session creation on desktop")
         stage("plugged", "on", "claude-code")
         await a.sheet().getByRole("radio", { name: "Claude Code", exact: true }).waitFor()
         await says("Asks before it changes")
@@ -4092,7 +4092,7 @@ await run({
     const down = () => v.page.locator(".rail-l .rail-g").evaluateAll((l) => l.map((e) => e.ariaLabel.split(" ")[0]).join())
     await step("a switch turned stays so, though the page is closed at once", p, async () => {
       await p.page.goto(`${it.url}/groups/${c.id}/settings`)
-      const muted = (checked) => p.page.getByRole("switch", { name: "Mute the whole group", checked })
+      const muted = (checked) => p.page.getByRole("switch", { name: "Mute group", checked })
       await muted(false).waitFor()
       it.writes = 1500
       await muted(false).click()
@@ -4150,7 +4150,7 @@ await run({
     await step("TC-CHANNEL-028, 3: a topic is", a, async () => {
       await a.go(`/groups/${group}/${channel}`)
       await sends(a, `T028 (${once})`)
-      await tool(a, `T028 (${once})`, "Open a topic")
+      await tool(a, `T028 (${once})`, "Open topic")
       const side = a.page.getByRole("complementary").last()
       await side.getByRole("combobox").fill(said)
       await a.page.keyboard.press("Enter")
@@ -4161,16 +4161,16 @@ await run({
       await a.go("/chats")
       await a.key("Jump to").waitFor()
       await a.page.keyboard.press("Meta+k")
-      await a.page.getByRole("option", { name: "Start a huddle" }).click()
+      await a.page.getByRole("option", { name: "New huddle" }).click()
       await a.sheet().getByLabel("First message").fill(said)
       await a.sheet().getByRole("radio", { name: /^People/ }).click()
       await a.sheet().getByRole("checkbox", { name: "bob", exact: false }).last().click()
-      await a.key("Start it").click()
+      await a.key("Start huddle").click()
       await a.page.getByRole("log").getByText(said).waitFor()
       must((await a.page.locator(".chat .bar b").first().innerText()) === name, "the huddle's name")
       await a.go("/sessions")
       await a.key("New").click()
-      await a.says("What should it do?", said)
+      await a.says("Task description", said)
       await a.sheet().getByRole("radio", { name: /shop$/ }).last().click()
       await a.key("Other").click()
       await a.sheet().getByRole("button", { name: /^new/ }).first().click()
@@ -4187,8 +4187,8 @@ await run({
     const makes = (x) => x.page.locator("[data-mklink]"), all = (x) => x.page.locator(".inv-l"), url = async (x, note) => (await all(x).filter({ hasText: note }).getByText(/\/i\//).first().innerText()).trim()
     const make = async (x, note) => {
       if (note) {
-        await press(x, "Add a note").click()
-        await field(x, "Add a note").fill(note)
+        await press(x, "Add note").click()
+        await field(x, "Add note").fill(note)
       }
       await x.key(/^Make an invite link/).click()
       await gone(makes(x))
@@ -4221,7 +4221,7 @@ await run({
       must(now !== was && !(await a.page.getByText("周五前进来就行").count()), `another address: ${now}`)
       expects(v, /\/v1\/links\//)
       await v.go(`/i/${was.split("/i/")[1]}`)
-      await sees(v, "This invite no longer works")
+      await sees(v, "Invalid invite")
     })
     await step("TC-CHANNEL-029, 7: who asks the server itself gets as many as they ask for", a, async () => {
       for (let i = 0; i < 2; i++) must(api("alice", "POST", `/v1/groups/${g.id}/links`, {}).link.url, "a link")
@@ -4272,15 +4272,15 @@ await run({
     })
     await step("3: it is opening", a, () => shows(a, { state: "opening" }, "Opening on seed"))
     await step("4: stuck, it says where to go for it", a, async () => {
-      await shows(a, { state: "stuck", stuck_on: "other" }, "Waiting for you at the computer", "Go to seed and answer it, then it goes on.")
-      await shows(a, { state: "stuck", stuck_on: "login" }, "Waiting for you at the computer", "Go to seed and sign in to Claude Code again, then it goes on.")
-      await until("in the list, too", async () => (await line(a).innerText()).includes("Sign in again on the computer"))
+      await shows(a, { state: "stuck", stuck_on: "other" }, "Action needed on computer", "Go to seed and answer it, then it goes on.")
+      await shows(a, { state: "stuck", stuck_on: "login" }, "Action needed on computer", "Go to seed and sign in to Claude Code again, then it goes on.")
+      await until("in the list, too", async () => (await line(a).innerText()).includes("Sign in again on your computer"))
       await a.snap("doing-stuck")
     })
     await step("5: closed, it says whether a message opens it", a, async () => {
-      await shows(a, { online: false, wakeable: true, computer: true }, "It's closed", "Message it and it opens on that computer.")
+      await shows(a, { online: false, wakeable: true, computer: true }, "Closed", "Send to reopen")
       await details("Closed")
-      await shows(a, { online: false, wakeable: false, computer: true }, "It's closed", "Messages wait until it's open again.")
+      await shows(a, { online: false, wakeable: false, computer: true }, "Closed", "Queued until reopened")
     })
     await step("6: it couldn't be opened, and why", a, () => shows(a, { online: false, wake: { state: "failed", detail: "The folder isn't there any more.", at: at_ } }, "Couldn't open it on seed", /What you say now is kept, and it gets it once it's open again\./))
     await step("7: its computer can't be reached", a, async () => {
@@ -4296,11 +4296,11 @@ await run({
     })
     await step("9: in Chinese", z, async () => {
       await shows(z, { state: "busy", doing: { about: "command", text: "pnpm test" } }, "正在跑 pnpm test")
-      await shows(z, { state: "stuck", stuck_on: "other" }, "在电脑上等你")
+      await shows(z, { state: "stuck", stuck_on: "other" }, "请在电脑上处理")
       await clear(z)
     })
     await step("10: on a phone in the dark it can all be read", p, async () => {
-      await shows(p, { state: "stuck", stuck_on: "login" }, "Waiting for you at the computer")
+      await shows(p, { state: "stuck", stuck_on: "login" }, "Action needed on computer")
       await flat(p)
       await clear(p)
       await shows(p, { state: "busy", doing: { about: "command", text: "cargo test --workspace --all-features -- --nocapture some::very::long::path" } }, /^Running cargo test/)
@@ -4339,14 +4339,14 @@ await run({
     it.tell(`ask ${first}`)
     await until("it is heard of", () => (id = api("alice", "GET", "/v1/asks").asks.find((x) => x.content.command === first)?.agent_id))
     for (const v of both) await v.go(`/sessions/${id}`)
-    await a.key("Don't allow").click()
+    await a.key("Deny").click()
     await it.said(`${first} {'behavior': 'deny'`)
     it.tell("on")
     await sends(a, `T there (${once})`)
     await step("TC-ASK-020, 1: allowed here, and it asks again in its own window: both pages say to go there", a, async () => {
       await allows("date > a.txt")
       await stops()
-      for (const [v, ...words] of [[a, "Needs your OK at the computer", "This time it only takes an answer in its own window."], [p, "要去电脑上点头", "这次它只认自己窗口里点的。"]]) {
+      for (const [v, ...words] of [[a, "Approve on computer", "Original window only"], [p, "请在电脑上审批", "仅限原窗口"]]) {
         for (const x of [...words, "date > a.txt"]) await card(v).getByText(x, { exact: true }).waitFor()
         await none(card(v).getByRole("button"))
         must((await card(v).count()) === 1, "one of it")
@@ -4359,7 +4359,7 @@ await run({
     })
     await step("TC-ASK-020, 2: that it waits is said once in the chat, and in the list as before", a, async () => {
       for (const v of both) await none(waits(v))
-      must((await row.innerText()).includes("Waiting for you at the computer"), "the list says it")
+      must((await row.innerText()).includes("Action needed on computer"), "the list says it")
     })
     await step("TC-ASK-020, 3: answered at the computer, it is a line again", a, async () => {
       await on()
@@ -4413,7 +4413,7 @@ await run({
     })
     await step("TC-ASK-020, 6: not allowed, it waits for something else", a, async () => {
       await asks("rm -rf dist")
-      await a.key("Don't allow").click()
+      await a.key("Deny").click()
       await it.said("rm -rf dist {'behavior': 'deny'")
       it.tell("stop")
       for (const v of both) await waits(v).waitFor({ timeout: LATE }), await none(card(v))
@@ -4492,9 +4492,9 @@ await run({
     await step("TC-123: a group is handed over", a, async () => {
       await a.go(`/groups/${own.id}/settings/members`)
       await a.key("Manage bob").click()
-      await press(a, "Make them the owner…").waitFor()
+      await press(a, "Transfer ownership…").waitFor()
       await snap(a, "FLOW-GROUP-TRANSFER/S1")
-      await press(a, "Make them the owner…").click()
+      await press(a, "Transfer ownership…").click()
       await sees(a, "Make bob the owner?")
       await snap(a, "FLOW-GROUP-TRANSFER/S2")
       await press(a, "Make owner").click()

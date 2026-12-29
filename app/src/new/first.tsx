@@ -48,7 +48,7 @@ function Att({ a, nth, onAgain, onDrop }: { nth: string; a: Pick<Attachment, "na
       <span className="sr">{nth}</span>
       {!a.file && !a.error && <i className="bar-up" role="status" aria-label={t("Uploading…")} />}
       {a.error && (
-        <button type="button" className="att-again focus-ring" aria-label={t("Upload {name} again", { name: a.name })} onClick={onAgain}>
+        <button type="button" className="att-again focus-ring" aria-label={t("Reupload {name}", { name: a.name })} onClick={onAgain}>
           <I of={RotateCw} size={15} w={2} />
         </button>
       )}

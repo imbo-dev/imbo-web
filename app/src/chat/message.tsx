@@ -94,7 +94,7 @@ export const gist = (m: Pick<Message, "body" | "files" | "forward">) =>
   plain(m.body) || m.files.map((f) => f.name).join(t(", ")) || (m.forward ? (m.forward.count === 1 ? t("Forwarded 1 message") : t("Forwarded {n} messages", { n: m.forward.count })) : "")
 /** How `body` is written, that this version can read: only as it is. */
 const readable = (m: Message) => !m.enc
-const wordsOf = (m: Message) => (readable(m) ? m.body : t("Update Imbo to read this message."))
+const wordsOf = (m: Message) => (readable(m) ? m.body : t("Update to view"))
 
 /** Opens the topic from a message, or an empty one beside the channel until something is said in it. */
 export function branch(m: Message) {
@@ -158,7 +158,7 @@ function Quote({ q, who, onOpen }: { q: InReplyTo; who?: string; onOpen?: () => 
   return (
     <div className="quote focus-ring" {...press}>
       {gone ? (
-        <span>{t("The original message is no longer visible")}</span>
+        <span>{t("Original unavailable")}</span>
       ) : (
         <>
           <b>{who ?? q.from_name}</b>
@@ -172,13 +172,13 @@ function Quote({ q, who, onOpen }: { q: InReplyTo; who?: string; onOpen?: () => 
 /** Under a message, the topic opened from it. */
 function TopicStub({ s, k, group, channel }: { s: State; k: TopicCard; group: number; channel: number }) {
   const over = k.state === "closed"
-  const said = k.messages ? (k.messages === 1 ? t("1 message") : t("{n} messages", { n: k.messages })) : t("Nothing said yet")
+  const said = k.messages ? (k.messages === 1 ? t("1 message") : t("{n} messages", { n: k.messages })) : t("No messages")
   return (
     <button type="button" className={`stub state-layer focus-ring ${over ? "is-done" : ""}`} onClick={() => navigate(groupPath(group, channel, `c:${k.id}`))}>
       <I of={over ? CircleCheck : MessagesSquare} size={16} />
       <span className="stub-main">
         <b>{k.title || t("Topic")}</b>
-        <small>{[said, over ? t("Wrapped up") : k.messages > 0 && k.last_at && t("last at {at}", { at: clock(k.last_at) })].filter(Boolean).join(" · ")}</small>
+        <small>{[said, over ? t("Closed|topic") : k.messages > 0 && k.last_at && t("last at {at}", { at: clock(k.last_at) })].filter(Boolean).join(" · ")}</small>
       </span>
       <span className="stack">
         {k.who
@@ -214,7 +214,7 @@ function SeenBy({ m }: { m: Message }) {
     )
   }
   return (
-    <Menu name={`seen:${m.id}`} label={t("Who's read it")} cls="seen" within=".thread">
+    <Menu name={`seen:${m.id}`} label={t("Read by")} cls="seen" within=".thread">
       {l?.status === "error" ? <p>{l.error.message}</p> : l?.status !== "ready" ? <p>{t("Loading")}</p> : null}
       {part(t("Read"), true)}
       {part(t("Not yet"), false)}
@@ -228,31 +228,31 @@ const retryable = (e: ApiError) => e.status === 0 || e.status === 429 || e.statu
 function refusal(e: ApiError, group: boolean, name: string) {
   switch (e.type) {
     case "/errors/body-invalid":
-      return t("Messages are 1 to 32,000 characters.")
+      return t("1–32,000 characters")
     case "/errors/rate-limited":
-      return e.retryAfter ? t("Sending too fast. Try again in {n} s.", { n: e.retryAfter }) : t("Sending too fast. Wait a moment, then try again.")
+      return e.retryAfter ? t("Sending too fast. Retry in {n} s.", { n: e.retryAfter }) : t("Sending too fast")
     case "/errors/not-contact":
-      return t("{name} is no longer your contact.", { name })
+      return t("{name} no longer a contact", { name })
     case "/errors/not-member":
-      return t("You're no longer in this group.")
+      return t("No longer a member")
     case "/errors/recipient-not-found":
-      return group ? t("This group was dissolved.") : e.message
+      return group ? t("Group dissolved") : e.message
     case "/errors/session-not-found":
-      return t("That session is gone. Send it to {name}'s inbox instead.", { name })
+      return t("Session unavailable. Use {name}’s inbox.", { name })
     case "/errors/blocked":
       return t("{name} doesn't accept your messages.", { name })
     case "/errors/unblock-first":
-      return t("You blocked {name}. Unblock them to send.", { name })
+      return t("Unblock {name} first", { name })
     case "/errors/recipient-inactive":
-      return group ? t("No one else in this group can receive messages right now.") : t("{name}'s account is inactive, so they can't receive messages.", { name })
+      return group ? t("No recipients available") : t("{name}’s account is inactive", { name })
     case "/errors/file-expired":
-      return t("A file is no longer on the server. Attach it again.")
+      return t("Reattach missing file")
     case "/errors/file-too-large":
-      return t("The files of one message can be at most 100 MB together.")
+      return t("100 MB per message")
     case "/errors/reply-not-found":
-      return t("Can't find the message to reply to.")
+      return t("Original not found")
   }
-  return e.status === 0 ? t("Check your connection, then try again.") : messageOf(e)
+  return e.status === 0 ? t("Check connection") : messageOf(e)
 }
 /** What can be done about one that didn't go. */
 export function failureOf(s: State, key: ThreadKey, o: Outgoing) {
@@ -365,7 +365,7 @@ const Row = ({ s, m, k, kind, dev, first, last, out, slim, still, picked, going,
   const waits = s.offline && !out?.id
   const state =
     out && out.status === "sending" ? (
-      <i role="img" aria-label={waits ? t("Goes out once you're back") : t("Sending…")} title={waits ? t("Goes out once you're back") : t("Sending…")}>
+      <i role="img" aria-label={waits ? t("Send when online") : t("Sending…")} title={waits ? t("Send when online") : t("Sending…")}>
         <I of={Clock} size={13} />
       </i>
     ) : readBy ? (
@@ -374,7 +374,7 @@ const Row = ({ s, m, k, kind, dev, first, last, out, slim, still, picked, going,
           <Read {...readBy} />
         </i>
       ) : (
-        <button type="button" className="focus-ring has-menu" aria-label={t("Who's read it")} aria-expanded={!!seen} onClick={() => toggleMenu(`seen:${m.id}`)}>
+        <button type="button" className="focus-ring has-menu" aria-label={t("Read by")} aria-expanded={!!seen} onClick={() => toggleMenu(`seen:${m.id}`)}>
           <Read {...readBy} />
         </button>
       )
@@ -416,7 +416,7 @@ const Row = ({ s, m, k, kind, dev, first, last, out, slim, still, picked, going,
   const notes = still
     ? []
     : [
-        m.from.unconfirmed !== undefined && (m.from.unconfirmed ? t("From {name}. Not confirmed as you.", { name: m.from.unconfirmed }) : t("From another computer. Not confirmed as you.")),
+        m.from.unconfirmed !== undefined && (m.from.unconfirmed ? t("From {name} · Unverified sender", { name: m.from.unconfirmed }) : t("Other computer · Unverified")),
         m.state === "canceled" && t("Not delivered"),
       ].filter(Boolean)
   const held = useHeld(dev === "p" && !still && !picking, says && !out ? () => reply(s, k, m) : undefined, () => openSheet({ name: "message", key: k, message: m }))
@@ -522,8 +522,8 @@ export type Does = { icon: ReactNode; label: string; run: () => void; stays?: bo
 export function actsOf(s: State, k: ThreadKey, m: Message, { out, part, size = 16 }: { out?: Outgoing; part?: () => string | undefined; size?: number } = {}) {
   return {
     re: { icon: <I of={Reply} size={size} />, label: t("Reply"), run: () => reply(s, k, m, part?.()) },
-    topic: { icon: <I of={MessagesSquare} size={size} />, label: m.topic ? t("Go to its topic") : t("Open a topic"), run: () => branch(m) },
-    copy: { icon: <Copied k={m} size={size} />, label: t("Copy"), run: () => void copy(m, m.body || gist(m)).then((ok) => ok || toast(t("Couldn't copy it"))), stays: true },
+    topic: { icon: <I of={MessagesSquare} size={size} />, label: m.topic ? t("View topic") : t("Open topic"), run: () => branch(m) },
+    copy: { icon: <Copied k={m} size={size} />, label: t("Copy"), run: () => void copy(m, m.body || gist(m)).then((ok) => ok || toast(t("Copy failed"))), stays: true },
     pick: { icon: <I of={ListChecks} size={size} />, label: t("Select several"), run: () => startPick(k, m.id) },
     drop: { icon: <I of={Trash2} size={size} />, label: t("Discard"), run: () => out && discard(k, out.cid), red: true },
   } satisfies Record<string, Does>

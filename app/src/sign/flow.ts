@@ -80,7 +80,7 @@ export function useFlow(first: Step) {
   /** Sends the code; without a connection it tries again until there is one. */
   const send = async (again?: boolean) => {
     const mail = w.mail.trim(), mine = ++turn.current
-    if (!EMAIL.test(mail)) return refuse("form", t("That email isn't complete. Take another look."))
+    if (!EMAIL.test(mail)) return refuse("form", t("Incomplete email"))
     set({ busy: true, err: undefined, banned: false })
     for (;;) {
       try {
@@ -91,12 +91,12 @@ export function useFlow(first: Step) {
       } catch (e) {
         if (mine !== turn.current) return
         if (offline(e)) {
-          set({ err: { kind: "net", text: t("No connection. It goes out by itself once there is one.") } })
+          set({ err: { kind: "net", text: t("Offline · Queued") } })
           await whileOff()
           if (mine !== turn.current) return
           continue
         }
-        if (typeOf(e) === "account-banned") return refuse("other", t("The account with this email is inactive"), { banned: true })
+        if (typeOf(e) === "account-banned") return refuse("other", t("Account inactive"), { banned: true })
         const wait = e instanceof ApiError ? (e.retryAfter ?? 0) : 0
         if (typeOf(e) === "email-send-failed") dead = { mail, kind: "other", text: messageOf(e) }
         if (typeOf(e) === "rate-limited" && wait > 0 && wait <= 60) {
@@ -119,13 +119,13 @@ export function useFlow(first: Step) {
     dead = { mail: w.mail, kind, text }
     refuse(kind, text, { step: "code", code: "" })
   }
-  const spent = () => void (dead = { mail: w.mail, kind: "late", text: t("That code was already used. Send another.") })
+  const spent = () => void (dead = { mail: w.mail, kind: "late", text: t("Used. Request another code.") })
   const wrongCode = (e: unknown) => {
     const kind = typeOf(e), n = e instanceof ApiError ? e.left : undefined
-    if (kind === "code-expired") return useless("late", t("This code is more than 10 minutes old and no longer works."))
-    if (kind === "code-locked" || n === 0) return useless("lock", t("Five wrong tries. This code no longer works."))
+    if (kind === "code-expired") return useless("late", t("Expired after 10 minutes"))
+    if (kind === "code-locked" || n === 0) return useless("lock", t("5 failed attempts. Request a new code."))
     // Without a number of tries there is none left to try: it signed in, though the answer didn't get here.
-    if (kind === "code-invalid" && n === undefined) return useless("late", t("That code was already used. Send another."))
+    if (kind === "code-invalid" && n === undefined) return useless("late", t("Used. Request another code."))
     if (kind === "code-invalid") return refuse("code", messageOf(e), { step: "code", code: "" })
     return refuse(unanswered(e) ? "lost" : "other", messageOf(e), { again: unanswered(e) })
   }

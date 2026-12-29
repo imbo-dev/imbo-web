@@ -22,7 +22,7 @@ function Computer({ s, d }: { s: State; d: Device }) {
   const on = d.online ?? true, system = SYSTEMS[d.platform.split("-")[0]] ?? d.platform
   const open = (dataOf(s.agents) ?? []).filter((a) => a.device_id === d.id && a.online), m = open.filter((a) => nowOf(s, a) === "busy").length
   const tools = d.tools?.filter((x) => x.connected).map((x) => toolName(x.tool))
-  const how = on ? `${d.os ?? system} · ${m ? (open.length === 1 ? t("1 session, {m} busy", { m }) : t("{n} sessions, {m} busy", { n: open.length, m })) : open.length === 1 ? t("1 session open") : t("{n} sessions open", { n: open.length })}` : d.last_seen_at ? t("Not connected, last online {at}", { at: within(d.last_seen_at) }) : t("Offline")
+  const how = on ? `${d.os ?? system} · ${m ? (open.length === 1 ? t("1 session, {m} busy", { m }) : t("{n} sessions, {m} busy", { n: open.length, m })) : open.length === 1 ? t("1 session open") : t("{n} sessions open", { n: open.length })}` : d.last_seen_at ? t("Offline since {at}", { at: within(d.last_seen_at) }) : t("Offline")
   const remove = () =>
     run(async () => {
       if (await signOutComputer(d.id)) toast(t("{name} signed out", { name: d.name }), "success")
@@ -36,13 +36,13 @@ function Computer({ s, d }: { s: State; d: Device }) {
       </Line>
       <Slot on={asking}>
         <Sure yes={t("Remove")} busy={busy} onYes={() => void remove()} onNo={() => setAsking(false)}>
-          <p>{t("Sessions on {name} stop sending and receiving right away. To use Imbo there again, run imbo login on it.", { name: d.name })}</p>
+          <p>{t("{name} stops messaging. Run imbo login to resume.", { name: d.name })}</p>
           <Oops>{error}</Oops>
         </Sure>
       </Slot>
       <div className="sub-l">
-        {on && <Line low name={t("Allow new sessions from your phone")} sub={d.spawn ? t("On. Change it at that computer.") : t("Off. Change it at that computer.")} />}
-        {tools && <Line low name={t("Connected coding tools")} sub={tools.join(t(", ")) || t("None|yet")} />}
+        {on && <Line low name={t("Allow mobile session starts")} sub={d.spawn ? t("On · Edit there") : t("Off · Edit there")} />}
+        {tools && <Line low name={t("Connected tools")} sub={tools.join(t(", ")) || t("None|yet")} />}
       </div>
     </section>
   )
@@ -56,7 +56,7 @@ function MailLink({ mail }: { mail: string }) {
       try {
         await mailDownloadLink()
         setNext(Date.now() + 60_000)
-        toast(t("The link went to {mail}", { mail }), "success")
+        toast(t("Link sent to {mail}", { mail }), "success")
       } catch (e) {
         if (e instanceof ApiError && e.retryAfter) setNext(Date.now() + e.retryAfter * 1000)
         throw e
@@ -66,7 +66,7 @@ function MailLink({ mail }: { mail: string }) {
     <>
       <Line icon={<I of={Mail} size={18} />} name={t("Download link")} sub={mail}>
         <Key look="plain" sm busy={busy} disabled={wait > 0} onClick={() => void go()}>
-          {wait > 0 ? t("Again in {n} s", { n: wait }) : t("Email it to me")}
+          {wait > 0 ? t("Resend in {n} s", { n: wait }) : t("Send by email")}
         </Key>
       </Line>
       <Oops>{error}</Oops>
@@ -86,19 +86,19 @@ export function Computers({ s, dev }: View): ReactNode {
               <I of={Smartphone} size={18} />
             </span>
             <span className="line-t">
-              <b>{t("Get the phone app")}</b>
-              <small>{t("Open {site} on your phone to download it", { site: "imbo.dev" })}</small>
+              <b>{t("Install mobile app")}</b>
+              <small>{t("Download on mobile at {site}", { site: "imbo.dev" })}</small>
             </span>
             <I of={ArrowUpRight} size={16} />
           </a>
         </section>
       )}
-      <h4 data-flip="h-more">{first ? t("Connect your computer") : t("Connect another computer")}</h4>
+      <h4 data-flip="h-more">{first ? t("Connect a computer") : t("Add computer")}</h4>
       <p className="mem-none" data-flip="more">
-        {first ? <Lines>{t("Your sessions run on your computer.\nConnect it and use them from anywhere.")}</Lines> : t("Install Imbo on another computer, sign in with the same account, and it shows up here.")}
+        {first ? <Lines>{t("View and reply remotely")}</Lines> : t("Install Imbo and sign in with the same account")}
       </p>
       {s.account?.email && <MailLink mail={s.account.email} />}
-      <Line icon={<I of={Server} size={18} />} name={t("Install on a server")} sub={t("On the server, run this line, then enter your email and the code.").replace("\n", "")} />
+      <Line icon={<I of={Server} size={18} />} name={t("Server setup")} sub={t("Run on server. Enter email and code.").replace("\n", "")} />
       <div className="pr-new">
         <div className="well is-field pr-cmd">
           <I of={SquareTerminal} size={17} />

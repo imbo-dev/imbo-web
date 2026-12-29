@@ -76,7 +76,7 @@ export function FileCard({ f, onOpen }: { f: FileRef; onOpen?: () => void }) {
         <FileArt name={f.name} />
         <span>
           <b title={f.name}>{f.name}</b>
-          <small>{t("Over 7 days old, it's gone")}</small>
+          <small>{t("Expired after 7 days")}</small>
         </span>
       </div>
     )

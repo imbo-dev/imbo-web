@@ -40,8 +40,8 @@ const Field = ({ first, icon, cls = "", label, place = label, value, max, onText
 
 export function channelTitle({ s, sheet }: SheetOf<"channel">) {
   const c = sheet.id === undefined ? undefined : conversationOf(s, sheet.id)
-  if (sheet.seen === "alone") return t("Who can see “{name}”", { name: c ? conversationTitle(c) : "" })
-  return sheet.seen ? t("Visible to") : sheet.id === undefined ? t("Add a channel") : t("Edit channel")
+  if (sheet.seen === "alone") return t("“{name}” visibility", { name: c ? conversationTitle(c) : "" })
+  return sheet.seen ? t("Visibility") : sheet.id === undefined ? t("Add a channel") : t("Edit channel")
 }
 const turnTo = (sheet: SheetOf<"channel">["sheet"], seen?: "page") => setUi({ sheet: { ...sheet, seen } })
 /** From who it is for back to the rest of the form. */
@@ -51,7 +51,7 @@ const GROW = { overflow: "clip" }
 /** A new channel, or with `id` one that is there. */
 export function ChannelForm(x: SheetOf<"channel">) {
   const c = x.sheet.id === undefined ? undefined : conversationOf(x.s, x.sheet.id)
-  return x.sheet.id !== undefined && !c ? <p className="mem-none">{t("It isn't there any more.")}</p> : <Channel {...x} c={c} />
+  return x.sheet.id !== undefined && !c ? <p className="mem-none">{t("No longer available")}</p> : <Channel {...x} c={c} />
 }
 function Channel({ s, dev, sheet, c }: SheetOf<"channel"> & { c?: Conversation }) {
   const inside = dataOf(s.channels[sheet.group] ?? { status: "loading" }), sections = inside?.sections ?? []
@@ -97,12 +97,12 @@ function Channel({ s, dev, sheet, c }: SheetOf<"channel"> & { c?: Conversation }
   const form = (
     <div className="make">
       <Field first icon={<I of={ChannelMark} size={20} />} label={t("Channel name")} value={name} max={NAME} onText={setName} onEnter={save} />
-      {c && <Field cls="is-about" label={t("About|channel")} place={t("What it's for")} value={about} max={ABOUT} onText={setAbout} onEnter={save} />}
+      {c && <Field cls="is-about" label={t("About|channel")} place={t("Channel description")} value={about} max={ABOUT} onText={setAbout} onEnter={save} />}
       {sections.length > 0 && (
-        <div className="make-row" role="radiogroup" aria-label={t("Section")} onKeyDown={onArrows}>
-          <span>{t("Section")}</span>
+        <div className="make-row" role="radiogroup" aria-label={t("Location")} onKeyDown={onArrows}>
+          <span>{t("Location")}</span>
           <div className="chips">
-            {[{ id: undefined, name: t("At the top") }, ...sections].map((x) => (
+            {[{ id: undefined, name: t("Top") }, ...sections].map((x) => (
               <B key={x.id ?? 0} cls="chip is-sec" role="radio" aria-checked={section === x.id} tabIndex={section === x.id ? 0 : -1} title={x.name} onClick={() => setSection(x.id)}>
                 <span>{x.name}</span>
               </B>
@@ -112,7 +112,7 @@ function Channel({ s, dev, sheet, c }: SheetOf<"channel"> & { c?: Conversation }
       )}
       {g && !c?.main && takesViewers(s, g.id) && (
         <div className="make-row is-one">
-          <span>{t("Visible to")}</span>
+          <span>{t("Visibility")}</span>
           <div className="chips">
             <SeenChip g={g} viewers={viewers} disabled={busy} onClick={() => (clear(), turnTo(sheet, "page"))} />
           </div>
@@ -120,8 +120,8 @@ function Channel({ s, dev, sheet, c }: SheetOf<"channel"> & { c?: Conversation }
       )}
       {!c && (
         <div className="make-row">
-          <span>{t("Listeners")}</span>
-          <Finder parts={choices(s, { only: "mine" })} picked={picked} onPick={(id) => setPicked(flip(picked, id))} place={t("Search your sessions")} none={t("None of your sessions is online. You can add them later.")} />
+          <span>{t("Listening sessions")}</span>
+          <Finder parts={choices(s, { only: "mine" })} picked={picked} onPick={(id) => setPicked(flip(picked, id))} place={t("Search my sessions")} none={t("None online. Add later.")} />
         </div>
       )}
       {after}
@@ -130,7 +130,7 @@ function Channel({ s, dev, sheet, c }: SheetOf<"channel"> & { c?: Conversation }
         <Swap k={asking ? "ask" : "keys"}>
           {asking ? (
             <Sure yes={t("Archive channel")} danger={false} busy={busy} onYes={() => void run(() => archive(s, c, dev)).then((ok) => ok && doneWith(sheet))} onNo={() => (clear(), setAsking(false))}>
-              <p>{t("Archive # {name}? Nothing more can be said there. What was said stays, and it can be restored any time.", { name: was.name })}</p>
+              <p>{t("Archive # {name}? Read-only until restored.", { name: was.name })}</p>
               <Oops>{error}</Oops>
             </Sure>
           ) : (
@@ -138,7 +138,7 @@ function Channel({ s, dev, sheet, c }: SheetOf<"channel"> & { c?: Conversation }
               {c.main ? (
                 <small>
                   <I of={ChannelMark} size={15} />
-                  <span>{t("Comes with the group, so it can't be archived")}</span>
+                  <span>{t("Can’t archive default channels")}</span>
                 </small>
               ) : (
                 <>
@@ -161,7 +161,7 @@ function Channel({ s, dev, sheet, c }: SheetOf<"channel"> & { c?: Conversation }
         <footer>
           <small>
             <I of={Bell} size={15} />
-            <span>{!n ? t("Pick none and it's people only") : n === 1 ? t("1 of your sessions gets it. Others add their own.") : t("{n} of your sessions get it. Others add their own.", { n })}</span>
+            <span>{!n ? t("None: people only") : n === 1 ? t("1 selected · Others add their own") : t("{n} selected · Others add their own", { n })}</span>
           </small>
           <Key look="send" busy={busy} disabled={!says} onClick={save}>
             {t("Add a channel")}
@@ -195,12 +195,12 @@ export function SectionForm({ s, sheet }: SheetOf<"section">) {
   const save = () => says && go(async () => (id === undefined ? createSection(group, says) : says !== was && renameSection(group, id, says)))
   return (
     <div className="make">
-      <Field first icon={<I of={Folder} size={18} />} label={t("Section name")} place={t("Section name, like “2.4 release”")} value={name} max={NAME} onText={setName} onEnter={save} />
+      <Field first icon={<I of={Folder} size={18} />} label={t("Section name")} place={t("e.g. Release 2.4")} value={name} max={NAME} onText={setName} onEnter={save} />
       {!asking && <Oops>{error}</Oops>}
       <Swap k={asking ? "ask" : "keys"}>
         {asking ? (
           <Sure yes={t("Remove section")} busy={busy} onYes={() => go(() => removeSection(group, id!))} onNo={() => (clear(), setAsking(false))}>
-            <p>{t("Remove the section “{name}”? Its channels stay and move to the top.", { name: was })}</p>
+            <p>{t("Remove “{name}”? Channels move up.", { name: was })}</p>
             <Oops>{error}</Oops>
           </Sure>
         ) : (
@@ -208,7 +208,7 @@ export function SectionForm({ s, sheet }: SheetOf<"section">) {
             {id === undefined ? (
               <small>
                 <I of={ChevronDown} size={15} />
-                <span>{t("For when there are many channels. Everyone can fold it away.")}</span>
+                <span>{t("Each member can collapse sections")}</span>
               </small>
             ) : (
               <>

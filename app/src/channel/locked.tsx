@@ -9,7 +9,7 @@ export const Locked = ({ c, size = 14, children }: { c?: Pick<Conversation, "vie
   c?.viewers ? (
     <span className="ch-lock">
       <b>{children}</b>
-      <span role="img" aria-label={t("Only people who were picked can see it")} title={t("Only people who were picked can see it")}>
+      <span role="img" aria-label={t("Selected members only")} title={t("Selected members only")}>
         <I of={Lock} size={size} />
       </span>
     </span>

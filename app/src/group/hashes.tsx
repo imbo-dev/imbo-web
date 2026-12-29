@@ -62,7 +62,7 @@ function Order({ s, dev, g, d }: { s: State; dev: Dev; g: Group; d: Channels }) 
   /** How many see one that isn't for everyone: there is room for it on a wide window alone. */
   const seers = (c: Conversation) => {
     const n = c.viewers && dev === "d" ? seersOf(s, c).filter((m) => m.active).length : 0
-    return n ? `${n === 1 ? t("1 person can see it") : t("{n} people can see it", { n })} · ` : ""
+    return n ? `${n === 1 ? t("Visible to 1") : t("Visible to {n}", { n })} · ` : ""
   }
   const inside = (c: Conversation) => (
     <>
@@ -105,8 +105,8 @@ function Order({ s, dev, g, d }: { s: State; dev: Dev; g: Group; d: Channels }) 
             <button
               type="button"
               className="grip focus-ring"
-              aria-label={t("Move {name} with the up and down keys", { name: conversationTitle(c) })}
-              title={t("Drag to move, or use the up and down keys")}
+              aria-label={t("Move {name} with ↑ or ↓", { name: conversationTitle(c) })}
+              title={t("Drag or press ↑ ↓")}
               onPointerDown={(e) => {
                 // What the keys moved goes first.
                 unsaved.current?.()

@@ -21,14 +21,14 @@ const inSpot = (a: MyAgent, p: Spot) => a.device_id === p.device && a.project?.k
 
 /** What they see, in one sentence. */
 export function seenBy(s: State, x: ContactShare) {
-  if (x.share === "all") return t("All sessions, new ones too")
+  if (x.share === "all") return t("All current and future sessions")
   // What a whole computer or a whole folder already gives isn't named once more.
   const wholly = (d?: string | null) => x.devices.some((y) => y.id === d), agents = dataOf(s.agents) ?? [], spots = (x.projects ?? []).filter((p) => !wholly(p.device))
   const single = x.sessions.filter((y) => !wholly(y.device_id) && !agents.some((a) => a.id === y.id && spots.some((p) => inSpot(a, p))))
   const names = spots.flatMap((p) => agents.find((a) => inSpot(a, p))?.project?.name ?? []), lost = spots.length - names.length
   const whole = x.share === "none" ? [] : [...x.devices.map((d) => d.name), ...names, ...(lost ? [lost === 1 ? t("1 folder") : t("{n} folders", { n: lost })] : [])]
   const projects = whole.join(t(", ")), sessions = x.share === "none" ? "" : single.map((a) => a.title).join(t(", "))
-  if (!projects) return sessions || t("None. They can only message your inbox.")
+  if (!projects) return sessions || t("Inbox only")
   return sessions ? t("Every session in {projects}, and {sessions}", { projects, sessions }) : t("Every session in {projects}", { projects })
 }
 
@@ -62,13 +62,13 @@ function Picks({ s, x, devices, spots, sessions, onDevices, onSpots, onSessions 
       {mine.length > MANY && (
         <label className="well focus-ring is-field mem-q">
           <I of={Search} size={16} />
-          <input placeholder={t("Find a folder or session")} aria-label={t("Find a folder or session")} value={q} autoComplete="off" spellCheck={false} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === "Enter" && !e.nativeEvent.isComposing && e.preventDefault()} />
+          <input placeholder={t("Folders or sessions")} aria-label={t("Folders or sessions")} value={q} autoComplete="off" spellCheck={false} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === "Enter" && !e.nativeEvent.isComposing && e.preventDefault()} />
         </label>
       )}
       <div className="gives is-in">
         {shown.map((g) => {
           const whole = !!g.spot && (wholeOn(g.spot.device) || spots.some((p) => same(p, g.spot!))), some = g.all.filter((y) => sessions.includes(y.id) || wholeOn(y.device)).length, unfolded = !!v || open === g.id
-          const how = whole ? t("All, new ones too") : some ? t("{n} picked|see", { n: some }) : g.all.length === 1 ? t("1 session") : t("{n} sessions", { n: g.all.length })
+          const how = whole ? t("All, including future sessions") : some ? t("{n} selected|see", { n: some }) : g.all.length === 1 ? t("1 session") : t("{n} sessions", { n: g.all.length })
           return (
             <div key={g.id}>
               <div className="line is-low">
@@ -80,7 +80,7 @@ function Picks({ s, x, devices, spots, sessions, onDevices, onSpots, onSessions 
                     <small>{[groups.some((y) => y !== g && y.name === g.name) && g.computer, how].filter(Boolean).join(" · ")}</small>
                   </span>
                 </B>
-                {g.spot && <Switch on={whole} label={t("Let them see all of {project}", { project: g.name })} disabled={wholeOn(g.spot.device)} onClick={() => onSpots(whole ? spots.filter((p) => !same(p, g.spot!)) : [...spots, g.spot!])} />}
+                {g.spot && <Switch on={whole} label={t("Share all in {project}", { project: g.name })} disabled={wholeOn(g.spot.device)} onClick={() => onSpots(whole ? spots.filter((p) => !same(p, g.spot!)) : [...spots, g.spot!])} />}
               </div>
               <Fold open={unfolded}>
                 <div className="give-l">
@@ -109,10 +109,10 @@ function Picks({ s, x, devices, spots, sessions, onDevices, onSpots, onSessions 
                 <I of={Laptop} size={17} />
                 <span className="give-t">
                   <b title={d.name}>{d.name}</b>
-                  <small>{wholeOn(d.id) ? t("All, new ones too") : t("The whole computer")}</small>
+                  <small>{wholeOn(d.id) ? t("All, including future sessions") : t("The whole computer")}</small>
                 </span>
               </span>
-              <Switch on={wholeOn(d.id)} label={t("Let them see all of {project}", { project: d.name })} onClick={() => onDevices(flip(devices, d.id))} />
+              <Switch on={wholeOn(d.id)} label={t("Share all in {project}", { project: d.name })} onClick={() => onDevices(flip(devices, d.id))} />
             </div>
           ))}
         {!v && lost.length > 0 && (
@@ -121,13 +121,13 @@ function Picks({ s, x, devices, spots, sessions, onDevices, onSpots, onSessions 
               <I of={Folder} size={17} />
               <span className="give-t">
                 <b>{lost.length === 1 ? t("1 folder") : t("{n} folders", { n: lost.length })}</b>
-                <small>{t("No session now")}</small>
+                <small>{t("No sessions")}</small>
               </span>
             </span>
-            <Switch on={lostOn} label={t("Let them see folders with no session now, too")} onClick={() => onSpots(lostOn ? spots.filter((p) => !lost.some((y) => same(y, p))) : [...spots, ...lost])} />
+            <Switch on={lostOn} label={t("Include empty folders")} onClick={() => onSpots(lostOn ? spots.filter((p) => !lost.some((y) => same(y, p))) : [...spots, ...lost])} />
           </div>
         )}
-        {!shown.length && <p className="mem-none">{v ? t("Nothing named “{word}”.", { word: q.trim() }) : t("No sessions are open.")}</p>}
+        {!shown.length && <p className="mem-none">{v ? t("No results for “{word}”", { word: q.trim() }) : t("No open sessions")}</p>}
       </div>
     </>
   )
@@ -156,13 +156,13 @@ function Form({ s, sheet, x }: { s: State; sheet: SheetOf<"share">["sheet"]; x: 
       }}
     >
       <Modes
-        label={t("Let them see")}
+        label={t("Shared with them")}
         value={level}
         pick={then(setLevel)}
         options={[
-          ["all", t("All of them"), t("On every computer, new ones too")],
-          ["none", t("None|see"), t("They can only message your inbox")],
-          ["chosen", t("Pick"), t("By project, or just one session")],
+          ["all", t("All of them"), t("All computers · New sessions included")],
+          ["none", t("Hide all|see"), t("Inbox only")],
+          ["chosen", t("Custom"), t("By project or session")],
         ]}
       />
       {level === "chosen" && (s.agents.status === "loading" ? <Bones n={4} kind="list" /> : s.agents.status === "error" ? <Failed why={s.agents.error.message} again={() => retry("agents")} /> : <Picks s={s} x={x} devices={devices} spots={spots} sessions={sessions} onDevices={then(setDevices)} onSpots={then(setSpots)} onSessions={then(setSessions)} />)}
@@ -170,7 +170,7 @@ function Form({ s, sheet, x }: { s: State; sheet: SheetOf<"share">["sheet"]; x: 
       <footer>
         <small>
           <I of={Users} size={15} />
-          <span>{t("Sessions you put in a shared group still show to them there")}</span>
+          <span>{t("Shared group sessions stay visible")}</span>
         </small>
         <Key look="send" type="submit" busy={busy}>
           {t("Done")}

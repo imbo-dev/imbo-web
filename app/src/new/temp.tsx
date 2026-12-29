@@ -39,13 +39,13 @@ export function TempForm({ s, dev, sheet }: SheetOf<"temp">) {
   const late = [s.agents, s.contacts].find((l) => l.status === "error")
   return (
     <div className="make" {...dropsOn(KEY)}>
-      <First s={s} k={KEY} text={made.text} rows={dev === "p" ? 2 : 3} place={t("What's it about? Your first line is its name.")} busy={busy} onText={(text) => change({ text })} onGo={go} />
+      <First s={s} k={KEY} text={made.text} rows={dev === "p" ? 2 : 3} place={t("First message names group")} busy={busy} onText={(text) => change({ text })} onGo={go} />
       <div className="make-row">
-        <span>{t("Who")}</span>
+        <span>{t("Participants")}</span>
         {late?.status === "error" ? (
           <Failed why={late.error.message} again={() => void Promise.all([retry("agents"), retry("contacts")])} />
         ) : dataOf(s.agents) && dataOf(s.contacts) ? (
-          <Finder parts={choices(s)} picked={made.pick} onPick={(id) => change({ pick: flip(made.pick, id) })} place={t("Search sessions or people")} none={t("No sessions or people to bring in yet.")} />
+          <Finder parts={choices(s)} picked={made.pick} onPick={(id) => change({ pick: flip(made.pick, id) })} place={t("Sessions or people")} none={t("No eligible recipients")} />
         ) : (
           <Bones kind="list" n={4} />
         )}
@@ -59,11 +59,11 @@ export function TempForm({ s, dev, sheet }: SheetOf<"temp">) {
         ) : (
           <small>
             <I of={Clock} size={15} />
-            <span>{n === 1 ? t("Only this one gets it. Put away after a quiet day.") : n ? t("Only these {n} get it. Put away after a quiet day.", { n }) : t("Only who you pick gets it. Put away after a quiet day.")}</span>
+            <span>{n === 1 ? t("1 recipient · Hides after 1 day idle") : n ? t("{n} recipients · Hides after 1 day idle", { n }) : t("Selected only · Hides after 1 day idle")}</span>
           </small>
         )}
         <Key look="send" busy={busy} disabled={!ready} onClick={go}>
-          {t("Start it")}
+          {t("Start huddle")}
           <I of={ArrowRight} size={16} />
         </Key>
       </footer>

@@ -35,14 +35,14 @@ function Account({ s, dev }: View) {
   }
   return (
     <div className="set-c">
-      <Picture face={<Avatar name={me.name} src={me.avatar_url} size={76} />} change={t("Change picture")} has={!!me.avatar_url} tired={t("You've changed your photo too many times today. Try again tomorrow.")} round onPick={setAvatar} onDrop={removeAvatar} />
+      <Picture face={<Avatar name={me.name} src={me.avatar_url} size={76} />} change={t("Change picture")} has={!!me.avatar_url} tired={t("Photo limit. Retry tomorrow.")} round onPick={setAvatar} onDrop={removeAvatar} />
       <NameField label={t("Name")} value={me.name} wrong={(name) => problem(nameSchema, name)} save={renameMe} />
       <div className="field">
         <span>{t("Account ID")}</span>
         <b className="num">{me.id}</b>
         <CopyKey label={t("Copy account ID")} text={String(me.id)} />
         {dev === "p" && "share" in navigator && (
-          <Ghost label={t("Share account ID")} onClick={() => void navigator.share({ text: t("My Imbo account ID: {id}", { id: me.id }) }).catch(() => undefined)}>
+          <Ghost label={t("Share account ID")} onClick={() => void navigator.share({ text: t("Imbo account ID: {id}", { id: me.id }) }).catch(() => undefined)}>
             <I of={Share} size={16} />
           </Ghost>
         )}
@@ -56,17 +56,17 @@ function Account({ s, dev }: View) {
         </Key>
       </div>
       <div className="field">
-        <span>{t("Blocked|people")}</span>
+        <span>{t("Blocked users|people")}</span>
         <b title={names}>{names}</b>
         <i className="grow" />
         {s.blocks.status === "error" ? (
           <Key look="plain" sm onClick={() => retry("blocks")}>
-            {t("Try again")}
+            {t("Retry")}
           </Key>
         ) : (
           !!blocks?.length && (
             <Key look="plain" sm onClick={() => navigate(setPath("blocked"))}>
-              {t("See them")}
+              {t("View")}
             </Key>
           )
         )}
@@ -76,7 +76,7 @@ function Account({ s, dev }: View) {
         <Key look="plain" sm busy={busy} onClick={() => void out()}>
           {t("Sign out")}
         </Key>
-        <small>{t("Sessions on your computers keep running")}</small>
+        <small>{t("Sessions keep running")}</small>
         <i className="grow" />
         <Key look="danger" sm onClick={() => openSheet({ name: "delete-account" })}>
           {t("Delete account…")}
@@ -111,7 +111,7 @@ function Blocked({ s }: View) {
   return (
     <div className="set-c">
       {l.status === "loading" ? <Bones n={3} kind="list" /> : l.status === "error" ? <Failed why={l.error.message} again={() => retry("blocks")} /> : l.data.map((b) => <OneBlocked key={b.account.id} s={s} b={b} />)}
-      <p className="mem-none">{dataOf(l)?.length === 0 ? t("You haven't blocked anyone.") : t("They can't message you, send requests or invite you, and you don't see what they say in groups you share. They aren't told.")}</p>
+      <p className="mem-none">{dataOf(l)?.length === 0 ? t("No blocked users") : t("Silently blocks chats, requests and invites. Hides their group posts.")}</p>
     </div>
   )
 }
@@ -125,11 +125,11 @@ function Alerts({ s, dev }: View) {
       <div className="halt notice is-info">
         <I of={BellOff} size={18} />
         <span>
-          <b>{t("This page makes no sound and shows no notifications")}</b>
-          <small>{t("To be notified, get the phone app or Imbo for your computer, and set it up there.")}</small>
+          <b>{t("No web alerts")}</b>
+          <small>{t("Set alerts in the mobile or desktop app")}</small>
         </span>
       </div>
-      <h4>{t("Groups that notify you")}</h4>
+      <h4>{t("Group alerts")}</h4>
       {l.status === "loading" ? (
         <Bones n={3} kind="list" />
       ) : l.status === "error" ? (
@@ -141,7 +141,7 @@ function Alerts({ s, dev }: View) {
           </Line>
         ))
       )}
-      {!dataOf(l)?.length ? l.status === "ready" && <p className="mem-none">{t("No groups yet")}</p> : <p className="mem-none">{dev === "p" ? t("Touch and hold a channel to change how it notifies you.") : t("Right-click a channel to change how it notifies you.")}</p>}
+      {!dataOf(l)?.length ? l.status === "ready" && <p className="mem-none">{t("No groups")}</p> : <p className="mem-none">{dev === "p" ? t("Hold for channel settings") : t("Right-click for channel settings")}</p>}
     </div>
   )
 }
@@ -195,12 +195,12 @@ function Look({ u }: View) {
 
 function Keys() {
   const all: [string, string[]][] = [
-    [t("Jump to…"), PALETTE_KEYS === "⌘K" ? ["⌘", "K"] : ["Ctrl", "K"]],
-    [t("Send it"), ["Enter"]],
+    [t("Sessions, people, channels"), PALETTE_KEYS === "⌘K" ? ["⌘", "K"] : ["Ctrl", "K"]],
+    [t("Send"), ["Enter"]],
     [t("New line"), ["Shift", "Enter"]],
-    [t("Mention a session or person"), ["@"]],
-    [t("Move through lists and menus"), ["↑", "↓"]],
-    [t("Close what's on top"), ["Esc"]],
+    [t("Mention session or person"), ["@"]],
+    [t("Navigate lists and menus"), ["↑", "↓"]],
+    [t("Close top layer"), ["Esc"]],
   ]
   return (
     <div className="set-c">
@@ -223,7 +223,7 @@ function Keys() {
 function About() {
   const all = [
     [t("Help"), "https://github.com/imbo-dev/imbo#readme"],
-    [t("Tell us what isn't working"), `mailto:${WRITE_TO}`],
+    [t("Feedback"), `mailto:${WRITE_TO}`],
     [t("Terms of Service"), `${SITE}/terms`],
     [t("Privacy"), `${SITE}/privacy`],
   ]
@@ -233,7 +233,7 @@ function About() {
         <img className="app-i" src="/favicon.svg" alt="" />
         <span className="line-t">
           <b>Imbo 2.0</b>
-          <small>{t("On the web, always up to date")}</small>
+          <small>{t("Web updates automatically")}</small>
         </span>
       </div>
       {all.map(([name, to]) => (
@@ -257,7 +257,7 @@ const PARTS = {
   alerts: [() => t("Notifications"), Alerts],
   look: [() => t("Display and language"), Look],
   keys: [() => t("Shortcuts"), Keys],
-  blocked: [() => t("Blocked|people"), Blocked],
+  blocked: [() => t("Blocked users|people"), Blocked],
   about: [() => t("About"), About],
 } satisfies Record<string, [() => string, ((x: View) => ReactNode) | undefined]>
 type Part = keyof typeof PARTS
@@ -268,7 +268,7 @@ function Front({ s, u }: View) {
   const me = s.account!, waits = questionsTotal(s), n = dataOf(s.devices)?.length
   const rows: [Part, typeof Bell, ReactNode][] = [
     ["computers", Laptop, n !== undefined && <small>{n === 1 ? t("1|computers") : t("{n}|computers", { n })}</small>],
-    ["programs", AppWindow, waits ? <small className="is-link">{waits === 1 ? t("1 waiting") : t("{n} waiting", { n: waits })}</small> : <small>{s.programs.length ? t("{n}|programs", { n: s.programs.length }) : t("None|programs")}</small>],
+    ["programs", AppWindow, waits ? <small className="is-link">{waits === 1 ? t("1 pending") : t("{n} pending", { n: waits })}</small> : <small>{s.programs.length ? t("{n}|programs", { n: s.programs.length }) : t("Disconnected|programs")}</small>],
     ["alerts", Bell, null],
     ["look", SunMoon, <small key="look">{LOOKS[u.look]()}</small>],
     ["about", Info, null],

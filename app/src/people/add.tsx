@@ -40,7 +40,7 @@ export function AddContact({ s }: View): ReactNode {
   const self = id === undefined ? !!me.email && typed.toLowerCase() === me.email.toLowerCase() : isMe(s, id)
   const found = useFound(to && !self ? (id === undefined ? typed : String(id)) : undefined), whose = id ?? found?.account?.id
   const sent = s.sentRequests.find((r) => r.to.id === whose)?.to, known = whose === undefined || self ? undefined : (contactOf(s, whose) ?? memberOf(s, whose) ?? sent ?? found?.account), had = whose !== undefined && !!contactOf(s, whose)
-  const looking = !!to && !self && !known && found === undefined, gone = t("No such account. Check it with them again."), none = error === gone || (!known && !!found)
+  const looking = !!to && !self && !known && found === undefined, gone = t("Check account"), none = error === gone || (!known && !!found)
   const ready = !!to && !self && !looking && !had && !sent && !none
   const go = () => {
     if (!ready) return
@@ -54,7 +54,7 @@ export function AddContact({ s }: View): ReactNode {
       else goUp("/contacts")
     })
   }
-  const why = self ? t("That's your own account.") : (error ?? (none ? gone : undefined))
+  const why = self ? t("Your own account") : (error ?? (none ? gone : undefined))
   return (
     <form
       className="make"
@@ -66,7 +66,7 @@ export function AddContact({ s }: View): ReactNode {
       <label className="well focus-ring is-field ch-name">
         <I of={Search} size={18} />
         <input
-          placeholder={t("Their account ID or email")}
+          placeholder={t("Account ID or email")}
           aria-label={t("Account ID or email")}
           value={f.key}
           readOnly={busy}
@@ -85,7 +85,7 @@ export function AddContact({ s }: View): ReactNode {
       <Swap k={!to || self || none ? "own" : known ? String(known.id) : looking ? "look" : "found"}>
         {!to || self || none ? (
           <div className="own-id">
-            <span>{t("Or give them yours")}</span>
+            <span>{t("Or share your ID")}</span>
             <b className="num">{me.id}</b>
             <CopyKey label={t("Copy my account ID")} text={String(me.id)} />
           </div>
@@ -102,12 +102,12 @@ export function AddContact({ s }: View): ReactNode {
                   <b title={known.name}>{known.name}</b>
                   <small className="num">{known.id}</small>
                 </span>
-                {had ? <small>{t("Already a contact")}</small> : sent && <small>{t("Waiting for them to accept")}</small>}
+                {had ? <small>{t("Already contacts")}</small> : sent && <small>{t("Pending")}</small>}
               </B>
             )}
             {ready && (
               <label className="well focus-ring is-field">
-                <input placeholder={t("Say who you are (optional)")} aria-label={t("Add a note")} value={f.note} readOnly={busy} maxLength={200} autoComplete="off" onChange={(e) => put({ note: e.target.value })} />
+                <input placeholder={t("Intro (optional)")} aria-label={t("Add note")} value={f.note} readOnly={busy} maxLength={200} autoComplete="off" onChange={(e) => put({ note: e.target.value })} />
               </label>
             )}
           </div>
@@ -116,7 +116,7 @@ export function AddContact({ s }: View): ReactNode {
       <footer>
         <small>
           <I of={EyeOff} size={15} />
-          <span>{t("They can't see any of your sessions until you pick some")}</span>
+          <span>{t("Sessions hidden until shared")}</span>
         </small>
         <Key look="send" type="submit" busy={busy} disabled={!ready}>
           {t("Send request")}

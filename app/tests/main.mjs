@@ -6,12 +6,12 @@ import { at, expects, going, kept, L, once, rest, run, sees, stage, step, tool, 
 /** What it wants to do doesn't all show: it can be refused, but not allowed, and the card says so. */
 async function shut(card) {
   await card.getByRole("button", { name: "Allow", exact: true, disabled: true }).waitFor()
-  await card.getByRole("button", { name: "Don't allow", disabled: false }).waitFor()
-  await card.getByText("There's more. Show it all before allowing it.").waitFor()
+  await card.getByRole("button", { name: "Deny", disabled: false }).waitFor()
+  await card.getByText("Expand before approving").waitFor()
 }
 async function free(card) {
   await card.getByRole("button", { name: "Allow", exact: true, disabled: false }).waitFor()
-  await card.getByText("There's more. Show it all before allowing it.").waitFor({ state: "hidden" })
+  await card.getByText("Expand before approving").waitFor({ state: "hidden" })
 }
 
 await run({
@@ -77,7 +77,7 @@ await run({
       if (Math.max(...it.left) > 12) throw new Error(`cut ${it.left} before the line ends`)
       if (it.said.trimEnd() !== long) throw new Error(`what is copied isn't the command: ${JSON.stringify(it.said)}`)
       await p.snap("ask-phone")
-      await p.key("Don't allow").click()
+      await p.key("Deny").click()
       await two.said("'behavior': 'deny'")
     })
     // No line break in it: what counts is the lines it takes in its box, 14 of them on a phone.
@@ -160,7 +160,7 @@ await run({
   async job() {
     const a = await visit("alice"), knock = a.key("Error watcher needs your OK")
     let pc
-    const tab = a.page.getByRole("navigation", { name: "Go to" }).getByRole("button", { name: "Sessions" }), number = (words) => Number(words?.match(/\d+/)?.[0] ?? 0)
+    const tab = a.page.getByRole("navigation", { name: "Destination" }).getByRole("button", { name: "Sessions" }), number = (words) => Number(words?.match(/\d+/)?.[0] ?? 0)
     await step("the count stays as its card gives way to the question at the computer", a, async () => {
       await a.go("/sessions")
       await a.key(/more|Release notes/).waitFor()
@@ -188,7 +188,7 @@ await run({
       }
       await pc.said('"card"')
       await a.go("/settings/programs")
-      await sees(a, "1 waiting")
+      await sees(a, "1 pending")
       // In the session's words, not in what the tool's state is called for the program.
       await sees(a, "To see what fails since 14:20.")
       if (await a.page.getByText("Claude Code:").count()) throw new Error("it shows what is for the program to read")
@@ -198,7 +198,7 @@ await run({
       await until("only the session is counted", alone)
       if (await knock.isVisible()) throw new Error("it is on top of the sessions too")
       await a.go("/settings/programs")
-      await a.key("Answer it in the session").click()
+      await a.key("Review in session").click()
       await at(a, /\/sessions\/[0-9a-f-]{20,}/)
       await sees(a, "fly logs --app shop")
       await a.key("Allow").click()
@@ -228,7 +228,7 @@ await run({
     await step("its result shows", a, async () => {
       await a.key(/Checkout answers 502.*Done/).click()
       await sees(a, "Rolled back to 420.")
-      await sees(a, "The result is ready for the program to pick up.")
+      await sees(a, "Result pending pickup")
       const asked = (await a.page.locator(".pr-q").allInnerTexts()).map((x) => x.replace(/ Checked: .*/, "").split(/\n+/)), want = ["Stuck at the computer, Answered on the computer", "Stuck at the computer, You allowed it", "The error came with release 421. Roll back to 420?, You allowed it"]
       if (asked.map((x) => `${x[0]}, ${x.at(-1)}`).join() !== want.join()) throw new Error(`what it asked reads ${asked.join(" / ")}`)
       await a.snap("job")
@@ -263,7 +263,7 @@ await run({
     await step("a new session in a folder that was used before opens with what was said", a, async () => {
       await a.go("/sessions")
       await a.key("New").click()
-      await a.says("What should it do?", "List what is missing in the checkout events.")
+      await a.says("Task description", "List what is missing in the checkout events.")
       await a.sheet().getByRole("radio", { name: /shop$/ }).last().click()
       await a.key("Start").click()
       await at(a, /\/sessions\/[0-9a-f-]{20,}/)
@@ -271,7 +271,7 @@ await run({
     })
     await step("one in a new folder waits for its computer, stays in the list, and can be dropped", a, async () => {
       await a.key("New").click()
-      await a.says("What should it do?", "See what is here.")
+      await a.says("Task description", "See what is here.")
       await a.sheet().getByRole("radio", { name: /shop$/ }).last().click()
       await a.key("Other").click()
       await a.sheet().getByRole("button", { name: /^new/ }).first().click()
@@ -295,7 +295,7 @@ await run({
       await a.page.getByRole("log").getByText(`Which refunds failed today (${once})?`).waitFor()
     })
     await step("a topic opens from it once something is said there", a, async () => {
-      await tool(a, `Which refunds failed today (${once})?`, "Open a topic")
+      await tool(a, `Which refunds failed today (${once})?`, "Open topic")
       const side = a.page.getByRole("complementary")
       await side.getByRole("combobox").fill("All four over 500. The bank gives up on us.")
       await a.page.keyboard.press("Enter")
@@ -341,10 +341,10 @@ await run({
     })
     await step("what I wrote stays when it writes again, and it can be told to stop", a, async () => {
       await box.fill("My own words.")
-      await a.key("Rewrite", true).click()
+      await a.key("Redraft", true).click()
       await a.key("Stop").click()
       await a.key("Ask “Checkout rewrite” to draft").click()
-      await a.key("Use the draft").click()
+      await a.key("Use draft").click()
       await full()
     })
     await step("sent, it is in the channel in my name", a, async () => {
@@ -359,12 +359,12 @@ await run({
       await a.go("/chats")
       await a.key("Jump to").waitFor()
       await a.page.keyboard.press("Meta+k")
-      await a.page.getByRole("option", { name: "Start a huddle" }).click()
+      await a.page.getByRole("option", { name: "New huddle" }).click()
       await a.sheet().getByLabel("First message").fill(`Release night (${once})`)
       await a.sheet().getByRole("checkbox", { name: /^Release notes/ }).click()
       await a.sheet().getByRole("radio", { name: /^People/ }).click()
       await a.sheet().getByRole("checkbox", { name: "bob", exact: false }).last().click()
-      await a.key("Start it").click()
+      await a.key("Start huddle").click()
       await a.page.getByRole("log").getByText(`Release night (${once})`).waitFor()
       await a.snap("huddle")
     })
@@ -380,7 +380,7 @@ await run({
     const a = await visit("alice"), b = await visit("bob"), name = `Night shift ${once}`
     await step("a group is made, and a contact invited to it", a, async () => {
       await a.go("/groups/new")
-      await a.page.getByRole("radio", { name: "Make a group" }).click()
+      await a.page.getByRole("radio", { name: "Create group" }).click()
       await a.page.getByLabel("Name", { exact: true }).fill(name)
       await a.page.getByRole("checkbox", { name: "bob" }).click()
       await a.page.getByRole("button", { name: /Make/ }).last().click()
@@ -392,7 +392,7 @@ await run({
       await b.go("/groups/new")
       await sees(b, name)
       await b.snap("invited")
-      await b.key("Join", true).click()
+      await b.key("Join group", true).click()
       await at(b, /\/groups\/\d+\/settings\/sessions/)
       await b.page.getByRole("checkbox", { name: /Payments API/ }).click()
       await b.key("Save").click()
@@ -414,7 +414,7 @@ await run({
       await d.go(`/i/${url.trim().split("/i/")[1]}`)
       await sees(d, "alice invites you to")
       await d.snap("link")
-      await d.key("Sign in with email and join").click()
+      await d.key("Sign in by email to join").click()
       await d.signIn(`dave${once}@imbo.test`)
       await d.page.getByLabel("Name", { exact: true }).fill("Dave")
       await d.key("Done").click()
@@ -432,9 +432,9 @@ await run({
       await d.go("/contacts/new")
       await d.page.getByLabel("Account ID or email").fill(String(people.carol))
       await sees(d, "carol")
-      await d.page.getByLabel("Add a note").fill("Dave from the release team")
+      await d.page.getByLabel("Add note").fill("Dave from the release team")
       await d.key("Send request").click()
-      await sees(d, "Waiting for them to accept")
+      await sees(d, "Pending")
     })
     await step("they accept, and see it by themselves", c, async () => {
       await c.enter()
@@ -473,9 +473,9 @@ await run({
       await tool(a, "Refunds over 500 fail", "Select several")
       await a.page.locator(".m-line", { hasText: "Which refunds failed" }).last().click()
       await a.key("Forward").click()
-      await a.sheet().getByLabel("Search sessions, people, channels").fill("Release notes")
+      await a.sheet().getByLabel("Sessions, people, channels").fill("Release notes")
       await a.sheet().getByRole("checkbox", { name: /^Release notes/ }).first().click()
-      await a.sheet().getByLabel("Add a note").fill(`For the notes (${once})`)
+      await a.sheet().getByLabel("Add note").fill(`For the notes (${once})`)
       await a.sheet().getByRole("button", { name: /Forward/ }).last().click()
       await a.sheet().waitFor({ state: "detached" })
     })
@@ -493,7 +493,7 @@ await run({
       const card = a.sheet().locator(".shotcard"), names = () => ["payments", "alice", "bob", "Release notes", "API"].filter((x) => said.includes(x))
       let said = await card.innerText()
       if (!names().includes("payments")) throw new Error("it doesn't say where it is from")
-      await a.sheet().getByRole("switch", { name: "Hide names and pictures" }).click()
+      await a.sheet().getByRole("switch", { name: "Hide names and photos" }).click()
       await card.getByText("From a conversation", { exact: true }).waitFor()
       said = await card.innerText()
       if (names().length || !said.includes("Refunds over 500 fail")) throw new Error(`not so: ${said}`)
@@ -507,7 +507,7 @@ await run({
     await a.enter()
     await step("a session that is over, and that nothing opens, says so and keeps what is said to it", a, async () => {
       await a.go(`/sessions/${id}`)
-      await sees(a, "Messages wait until it's open again.")
+      await sees(a, "Queued until reopened")
       await a.says(/^Message Old checks/, said)
       await a.page.keyboard.press("Enter")
       await a.page.getByRole("log").getByRole("img", { name: "Not yet" }).waitFor()
@@ -517,13 +517,13 @@ await run({
       await a.key("Details", true).click()
       await a.key("End session…").click()
       await a.key("End session").click()
-      await sees(a, "Message it and it opens on that computer.")
+      await sees(a, "Send to reopen")
     })
     await step("what is said to it then opens it again", a, async () => {
       await a.says("Message Faster first screen", said)
       await a.page.keyboard.press("Enter")
       await until("it is open", async () => JSON.parse(stage("api", "alice", "GET", "/v1/agents")).agents.find((x) => x.id === agents["Faster first screen"]).online, 20000)
-      await a.page.getByText("Message it and it opens on that computer.").waitFor({ state: "detached" })
+      await a.page.getByText("Send to reopen").waitFor({ state: "detached" })
       await a.page.getByRole("log").getByRole("img", { name: "Read" }).last().waitFor()
     })
   },
@@ -554,7 +554,7 @@ await run({
   async empty() {
     stage("say", "bob", "alice", `Hi (${once})`)
     const a = await visit("alice"), none = { agents: false, conversations: false }
-    // In Chinese, where the two that say "No chats yet" differ.
+    // In Chinese, where the two that say "No chats" differ.
     await a.page.addInitScript(() => localStorage.setItem("imbo.language", "zh"))
     // Whose sessions and chats the server says there are none of.
     await a.page.route(/\/v1\/(agents|conversations)$/, async (r) => {
@@ -575,10 +575,10 @@ await run({
       if (there !== keys) throw new Error(`${there}, not ${keys}`)
       await a.snap(`empty-${at.slice(1)}-${gone.length}`)
     }
-    await step("with sessions there, no chats is said of the chats alone", a, says("/chats", ["conversations"], "还没有私聊", "加联系人"))
-    await step("with chats there, no sessions is said of the sessions alone", a, says("/sessions", ["agents"], "还没有会话", "新建会话"))
-    await step("with neither, both can be started", a, says("/chats", ["agents", "conversations"], "还没有对话", "新建会话,加联系人"))
-    await step("with some on the left, one of them can be picked", a, says("/sessions", [], "挑一个对话", "新建会话,加联系人"))
+    await step("with sessions there, no chats is said of the chats alone", a, says("/chats", ["conversations"], "暂无私聊", "添加联系人"))
+    await step("with chats there, no sessions is said of the sessions alone", a, says("/sessions", ["agents"], "暂无会话", "新建会话"))
+    await step("with neither, both can be started", a, says("/chats", ["agents", "conversations"], "暂无对话", "新建会话,加联系人"))
+    await step("with some on the left, one of them can be picked", a, says("/sessions", [], "选择对话", "新建会话,加联系人"))
     await step("a chat with things said in it isn't called empty while the chats are on their way", a, async () => {
       await a.page.route(/\/v1\/conversations$/, async (r) => (await rest(500), r.fallback()))
       await a.page.addInitScript(() => new MutationObserver(() => (window.empty ||= document.body?.innerText.includes("还没说过话"))).observe(document, { childList: true, subtree: true }))
@@ -589,7 +589,7 @@ await run({
   },
 
   async lost() {
-    const a = await visit("alice"), file = /\/(src\/shell|assets)\/rest/, said = a.page.getByText("This page couldn't be loaded.")
+    const a = await visit("alice"), file = /\/(src\/shell|assets)\/rest/, said = a.page.getByText("Page failed to load")
     await a.enter()
     expects(a, /ERR_FAILED/)
     await a.page.route(file, (r) => r.abort())
@@ -605,7 +605,7 @@ await run({
       await a.go("/settings/account")
       await said.waitFor()
       await a.page.unroute(file)
-      await a.key("Try again").click()
+      await a.key("Retry").click()
       await sees(a, "Account ID")
     })
   },

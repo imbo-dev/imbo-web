@@ -23,11 +23,11 @@ export function PersonMenu({ s, dev, id }: View & { id: number }): ReactNode {
   const group = (both.find((g) => g.id === there) ?? (contactOf(s, id) ? undefined : both[0]))?.id
   const chat = dev === "p" ? peerOf(s, id)?.id : undefined
   const acts: Does[] = [
-    ...(chat === undefined ? [] : [{ key: "seek", icon: icon(Search), name: t("Search here"), run: () => (goUp(chatPath(`c:${chat}`)), seek(`c:${chat}`)) }]),
-    { key: "id", icon: <Copied k={key} size={18} />, name: t("Copy their account ID"), run: () => void copy(key, String(id)), stays: true },
+    ...(chat === undefined ? [] : [{ key: "seek", icon: icon(Search), name: t("Search conversation"), run: () => (goUp(chatPath(`c:${chat}`)), seek(`c:${chat}`)) }]),
+    { key: "id", icon: <Copied k={key} size={18} />, name: t("Copy their ID"), run: () => void copy(key, String(id)), stays: true },
     { key: "block", icon: icon(Ban), name: blocked ? t("Unblock") : t("Block…"), run: () => (blocked ? void attempt(() => unblock(id)) : askOn("block")) },
     { key: "report", icon: icon(Flag), name: t("Report…"), run: () => openSheet({ name: "report", account: id, person: name, group }) },
-    ...(contactOf(s, id) ? [{ key: "remove", icon: icon(UserMinus), name: t("Remove contact…"), run: () => askOn("remove"), red: true }] : []),
+    ...(contactOf(s, id) ? [{ key: "remove", icon: icon(UserMinus), name: t("Delete contact…"), run: () => askOn("remove"), red: true }] : []),
   ]
   if (dev === "d") return acts.map(({ key, run, ...a }) => <Item key={key} {...a} onClick={run} />)
   return acts.map((a) => (

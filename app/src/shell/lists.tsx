@@ -58,7 +58,7 @@ export function chatActs(c: Conversation) {
       red: true,
       run: () => {
         removeChat(c.id)
-        toast(t("{name} is off this list until its next message.", { name: conversationTitle(c) }), "success", { name: t("Undo"), run: () => removeChat(c.id, false) })
+        toast(t("{name} hidden until next message", { name: conversationTitle(c) }), "success", { name: t("Undo"), run: () => removeChat(c.id, false) })
       },
     },
   ]
@@ -209,7 +209,7 @@ function Session({ s, a, dev, on }: { s: State; a: MyAgent; dev: Dev; on: boolea
 /** A session that isn't open yet, or didn't open: what was said to it is on its page. */
 function Unopened({ s, o, dev, on }: { s: State; o: Opening; dev: Dev; on: boolean }) {
   const { id, state } = o.spawn!, computer = dataOf(s.devices)?.find((d) => d.id === o.device)?.name ?? t("that computer")
-  const line = state === "asking" ? t("Waiting for an OK on {on}", { on: computer }) : state === "failed" ? t("Didn't open") : undefined
+  const line = state === "asking" ? t("Awaiting approval on {on}", { on: computer }) : state === "failed" ? t("Couldn’t start") : undefined
   return (
     <B cls={`ses ${on ? "is-on" : ""} ${line ? "has-prev" : ""}`} data-grow={line ? "prev" : ""} data-flip={id} aria-current={on ? "page" : undefined} onClick={() => navigate(sessionPath(id))}>
       <Tile of={{ id }} tool={o.tool} size={dev === "p" ? 40 : 28} busy={!line} off={state === "failed"} />
@@ -229,7 +229,7 @@ function Knock({ s }: { s: State }) {
   return (
     <B cls="knock notice is-info is-in" data-flip="jobs" onClick={() => navigate(n === 1 ? setPath("programs", first.id) : setPath("programs"))}>
       <AppTile id={first.id} name={first.name} src={first.avatar_url} size={22} />
-      {n > 1 ? <span>{t("{n} things need your OK", { n })}</span> : <Cut name={first.name} say={(name) => t("{name} needs your OK", { name })} />}
+      {n > 1 ? <span>{t("Program approvals pending: {n}", { n })}</span> : <Cut name={first.name} say={(name) => t("{name} needs approval", { name })} />}
       <I of={ChevronRight} size={15} />
     </B>
   )
@@ -260,18 +260,18 @@ export function Directory({ s, u, dev, at }: { s: State; u: Ui; dev: Dev; at?: s
   return (
     <div className="dir" ref={box}>
       <Tabs
-        label={t("Which sessions")}
+        label={t("Filter")}
         value={view}
         pick={(filter) => setUi({ filter })}
         options={[
           ["all", t("All"), all.length + openingsShown(s).length],
-          ["wait", t("Waiting|tab"), all.filter((a) => waitsForMe(s, a)).length],
+          ["wait", t("Awaiting reply|tab"), all.filter((a) => waitsForMe(s, a)).length],
           ["busy", t("Busy"), all.filter((a) => nowOf(s, a) === "busy").length],
         ]}
       />
       {view !== "busy" && <Knock s={s} />}
       <Swap k={view} how={dev === "p" ? cut : sideOf(...VIEWS)}>
-        {!shown.length && <p className="mem-none">{view === "wait" ? t("Nothing is waiting for you.") : t("Nothing is busy.")}</p>}
+        {!shown.length && <p className="mem-none">{view === "wait" ? t("No pending replies") : t("No busy sessions")}</p>}
         {shown.map((p) => {
           const lively = view === "all" ? p.sessions.filter((a) => a.id === at || weights[a.id] > 0 || alone.includes(a.id)) : p.sessions
           const rest = p.sessions.filter((a) => !lively.includes(a)), open = s.spots.more.includes(p.key)
@@ -286,7 +286,7 @@ export function Directory({ s, u, dev, at }: { s: State; u: Ui; dev: Dev; at?: s
               <b title={p.folder}>{p.folder}</b>
               {lost ? (
                 <span className="is-warn" title={p.computer}>
-                  <I of={Unplug} size={13} /> {t("Offline|computer")}
+                  <I of={Unplug} size={13} /> {t("Computer offline|computer")}
                 </span>
               ) : (
                 <span title={p.computer}>{p.computer}</span>
@@ -323,7 +323,7 @@ export function Directory({ s, u, dev, at }: { s: State; u: Ui; dev: Dev; at?: s
                     <Fold open={open}>{rest.map(line)}</Fold>
                     <B cls="fold" data-flip={`fold:${p.key}`} aria-expanded={open} onClick={() => foldSpot("more", p.key)}>
                       <I of={ChevronRight} size={14} />
-                      {open ? (sure ? t("Hide idle ones") : t("Show less")) : sure ? t("{n} more idle", { n: rest.length }) : t("{n} more", { n: rest.length })}
+                      {open ? (sure ? t("Hide idle sessions") : t("Show less")) : sure ? t("{n} more idle", { n: rest.length }) : t("{n} more", { n: rest.length })}
                     </B>
                   </>
                 )}
@@ -331,7 +331,7 @@ export function Directory({ s, u, dev, at }: { s: State; u: Ui; dev: Dev; at?: s
             </section>
           )
         })}
-        {all.length >= MOST && view === "all" && <p className="mem-none">{t("Only your {n} most recent sessions are listed.", { n: MOST })}</p>}
+        {all.length >= MOST && view === "all" && <p className="mem-none">{t("Last {n} sessions", { n: MOST })}</p>}
       </Swap>
     </div>
   )

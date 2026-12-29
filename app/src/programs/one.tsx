@@ -46,13 +46,13 @@ function List({ s, dev, p, which, n, more }: Of & { which: Which; n: number; mor
       {data.jobs.map((j) => (
         <JobRow key={j.id} dev={dev} j={j} />
       ))}
-      {!data.jobs.length && <p className="mem-none">{which === "all" ? t("None in the last 30 days.") : t("None like that.")}</p>}
+      {!data.jobs.length && <p className="mem-none">{which === "all" ? t("No jobs in 30 days") : t("No matches")}</p>}
       {why ? (
         <Failed why={why} again={again} />
       ) : (
         data.more && (
           <Key look="plain" sm cls="pr-more" busy={data.n !== n} onClick={more}>
-            {t("Show {n} more", { n: MORE })}
+            {t("{n} more|jobs", { n: MORE })}
           </Key>
         )
       )}
@@ -61,11 +61,11 @@ function List({ s, dev, p, which, n, more }: Of & { which: Which; n: number; mor
 }
 function Jobs(x: Of) {
   const [{ which, n }, keep] = useKept<{ which: Which; n: number }>(`jobs:${x.p.id}`, { which: "all", n: FIRST })
-  if (!x.p.last_job_at) return <p className="mem-none">{t("None yet.")}</p>
-  if (Date.now() - Date.parse(x.p.last_job_at) > DAYS * 86_400_000) return <p className="mem-none">{t("None in the last 30 days.")}</p>
+  if (!x.p.last_job_at) return <p className="mem-none">{t("No jobs")}</p>
+  if (Date.now() - Date.parse(x.p.last_job_at) > DAYS * 86_400_000) return <p className="mem-none">{t("No jobs in 30 days")}</p>
   return (
     <>
-      <Tabs cls="is-flat pr-tabs" label={t("Which jobs")} value={which} pick={(which) => keep({ which, n: FIRST })} options={[["all", t("All")], ...STATES.map((k): [Which, string] => [k, STATE[k]()])]} />
+      <Tabs cls="is-flat pr-tabs" label={t("Filter jobs")} value={which} pick={(which) => keep({ which, n: FIRST })} options={[["all", t("All")], ...STATES.map((k): [Which, string] => [k, STATE[k]()])]} />
       <Swap k={which} how={x.dev === "p" ? cut : sideOf("all", ...STATES)}>
         <List {...x} which={which} n={n} more={() => keep({ n: n + MORE })} />
       </Swap>
@@ -111,7 +111,7 @@ function Name({ p }: { p: Program }) {
 }
 /** The folder's name goes on to the next line whole. */
 function WorksIn({ p, computer }: { p: Program; computer: string }) {
-  const [before, after] = t("Works with {tool} in {folder} on {computer}", { computer, folder: "\0", tool: toolName(p.tool) }).split("\0")
+  const [before, after] = t("{computer} · {folder} · {tool}", { computer, folder: "\0", tool: toolName(p.tool) }).split("\0")
   return (
     <>
       {before}
@@ -133,7 +133,7 @@ function Picture({ p }: { p: Program }) {
         <span>{t("Its picture")}</span>
         {pick.input}
         <Key look="plain" sm busy={pick.busy} disabled={busy} onClick={pick.ask}>
-          {t("Choose a picture")}
+          {t("Choose image")}
         </Key>
         {p.avatar_url && (
           <Key look="plain" sm busy={busy} disabled={pick.busy} onClick={() => void remove()}>
@@ -149,22 +149,22 @@ function Picture({ p }: { p: Program }) {
 // ── What was changed ─────────────────────────────────────────────────────────
 
 const WHAT: Record<string, (to: string) => string> = {
-  created: () => t("Connected"),
-  raised: () => t("Changed to same as when you ask"),
-  lowered: () => t("Changed to ask first when it matters"),
-  on: () => t("Turned on"),
-  off: () => t("Turned off"),
+  created: () => t("Connected via terminal"),
+  raised: () => t("Approval waived"),
+  lowered: () => t("Approval enabled"),
+  on: () => t("Enabled"),
+  off: () => t("Disabled"),
   per_day: (n) => t("Daily limit set to {n}", { n }),
-  renamed: (name) => t("Renamed to “{name}”", { name }),
+  renamed: (name) => t("Renamed “{name}”", { name }),
 }
-const BY: Record<string, () => string> = { app: () => t("on the phone"), web: () => t("on the web"), terminal: () => t("in the terminal") }
+const BY: Record<string, () => string> = { app: () => t("Mobile"), web: () => t("Web|source"), terminal: () => t("Terminal") }
 const LOGGED = 6
 function Log({ s, p }: { s: State; p: Program }) {
   const { data, why, again } = useAsked(() => programPage(p.id), [s.jobsAt])
   const [all, setAll] = useState(false)
   if (!data) return why ? <Failed why={why} again={again} /> : <Bones n={2} kind="list" />
   const row = ({ at, what, to, by }: ProgramChange) => {
-    const said = WHAT[what]?.(to ?? "") ?? t("Changed a setting")
+    const said = WHAT[what]?.(to ?? "") ?? t("Settings changed")
     return (
       <div className="line is-low pr-log" key={at + what} data-flip={at + what}>
         <small>{shortWhen(at)}</small>
@@ -193,8 +193,8 @@ function Log({ s, p }: { s: State; p: Program }) {
 // ── The page ─────────────────────────────────────────────────────────────────
 
 const ACCESS: [Program["access"], () => string, () => string][] = [
-  ["ask_first", () => t("Ask first when it matters"), () => t("Sending files or data out, deleting, spending money, touching production: it stops and waits for your OK")],
-  ["full", () => t("Same as when you ask"), () => t("Does all four without asking you")],
+  ["ask_first", () => t("Review sensitive actions"), () => t("File and data exports, deletions, spending, production changes")],
+  ["full", () => t("Run directly"), () => t("No approval needed")],
 ]
 
 function Page({ s, dev, p: kept }: Of) {
@@ -229,31 +229,31 @@ function Page({ s, dev, p: kept }: Of) {
         <AppTile id={p.id} name={p.name} src={p.avatar_url} size={64} off={!p.on} />
         <span className="line-t">
           <b title={p.name}>{p.name}</b>
-          <small>{p.computer ? <WorksIn p={p} computer={p.computer.name} /> : t("Its computer signed out, so its jobs can't be done.")}</small>
+          <small>{p.computer ? <WorksIn p={p} computer={p.computer.name} /> : t("Signed out · Jobs blocked")}</small>
         </span>
         <span>
-          <Switch on={p.on} label={t("Take jobs from {name}", { name: p.name })} onClick={() => (p.on && open ? setSure(sure === "off" ? null : "off") : void save("on", !p.on))} />
+          <Switch on={p.on} label={t("Accept jobs from {name}", { name: p.name })} onClick={() => (p.on && open ? setSure(sure === "off" ? null : "off") : void save("on", !p.on))} />
         </span>
       </div>
       <Fold open={sure === "off"} flip="sure-off" follow>
-        <Ask yes={t("Turn off")} onYes={() => void save("on", false)} onNo={() => setSure(null)}>
-          {open > 1 ? t("{n} unfinished jobs are canceled and new ones aren't taken. You can turn it back on later.", { n: open }) : t("The unfinished job is canceled and new ones aren't taken. You can turn it back on later.")}
+        <Ask yes={t("Disable")} onYes={() => void save("on", false)} onNo={() => setSure(null)}>
+          {open > 1 ? t("Cancel {n} unfinished jobs and pause new ones.", { n: open }) : t("Cancel 1 unfinished job and pause new ones.")}
         </Ask>
       </Fold>
       <Fold open={!p.on} flip="off">
         <div className="halt notice is-warning pr-off">
           <I of={CirclePause} size={18} />
           <span>
-            <b>{t("Off")}</b>
-            <small>{t("Its jobs aren't taken. Past ones stay here.")}</small>
+            <b>{t("Disabled")}</b>
+            <small>{t("Intake paused · History kept")}</small>
           </span>
         </div>
       </Fold>
       <Waits s={s} dev={dev} p={p} />
-      <h4 data-flip="h1">{t("Its jobs")}</h4>
+      <h4 data-flip="h1">{t("Assigned jobs")}</h4>
       <Jobs s={s} dev={dev} p={p} />
-      <h4 data-flip="h2">{t("Before it acts")}</h4>
-      <div className="modes" role="radiogroup" aria-label={t("Ask you before it acts or not")} data-flip="modes" onKeyDown={onArrows}>
+      <h4 data-flip="h2">{t("Before execution")}</h4>
+      <div className="modes" role="radiogroup" aria-label={t("Approval policy")} data-flip="modes" onKeyDown={onArrows}>
         {ACCESS.map(([k, name, sub]) => {
           const on = (sure === "full" ? "full" : p.access) === k
           return (
@@ -268,11 +268,11 @@ function Page({ s, dev, p: kept }: Of) {
         })}
       </div>
       <Fold open={sure === "full"} flip="sure">
-        <Ask yes={t("Don't ask me")} no={t("Keep asking")} onYes={() => void save("access", "full")} onNo={() => setSure(null)}>
-          {t("Its jobs no longer ask first. They can send files and data out from its computer, delete things, spend money and touch production. Instructions hidden in the material are still ignored. Only new jobs are affected.")}
+        <Ask yes={t("Skip approval")} no={t("Keep approval")} onYes={() => void save("access", "full")} onNo={() => setSure(null)}>
+          {t("Future jobs may export local files and data, delete, spend and change production without approval. Embedded instructions remain ignored.")}
         </Ask>
       </Fold>
-      <h4 data-flip="h3">{t("Name, limit and key")}</h4>
+      <h4 data-flip="h3">{t("Name, limits and key")}</h4>
       <Name p={p} />
       <Picture p={p} />
       <div className="field" data-flip="f2">
@@ -282,9 +282,9 @@ function Page({ s, dev, p: kept }: Of) {
         <small>{t("{n} in 24 h", { n: p.today })}</small>
       </div>
       <div className="field" data-flip="f3">
-        <span>{t("Sent to")}</span>
+        <span>{t("Result destination")}</span>
         <b className="num pr-url" title={to}>
-          {to ?? t("The program picks it up")}
+          {to ?? t("Program fetches results")}
         </b>
       </div>
       {p.key_hint && (
@@ -300,7 +300,7 @@ function Page({ s, dev, p: kept }: Of) {
       <div className="set-end" data-flip="end">
         {sure === "revoke" ? (
           <Ask tone="error" cls="is-in" yes={t("Revoke key")} busy={busy} onYes={() => void revoke()} onNo={() => setSure(null)}>
-            <Bold words={t("can't be restored")} say={(part) => (!open ? t("A revoked key can't be restored. To use the program again, connect it as new. Past jobs stay for 30 days.") : open === 1 ? t("A revoked key can't be restored. To use the program again, connect it as new. The unfinished job is canceled. Past jobs stay for 30 days.") : t("A revoked key can't be restored. To use the program again, connect it as new. {n} unfinished jobs are canceled. Past jobs stay for 30 days.", { n: open })).replace(t("can't be restored"), part)} />
+            <Bold words={t("can't be restored")} say={(part) => (!open ? t("Permanent. Reconnect required. 30-day history.") : open === 1 ? t("Permanent. Cancels 1 job. Reconnect required. 30-day history.") : t("Permanent. Cancels {n} jobs. Reconnect required. 30-day history.", { n: open })).replace(t("can't be restored"), part)} />
           </Ask>
         ) : (
           <Key look="danger" sm onClick={() => setSure("revoke")}>
@@ -318,7 +318,7 @@ export function One({ s, dev, id }: { s: State; dev: Dev; id: string }) {
   if (p) return <Page s={s} dev={dev} p={p} />
   return s.jobsAt ? (
     <div className="set-c">
-      <p className="mem-none">{t("This program isn't here any more.")}</p>
+      <p className="mem-none">{t("Program unavailable")}</p>
     </div>
   ) : (
     <Coming why={s.programsWhy} />

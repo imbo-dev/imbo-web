@@ -123,7 +123,7 @@ function Slide({ x: { f }, j, dev, asked, broken, save, onAsk, onHere, onBroken,
   const own = first && !gone ? first : url, src = broken ? undefined : video ? (blob ? url : poster) : own
   const note = broken ? (
     <div className="look-n">
-      <b>{video ? t("This video can't play here") : t("Can't show this kind of file")}</b>
+      <b>{video ? t("Playback unavailable here") : t("Preview unavailable")}</b>
       <Key look="plain" onClick={() => save(f)}>
         <I of={Download} size={18} />
         {t("Save to Downloads")}
@@ -133,7 +133,7 @@ function Slide({ x: { f }, j, dev, asked, broken, save, onAsk, onHere, onBroken,
     <div className="look-n" role="alert">
       <b>{got.why}</b>
       <Key look="plain" onClick={() => setGot({ kind: "fetch", share: 0 })}>
-        {t("Try again")}
+        {t("Retry")}
       </Key>
     </div>
   ) : got.kind === "wait" && f.size > PICTURE_SHOWN_BYTES ? (

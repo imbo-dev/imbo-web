@@ -55,7 +55,7 @@ const titleOf = (x: View, agent: string) => dataOf(x.s.agents)?.find((a) => a.id
 export const SHEETS: { [N in Name]: Form<N> } = {
   plus: { title: () => t("New"), Body: Plus, bare: true },
   "new-session": { title: () => t("New session"), Body: SessionForm, bare: true },
-  temp: { title: () => t("Start a huddle"), Body: TempForm },
+  temp: { title: () => t("New huddle"), Body: TempForm },
   channel: { title: channelTitle, back: channelBack, Body: ChannelForm },
   section: { title: ({ sheet }) => (sheet.id === undefined ? t("Add a section") : t("Rename section")), Body: SectionForm },
   face: { title: () => t("Change picture"), Body: FaceForm, cls: "is-faces" },
@@ -64,7 +64,7 @@ export const SHEETS: { [N in Name]: Form<N> } = {
   forward: { title: () => t("Forward to"), Body: ForwardForm, cls: "is-fwd" },
   record: { title: ({ sheet }) => whence(sheet.message.forward!.source), Body: RecordView, cls: "is-rec" },
   report: { title: ({ sheet }) => t("Report {name}", { name: sheet.person }), Body: ReportForm },
-  share: { title: ({ s, sheet }) => t("What {name} can see", { name: nameOf(s, sheet.account) ?? "" }), Body: ShareForm },
+  share: { title: ({ s, sheet }) => t("Sessions visible to {name}", { name: nameOf(s, sheet.account) ?? "" }), Body: ShareForm },
   email: { title: () => t("Change email"), Body: EmailForm },
   "delete-account": { title: () => t("Delete account"), Body: DeleteForm },
   bring: { title: bringTitle, Body: BringForm },

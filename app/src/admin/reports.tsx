@@ -47,7 +47,7 @@ export function ReportList({ dev, at, turns }: { dev: Dev; at?: number; turns: n
     <>
       <Head dev={dev} name={t("Reports")} />
       <Tabs
-        label={t("Which reports")}
+        label={t("Filter reports")}
         value={status}
         pick={(k) => turn({ status: k === "all" ? k : undefined, page: undefined })}
         options={[
@@ -57,7 +57,7 @@ export function ReportList({ dev, at, turns }: { dev: Dev; at?: number; turns: n
       />
       {data && isLong(data.total) && (
         <Pager page={page} total={data.total}>
-          {t("{from}–{to} of {n}, newest first", spanOf(data.page, data.total))}
+          {t("{from}–{to} of {n} · Newest first", spanOf(data.page, data.total))}
         </Pager>
       )}
       <div ref={box} className={scrolls(dev)}>
@@ -66,7 +66,7 @@ export function ReportList({ dev, at, turns }: { dev: Dev; at?: number; turns: n
         ) : !data ? (
           <Bones kind="list" />
         ) : !data.total ? (
-          status === "open" ? <None title={t("No open reports")} sub={t("New ones show up here.")} /> : <None title={t("No reports yet")} />
+          status === "open" ? <None title={t("No pending reports")} sub={t("New reports appear here")} /> : <None title={t("No reports")} />
         ) : (
           <div className="rows ad-rows" aria-busy={!here} inert={!here}>
             {data.reports.map((r) => (
@@ -141,7 +141,7 @@ export function ReportPage({ id, dev, changed, shut }: { id: number; dev: Dev; c
             <Copied r={r} />
           </div>
         ) : gone ? (
-          <None title={t("This report isn't here.")} sub={t("Check the number in the link.")} />
+          <None title={t("Report not found")} sub={t("Check report ID")} />
         ) : why ? (
           <Broken why={why} again={again} />
         ) : (
@@ -186,7 +186,7 @@ const Party = ({ label, p, big }: { label: string; p: Report["target"]; big?: bo
         {t("ID {id}", { id: p.id })}
         {p.email && !isGone(p) && ` · ${p.email}`}
       </small>
-      {p.avatar_changed && <small className="is-warn">{t("The picture changed after this report")}</small>}
+      {p.avatar_changed && <small className="is-warn">{t("Changed since report")}</small>}
     </span>
   </div>
 )
@@ -195,15 +195,15 @@ function About({ r }: { r: Report }) {
     <>
       <section className="ad-why">
         <h3>{reasonOf(r)}</h3>
-        <p>{r.group ? t("In the group “{name}”, ID {id}", { name: r.group.name, id: r.group.id }) : t("In a direct chat")}</p>
+        <p>{r.group ? t("Group “{name}” · ID {id}", { name: r.group.name, id: r.group.id }) : t("Chat")}</p>
       </section>
       <section className="ad-two">
-        <Party label={t("Reported")} p={r.target} big={r.reason === "inappropriate_avatar" && !!r.target.avatar_url} />
+        <Party label={t("Reported user")} p={r.target} big={r.reason === "inappropriate_avatar" && !!r.target.avatar_url} />
         <Party label={t("Reported by")} p={r.reporter} />
       </section>
       {r.note && (
         <section>
-          <h4>{t("What {name} wrote", { name: nameOf(r.reporter) })}</h4>
+          <h4>{t("Note by {name}", { name: nameOf(r.reporter) })}</h4>
           <p className="well ad-note is-text" lang={langOf(r.note)}>
             {r.note}
           </p>
@@ -225,10 +225,10 @@ function Copied({ r }: { r: Report }) {
   return (
     <section>
       <h4>{t("Messages|report")}</h4>
-      {all.length ? <small>{t("Copied when it was reported, 20 at most. Files show their name and size only.")}</small> : <p className="mem-none">{t("No messages were copied.")}</p>}
+      {all.length ? <small>{t("Up to 20 messages · File names and sizes only")}</small> : <p className="mem-none">{t("No messages attached")}</p>}
       {more > 0 && (
         <B cls="link ad-more" aria-expanded={whole} onClick={() => setWhole(!whole)}>
-          {whole ? t("Show less") : more === 1 ? t("1 earlier message") : t("{n} earlier messages", { n: more })}
+          {whole ? t("Show less") : more === 1 ? t("1 earlier") : t("{n} earlier", { n: more })}
         </B>
       )}
       <div className="ad-talk">
@@ -248,7 +248,7 @@ function OneSaid({ m, src, first, last }: { m: Said; src?: string; first: boolea
   const who = first && (
     <div className="who">
       <b title={name}>{name}</b>
-      {m.kind === "request_note" && <span>{t("With a contact request")}</span>}
+      {m.kind === "request_note" && <span>{t("Contact request note")}</span>}
     </div>
   )
   const time = (cls = "") => (
@@ -312,7 +312,7 @@ function Actions({ r, onDone, onLate }: { r: Report; onDone: (now: Report) => vo
         onDone((await (what === "ban" ? banning(send) : send())).report)
       } catch (e) {
         if (!(e instanceof ApiError && e.type === "/errors/report-closed")) throw e
-        toast(t("Someone handled this report already."), "warning")
+        toast(t("Report resolved"), "warning")
         onLate()
       }
     })
@@ -342,7 +342,7 @@ function Actions({ r, onDone, onLate }: { r: Report; onDone: (now: Report) => vo
               <Key look="plain" {...key("dismiss")}>
                 {t("Dismiss")}
               </Key>
-              {left ? <small>{t("This account was deleted.")}</small> : !r.target.avatar_url && <small>{t("They have no photo.")}</small>}
+              {left ? <small>{t("Account deleted")}</small> : !r.target.avatar_url && <small>{t("No photo")}</small>}
             </div>
           </>
         )}

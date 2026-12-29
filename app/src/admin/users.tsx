@@ -22,9 +22,9 @@ const DAY = 86_400_000
 function seenOf(at?: string) {
   if (!at) return t("Never active")
   const min = Math.floor((Date.now() - Date.parse(at)) / 60_000), now = new Date().toISOString()
-  if (min < 60) return t("Active {n} min ago", { n: Math.max(1, min) })
-  if (sameDay(at, now)) return t("Active at {time}", { time: clock(at) })
-  if (sameDay(at, new Date(Date.now() - DAY).toISOString())) return t("Active yesterday")
+  if (min < 60) return t("{n} min ago", { n: Math.max(1, min) })
+  if (sameDay(at, now)) return t("Today {time}", { time: clock(at) })
+  if (sameDay(at, new Date(Date.now() - DAY).toISOString())) return t("Yesterday")
   return t("Active {date}", { date: shortDate(at) })
 }
 
@@ -44,7 +44,7 @@ function Find({ q }: { q: string }) {
   return (
     <label className="well focus-ring is-field ad-find">
       <I of={Search} size={18} />
-      <input ref={box} placeholder={t("Account ID or email")} aria-label={t("Find an account by its ID or email")} value={text} maxLength={200} autoComplete="off" autoCapitalize="off" spellCheck={false} enterKeyHint="search" onChange={(e) => setText(e.target.value)} />
+      <input ref={box} placeholder={t("Account ID or email")} aria-label={t("Account ID or email|admin")} value={text} maxLength={200} autoComplete="off" autoCapitalize="off" spellCheck={false} enterKeyHint="search" onChange={(e) => setText(e.target.value)} />
       {text && (
         <Ghost xs label={t("Clear")} onClick={() => (setText(""), box.current!.focus())}>
           <I of={X} size={16} />
@@ -68,7 +68,7 @@ export function Users({ u, dev, changed }: { u: Ui; dev: Dev; changed: () => voi
   const span = data && spanOf(data.page, data.total)
   const pager = !!data?.total && (
     <Pager page={page} total={data.total}>
-      {!data.q ? t("{from}–{to} of {n}, newest first", span) : isLong(data.total) ? t("{from}–{to} of {n} found", span) : t("{n} found", { n: data.total })}
+      {!data.q ? t("{from}–{to} of {n} · Newest first", span) : isLong(data.total) ? t("{n} results · {from}–{to}", span) : t("{n} found", { n: data.total })}
     </Pager>
   )
   // An answer can come when another page is asked for already: what it changed isn't on that one.
@@ -111,7 +111,7 @@ export function Users({ u, dev, changed }: { u: Ui; dev: Dev; changed: () => voi
         ) : !data ? (
           <Bones kind="list" />
         ) : !data.total ? (
-          data.q ? <None title={t("No account matches")} sub={t("Look by the whole account ID, or by a part of the email.")} /> : <None title={t("No accounts yet")} />
+          data.q ? <None title={t("No matches|accounts")} sub={t("Full ID or partial email")} /> : <None title={t("No accounts")} />
         ) : (
           <div className="ad-rows ad-users" aria-busy={!here} inert={!here}>
             {data.accounts.map((a) => (
@@ -227,7 +227,7 @@ function Delete({ a, busy, error, onYes, onNo }: { a: AdminAccount; busy: boolea
         </Retype>
       }
     >
-      {t("Delete {name}'s account for good? Contacts, messages and files go, and the groups it owns are dissolved. Reports stay. {email} can sign up again as a new account.", { name: a.name, email: a.email })}
+      {t("Delete {name}, contacts, messages and files permanently? Groups dissolve. Reports stay. {email} can register anew.", { name: a.name, email: a.email })}
     </Asked>
   )
 }

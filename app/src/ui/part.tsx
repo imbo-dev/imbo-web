@@ -13,7 +13,7 @@ export function Part<M>({ of, lost = (x) => x, children }: { of: Later<M>; lost?
   if (m === undefined) return null
   return lost(
     <div className="mem-none is-failed is-mid is-page">
-      <Failed why={t("This page couldn't be loaded.")} again={reopen} />
+      <Failed why={t("Page failed to load")} again={reopen} />
     </div>,
   )
 }

@@ -27,11 +27,11 @@ export function SessionMenu({ s, u, dev, id }: View & { id: string }): ReactNode
   const size = dev === "d" ? 18 : 20, icon = (of: LucideIcon) => <I of={of} size={size} />
   const there = (run: () => void) => () => (navigate(sessionPath(id)), run())
   const acts: Does[] = [
-    { key: "seek", icon: icon(Search), name: t("Search here"), run: there(() => seek(key)) },
+    { key: "seek", icon: icon(Search), name: t("Search conversation"), run: there(() => seek(key)) },
     { key: "pick", icon: icon(ListChecks), name: t("Select several"), run: there(() => startPick(key)) },
     { key: "rename", icon: icon(Pencil), name: t("Rename"), run: () => openSheet({ name: "rename", agent: id }) },
     { key: "face", icon: icon(Cat), name: t("Change picture"), run: () => openSheet({ name: "face", agent: id }) },
-    { key: "id", icon: <Copied k={copied} size={size} />, name: t("Copy ID"), run: () => void copy(copied, x.short_id).then((ok) => ok || toast(t("Couldn't copy it"))), stays: true },
+    { key: "id", icon: <Copied k={copied} size={size} />, name: t("Copy ID"), run: () => void copy(copied, x.short_id).then((ok) => ok || toast(t("Copy failed"))), stays: true },
     { key: "new", icon: icon(Plus), name: x.project ? t("New session in {folder}", { folder: x.project.name }) : t("New session"), run: () => openSheet({ name: "new-session", device: x.device_id ?? undefined, project: x.project }) },
     ...(x.unread > 0 ? [{ key: "read", icon: icon(MessageSquareText), name: t("Mark as read"), run: () => void attempt(() => markSessionRead(id)).then(() => dev === "p" && closeSheet()) }] : []),
     ...(x.online ? [{ key: "end", icon: icon(CircleStop), name: t("End session…"), run: dev === "p" ? () => setUi({ ending: id }) : there(() => (setUi({ ending: id }), showBeside("info", key))), red: true }] : []),

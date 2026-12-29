@@ -35,14 +35,14 @@ export function ContactRows({ s, dev, at }: View & { at?: number }): ReactNode {
         </label>
       )}
       {!v && <Requests all={calls} />}
-      {!v && s.sentRequests.map((r) => <Row key={`w:${r.id}`} id={`w:${r.id}`} cls="is-wait" on={at === r.to.id} face={<Avatar name={r.to.name} src={r.to.avatar_url} size={size} />} title={r.to.name} prev={t("Waiting for them to accept")} onClick={go(r.to.id)} />)}
+      {!v && s.sentRequests.map((r) => <Row key={`w:${r.id}`} id={`w:${r.id}`} cls="is-wait" on={at === r.to.id} face={<Avatar name={r.to.name} src={r.to.avatar_url} size={size} />} title={r.to.name} prev={t("Pending")} onClick={go(r.to.id)} />)}
       {hit.map((c) => (
         <Row key={c.id} id={`p:${c.id}`} on={at === c.id} face={<Avatar name={c.name} src={c.avatar_url} size={size} online={c.sessions.some((x) => x.online)} />} title={c.name} prev={howIs(c, isBlocked(s, c.id))} onClick={go(c.id)} />
       ))}
-      {!!v && !hit.length && <p className="mem-none">{t("Nothing named “{word}”.", { word: q.trim() })}</p>}
+      {!!v && !hit.length && <p className="mem-none">{t("No results for “{word}”", { word: q.trim() })}</p>}
       {!all.length && !calls.length && !s.sentRequests.length && (
         <div className="mem-none is-failed">
-          <p>{t("No contacts yet. Add one, and your sessions can talk to each other.")}</p>
+          <p>{t("Connect to message across sessions")}</p>
           <Key look="plain" sm onClick={() => navigate("/contacts/new")}>
             {t("Add a contact")}
           </Key>

@@ -1439,7 +1439,7 @@ export const chooseRecipient = (conversationId: number, shortId?: string) => set
 /** What one message can carry (API-015): 20 files, 100 MB together. */
 export const MAX_FILES = 20
 export const MAX_FILES_BYTES = 104_857_600
-const quotaUsed = () => t("Today's 2 GB upload limit is used up. It resets at midnight Beijing time.")
+const quotaUsed = () => t("2 GB limit · Resets 00:00 UTC+8")
 
 /** The day's upload use from the last upload. A refused upload can come back without its answer, so this decides first. */
 let quota: Uploaded["quota"] | undefined
@@ -1457,8 +1457,8 @@ export function attach(key: ThreadKey, picked: File[]): string | undefined {
   let total = list.reduce((n, a) => n + a.size, 0)
   let why: string | undefined
   for (const p of picked) {
-    if (list.length >= MAX_FILES) why = t("A message can carry at most {n} files.", { n: MAX_FILES })
-    else if (total + p.size > MAX_FILES_BYTES) why = p.size > MAX_FILES_BYTES ? t("{name} is over 100 MB.", { name: p.name }) : t("The files of one message can be at most 100 MB together.")
+    if (list.length >= MAX_FILES) why = t("{n} files max", { n: MAX_FILES })
+    else if (total + p.size > MAX_FILES_BYTES) why = p.size > MAX_FILES_BYTES ? t("{name} exceeds 100 MB", { name: p.name }) : t("100 MB per message")
     else {
       list.push({ key: crypto.randomUUID(), blob: p, name: p.name, size: p.size })
       total += p.size
@@ -1492,7 +1492,7 @@ async function uploadOne(a: Attachment): Promise<Partial<Attachment>> {
     // A file moved, deleted or not yet downloaded from the cloud can't be read here.
     hash = hex(await crypto.subtle.digest("SHA-256", await a.blob.arrayBuffer()))
   } catch {
-    return { error: t("Imbo couldn't read {name}.", { name: a.name }) }
+    return { error: t("Can’t read {name}", { name: a.name }) }
   }
   try {
     const r = await api.upload(a.blob, hash)
@@ -2174,17 +2174,17 @@ export async function cancelJob(id: string) {
 function inviteRefusal(e: ApiError, name: string) {
   switch (e.type) {
     case "/errors/already-member":
-      return t("{name} is already in this group.", { name })
+      return t("{name} is a member", { name })
     case "/errors/request-pending":
-      return t("{name} already has an invitation to this group.", { name })
+      return t("{name} already invited", { name })
     case "/errors/removed-from-group":
-      return t("{name} was removed from this group; only its owner and admins can invite them back.", { name })
+      return t("Only the owner or an admin can reinvite {name}", { name })
     case "/errors/blocked":
       return t("{name} doesn't accept your invitations.", { name })
     case "/errors/unblock-first":
-      return t("You blocked {name}. Unblock them to invite them.", { name })
+      return t("Unblock {name} first", { name })
     case "/errors/recipient-inactive":
-      return t("{name}'s account is inactive.", { name })
+      return t("{name}’s account is inactive", { name })
   }
   return `${name}: ${messageOf(e)}`
 }

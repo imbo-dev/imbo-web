@@ -16,7 +16,7 @@ import { closeSheet, doneWith, openSheet, toast } from "@/ui/state"
 
 export const bringTitle = ({ s, sheet }: SheetOf<"bring">) => {
   const c = conversationOf(s, sheet.id)
-  return c?.kind === "channel" ? t("Bring sessions into {name}", { name: conversationTitle(c) }) : t("Who to bring in")
+  return c?.kind === "channel" ? t("Add sessions to “{name}”", { name: conversationTitle(c) }) : t("Select participants")
 }
 
 /** `of`: which of the picked ones it is about. */
@@ -32,7 +32,7 @@ export function BringForm({ s, dev, sheet }: SheetOf<"bring">) {
     on.current = true
     return () => void (on.current = false)
   }, [])
-  if (!c || !canBring(s, c)) return <p className="mem-none">{t("It isn't there any more.")}</p>
+  if (!c || !canBring(s, c)) return <p className="mem-none">{t("No longer available")}</p>
   // A topic of a channel that only some of the group see takes only those.
   const home = c.channel === undefined ? undefined : conversationOf(s, c.channel)
   const lists = ch ? (["agents"] as const) : c.group === undefined ? (["agents", "contacts"] as const) : (["agents", "groups"] as const)
@@ -41,7 +41,7 @@ export function BringForm({ s, dev, sheet }: SheetOf<"bring">) {
   if (lists.some((k) => s[k].status === "loading")) return <Bones kind="list" n={6} />
 
   const here = new Set([...(ch ? (c.listening ?? []) : (c.sessions ?? []).map((x) => x.id)).map((x) => `s:${x}`), ...(c.people ?? []).map((x) => `p:${x.id}`)])
-  const parts = choices(s, { topic: ch ? undefined : c, only: ch ? "mine" : undefined, off: (id) => (here.has(id) ? (ch ? t("Listening|already") : t("Already here")) : undefined) })
+  const parts = choices(s, { topic: ch ? undefined : c, only: ch ? "mine" : undefined, off: (id) => (here.has(id) ? (ch ? t("Already listening|already") : t("Already added")) : undefined) })
   const names = new Map(parts.flatMap((p) => p.groups).flatMap(([, rows]) => rows).map((x) => [x.id, x.name]))
   // One that came in meanwhile, from elsewhere, isn't brought in again.
   const going = picked.filter((id) => !here.has(id)), n = going.length
@@ -50,7 +50,7 @@ export function BringForm({ s, dev, sheet }: SheetOf<"bring">) {
   const whyNot = (id: string, e: unknown) => {
     if (!(e instanceof ApiError) || e.type !== "/errors/session-outdated") return messageOf(e)
     const where = dataOf(s.agents)?.find((a) => `s:${a.id}` === id)?.device_name ?? t("their computer")
-    return ch ? t("Imbo on {where} is too old for channels. Update it, then try again.", { where }) : t("Imbo on {where} is too old for topics and huddles. Update it, then try again.", { where })
+    return ch ? t("Update Imbo on {where} first", { where }) : t("Update Imbo on {where} first", { where })
   }
   /** Those that didn't get in, by why. A channel takes them one by one; a topic or a huddle all of them or none. */
   const send = async () => {
@@ -76,7 +76,7 @@ export function BringForm({ s, dev, sheet }: SheetOf<"bring">) {
     const left = await send(), out = ch ? left.flatMap((x) => x.of) : left.length ? going : []
     if (!out.length) {
       doneWith(sheet)
-      if (ch) toast(n === 1 ? t("1 session now listening") : t("{n} sessions now listening", { n }), "success")
+      if (ch) toast(n === 1 ? t("1 session added") : t("{n} sessions added", { n }), "success")
       return
     }
     if (!on.current) return toast(left[0].why)
@@ -89,8 +89,8 @@ export function BringForm({ s, dev, sheet }: SheetOf<"bring">) {
     return (
       <div className="bring is-none">
         <Head who="w" face="open" size={96} />
-        <b>{t("No session of yours is open")}</b>
-        <p>{t("Open one on your computer, then bring it in.")}</p>
+        <b>{t("No open sessions")}</b>
+        <p>{t("Open a session on desktop")}</p>
         <Key look="send" onClick={() => openSheet({ name: "new-session" })}>
           <I of={Plus} size={16} w={2.25} />
           {t("New session")}
@@ -104,33 +104,33 @@ export function BringForm({ s, dev, sheet }: SheetOf<"bring">) {
         picked={picked}
         onPick={(id) => busy || setPicked(flip(picked, id))}
         first={sheet.q}
-        place={ch ? t("Search your sessions") : t("Search sessions or people")}
-        miss={ch ? t("Others bring in their own sessions.") : home?.viewers ? t("Only people who can see “{name}” and their sessions can come in here.", { name: conversationTitle(home) }) : g ? t("Only people and sessions from {name} can come in.", { name: g.name }) : ""}
+        place={ch ? t("Search my sessions") : t("Sessions or people")}
+        miss={ch ? t("Your sessions only") : home?.viewers ? t("“{name}” access required", { name: conversationTitle(home) }) : g ? t("“{name}” members and sessions only", { name: g.name }) : ""}
       />
       <Fold open={told && lines.length > 0}>
         <div className="bring-bad notice is-error" role="alert">
           <I of={CircleAlert} size={18} />
           <div>
-            <b>{bad.got ? t("{n} got in, {m} didn't", { n: bad.got, m: bad.of }) : t("{n} didn't get in", { n: bad.of })}</b>
+            <b>{bad.got ? t("{n} added, {m} failed", { n: bad.got, m: bad.of }) : t("{n} failed", { n: bad.of })}</b>
             {(lines.length ? lines : bad.lines).map((x) => (
               <p key={x.why}>
                 <strong>{x.of.map((id) => names.get(id)).filter(Boolean).join(t(", "))}</strong>
                 {x.why}
               </p>
             ))}
-            {!ch && bad.lines.flatMap((x) => x.of).length < bad.of && <p>{t("Leave out the ones named here and the rest can come in.")}</p>}
+            {!ch && bad.lines.flatMap((x) => x.of).length < bad.of && <p>{t("Exclude listed items")}</p>}
           </div>
         </div>
       </Fold>
       <footer>
-        <small>{ch ? t("Once in, a session gets everything said here.") : t("Once in, they can read what's above.")}</small>
+        <small>{ch ? t("Receives all posts") : t("Includes history")}</small>
         {dev === "d" && (
           <Key look="plain" onClick={closeSheet}>
             {t("Cancel|bring")}
           </Key>
         )}
         <Key look="send" cls="bring-go" busy={busy} disabled={!n} onClick={() => void go()}>
-          {n ? t("Bring in {n}", { n }) : t("Bring in")}
+          {n ? t("Add {n}", { n }) : t("Add")}
         </Key>
       </footer>
     </div>

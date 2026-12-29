@@ -78,7 +78,7 @@ function leave({ ids, chats }: { ids: Set<number>; chats: Conversation[] }) {
   if (!c) return
   if (band() === "phone") goUp(to!)
   else navigate(to!, { replace: true })
-  toast(t("You can't see “{name}” any more", { name: conversationTitle(c) }), "gone")
+  toast(t("Access to “{name}” removed", { name: conversationTitle(c) }), "gone")
 }
 
 /** The address after all of that; an old link can take two steps. */
@@ -124,7 +124,7 @@ export function Broken() {
   const u = useUi()
   return (
     <Ground dev={useDev()} theme={themeOf(u)} size={u.size}>
-      <Stuck why={t("This page didn't open.")} again={() => location.reload()} act={t("Reload")} />
+      <Stuck why={t("Page failed to load")} again={() => location.reload()} act={t("Reload")} />
     </Ground>
   )
 }
@@ -220,7 +220,7 @@ export function App() {
   return (
     <Ground key={lang} dev={dev} theme={theme} size={u.size} still={page}>
       {file === null ? (
-        <Stuck why={t("This page couldn't be loaded.")} again={reopen} />
+        <Stuck why={t("Page failed to load")} again={reopen} />
       ) : !known ? (
         s.bootError && <Stuck why={s.bootError.message} again={() => void boot()} />
       ) : !file ? null : "Sign" in file ? (

@@ -67,7 +67,7 @@ export function PartForm({ s, sheet }: SheetOf<"part">) {
       </div>
       {answers(s, sheet) && (
         <Key look="send" disabled={!part} onPointerDown={press(true)} onPointerUp={() => setTimeout(press(false), 300)} onPointerCancel={press(false)} onClick={() => (closeSheet(), reply(s, key, m, part))}>
-          {t("Reply to this part")}
+          {t("Reply to selection")}
         </Key>
       )}
     </div>

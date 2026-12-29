@@ -6,11 +6,11 @@ import { t } from "@/i18n"
 /** What an open card asks, in a line. */
 function askLine(a: Ask) {
   const files = a.content.files?.length ?? 0
-  if (a.about === "command") return t("Wants to run a command|list")
-  if (a.about === "edit") return files === 1 ? t("Wants to change 1 file|list") : t("Wants to change {n} files|list", { n: files })
-  return t("Has something to ask, waiting for your OK")
+  if (a.about === "command") return t("Command approval|list")
+  if (a.about === "edit") return files === 1 ? t("Review 1 file edit|list") : t("Review {n} file edits|list", { n: files })
+  return t("Approval needed")
 }
-const STUCK = { login: () => t("Sign in again on the computer"), other: () => t("Waiting for you at the computer") }
+const STUCK = { login: () => t("Sign in again on your computer"), other: () => t("Action needed on computer") }
 
 /** The line under the name of a session that waits for me: what it is stuck on, what it asks, or what it last said. */
 export function waitLine(s: State, a: MyAgent): { text: string; tone: "stuck" | "asks" | "said" } | undefined {

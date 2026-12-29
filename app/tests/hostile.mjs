@@ -192,7 +192,7 @@ await run({
     const top = () => thread.evaluate((x) => x.scrollTop), of = async (x) => (await x.boundingBox()).y
     await step("15,000 characters of why leave the command and both keys in sight", v, async () => {
       await key.waitFor()
-      for (const x of [v.page.locator(".nod pre"), v.key("Allow", true), v.key("Don't allow")]) assert.ok((await of(x)) > 0 && (await of(x)) < 800)
+      for (const x of [v.page.locator(".nod pre"), v.key("Allow", true), v.key("Deny")]) assert.ok((await of(x)) > 0 && (await of(x)) < 800)
       assert.ok(await v.key("Allow", true).isEnabled())
     })
     await step("shown in full it is read from its start: it grows down and nothing scrolls", v, async () => {
@@ -210,7 +210,7 @@ await run({
       await key.click()
       await v.page.waitForTimeout(400)
       assert.ok(Math.abs((await of(key)) - y) < 2)
-      const no = await of(v.key("Don't allow"))
+      const no = await of(v.key("Deny"))
       assert.ok(no > y && no < 480)
     })
   },

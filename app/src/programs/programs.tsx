@@ -29,19 +29,19 @@ const None = ({ dev }: { dev: Dev }) => (
         <I of={CircleCheck} size={22} />
       </i>
     </span>
-    <h3>{t("Let programs send jobs to your sessions")}</h3>
-    <p>{t("Say your error monitor sees something break: it sends Claude Code a job and gets back what was found. Before touching production, spending or deleting, it asks you here.")}</p>
-    <p className="pr-l">{dev === "p" ? t("Run this in a terminal on your computer:") : t("Run this in a terminal:")}</p>
+    <h3>{t("Automate job assignment")}</h3>
+    <p>{t("Programs assign jobs and retrieve results. Sensitive actions need approval.")}</p>
+    <p className="pr-l">{dev === "p" ? t("Run in your computer’s terminal") : t("Run in terminal")}</p>
     <Cmd />
   </div>
 )
 
 /** At the end of a program's row: what waits, what is being done, or how much it sent. */
 function countOf(p: Program, dev: Dev) {
-  if (!p.on) return t("Off")
-  if (p.questions) return p.questions === 1 ? t("1 waiting") : t("{n} waiting", { n: p.questions })
-  if (p.open) return t("{n} working", { n: p.open })
-  return dev === "p" ? t("{n} sent", { n: p.today }) : t("{n} in 24 h", { n: p.today })
+  if (!p.on) return t("Disabled")
+  if (p.questions) return p.questions === 1 ? t("1 pending") : t("{n} pending", { n: p.questions })
+  if (p.open) return t("{n} running", { n: p.open })
+  return dev === "p" ? t("{n} assigned", { n: p.today }) : t("{n} in 24 h", { n: p.today })
 }
 function All({ s, dev }: { s: State; dev: Dev }) {
   const [sure, setSure] = useState(false), [busy, setBusy] = useState(false)
@@ -64,14 +64,14 @@ function All({ s, dev }: { s: State; dev: Dev }) {
           flip={p.id}
           face={<AppTile id={p.id} name={p.name} src={p.avatar_url} size={36} off={!p.on} />}
           name={<span title={p.name}>{p.name}</span>}
-          sub={[lastOf(p.folder), p.computer?.name ?? t("Its computer signed out")].filter(Boolean).join(" · ")}
+          sub={[lastOf(p.folder), p.computer?.name ?? t("Computer signed out")].filter(Boolean).join(" · ")}
           onClick={() => go(dev, p.id)}
           go
         >
           <small className={p.on && p.questions ? "is-link" : ""}>{countOf(p, dev)}</small>
         </Line>
       ))}
-      {computers.length > 0 && <h4 data-flip="h-once">{t("Jobs at once on each computer")}</h4>}
+      {computers.length > 0 && <h4 data-flip="h-once">{t("Concurrent jobs per computer")}</h4>}
       {computers.map((c) => (
         <Line key={c.id} low flip={`c-${c.id}`} name={<span title={c.name}>{c.name}</span>}>
           <Step n={c.at_once} max={10} less={t("One less")} more={t("One more")} save={(n) => setAtOnce(c.id, n)} />
@@ -80,12 +80,12 @@ function All({ s, dev }: { s: State; dev: Dev }) {
       <h4 data-flip="h-new">{t("Connect another")}</h4>
       <div className="pr-new" data-flip="new">
         <Cmd />
-        <p>{dev === "p" ? t("Run it in a terminal on your computer and pick a computer, a tool and a folder. You get a key.") : t("Run it in a terminal and pick a computer, a tool and a folder. You get a key.")}</p>
+        <p>{dev === "p" ? t("Choose computer, tool and folder in terminal for a key") : t("Choose computer, tool and folder in terminal for a key")}</p>
       </div>
       <div className="set-end is-row" data-flip="end">
         <span className="pr-sum">
-          <b>{today === 1 ? t("1 job in the last 24 h") : t("{n} jobs in the last 24 h", { n: today })}</b>
-          <small>{t("All programs together: {n} at most", { n: per_day })}</small>
+          <b>{today === 1 ? t("1 in 24 hours") : t("{n} in 24 hours", { n: today })}</b>
+          <small>{t("{n} total", { n: per_day })}</small>
         </span>
         {on && (
           <Key look="plain" sm aria-expanded={sure} onClick={() => setSure(!sure)}>
@@ -95,7 +95,7 @@ function All({ s, dev }: { s: State; dev: Dev }) {
       </div>
       <Fold open={sure && on} flip="alloff" follow>
         <Ask yes={t("Stop all")} busy={busy} onYes={() => void stop()} onNo={() => setSure(false)}>
-          {!open ? t("New jobs aren't taken. You can turn programs back on one by one.") : open === 1 ? t("The unfinished job is canceled and new ones aren't taken. You can turn programs back on one by one.") : t("All {n} unfinished jobs are canceled and new ones aren't taken. You can turn programs back on one by one.", { n: open })}
+          {!open ? t("Pause intake. Resume individually.") : open === 1 ? t("Cancel 1 job and pause all programs. Resume individually.") : t("Cancel {n} jobs and pause all programs. Resume individually.", { n: open })}
         </Ask>
       </Fold>
     </div>

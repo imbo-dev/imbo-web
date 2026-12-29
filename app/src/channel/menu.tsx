@@ -47,7 +47,7 @@ export function KeepIn({ s, dev, c }: { s: State; dev: Dev; c: Conversation }) {
   }
   return (
     <>
-      <h4 className="c-h">{t("Which group")}</h4>
+      <h4 className="c-h">{t("Select group")}</h4>
       {mine.map((g) => {
         const all = !c.people?.some((p) => !g.members.some((m) => m.id === p.id))
         return (
@@ -58,7 +58,7 @@ export function KeepIn({ s, dev, c }: { s: State; dev: Dev; c: Conversation }) {
             name={g.name}
             // Never for everyone when it was to be for these alone.
             disabled={!all || busy !== undefined || (only && !takesViewers(s, g.id))}
-            end={busy === g.id ? <Spin size={16} /> : !all && <small>{t("Someone isn't in it")}</small>}
+            end={busy === g.id ? <Spin size={16} /> : !all && <small>{t("Some aren’t members")}</small>}
             stays
             onClick={() => void into(g)}
           />
@@ -68,7 +68,7 @@ export function KeepIn({ s, dev, c }: { s: State; dev: Dev; c: Conversation }) {
       {mine.some((g) => takesViewers(s, g.id)) && (
         <>
           <hr />
-          <Entry dev={dev} icon={<I of={Lock} size={18} />} name={t("Only for the people here")} checked={only} disabled={busy !== undefined} stays onClick={() => setOnly(!only)} />
+          <Entry dev={dev} icon={<I of={Lock} size={18} />} name={t("Participants only")} checked={only} disabled={busy !== undefined} stays onClick={() => setOnly(!only)} />
         </>
       )}
     </>
@@ -77,7 +77,7 @@ export function KeepIn({ s, dev, c }: { s: State; dev: Dev; c: Conversation }) {
 
 type Step = "archive" | "leave" | "rename" | "keep"
 const RINGS = [
-  ["mentions", AtSign, "Only when I'm mentioned"],
+  ["mentions", AtSign, "Mentions only"],
   ["all", Bell, "Every message"],
   ["none", BellOff, "Mute"],
 ] as const
@@ -90,7 +90,7 @@ export function ChannelMenu({ s, dev, id }: View & { id: number }) {
     const at = step && box.current!.querySelector(".swap-i")
     if (at) (at.querySelector<HTMLElement>("input, .ask-b button:last-child") ?? at.querySelector<HTMLElement>("button:not(:disabled)"))?.focus()
   }, [step])
-  if (!c) return <p className="mem-none">{t("It isn't there any more.")}</p>
+  if (!c) return <p className="mem-none">{t("No longer available")}</p>
   const { kind } = c, g = c.group === undefined ? undefined : groupOf(s, c.group), runs = !!g && iRun(s, g)
   const key = `c:${c.id}` as const, at = placeOf(location.pathname), open = (at?.topic ?? at?.key) === key
   const name = conversationTitle(c), here = kind === "temp" || !!c.joined, home = c.channel === undefined ? undefined : conversationOf(s, c.channel)
@@ -108,7 +108,7 @@ export function ChannelMenu({ s, dev, id }: View & { id: number }) {
     <>
       {kind === "channel" && canBring(s, c) && (
         <>
-          <Entry dev={dev} icon={icon(Plus)} name={t("Bring in sessions…")} onClick={() => openSheet({ name: "bring", id })} />
+          <Entry dev={dev} icon={icon(Plus)} name={t("Add sessions…")} onClick={() => openSheet({ name: "bring", id })} />
           <hr />
         </>
       )}
@@ -118,18 +118,18 @@ export function ChannelMenu({ s, dev, id }: View & { id: number }) {
           {RINGS.map(([how, of, says]) => (
             <Entry key={how} dev={dev} icon={icon(of)} name={t(says)} end={c.notify === how && <On />} stays={dev === "p"} onClick={() => void attempt(() => setChatPrefs(id, { notify: how }))} />
           ))}
-          {g?.muted && <small className="c-note">{t("The whole group is muted. This counts once it's unmuted.")}</small>}
+          {g?.muted && <small className="c-note">{t("Unmute group to apply")}</small>}
           <hr />
           <Entry dev={dev} icon={icon(unread.icon)} name={unread.name} onClick={unread.run} />
         </>
       )}
-      {dev === "p" && open && <Entry dev={dev} icon={icon(Search)} name={t("Search here")} onClick={() => seek(key)} />}
-      <Entry dev={dev} icon={<Copied k={to} size={size} />} name={t("Copy ID")} stays onClick={() => void copy(to, to).then((ok) => ok || toast(t("Couldn't copy it")))} />
+      {dev === "p" && open && <Entry dev={dev} icon={icon(Search)} name={t("Search conversation")} onClick={() => seek(key)} />}
+      <Entry dev={dev} icon={<Copied k={to} size={size} />} name={t("Copy ID")} stays onClick={() => void copy(to, to).then((ok) => ok || toast(t("Copy failed")))} />
       {kind === "channel" && runs && (
         <>
           <hr />
           <Entry dev={dev} icon={icon(Pencil)} name={t("Edit channel…")} onClick={() => openSheet({ name: "channel", group: g.id, id })} />
-          {!c.main && takesViewers(s, g.id) && <Entry dev={dev} icon={icon(Lock)} name={t("Visible to…")} onClick={() => openSheet({ name: "channel", group: g.id, id, seen: "alone" })} />}
+          {!c.main && takesViewers(s, g.id) && <Entry dev={dev} icon={icon(Lock)} name={t("Visibility…")} onClick={() => openSheet({ name: "channel", group: g.id, id, seen: "alone" })} />}
           {c.archived ? (
             <Entry dev={dev} icon={icon(RotateCcw)} name={t("Restore channel")} onClick={() => void attempt(() => changeChannel(id, { archived: false }))} />
           ) : (
@@ -148,12 +148,12 @@ export function ChannelMenu({ s, dev, id }: View & { id: number }) {
       <Swap k={step ?? "all"} how={(from) => (from === "all" ? "next" : "prev")}>
         {step === "archive" ? (
           <Sure yes={t("Archive channel")} danger={false} busy={busy} onYes={() => go(() => archive(s, c, dev))} onNo={back}>
-            <p>{t("Archive # {name}? Nothing more can be said there. What was said stays, and it can be restored any time.", { name })}</p>
+            <p>{t("Archive # {name}? Read-only until restored.", { name })}</p>
             <Oops>{error}</Oops>
           </Sure>
         ) : step === "leave" ? (
           <Sure yes={t("Leave")} busy={busy} onYes={leave} onNo={back}>
-            <p>{kind === "topic" ? t("Leave this topic? Your sessions leave with you. You're back in it when someone mentions you.") : t("Leave “{name}”? Your sessions leave with you. To come back, someone in it has to bring you in.", { name })}</p>
+            <p>{kind === "topic" ? t("Leave with sessions? Mentions restore access.") : t("Leave “{name}” with sessions? Rejoin by invite only.", { name })}</p>
             <Oops>{error}</Oops>
           </Sure>
         ) : step === "rename" ? (

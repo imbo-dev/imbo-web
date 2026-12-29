@@ -32,7 +32,7 @@ const Out = ({ to, children }: { to: string; children: ReactNode }) => (
     {children}
   </a>
 )
-export const Agree = () => <Parts text={t("By sending the code you agree to the {terms} and the {privacy}.", { terms: "{terms}", privacy: "{privacy}" })} of={{ terms: <Out to="/terms">{t("Terms of Service")}</Out>, privacy: <Out to="/privacy">{t("Privacy Policy")}</Out> }} />
+export const Agree = () => <Parts text={t("By requesting a code, you accept the {terms} and {privacy}.", { terms: "{terms}", privacy: "{privacy}" })} of={{ terms: <Out to="/terms">{t("Terms of Service")}</Out>, privacy: <Out to="/privacy">{t("Privacy Policy")}</Out> }} />
 
 /** Under the box of the email: what is wrong with it, the ending it probably means, or what sending agrees to. */
 export function MailHint({ f }: { f: Flow }) {
@@ -42,12 +42,12 @@ export function MailHint({ f }: { f: Flow }) {
         f.err.text
       ) : f.meant ? (
         <Parts
-          text={t("Did you mean {mail}? {fix}", { mail: "{mail}", fix: "{fix}" })}
+          text={t("Use {mail}? {fix}", { mail: "{mail}", fix: "{fix}" })}
           of={{
             mail: <b>{f.meant}</b>,
             fix: (
               <B cls="pw-link" onClick={() => f.set({ mail: f.meant! })}>
-                {t("Change it")}
+                {t("Correct")}
               </B>
             ),
           }}
@@ -60,13 +60,13 @@ export function MailHint({ f }: { f: Flow }) {
 }
 /** When another code can be sent, or the way to send it. `spam`: where else it may be. */
 export function Another({ f, spam }: { f: Flow; spam?: boolean }) {
-  if (f.left > 0) return <Parts text={t("Didn't get it? You can send another in {n} s.", { n: "{n}" })} of={{ n: <span className="num">{f.left}</span> }} />
+  if (f.left > 0) return <Parts text={t("Resend in {n} s", { n: "{n}" })} of={{ n: <span className="num">{f.left}</span> }} />
   const again = (
     <B cls="pw-link" onClick={() => void f.send(true)}>
-      {t("Send another")}
+      {t("Resend")}
     </B>
   )
-  return <Parts text={spam ? t("Didn't get it? {again}, or look in your spam.", { again: "{again}" }) : t("Didn't get it? {again}", { again: "{again}" })} of={{ again }} />
+  return <Parts text={spam ? t("{again} or check spam", { again: "{again}" }) : t("Didn't get it? {again}", { again: "{again}" })} of={{ again }} />
 }
 /** Under the six digits: why they were refused, or when another code can be sent. */
 export function CodeHint({ f }: { f: Flow }) {
@@ -79,9 +79,9 @@ export function CodeHint({ f }: { f: Flow }) {
       ) : f.busy ? (
         t("Signing in")
       ) : sent === "before" ? (
-        t("One code a minute. The last one still works.")
+        t("Once per minute. Your code still works.")
       ) : sent === "again" ? (
-        t("Another one is on its way. If it isn't there, look in your spam.")
+        t("Code resent. Check spam.")
       ) : (
         <Another f={f} />
       )}

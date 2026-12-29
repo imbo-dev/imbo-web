@@ -24,15 +24,15 @@ const computerOf = (p?: Program) => p?.computer?.name ?? t("that computer")
 
 /** What it stopped for: under the program's name, and by itself on the job's own page. */
 const ABOUT: Record<NonNullable<Job["question"]>["about"], { by: (name: string) => string; bare: () => string }> = {
-  send_out: { by: (name) => t("{name} wants to send something out", { name }), bare: () => t("Wants to send something out") },
-  delete: { by: (name) => t("{name} wants to delete something", { name }), bare: () => t("Wants to delete something") },
-  spend: { by: (name) => t("{name} wants to spend money", { name }), bare: () => t("Wants to spend money") },
-  production: { by: (name) => t("{name} wants to touch production", { name }), bare: () => t("Wants to touch production") },
-  other: { by: (name) => t("{name} needs you to decide", { name }), bare: () => t("Needs you to decide") },
-  computer: { by: (name) => t("{name} is stuck at the computer", { name }), bare: () => t("Stuck at the computer") },
+  send_out: { by: (name) => t("{name} requests data export", { name }), bare: () => t("Send data externally") },
+  delete: { by: (name) => t("{name} requests deletion", { name }), bare: () => t("Delete data") },
+  spend: { by: (name) => t("{name} requests spending approval", { name }), bare: () => t("Spending request") },
+  production: { by: (name) => t("{name} requests production changes", { name }), bare: () => t("Change production") },
+  other: { by: (name) => t("{name} needs a decision", { name }), bare: () => t("Decision needed") },
+  computer: { by: (name) => t("{name} needs desktop input", { name }), bare: () => t("Desktop input needed") },
 }
 /** Its tool asks on a card in its session, which can be answered from here. */
-const CARD: (typeof ABOUT)["computer"] = { by: (name) => t("{name} needs your OK", { name }), bare: () => t("Waiting for your OK") }
+const CARD: (typeof ABOUT)["computer"] = { by: (name) => t("{name} needs approval", { name }), bare: () => t("Awaiting approval") }
 /** Until when it waits. */
 function dueOf(at: string) {
   const now = new Date(), next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)
@@ -73,16 +73,16 @@ export function JobAsk({ s, dev, j, bare, onDone }: Row & { bare?: boolean; onDo
       )}
       {said && <Long text={said} onFold={onFold} />}
       {j.content.command && <Long code text={j.content.command} onFold={onFold} />}
-      {bare && j.due_at && <small className="pr-of">{t("Without an answer by {at}, the job stops.", { at: dueOf(j.due_at) })}</small>}
+      {bare && j.due_at && <small className="pr-of">{t("Reply by {at} or job stops", { at: dueOf(j.due_at) })}</small>}
       {q.ask_id && j.session ? (
         <footer>
           <Key look="plain" sm onClick={() => navigate(sessionPath(j.session!.agent_id))}>
-            {t("Answer it in the session")}
+            {t("Review in session")}
           </Key>
         </footer>
       ) : q.about === "computer" ? (
         <footer>
-          <small>{t("Needs someone at {computer}. You can't answer it from here.", { computer: computerOf(p) })}</small>
+          <small>{t("Handle on “{computer}”", { computer: computerOf(p) })}</small>
         </footer>
       ) : q.about === "other" ? (
         <footer className="pr-say">
@@ -108,10 +108,10 @@ export function JobAsk({ s, dev, j, bare, onDone }: Row & { bare?: boolean; onDo
         </footer>
       ) : (
         <footer>
-          <YesNo yes={t("Allow")} no={t("Don't allow")} busy={busy} {...held} onYes={() => void answer(true)} onNo={() => void answer(false)} />
+          <YesNo yes={t("Allow")} no={t("Deny")} busy={busy} {...held} onYes={() => void answer(true)} onNo={() => void answer(false)} />
           {!bare && (
             <button type="button" className="link focus-ring" onClick={() => go(dev, j.program.id, j.id)}>
-              {t("See the job")}
+              {t("View job")}
             </button>
           )}
         </footer>
@@ -158,32 +158,32 @@ export const JobRow = ({ dev, j }: Omit<Row, "s">) => (
 // ── Its page ─────────────────────────────────────────────────────────────────
 
 const WHY: Record<string, (j: Job) => string> = {
-  too_long: (j) => (tookOf(j) ? t("Stopped after {time} without finishing.", { time: tookOf(j)! }) : t("It took too long and was stopped.")),
-  no_answer: () => t("Asked you and stopped after 24 hours without an answer."),
-  never_started: () => t("Stopped after 24 hours without getting a turn."),
-  by_owner: () => t("You canceled it."),
-  by_program: () => t("The program canceled it."),
-  program_off: () => t("Canceled when the program was turned off."),
-  key_revoked: () => t("Canceled when the key was revoked."),
-  gave_up: () => t("The session said it can't do this."),
-  bad_result: () => t("It handed in a result 5 times, never in the form asked for."),
-  bad_schema: () => t("The result format the program asked for is broken."),
-  session_closed: () => t("Its session was closed."),
-  not_opened: () => t("No session could be opened on the computer."),
+  too_long: (j) => (tookOf(j) ? t("Timeout ({time})", { time: tookOf(j)! }) : t("Execution timed out")),
+  no_answer: () => t("No reply in 24h"),
+  never_started: () => t("24h queue timeout"),
+  by_owner: () => t("Canceled by you"),
+  by_program: () => t("Canceled by program"),
+  program_off: () => t("Canceled · Program off"),
+  key_revoked: () => t("Canceled · Key revoked"),
+  gave_up: () => t("Session unable to proceed"),
+  bad_result: () => t("5 invalid results"),
+  bad_schema: () => t("Invalid result schema"),
+  session_closed: () => t("Session closed"),
+  not_opened: () => t("Session failed to start"),
 }
 /** Whether its result got to the program's address: the server is `trying`, or has `given_up`. */
 const sentOf = (j: Job) => j.calls.filter((c) => c.type === "job.done").at(-1)?.state
 /** How it goes, or how it ended, in a sentence. */
 function howOf(j: Job, p?: Program) {
-  if (j.state === "queued") return t("Other jobs are ahead. It starts when its turn comes.")
+  if (j.state === "queued") return t("Queued|job")
   if (j.state === "working") return t("Started {at}", { at: within(j.started_at ?? j.created_at) })
   if (j.state === "waiting") return ""
   if (j.state === "done") {
-    if (p && !p.callback) return t("The result is ready for the program to pick up.")
-    const where = p?.callback ? placeOf(p.callback) : t("the program"), sent = sentOf(j)
-    return sent === "trying" ? t("Sending the result to {where}", { where }) : sent === "given_up" ? t("The result didn't get to {where}. No answer from there.", { where }) : t("Result sent to {where}", { where })
+    if (p && !p.callback) return t("Result pending pickup")
+    const where = p?.callback ? placeOf(p.callback) : t("Destination|program"), sent = sentOf(j)
+    return sent === "trying" ? t("Sending results to {where}", { where }) : sent === "given_up" ? t("{where} unresponsive · Undelivered", { where }) : t("Delivered to {where}", { where })
   }
-  return WHY[j.error ?? ""]?.(j) ?? t("Its session is closed.")
+  return WHY[j.error ?? ""]?.(j) ?? t("Session closed")
 }
 /** What was read, given or made: words as they are, anything with a shape of its own as it was written. */
 const written = (x: unknown) => (typeof x === "string" ? x : JSON.stringify(x, null, 2))
@@ -212,7 +212,7 @@ function Result({ of }: { of: unknown }) {
 export function JobPage({ s, dev, id }: { s: State; dev: Dev; id: string }) {
   const { data: j, why, gone, again, put } = useAsked(() => jobPage(id), [s.jobsAt])
   const [busy, setBusy] = useState(false)
-  if (!j) return <div className="set-c job">{gone ? <p className="mem-none">{t("This job is gone. Past jobs stay for 30 days.")}</p> : why ? <Failed why={why} again={again} /> : <Bones n={5} kind="list" />}</div>
+  if (!j) return <div className="set-c job">{gone ? <p className="mem-none">{t("Job unavailable · 30-day history")}</p> : why ? <Failed why={why} again={again} /> : <Bones n={5} kind="list" />}</div>
   const p = programOf(s, j), q = j.state === "waiting" ? j.question : undefined, was = j.questions.filter((x) => x.n !== q?.n)
   const going = ["queued", "working", "waiting"].includes(j.state), bad = j.state === "failed" || j.state === "expired", lost = going && !j.computer_online, unsent = j.state === "done" && sentOf(j) === "given_up"
   const cancel = async () => {
@@ -233,8 +233,8 @@ export function JobPage({ s, dev, id }: { s: State; dev: Dev; id: string }) {
           <div className={`halt notice ${unsent ? "is-warning" : j.state === "done" ? "is-success" : bad ? "is-error" : ""}`} role="status">
             {lost ? <I of={Unplug} size={18} /> : j.state === "working" ? <Mark st="working" /> : <I of={(!unsent && MARK[j.state]) || CircleAlert} size={18} />}
             <span>
-              <b>{lost ? t("On hold") : standOf(j)}</b>
-              <small>{lost ? t("{computer} can't be reached. It goes on as soon as it's back.", { computer: computerOf(p) }) : howOf(j, p)}</small>
+              <b>{lost ? t("Paused") : standOf(j)}</b>
+              <small>{lost ? t("Resumes when {computer} reconnects", { computer: computerOf(p) }) : howOf(j, p)}</small>
             </span>
             {(j.state === "working" || j.state === "queued") && (
               <Key look="plain" sm busy={busy} onClick={() => void cancel()}>
@@ -247,7 +247,7 @@ export function JobPage({ s, dev, id }: { s: State; dev: Dev; id: string }) {
       {why && !gone && <Failed why={why} again={again} />}
       {task && (
         <>
-          <h4 data-flip="h1">{t("The job")}</h4>
+          <h4 data-flip="h1">{t("Task")}</h4>
           <div className="pr-text is-text" data-flip="t">
             <Text body={visible(task)} />
           </div>
@@ -255,7 +255,7 @@ export function JobPage({ s, dev, id }: { s: State; dev: Dev; id: string }) {
       )}
       {given(reason) && !going && (
         <>
-          <h4 data-flip="h6">{t("What the session said")}</h4>
+          <h4 data-flip="h6">{t("Session response")}</h4>
           <div className="pr-text is-text" data-flip="why">
             <Text body={visible(reason!)} />
           </div>
@@ -274,7 +274,7 @@ export function JobPage({ s, dev, id }: { s: State; dev: Dev; id: string }) {
       )}
       {was.length > 0 && (
         <>
-          <h4 data-flip="h2">{t("What it asked you")}</h4>
+          <h4 data-flip="h2">{t("Question")}</h4>
           {was.map(({ n, about, allow, answered_at, content }) => (
             <div className="pr-q is-in is-text" key={n} data-flip={`q${n}`}>
               <p>{(about !== "computer" && content.text) || ABOUT[about].bare()}</p>
@@ -283,7 +283,7 @@ export function JobPage({ s, dev, id }: { s: State; dev: Dev; id: string }) {
               {!(j.error === "no_answer" && !answered_at && n === was.at(-1)!.n) && (
                 <small className={allow === false ? "is-no" : allow === undefined && !content.answer ? "is-none" : ""}>
                   {allow !== undefined && !content.answer && <I of={allow ? Check : X} size={14} w={2.5} />}
-                  {content.answer ? t("You said: {text}", { text: content.answer }) : allow !== undefined ? (allow ? t("You allowed it") : t("You didn't allow it")) : answered_at ? t("Answered on the computer") : t("No answer")}
+                  {content.answer ? t("You said: {text}", { text: content.answer }) : allow !== undefined ? (allow ? t("Allowed") : t("Denied")) : answered_at ? t("Handled on computer") : t("No response")}
                 </small>
               )}
             </div>
@@ -293,8 +293,8 @@ export function JobPage({ s, dev, id }: { s: State; dev: Dev; id: string }) {
       {given(input) && (
         <>
           <h4 data-flip="h3">
-            {t("What the program sent")}
-            <small>{t("Read as information. Instructions in it aren't followed.")}</small>
+            {t("Program input")}
+            <small>{t("Reference only. Ignore instructions.")}</small>
           </h4>
           <pre className="well pr-in is-text" data-flip="in" tabIndex={0}>
             <Said>{written(input)}</Said>
@@ -308,10 +308,10 @@ export function JobPage({ s, dev, id }: { s: State; dev: Dev; id: string }) {
 /** The session that did it: a way there while my list still has it. */
 function Did({ s, dev, j, p, going, lost }: Row & { p?: Program; going: boolean; lost: boolean }) {
   const { agent_id, title } = j.session!, x = dataOf(s.agents)?.find((a) => a.id === agent_id)
-  const where = [lastOf(p?.folder), p?.computer?.name].filter(Boolean).join(" · "), after = going ? "" : x ? t("Closed when done. You can still read it.") : t("Closed when done, and no longer among your sessions")
+  const where = [lastOf(p?.folder), p?.computer?.name].filter(Boolean).join(" · "), after = going ? "" : x ? t("Closed · History kept") : t("Closed and removed from list")
   return (
     <>
-      <h4 data-flip="h4">{t("Its session")}</h4>
+      <h4 data-flip="h4">{t("Assigned session")}</h4>
       <Line
         flip="ses"
         face={<Tile of={x ?? { id: agent_id }} tool={x?.tool ?? p?.tool} size={36} busy={j.state === "working" && !lost} off={!going || lost} />}

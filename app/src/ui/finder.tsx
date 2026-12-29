@@ -57,7 +57,7 @@ function useOrder() {
 
 type FinderProps = { parts: Part[]; picked: string[]; onPick: (id: string) => void; chips?: boolean; place: string; none?: string; first?: string; miss?: string }
 /** `chips`: the picked ones stand in the box, too. `none`: there is nothing to pick. `first`: looked for already. `miss`: where the list has room, what else is said when nothing is found. */
-export function Finder({ parts, picked, onPick, chips = true, place, none = t("Everyone you can bring in is already here."), first = "", miss }: FinderProps) {
+export function Finder({ parts, picked, onPick, chips = true, place, none = t("All eligible participants added"), first = "", miss }: FinderProps) {
   const [q, setQ] = useState(first), [at, setAt] = useState<string>(), phone = useDev() === "p", held = useOrder()
   const box = useRef<HTMLDivElement>(null), field = useRef<HTMLInputElement>(null), list = useRef<HTMLDivElement>(null)
   const v = q.trim().toLowerCase(), size = phone ? 32 : 24
@@ -97,7 +97,7 @@ export function Finder({ parts, picked, onPick, chips = true, place, none = t("E
       if (aim) take(aim.id)
     } else if (e.key === "Backspace" && !q && chips && picked.length) onPick(picked.at(-1)!)
   }
-  const missed = <p className="mem-none">{v ? t("Nothing named “{word}”.", { word: q.trim() }) : none}</p>
+  const missed = <p className="mem-none">{v ? t("No results for “{word}”", { word: q.trim() }) : none}</p>
   return (
     <div className="finder" ref={box} onKeyDown={onKey}>
       <label className="well focus-ring is-field">
@@ -119,7 +119,7 @@ export function Finder({ parts, picked, onPick, chips = true, place, none = t("E
         <input ref={field} data-first="" placeholder={chips && picked.length ? t("Add another") : place} aria-label={place} value={q} autoComplete="off" spellCheck={false} onChange={(e) => setQ(e.target.value)} onKeyDown={inBox} />
       </label>
       {cells.length > 1 && (
-        <div className="tabs is-flat is-cells" role="radiogroup" aria-label={t("Which list")} onKeyDown={(e) => ["ArrowLeft", "ArrowRight"].includes(e.key) && onArrows(e)}>
+        <div className="tabs is-flat is-cells" role="radiogroup" aria-label={t("Select section")} onKeyDown={(e) => ["ArrowLeft", "ArrowRight"].includes(e.key) && onArrows(e)}>
           {cells.map((x) => (
             <B key={x.id} role="radio" aria-checked={x === now} aria-label={t("{what}, {n}", { what: x.name, n: x.n })} tabIndex={x === now ? 0 : -1} disabled={!!v && !x.n && x !== now} onClick={() => setAt(x.id)}>
               <span className="tab-n" data-name={x.name}>

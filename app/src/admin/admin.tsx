@@ -38,7 +38,7 @@ const Missing = ({ dev }: Pick<View, "dev">) => {
   const body = (
     <div className="t-box">
       <div className="mem-none is-failed is-mid">
-        <p>{t("This page isn't here.")}</p>
+        <p>{t("Page not found")}</p>
         <Key look="plain" sm onClick={shutSet}>
           {t("Back to my chats")}
         </Key>
@@ -136,7 +136,7 @@ function Console({ u, dev, at }: Omit<View, "s"> & { at: Part }) {
             {body.reports()}
           </section>
           <section key={report ?? "none"} className="chat" aria-label={title}>
-            {page || <None title={t("Pick a report to read it.")} />}
+            {page || <None title={t("Select a report")} />}
           </section>
         </>
       ) : (

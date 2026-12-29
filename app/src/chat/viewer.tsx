@@ -32,7 +32,7 @@ export async function share(f: FileRef) {
   try {
     await navigator.share({ files: [asFile(f, fetchedFile(f) ?? (await fetchFile(f)))] })
   } catch (e) {
-    if ((e as Error).name !== "AbortError") toast(t("Couldn't share it. Save it, then send the file."))
+    if ((e as Error).name !== "AbortError") toast(t("Save before sharing"))
   }
 }
 
@@ -149,10 +149,10 @@ function Slide({ f, far, opened }: { f: FileRef; far: { current: boolean }; open
   const [got, setGot] = useFile(f, !!as && (opened || (as !== "video" && f.size <= PICTURE_SHOWN_BYTES)))
   const blob = got.kind === "here" ? got.blob : undefined
   const url = useObjectUrl(as === "text" ? undefined : blob)
-  const save = <span>{t("Save it and open it in another app.")}</span>
+  const save = <span>{t("Save and open externally")}</span>
   if (!as || broken)
     return (
-      <None f={f} say={tooBig(f) ? t("Couldn't read the picture") : t("Can't show this kind of file")}>
+      <None f={f} say={tooBig(f) ? t("Image unavailable") : t("Preview unavailable")}>
         {save}
       </None>
     )
@@ -176,7 +176,7 @@ function Slide({ f, far, opened }: { f: FileRef; far: { current: boolean }; open
     return (
       <None f={f} say={got.why}>
         <Key look="plain" onClick={() => setGot({ kind: "fetch", share: 0 })}>
-          {t("Try again")}
+          {t("Retry")}
         </Key>
       </None>
     )

@@ -72,7 +72,7 @@ export async function inside(who, more) {
 export const press = (v, name) => v.page.getByRole("button", { name, exact: true }).last()
 export const field = (v, name) => v.page.getByLabel(name, { exact: true }).last()
 export const one = (v, role, name, more) => v.page.getByRole(role, { name, ...more }).last()
-export const rail = (v, name) => v.page.getByRole("navigation", { name: "Go to" }).getByRole("button", { name })
+export const rail = (v, name) => v.page.getByRole("navigation", { name: "Destination" }).getByRole("button", { name })
 export const gone = (x, timeout) => x.first().waitFor({ state: "hidden", timeout })
 /** An open page is told of what others do, and looks by itself every 10 s where it isn't. */
 export const LATE = 15_000
@@ -211,7 +211,7 @@ export async function does(v, name, line) {
 
 export const seekbar = (v) => v.page.getByRole("search")
 export async function seeks(v, words) {
-  await v.key("Search here").click()
+  await v.key("Search conversation").click()
   await seekbar(v).getByRole("textbox").fill(words)
 }
 export const found = (v, count) => until(`"${count}" beside what is looked for`, async () => (await seekbar(v).getByRole("status").innerText()) === count)
@@ -281,7 +281,7 @@ export const opens = async (v, now) => {
 }
 export const done = (v) => press(v, "Done").click()
 export const share = (who, other, to) => api(who, "PUT", `/v1/contacts/${idOf(other)}/share`, typeof to === "string" ? { share: to } : to)
-export const NONE = "None. They can only message your inbox.", ALL = "All sessions, new ones too", NOTHING = "Nothing yet. Messages go to their inbox."
+export const NONE = "Inbox only", ALL = "All current and future sessions", NOTHING = "No sessions · Inbox delivery"
 export const ffmpeg = (name, ...how) => {
   const to = path.join(tmp, name)
   execFileSync("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", ...how, to])
