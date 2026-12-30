@@ -4,6 +4,10 @@ import { t, type Key } from "@/i18n"
 // that Imbo itself says, in the order they are tried; the app and the desktop app have the same ones.
 const SAID = [
   "The computer didn't answer.",
+  "The tool didn't answer.",
+  "It takes a newer version of the tool.",
+  "The model can't be changed from here.",
+  "It lists no models.",
   "It didn't come online within 30 seconds.",
   "No record of this session on that computer.",
   "Its folder {path} is gone.",

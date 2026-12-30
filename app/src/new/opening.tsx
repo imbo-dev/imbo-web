@@ -3,6 +3,7 @@ import { CircleAlert, Laptop } from "lucide-react"
 import { Typing } from "@/chat/foot"
 import { cancelOpening, dataOf, dropOpening, type Opening, type State } from "@/data/store"
 import { t } from "@/i18n"
+import { toolName } from "@/lib/format"
 import { navigate } from "@/lib/router"
 import { whyOf } from "@/lib/why"
 import { Fold, Key, Oops, useTry } from "@/ui/bits"
@@ -11,9 +12,10 @@ import type { Dev } from "@/ui/state"
 import { openAgain } from "./session"
 
 /** Why it didn't open, by the reasons a computer gives. */
-const WHY: Record<string, () => string> = {
+const WHY: Record<string, (o: Opening) => string> = {
   off: () => t("Remote starts disabled"),
   tool: () => t("Tool not installed"),
+  model: (o) => t("{tool} no longer offers the selected model", { tool: toolName(o.tool) }),
   folder: () => t("Folder unavailable"),
   denied: () => t("Denied on computer"),
   unanswered: () => t("1-hour approval timeout"),
@@ -52,7 +54,7 @@ export function OpeningFoot({ s, o }: { s: State; o: Opening; dev: Dev }) {
       <span>
         <b>{t("Couldn’t start")}</b>
         <span className="halt-w">
-          {WHY[reason]?.()}
+          {WHY[reason]?.(o) ?? t("Computer error")}
           {detail && (
             <button type="button" className="link focus-ring" aria-expanded={more} onClick={() => setMore(!more)}>
               {more ? t("Hide details") : t("Details")}

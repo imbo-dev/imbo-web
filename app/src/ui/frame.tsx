@@ -16,7 +16,7 @@ addEventListener(
   "pointerdown",
   (e) => {
     const at = e.target as Element
-    shut = !!getUi().menu && !at.closest?.(".menu, .has-menu, [aria-expanded='true']")
+    shut = !!getUi().menu && !at.closest?.(".menu, .has-menu, .catch, [aria-expanded='true']")
     if (!shut) return
     e.stopPropagation()
     closeMenu()
@@ -128,8 +128,8 @@ export function useTrap(ref: RefObject<HTMLElement | null>, first = true) {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Tab" || traps.at(-1) !== el) return
       const all = [...el.querySelectorAll<HTMLElement>(STOPS)].filter((x) => x.getClientRects().length && !x.closest("[inert]"))
-      const end = e.shiftKey ? all[0] : all.at(-1)
-      if (document.activeElement !== end && el.contains(document.activeElement)) return
+      const end = e.shiftKey ? all[0] : all.at(-1), at = document.activeElement
+      if (at !== end && at !== el && el.contains(at)) return
       e.preventDefault()
       ;(e.shiftKey ? all.at(-1) : all[0])?.focus()
     }

@@ -22,7 +22,7 @@ function refused(r: Response, json: unknown) {
   const p = c.problem.safeParse(json)
   const retry = Number(r.headers.get("retry-after")) || undefined
   // Answered, but by what stands in front of the server: the connection is fine.
-  return new ApiError(r.status, p.success ? p.data.type : "unknown", (p.success && worded(p.data.type, p.data.detail ?? p.data.title)) || t("Server unavailable. Retry later."), retry, p.data?.reason, p.data?.attempts_left, p.data?.sessions)
+  return new ApiError(r.status, p.success ? p.data.type : "unknown", (p.success && worded(p.data.type, p.data.detail ?? p.data.title)) || t("Server unavailable. Retry later."), retry, p.data?.reason, p.data?.attempts_left, p.data?.sessions, p.data?.detail)
 }
 /** `timeout`: it was on its way for `ANSWER_MS`, and the server may have done what it says. */
 const lost = (e?: unknown) => new ApiError(0, e instanceof DOMException && e.name === "TimeoutError" ? "timeout" : "network", noAnswer())
@@ -158,7 +158,10 @@ export const online = {
   renameAgent: async (id, title) => (await call(c.agentRenamed, "PUT", `/v1/agents/${encodeURIComponent(id)}/title`, { title })).agent,
   setAgentAvatar: async (id, avatar) => (await call(c.agentRenamed, "PUT", `/v1/agents/${encodeURIComponent(id)}/avatar`, { avatar })).agent,
   endAgent: (id) => call(c.ending, "POST", `/v1/agents/${encodeURIComponent(id)}/end`),
+  models: (id) => get(c.modelOffers, `/v1/agents/${encodeURIComponent(id)}/models`),
+  setModel: (id, pick) => call(c.modelAnswer, "POST", `/v1/agents/${encodeURIComponent(id)}/model`, pick),
   folders: (device, at) => call(c.folders, "POST", `/v1/devices/${encodeURIComponent(device)}/folders`, at),
+  modelsOn: (device, at) => call(c.modelOffers, "POST", `/v1/devices/${encodeURIComponent(device)}/models`, at),
   openSession: async (device, s) => (await call(c.spawnOne, "POST", `/v1/devices/${encodeURIComponent(device)}/sessions`, s)).spawn,
   spawn: async (id) => (await get(c.spawnOne, `/v1/spawns/${encodeURIComponent(id)}`)).spawn,
   cancelSpawn: async (id) => (await call(c.spawnOne, "DELETE", `/v1/spawns/${encodeURIComponent(id)}`)).spawn,
@@ -213,7 +216,7 @@ export const online = {
   markConversationRead: async (id, up_to) => (await call(c.marked, "POST", `/v1/conversations/${id}/read`, { up_to })).marked,
   setConversationPrefs: (id, change) => call(c.conversationPrefs, "POST", `/v1/conversations/${id}/prefs`, change),
   searchConversation: (id, q) => get(c.messagesPage, `/v1/conversations/${id}/search?q=${encodeURIComponent(q)}`),
-  events: (changed, activity) => {
+  events: (changed, activity, ran) => {
     // Same host as every other call: through the dev server's proxy, or api.imbo.dev, which gets the session cookie too.
     const url = `${API ? API.replace(/^http/, "ws") : `${location.protocol === "https:" ? "wss" : "ws"}://${location.host}`}/v1/events?api=2`
     const waits = [1, 2, 5, 10, 30]
@@ -238,7 +241,9 @@ export const online = {
         const p = c.changed.safeParse(frame)
         if (p.success) return changed(p.data)
         const a = c.activity.safeParse(frame)
-        if (a.success) activity(a.data)
+        if (a.success) return activity(a.data)
+        const r = c.ran.safeParse(frame)
+        if (r.success) ran(r.data)
       }
       // Also when it couldn't connect at all.
       ws.onclose = (e) => {

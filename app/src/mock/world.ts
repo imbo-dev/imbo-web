@@ -1,4 +1,5 @@
 import type { AgentRef, Ask, Change, Contact, Conversation, FileRef, Group, GroupLink, HeldSession, Job, Member, Message, MyAgent, Program, Request, Someone, TopicCard } from "@/data/contract"
+import { modelFor } from "./models"
 
 // Made-up people, sessions and chats: those of the prototype (prototype/parts/0-data.js, 1-threads.js), as the server
 // would tell them. The page's clock is taken as 14:08 of today.
@@ -257,6 +258,7 @@ export function build() {
       unread,
       wakeable: state === "off" && tool === "claude",
       project: { key: `${device}:${path}`, name },
+      model: state === "off" ? undefined : modelFor(TOOL[tool], id),
       state: state === "busy" ? ("busy" as const) : state === "stuck" ? ("stuck" as const) : undefined,
       doing: state === "busy" ? DOING[id] : undefined,
       stuck_on: state === "stuck" ? ("login" as const) : undefined,
@@ -380,6 +382,10 @@ export function build() {
     net: "up" as "up" | "down" | "hangs" | "busy",
     /** My sessions and what was said to them are still on their way. */
     slow: false,
+    /** Which models there are never comes, or its computer doesn't answer. */
+    offers: "up" as "up" | "hangs" | "silent",
+    /** Another model that is picked: no answer comes, or its tool hasn't got it any more. */
+    changes: "up" as "up" | "hangs" | "gone",
     /** Computers that can't be reached. */
     lost: [] as string[],
     /** Computers whose Imbo is from before channels. */

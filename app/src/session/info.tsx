@@ -4,6 +4,7 @@ import type { Conversation, MyAgent } from "@/data/contract"
 import { conversationTitle, cutOff, dataOf, nowOf, retryChannels, type State } from "@/data/store"
 import { t } from "@/i18n"
 import { ago, toolName } from "@/lib/format"
+import { runsOn } from "@/lib/model"
 import { navigate, setPath, talkPath } from "@/lib/router"
 import { doingOf, waitLine } from "@/lib/session-line"
 import { Bones, CopyKey, Failed, Fold, Ghost, Key } from "@/ui/bits"
@@ -13,6 +14,7 @@ import { I } from "@/ui/icons"
 import type { View } from "@/ui/props"
 import { getUi, openSheet, setUi } from "@/ui/state"
 import { Ending } from "./end"
+import { ModelKey } from "./model"
 
 /** What it is doing, or waits for. */
 function nowLine(s: State, x: MyAgent) {
@@ -105,6 +107,14 @@ export function Info({ s, u, x }: View & { x: MyAgent }): ReactNode {
           <dd>{nowLine(s, x)}</dd>
           <dt>{t("Tool")}</dt>
           <dd>{toolName(x.tool)}</dd>
+          {runsOn(s, x) && (
+            <>
+              <dt>{t("Model")}</dt>
+              <dd>
+                <ModelKey x={x} name="model-info" cls="md-v" />
+              </dd>
+            </>
+          )}
           {on && (
             <>
               <dt>{t("Computer")}</dt>

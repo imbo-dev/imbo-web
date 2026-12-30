@@ -1,8 +1,9 @@
 import { useSyncExternalStore } from "react"
 import { kindOf } from "@/lib/file-kind"
+import { picking, type ModelChoice } from "@/lib/model"
 import { partOf } from "@/lib/part"
 import { videoCover } from "@/lib/picture"
-import type { Accepted, Account, AccountRef, Activity, AgentRef, Ask, Block, Change, Channels, Contact, ContactShare, Conversation, ConversationPrefs, Device, FileRef, Group, GroupHit, InReplyTo, Member, Message, MyAgent, Program, Receipt, ReportReason, Request, SentRequest, ShareLevel, Spawn, Uploaded, TopicDraft } from "./contract"
+import type { Accepted, Account, AccountRef, Activity, AgentRef, Ask, Block, Change, Channels, Contact, ContactShare, Conversation, ConversationPrefs, Device, FileRef, Group, GroupHit, InReplyTo, Member, Message, Model, ModelPick, MyAgent, Program, Ran, Receipt, ReportReason, Request, SentRequest, ShareLevel, Spawn, Uploaded, TopicDraft } from "./contract"
 import { ApiError, messageOf, noAnswer, type DataLayer, type Named, type Page, type Picked, type Start } from "./layer"
 import { onHeard, online } from "./online"
 import { t } from "@/i18n"
@@ -51,8 +52,8 @@ export type Outgoing = {
 }
 /** A file for the next message in a thread: uploading, uploaded (`file`), or not uploaded (`error`, said for people). */
 export type Attachment = { key: string; blob: File; name: string; size: number; file?: FileRef; error?: string }
-/** A session being opened on a computer. `spawn` is missing until the server took it; `id` is then the session's own. */
-export type Opening = Start & { device: string; at: string; spawn?: Spawn; error?: ApiError; attached: FileRef[] }
+/** A session being opened on a computer. `spawn` is missing until the server took it; `id` is then the session's own. `model`: the one picked for it. */
+export type Opening = Omit<Start, keyof ModelPick> & { model?: ModelChoice; device: string; at: string; spawn?: Spawn; error?: ApiError; attached: FileRef[] }
 
 export type State = {
   /** undefined until /v1/me answers, null when signed out. */
@@ -93,6 +94,8 @@ export type State = {
   blocks: Load<Block[]>
   /** The sessions being opened from here, and those that didn't open, with what was said to them first. */
   openings: Opening[]
+  /** Per session, the model picked for it that it hasn't answered yet. */
+  picks: Partial<Record<string, ModelChoice>>
   /** Contact requests, group invitations and requests to join my groups waiting for me (API-009 `include=join`). */
   requests: Request[]
   /** Contact requests I sent that are still waiting (API-009 `direction=out`). */
@@ -149,6 +152,7 @@ const fresh = (account: Account | null | undefined, isNew = false): State => ({
   jobsAt: 0,
   blocks: LOADING,
   openings: [],
+  picks: {},
   requests: [],
   sentRequests: [],
   joinRequests: [],
@@ -398,8 +402,11 @@ export const retry = (key: ListKey) => load(key)
 
 /** What each session is doing by the live connection's last word, and which list of them was the newest asked for then. */
 const doings = new Map<string, { n: number; now: Pick<MyAgent, "state" | "doing" | "stuck_on" | "state_at"> }>()
-/** The `n`th list of my sessions, with what they do by what was told since it was asked for. */
-const asTold = (mine: MyAgent[], n: number) => mine.map((a) => ((doings.get(a.id)?.n ?? -1) >= n ? { ...a, ...doings.get(a.id)!.now } : a))
+/** The same for what each runs on, by that or by its answer to a pick. */
+const models = new Map<string, { n: number; now: Pick<MyAgent, "model"> }>()
+/** The `n`th list of my sessions, with what they do and run on by what was told since it was asked for. */
+const asTold = (mine: MyAgent[], n: number) =>
+  mine.map((a) => [doings, models].reduce((a, told) => ((told.get(a.id)?.n ?? -1) >= n ? { ...a, ...told.get(a.id)!.now } : a), a))
 /** What is known of my sessions and not shown yet, in the order it came; `n`: the load it is shown along with. */
 let later: { n: number; change: (mine: MyAgent[]) => MyAgent[] }[] = []
 const stuck = (mine: MyAgent[]) => mine.flatMap((a) => (a.online && a.state === "stuck" ? a.id : [])).join()
@@ -1636,6 +1643,14 @@ function doing({ agent_id, state: its, doing, stuck_on, state_at }: Activity) {
   doings.set(agent_id, { n: seq.agents ?? 0, now })
   if (dataOf(state.agents)?.some((a) => a.id === agent_id)) showAgents((mine) => mine.map((a) => (a.id === agent_id ? { ...a, ...now } : a)))
 }
+/** What a session runs on now, as told. */
+function ran({ agent_id, model }: Ran) {
+  models.set(agent_id, { n: seq.agents ?? 0, now: { model } })
+  const change = (mine: MyAgent[]) => mine.map((a) => (a.id === agent_id ? { ...a, model } : a)), mine = dataOf(state.agents)
+  // It counts for nothing that waits, so it is shown at once; what is held back may be from before it.
+  if (later.length) later.push({ n: later.at(-1)!.n, change })
+  if (mine) set({ agents: ready(change(mine)) })
+}
 
 // The server says what changed as it happens; the polls below stay as a fallback.
 let live: (() => void) | undefined
@@ -1643,7 +1658,7 @@ let live: (() => void) | undefined
 let begun: Promise<unknown> = Promise.resolve()
 function connect() {
   // All of it is asked for again when the first answers are here: asked twice at once, the first would count for nothing.
-  if (!live && state.account) live = api.events((change) => (change.area === "all" ? void begun.then(() => changed(change)) : changed(change)), doing)
+  if (!live && state.account) live = api.events((change) => (change.area === "all" ? void begun.then(() => changed(change)) : changed(change)), doing, ran)
 }
 function disconnect() {
   live?.()
@@ -2077,19 +2092,44 @@ export async function endSession(id: string) {
   if (r) load("agents", true)
   return r
 }
+/** The models a session can go on with, asked for anew each time. Throws ApiError. */
+export async function modelsOf(id: string) {
+  const was = models.get(id), r = await said(() => api.models(id))
+  if (r?.now && models.get(id) === was) ran({ agent_id: id, model: r.now })
+  return r?.models
+}
+/**
+ * Has a session go on with another model, or think harder or less; what it is to run on by then shows at once. Gives how it
+ * went, a refusal as well: nothing when something else was picked since, or signed out.
+ */
+export const pickModel = picking(
+  async (id, ask) => {
+    try {
+      return await api.setModel(id, ask)
+    } catch (e) {
+      if (!expired(e)) return { done: false, later: false, reason: asApiError(e).reason, detail: messageOf(e) }
+    }
+  },
+  (id, pick, now?: Model) => {
+    if (now) ran({ agent_id: id, model: now })
+    set({ picks: { ...state.picks, [id]: pick } })
+  },
+)
 
 // ── Opening sessions ─────────────────────────────────────────────────────────
 
 /** The folders on a computer of mine. Throws ApiError. */
 export const foldersOn = (device: string, at: { path?: string; find?: string }) => said(() => api.folders(device, at))
+/** The models a session can be opened with there. Throws ApiError. */
+export const modelsOn = async (device: string, at: Pick<Start, "tool" | "folder" | "project">) => (await said(() => api.modelsOn(device, at)))?.models
 const putOpening = (cid: string, patch: Partial<Opening>) => set({ openings: state.openings.map((o) => (o.client_msg_id === cid ? { ...o, ...patch } : o)) })
 /**
  * Opens a session on a computer with the first thing said to it. The page follows it by `spawn`; one that doesn't open
  * stays in `openings` with what was said, which is nowhere else. Throws ApiError when the server didn't take it.
  */
-export async function openSession(device: string, s: Omit<Start, "client_msg_id" | "files">, attached: FileRef[]) {
+export async function openSession(device: string, s: Pick<Opening, "tool" | "folder" | "project" | "body" | "model">, attached: FileRef[]) {
   const o: Opening = { ...s, files: attached.map((f) => f.id), attached, client_msg_id: crypto.randomUUID(), device, at: new Date().toISOString() }
-  const spawn = await said(() => api.openSession(device, { tool: o.tool, folder: o.folder, project: o.project, body: o.body, files: o.files, client_msg_id: o.client_msg_id }))
+  const spawn = await said(() => api.openSession(device, { tool: o.tool, folder: o.folder, project: o.project, body: o.body, files: o.files, client_msg_id: o.client_msg_id, ...o.model?.ask }))
   if (!spawn) return
   set({ openings: [...state.openings.filter((x) => x.spawn?.state !== "started"), { ...o, spawn }] })
   follow(spawn.id)

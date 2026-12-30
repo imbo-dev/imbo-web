@@ -1,8 +1,10 @@
-import type { AccountRef, Activity, AgentRef, Change, Channels, Conversation, FileRef, Folder, Forward, Group, Job, Member, Message, MyAgent, Receipt, Spawn, TopicDraft } from "@/data/contract"
+import type { AccountRef, Activity, AgentRef, Change, Channels, Conversation, FileRef, Folder, Forward, Group, Job, Member, Message, ModelOffers, MyAgent, Ran, Receipt, Spawn, TopicDraft } from "@/data/contract"
 import { ApiError, type DataLayer, type Named } from "@/data/layer"
 import { hear } from "@/data/online"
+import { effortOn } from "@/lib/model"
 import { admin } from "./admin"
 import { chart } from "./chart"
+import { modelFor, OFFERS, runs } from "./models"
 import { enter } from "./scenes"
 import { build, DEVICES, DIRS, file, ME, PEOPLE, PLACES, ref, TEXTS, type World } from "./world"
 
@@ -25,7 +27,7 @@ async function answer<T>(make: () => T | Promise<T>, ms?: number): Promise<T> {
   return structuredClone(await make())
 }
 
-let told: ((c: Change) => void) | undefined, acting: ((a: Activity) => void) | undefined
+let told: ((c: Change) => void) | undefined, acting: ((a: Activity) => void) | undefined, ran: ((r: Ran) => void) | undefined
 const tell = (area: Change["area"], conversation?: number, group?: number) => setTimeout(() => told?.({ area, conversation, group }), 30)
 /** Whether a channel of a group, or the one a topic is in, is for me. */
 const isFor = (c: Conversation): boolean => {
@@ -90,6 +92,15 @@ const quoted = (id?: number, text?: string): Message["quote"] => {
 }
 /** Those that never come while `slow`. */
 const slowly = <T,>(make: () => T) => (w.slow ? new Promise<T>(() => {}) : answer(make))
+const never = <T,>() => new Promise<T>(() => {})
+/** What a computer has to pick from. */
+const offered = (make: () => ModelOffers) =>
+  w.offers === "hangs"
+    ? never<ModelOffers>()
+    : answer(() => {
+        if (w.offers === "silent") throw new ApiError(503, "/errors/unavailable", "The computer didn't answer.", undefined, "silent")
+        return make()
+      }, 260)
 /** What the server answers a client: a conversation with who is in it. */
 const whole = (c: Conversation) => c
 const inGroup = (id: number): Channels => {
@@ -174,7 +185,7 @@ export const mock: DataLayer = {
     }),
   mailDownloadLink: () => answer(() => undefined, 400),
   renameMe: (name) => answer(() => Object.assign(w.account, { name })),
-  devices: () => answer(() => DEVICES.filter(() => !w.bare).map((d) => ({ id: d.id, name: d.name, platform: d.platform, os: d.os, created_at: "2026-10-02T02:00:00Z", last_seen_at: now(), online: !w.lost.includes(d.id), tools: [{ tool: "claude-code", connected: true }, { tool: "codex", connected: true }, { tool: "opencode", connected: d.id !== "box" }, { tool: "cursor", connected: d.id === "mbp" }], spawn: d.spawns && !w.lost.includes(d.id) ? [{ tool: "claude-code", name: "Claude Code" }, { tool: "codex", name: "Codex" }, { tool: "opencode", name: "opencode" }, { tool: "antigravity", name: "Antigravity CLI" }] : undefined }))),
+  devices: () => answer(() => DEVICES.filter(() => !w.bare).map((d) => ({ id: d.id, name: d.name, platform: d.platform, os: d.os, created_at: "2026-10-02T02:00:00Z", last_seen_at: now(), online: !w.lost.includes(d.id), tools: [{ tool: "claude-code", connected: true }, { tool: "codex", connected: true }, { tool: "opencode", connected: d.id !== "box" }, { tool: "cursor", connected: d.id === "mbp" }], spawn: d.spawns && !w.lost.includes(d.id) ? [{ tool: "claude-code", name: "Claude Code", models: true }, { tool: "codex", name: "Codex", models: true }, { tool: "opencode", name: "opencode", models: true }, { tool: "antigravity", name: "Antigravity CLI" }] : undefined }))),
   revokeDevice: () => answer(() => tell("devices") && undefined),
   requestEmailChange: () => answer(() => ({ retry_after_s: 60 }), 400),
   changeEmail: (email) => answer(() => Object.assign(w.account, { email }), 400),
@@ -269,6 +280,18 @@ export const mock: DataLayer = {
   renameAgent: (id, title) => answer(() => Object.assign(mine(id), { title: title || mine(id).title })),
   setAgentAvatar: (id, avatar) => answer(() => Object.assign(mine(id), { avatar })),
   endAgent: (id) => answer(() => (Object.assign(mine(id), { online: false, state: undefined, wakeable: true, last_online_at: now() }), tell("agents"), { ended: true }), 500),
+  models: (id) => offered(() => ({ models: OFFERS[mine(id).tool], now: mine(id).model })),
+  setModel: (id, { model, effort }) =>
+    w.changes === "hangs"
+      ? never()
+      : answer(() => {
+          const a = mine(id), m = OFFERS[a.tool].find((m) => m.id === (model ?? a.model?.id))
+          if (!m || w.changes === "gone") return { done: false, later: false, reason: "gone", now: a.model }
+          a.model = runs(a.tool, [m.id, effort ?? effortOn(m, a.model?.effort)])
+          ran?.({ agent_id: id, model: a.model })
+          return { done: true, later: a.state === "busy", now: a.model }
+        }, 700),
+  modelsOn: (_, { tool }) => offered(() => ({ models: OFFERS[tool] })),
   folders: (device, { path, find }) =>
     answer(() => {
       const tree = DIRS[device], used = PLACES.filter((p) => p.device === device), last = (p: string) => p.split("/").at(-1)!
@@ -285,7 +308,7 @@ export const mock: DataLayer = {
       spawns.set(id, it)
       setTimeout(() => {
         if (it.state === "failed") return
-        const a: MyAgent = { id, short_id: "nw3k", title: s.body.slice(0, 16), tool: s.tool, avatar: "a033", session_id: id, online: true, device_id: device, device_name: DEVICES.find((d) => d.id === device)!.name, unread: 0, wakeable: false, project: place && { key: place.key, name: place.name }, state: "busy", state_at: now(), last_message_at: now() }
+        const a: MyAgent = { id, short_id: "nw3k", title: s.body.slice(0, 16), tool: s.tool, avatar: "a033", session_id: id, online: true, device_id: device, device_name: DEVICES.find((d) => d.id === device)!.name, unread: 0, wakeable: false, project: place && { key: place.key, name: place.name }, model: s.model ? runs(s.tool, [s.model, s.effort ?? OFFERS[s.tool].find((m) => m.id === s.model)?.effort]) : modelFor(s.tool), state: "busy", state_at: now(), last_message_at: now() }
         w.agents.push(a)
         const m = say(s.client_msg_id, { body: s.body, files: filesOf(s.files), conversation: { kind: "direct", id: 130, peer: { id: ME.id, name: ME.name } }, to: w.slim(a), state: "delivered", receipts: { read: 1, total: 1 } })
         a.last = m
@@ -412,7 +435,7 @@ export const mock: DataLayer = {
   markConversationRead: (id) => answer(() => { const c = chat(id); Object.assign(c, { unread: 0, at: 0, marked_unread: false, read_up_to: c.last?.id ?? 0 }); if (c.group) tell("groups"); return 1 }),
   setConversationPrefs: (id, change) => answer(() => { const c = Object.assign(chat(id), change); return { pinned: !!c.pinned, marked_unread: !!c.marked_unread, notify: c.notify } }),
   searchConversation: (id, q) => answer(() => ({ messages: w.messages.filter((m) => m.conversation.id === id && m.body.toLowerCase().includes(q.toLowerCase())).reverse(), has_more: false }), 150),
-  events: (changed, activity) => ((told = changed), (acting = activity), () => void (told = acting = undefined)),
+  events: (changed, activity, model) => ((told = changed), (acting = activity), (ran = model), () => void (told = acting = ran = undefined)),
   requests: () => answer(() => w.requests),
   sentRequests: () => answer(() => w.sent),
   accept: (id) => answer(() => { const r = w.requests.find((x) => x.id === id)!; w.requests = w.requests.filter((x) => x.id !== id); if (r.kind === "contact") w.contacts.push({ ...r.from, sessions: [], active: true, blocked: false }); return { contact: r.from } }, 200),

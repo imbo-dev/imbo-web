@@ -40,6 +40,8 @@ const FINE = [
   /\tbutton\.down\.is-pop\t蓝圈盖住/,
   // All there is to write in where one looks for something: what is open says where the keys go.
   /^tab\tinput\tinput\tno ring/,
+  // The models, while they are on their way or can't be picked: there is nothing to go to in there, and no dialog has a ring.
+  /^tab\tdiv\.md\tdiv\.md\tno ring/,
   // Half under what is written in: the key that comes to it brings it up first, which "tabs" looks at.
   /\tdiv\.well\.is-field\t蓝圈盖住 下/,
   // Half out at the top of the faces, right under where one looks for them: the same.
@@ -113,7 +115,8 @@ async function lanes(dev, lang, todo, each, calm = false) {
 async function opens(v, scene, lang) {
   await v.go(`/?scene=${scene}&lang=${lang}`)
   await v.page.locator(".wide, .phone").first().waitFor()
-  await v.page.waitForTimeout(600)
+  // The form for a new session stands before its models are pressed open.
+  await v.page.waitForTimeout(/new-model/.test(scene) ? 1800 : 600)
   // What is looked for in a chat is gone to once it is found.
   if (!(await v.page.locator(".seekbar").count())) return
   await v.page.waitForFunction(() => document.querySelector(".seekbar [role=status]").textContent)

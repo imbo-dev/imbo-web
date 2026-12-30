@@ -11,10 +11,12 @@ import { Viewer } from "@/chat/viewer"
 import type { Group } from "@/data/contract"
 import { callsOf, chatsShown, cutOff, dataOf, folderOf, groupOf, iRun, newsOf, nowOf, pendingTotal, questionsTotal, refreshList, retry, retryChannels, stayOf, waitingTotal, type State } from "@/data/store"
 import { t } from "@/i18n"
+import { runsOn } from "@/lib/model"
 import { goUp, groupPath, groupSetPath, navigate, parentOf, placeOf, type Place } from "@/lib/router"
 import { AddContact } from "@/people/add"
 import { ContactRows } from "@/people/contacts"
 import { PersonPage } from "@/people/person"
+import { ModelLine } from "@/session/model"
 import { B, BarBones, Bones, cut, Edges, Failed, Ghost, layer, Offline, Slot, Stay, Swap, TabBones, useStay } from "@/ui/bits"
 import { TalkFace, Tile } from "@/ui/faces"
 import { BottomSheet } from "@/ui/frame"
@@ -250,7 +252,7 @@ const lostPage = (x: ReactNode) => (
 const more = ({ c, x }: Subject) => (x ? openSheet({ name: "session-menu", agent: x.id }) : c?.kind === "direct" ? navigate(`${location.pathname}/who`) : c && openSheet({ name: "channel-menu", id: c.id }))
 
 function ChatPage({ s, u, dev, sub }: View & { sub: Subject }) {
-  const { c, x, kind, key } = sub, topic = kind === "t", keyed = topic && (c?.state === "open" || mayWrap(s, sub))
+  const { c, x, kind, key } = sub, topic = kind === "t", keyed = topic && (c?.state === "open" || mayWrap(s, sub)), model = x && runsOn(s, x)
   return (
     <section className="page" aria-label={sub.name}>
       <header className="ph is-chat">
@@ -272,7 +274,13 @@ function ChatPage({ s, u, dev, sub }: View & { sub: Subject }) {
               {sub.name}
             </Locked>
           </b>
-          {c && kind !== "s" ? <Whom s={s} u={u} sub={sub} dev={dev} /> : <small>{[x?.project?.name ?? (sub.opening && folderOf(s, sub.opening)), x?.device_name].filter(Boolean).join(" · ") || sub.sub}</small>}
+          {c && kind !== "s" ? (
+            <Whom s={s} u={u} sub={sub} dev={dev} />
+          ) : model ? (
+            <ModelLine x={x} now={model} />
+          ) : (
+            <small>{[x?.project?.name ?? (sub.opening && folderOf(s, sub.opening)), x?.device_name].filter(Boolean).join(" · ") || sub.sub}</small>
+          )}
         </span>
         {keyed ? (
           <WrapKey s={s} u={u} dev={dev} sub={sub} />

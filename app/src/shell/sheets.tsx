@@ -1,4 +1,4 @@
-import type { ComponentType, ReactNode } from "react"
+import { useState, type ComponentType, type ReactNode } from "react"
 import { SendTo } from "@/chat/composer"
 import { MessageSheet, PartForm } from "@/chat/held"
 import { isHere, subjectOf } from "@/chat/subject"
@@ -13,6 +13,7 @@ import { ImageForm } from "@/forward/image"
 import { RecordView } from "@/forward/record"
 import { whence } from "@/forward/said"
 import { t } from "@/i18n"
+import { runsOn } from "@/lib/model"
 import { Plus } from "@/new/plus"
 import { SessionForm } from "@/new/session"
 import { TempForm } from "@/new/temp"
@@ -20,6 +21,7 @@ import { ReportForm } from "@/people/report"
 import { ShareForm } from "@/people/share"
 import { FaceForm } from "@/session/face"
 import { SessionMenu } from "@/session/menu"
+import { SessionModel } from "@/session/model"
 import { RenameForm } from "@/session/rename"
 import { DeleteForm } from "@/settings/delete"
 import { EmailForm } from "@/settings/email"
@@ -79,6 +81,19 @@ export const SHEETS: { [N in Name]: Form<N> } = {
   part: { title: () => t("Select text"), Body: PartForm },
   "channel-menu": { title: (x) => named(x, x.sheet.id), head: (x) => locked(x, x.sheet.id), Body: ({ sheet, ...x }) => <ChannelMenu {...x} id={sheet.id} /> },
   "session-menu": { title: (x) => titleOf(x, x.sheet.agent), Body: ({ sheet, ...x }) => <SessionMenu {...x} id={sheet.agent} /> },
+  model: {
+    title: () => t("Model"),
+    Body: ({ s, dev, sheet }) => {
+      const found = dataOf(s.agents)?.find((a) => a.id === sheet.agent), [x, setX] = useState(found)
+      // Closed meanwhile, it stays as it was last seen, and what is picked says why it can't be.
+      if (found && found !== x && runsOn(s, found)) setX(found)
+      return x ? (
+        <div className="md is-sheet">
+          <SessionModel x={x} dev={dev} />
+        </div>
+      ) : null
+    },
+  },
   hears: { title: (x) => named(x, x.sheet.id), head: (x) => locked(x, x.sheet.id), Body: Hears },
   mate: { title: (x) => titleOf(x, x.sheet.session), Body: Mate },
   "send-to": {

@@ -226,6 +226,16 @@ const doing = z.object({
 })
 export const project = z.object({ key: z.string(), name: z.string() })
 /**
+ * What a session runs on: the model by its tool's own `id` and by the `name` people know, and how hard it thinks (`effort`),
+ * in the tool's own word. `fixed`: why it can't be changed from here, `reopen`, `update` or `by_hand`. With neither an ID nor
+ * a name it isn't known.
+ */
+export const model = z
+  .object({ id: z.string(), name: z.string(), effort: z.string(), fixed: z.string() })
+  .partial()
+  .nullable()
+  .transform((m) => (m && (m.name ?? m.id) !== undefined ? m : undefined))
+/**
  * API-014 listMyAgents: my sessions, online or seen in the last 7 days. The terminal inbox is not one of them.
  * `unread`: what this session sent my terminal inbox that nobody has read yet; older servers leave it out.
  * `title` is the name I gave it, else `tool_title`, the tool's own title (ADR-045); servers before renaming leave that out.
@@ -233,7 +243,7 @@ export const project = z.object({ key: z.string(), name: z.string() })
  * latest try at that, only while it's still offline, with `detail` (one English sentence) when it failed. Servers before
  * 0.2.14 leave both out. `last_message_at`: its latest message either way in the last 7 days; left out without one.
  * `last`: its newest message with me or another session of mine. `project`: the folder it was opened in. `job`: the piece
- * of a program's work it was opened for.
+ * of a program's work it was opened for. `model`: left out by a tool that doesn't say, and while it's closed.
  */
 export const myAgent = agentRef.extend({
   tool_title: z.string().optional(),
@@ -248,11 +258,14 @@ export const myAgent = agentRef.extend({
   wake: z.object({ state: z.enum(["waking", "failed"]), detail: z.string().optional(), at: time }).nullish(),
   project: project.optional(),
   job: z.object({ id: z.string(), program: z.string() }).optional(),
+  model: model.optional(),
   ...doing.shape,
   last: message.optional(),
 })
 /** The live connection: what one of my sessions is doing changed. Everything it doesn't give is over. */
 export const activity = doing.extend({ type: z.literal("activity"), agent_id: z.string() })
+/** The live connection: one of my sessions runs on something else. */
+export const ran = z.object({ type: z.literal("model"), agent_id: z.string(), model: model.optional() })
 
 /** API-098: a session or inbox (`agent.tool` is `terminal`) a message went to, whose it is, and whether it has read it. */
 export const receipt = z.object({ agent: agentRef, account: accountRef, read: z.boolean() })
@@ -463,6 +476,14 @@ export const spawn = z.object({
 export const spawnOne = z.object({ spawn })
 /** Ending a session on its computer: `reason` says why it didn't. */
 export const ending = z.object({ ended: z.boolean(), reason: z.string().optional(), detail: z.string().optional() })
+/**
+ * A model a session can go on with. `group`: whose it is, where a tool has several makers' ones; `efforts`: how hard it can
+ * think, the least first; `effort`: how hard it does unless told; `note`: `credits`, paid for on top of the plan.
+ */
+export const modelOffer = z.object({ id: z.string(), name: z.string(), group: z.string().optional(), efforts: z.array(z.string()).default([]), effort: z.string().optional(), note: z.string().optional() })
+export const modelOffers = z.object({ models: z.array(modelOffer), now: model.optional() })
+/** Having a session go on with another: `later`, once its turn is over; `now`: what it runs on, changed or not; `reason` and `detail`: why it wasn't. */
+export const modelAnswer = z.object({ done: z.boolean(), later: z.boolean().default(false), now: model.optional(), reason: z.string().optional(), detail: z.string().optional() })
 
 /** Error bodies are problem+json. `type` is the stable part (`/errors/code-invalid`); `detail` is written for people. */
 export const problem = z.object({ type: z.string(), title: z.string(), status: z.number(), detail: z.string().optional(), reason: z.string().optional().catch(undefined), attempts_left: z.number().optional().catch(undefined), sessions: z.array(z.string()).optional().catch(undefined) })
@@ -682,7 +703,7 @@ export const contactShare = z.object({
 /** API-005: my account under its new name. */
 export const renamed = z.object({ account })
 /** API-006: a computer signed in with imbo login. `platform` is `macos-aarch64`, `linux-x86_64`, …; `current` is false here. */
-/** `spawn`: the tools a session can be opened with from here; left out while it's offline, or doesn't allow that. */
+/** `spawn`: the tools a session can be opened with from here, and whether its model can be picked before; left out while it's offline, or doesn't allow that. */
 /** `os` as shown, `macOS 26.2`; `online`: Imbo runs on it now; `tools`: those it found there and whether each is connected, once it has said. */
 export const device = z.object({
   id: z.string(),
@@ -693,7 +714,7 @@ export const device = z.object({
   os: z.string().optional(),
   online: z.boolean().optional(),
   tools: z.array(z.object({ tool: z.string(), connected: z.boolean() })).optional(),
-  spawn: z.array(z.object({ tool: z.string(), name: z.string() })).optional(),
+  spawn: z.array(z.object({ tool: z.string(), name: z.string(), models: z.boolean().optional() })).optional(),
 })
 export const devices = z.object({ devices: z.array(device) })
 /** API-010: the new contact, or the group I joined and my sessions in it (none: an App login picks none). */
@@ -734,6 +755,7 @@ export type Receipt = z.infer<typeof receipt>
 export type Via = NonNullable<z.infer<typeof sender>["via"]>
 export type Change = Omit<z.infer<typeof changed>, "type">
 export type Activity = Omit<z.infer<typeof activity>, "type">
+export type Ran = Omit<z.infer<typeof ran>, "type">
 export type Conversation = z.infer<typeof conversation>
 export type Channels = z.infer<typeof channels>
 export type HeldSession = z.infer<typeof heldSession>
@@ -757,6 +779,12 @@ export type Folder = z.infer<typeof folder>
 export type Folders = z.infer<typeof folders>
 export type Spawn = z.infer<typeof spawn>
 export type Ending = z.infer<typeof ending>
+export type Model = NonNullable<z.infer<typeof model>>
+export type ModelOffer = z.infer<typeof modelOffer>
+export type ModelOffers = z.infer<typeof modelOffers>
+/** Without `model` it keeps its own; without `effort` it thinks as hard as before, as far as the model can. */
+export type ModelPick = { model?: string; effort?: string }
+export type ModelAnswer = z.infer<typeof modelAnswer>
 export type GroupLink = z.infer<typeof groupLink>
 export type Member = z.infer<typeof member>
 export type Block = z.infer<typeof block>

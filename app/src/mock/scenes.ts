@@ -5,7 +5,8 @@ import { attach, dataOf, forwardTo, getState, openDraft, replyTo, send, subscrib
 import { hear } from "@/data/online"
 import { setLanguage, t } from "@/i18n"
 import { fillIn } from "@/ui/frame"
-import { getUi, openSheet, setUi, toggleMenu } from "@/ui/state"
+import { getUi, openSheet, setUi, showBeside, toggleMenu } from "@/ui/state"
+import { OFFERS, runs } from "./models"
 import { ASKS, at, DEVICES, PEOPLE, PLACES, ref, TOPIC, type World } from "./world"
 
 // The prototype's scenes (prototype/flows/0-scenes.js) under the same names: `path` is where one is, `before` what the
@@ -108,6 +109,7 @@ function worst(w: World) {
   all(w.agents, (a) => a.title, (n) => cut(`修复 checkout 在 Safari 17.4 上偶发的双重提交，带重试队列与幂等键，顺便把老浏览器上的表单校验也统一掉：${n} `.repeat(4), 200))
   all(w.groups, (g) => g.name, (n) => cut(`跨团队的发版协调与事故响应小组（含外包、法务和客服同学）Release & Incident ${n}`, 64))
   all(w.programs, (p) => p.name, (n) => cut(`${n} incident-response-and-billing-watcher`, 40))
+  all(Object.values(OFFERS).flat(), (m) => m.name, (n) => `anthropic/claude-${n}-20261120-extended-thinking-preview`)
   all(w.chats, (c) => (c.kind === "channel" ? c.name : undefined), (n) => cut(`incident-2026-12-checkout-latency-postmortem-${n}`, 40))
   for (const { content } of w.jobs) if (content.question) content.question += "先回答再动手：".repeat(60)
   for (const { content } of [...w.asks, ...w.jobs]) if (content.command) content.command += ` --only ${Array.from({ length: 40 }, (_, i) => `t${i + 10}.test.ts`).join(" ")}`
@@ -119,7 +121,7 @@ function worst(w: World) {
       else if (["name", "title", "device_name", "from_name"].includes(k)) (x as Record<string, unknown>)[k] = to.get(v) ?? v
     }
   }
-  ;[w, PEOPLE, DEVICES, PLACES].forEach(walk)
+  ;[w, PEOPLE, DEVICES, PLACES, OFFERS].forEach(walk)
 }
 const linkOf = (id: number, group: number, by: "me" | "zhou", left: number, joined: number, note?: string) => {
   const code = by === "me" ? "7Qk2mX4p" : "Vb93tLw6"
@@ -205,6 +207,25 @@ const adding = (...names: (string | (() => string))[]) => () => {
   write()
 }
 const seeing = (...names: (string | (() => string))[]): Scene => ({ path: budget, before: withBudget, after: () => (openSheet({ name: "channel", group: 7042118, id: BUDGET, seen: "alone" }), void press(...names.map((x) => (typeof x === "string" ? x : x())))) })
+/** What a session of mine runs on, with the panel that changes it open: beside its key, or in a sheet. `picked`: what is pressed in it. */
+const model = (id: string, before?: (w: World) => void, ...picked: (() => string)[]): Scene => ({
+  path: `/sessions/${id}`,
+  before,
+  after: () => {
+    if (innerWidth < 700) openSheet({ name: "model", agent: id })
+    else toggleMenu(`model:${id}`)
+    void press(...picked.map((x) => x()))
+  },
+})
+const runsOn = (id: string, ...on: [model: string, effort?: string]) => (w: World) => {
+  const a = w.agents.find((x) => x.id === id)!
+  a.model = runs(a.tool, on)
+}
+/** A new session with its form as it stands once these were pressed. */
+const newSession = (...picked: (() => string)[]) => {
+  openSheet({ name: "new-session", device: "mini", project: { key: "mini:~/work/pay-gateway", name: "pay-gateway" } })
+  setTimeout(() => void press(...picked.map((x) => x())), 400)
+}
 
 const SCENES: Record<string, Scene> = {
   main: { path: CANARY },
@@ -280,6 +301,24 @@ const SCENES: Record<string, Scene> = {
   "closed-fail": innerWidth < 700 ? { path: "/sessions/launch", before: missed("launch", "弱网下再跑一遍。") } : { path: "/sessions/refund", before: missed("refund", "先都记成退款，明天我再核一遍。") },
   "session-info": { path: "/sessions/checkout", after: () => setUi({ info: true, ending: "checkout" }) },
   new: { path: CANARY, after: () => openSheet({ name: "new-session", device: "mini", project: { key: "mini:~/work/pay-gateway", name: "pay-gateway" } }) },
+  model: model(innerWidth < 700 ? "refund" : "lcp"),
+  "model-codex": model("p95"),
+  "model-many": model("cert"),
+  "model-plain": model("i18n"),
+  "d-model-wait": model("lcp", (w) => (runsOn("lcp", "opus", "medium")(w), void (w.changes = "hangs")), () => "Sonnet 5.6"),
+  "model-wait": model("lcp", (w) => (runsOn("lcp", "sonnet", "high")(w), void (w.changes = "hangs")), () => t("Medium")),
+  "model-later": model("checkout", runsOn("checkout", "opus", "xhigh"), () => t("High")),
+  "model-no": model("lcp", (w) => void (w.changes = "gone"), () => "Opus 5.6"),
+  "model-load": model("lcp", (w) => void (w.offers = "hangs")),
+  "model-lost": model("refund", (w) => void (w.offers = "silent")),
+  "model-fixed": model("a11y"),
+  "model-update": model("funnel"),
+  "model-hand": model("proof"),
+  "model-info": { path: "/sessions/lcp", after: () => (showBeside("info", "a:lcp"), void setTimeout(() => toggleMenu("model-info:lcp"), 400)) },
+  "p-model-sub": { path: "/sessions/ab", before: (w) => (runsOn("ab", "opus", "xhigh")(w), void (w.agents.find((x) => x.id === "ab")!.project!.name = "growth-lab-landing-2026")) },
+  "new-model": { path: CANARY, after: () => newSession(() => t("Default")) },
+  "p-new-model": { path: CANARY, after: () => newSession(() => t("Default"), () => "Sonnet 5.6", () => t("Medium")) },
+  "new-model-on": { path: CANARY, after: () => (fillIn("new-session", { tool: "codex", on: "mini", model: { ask: { model: "astra63", effort: "high" }, want: runs("codex", ["astra63", "high"]) } }), newSession()) },
   "new-shut": { path: CANARY, after: () => openSheet({ name: "new-session", device: "box" }) },
   bring: { path: CANARY, after: () => openSheet({ name: "bring", id: 103 }) },
   "bring-old": { path: CANARY, before: (w) => void (w.old = ["box"]), after: () => openSheet({ name: "bring", id: 103 }) },

@@ -27,6 +27,7 @@ import {
 import { ago, fileSize, toolName } from "@/lib/format"
 import { quoted } from "@/lib/markdown"
 import { useOwnPicture } from "@/lib/useObjectUrl"
+import { ModelKey } from "@/session/model"
 import { Atts, Bold, Cut, FileName, Ghost, Key, nthOf } from "@/ui/bits"
 import { Avatar, Tile } from "@/ui/faces"
 import { FileArt } from "@/ui/file"
@@ -408,6 +409,7 @@ export function Composer({ s, u, sub, dev, listed }: { s: State; u: Ui; sub: Sub
           <Ghost label={t("Attach")} onClick={() => picker.current!.click()}>
             <I of={Paperclip} size={17} />
           </Ghost>
+          {sub.x && <ModelKey x={sub.x} name="model" cls="to" up />}
           {lists && (
             <Ghost label={t("Mention")} onClick={at1}>
               <I of={AtSign} size={17} />

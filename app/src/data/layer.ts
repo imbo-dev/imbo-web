@@ -1,4 +1,4 @@
-import type { Accepted, Account, AccountRef, Activity, AdminAccount, AdminAccountsPage, AgentRef, Ask, Banned, Block, Change, Channels, Contact, ContactShare, Conversation, ConversationPrefs, Device, Ending, FileRef, Folders, Found, Forward, Forwarded, Group, GroupHit, GroupLink, Job, LinkPreview, Me, Message, MessagesPage, MyAgent, NewMessages, Opened, Pixels, Program, ProgramPage, Receipt, Report, ReportReason, ReportsPage, Request, Resolved, Sent, SentRequest, ShareLevel, Spawn, Stats, TopicDraft, Uploaded, WebLogin } from "./contract"
+import type { Accepted, Account, AccountRef, Activity, AdminAccount, AdminAccountsPage, AgentRef, Ask, Banned, Block, Change, Channels, Contact, ContactShare, Conversation, ConversationPrefs, Device, Ending, FileRef, Folders, Found, Forward, Forwarded, Group, GroupHit, GroupLink, Job, LinkPreview, Me, Message, MessagesPage, ModelAnswer, ModelOffers, ModelPick, MyAgent, NewMessages, Opened, Pixels, Program, ProgramPage, Ran, Receipt, Report, ReportReason, ReportsPage, Request, Resolved, Sent, SentRequest, ShareLevel, Spawn, Stats, TopicDraft, Uploaded, WebLogin } from "./contract"
 import { currentLang, t, type Key } from "@/i18n"
 
 /** Which messages to fetch: the newest page by default, or only those before or after a message number. */
@@ -8,8 +8,8 @@ export type Page = { before?: number; after?: number; limit?: number }
 export type Named = { session: string } | { account: number }
 /** The first thing said in a topic or a huddle, with who is in it. */
 export type Opening = { title: string; body: string; client_msg_id: string; files: string[]; sessions: string[]; accounts: number[]; mentions?: Named[] }
-/** How a session is opened on a computer: in a folder there, in a project, or in an empty folder of its own. */
-export type Start = { tool: string; folder?: string; project?: string; body: string; files: string[]; client_msg_id: string }
+/** How a session is opened on a computer: in a folder there, in a project, or in an empty folder of its own; on the tool's own model, unless one is picked. */
+export type Start = { tool: string; folder?: string; project?: string; body: string; files: string[]; client_msg_id: string } & ModelPick
 /** What a contact is let see when some is picked: whole computers, single sessions, and folders, with what is opened there later. */
 export type Picked = { devices: string[]; sessions: string[]; projects: { device: string; key: string }[] }
 /** API-064 `action` */
@@ -103,8 +103,13 @@ export type DataLayer = {
   setAgentAvatar(agentId: string, avatar: string): Promise<MyAgent>
   /** Ends it on its computer; what was said stays. */
   endAgent(agentId: string): Promise<Ending>
+  /** The models a session can go on with, as its computer has them now. */
+  models(agentId: string): Promise<ModelOffers>
+  setModel(agentId: string, pick: ModelPick): Promise<ModelAnswer>
   /** The folders on a computer: a level of them, the ones used lately (`find` empty), or those with `find` in their name. */
   folders(deviceId: string, at: { path?: string; find?: string }): Promise<Folders>
+  /** The models a new session there can be opened with. */
+  modelsOn(deviceId: string, at: Pick<Start, "tool" | "folder" | "project">): Promise<ModelOffers>
   /** Opens a session on a computer, with the first thing said to it. */
   openSession(deviceId: string, s: Start): Promise<Spawn>
   spawn(id: string): Promise<Spawn>
@@ -195,9 +200,9 @@ export type DataLayer = {
   searchConversation(conversationId: number, q: string): Promise<MessagesPage>
   /**
    * API-079: calls `changed` with what the server says changed, and with `all` once a dropped connection is back;
-   * `activity` with what a session of mine is doing now. Returns what closes it for good.
+   * `activity` with what a session of mine is doing now, `ran` with what one runs on. Returns what closes it for good.
    */
-  events(changed: (change: Change) => void, activity: (a: Activity) => void): () => void
+  events(changed: (change: Change) => void, activity: (a: Activity) => void, ran: (r: Ran) => void): () => void
   /** API-009 with `include=join`: contact requests, group invitations and requests to join my groups waiting for me. */
   requests(): Promise<Request[]>
   /** API-009 `direction=out`: the ones I sent that are still waiting, to people and to groups. */
@@ -246,7 +251,9 @@ export class ApiError extends Error {
     /** Of a wrong sign-in code: how many more tries it takes. */
     readonly left?: number,
     /** Of `session-outdated`: which of them. */
-    readonly sessions?: string[]
+    readonly sessions?: string[],
+    /** The server's own words, as they came. */
+    readonly detail?: string
   ) {
     super(message)
   }

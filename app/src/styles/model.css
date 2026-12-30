@@ -1,0 +1,47 @@
+/* What a session runs on: the keys that say it, and the panel they open (after the prototype's o-model.css) */
+.md { box-sizing: border-box; } .md h4.md-h { padding: 8px 12px 4px; font-size: var(--t-sub); font-weight: 400; color: var(--semantic-color-text-tertiary); }
+.md-l { position: relative; box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; scroll-padding-block: 8px 28px; } .md-l section h4 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 8px 12px 4px; font-size: var(--t-sub); font-weight: 600; color: var(--semantic-color-text-tertiary); }
+.md-l .pk .grow { min-width: 0; } .md-l .pk > :is(small, .cm-on, .pr-m) { flex: none; margin: 0; } .md-l .pk .pr-m { width: auto; }
+/* More than fits: it fades at the bottom, and the last one is clear once it is reached */
+.md-l.is-long { padding-bottom: 16px; mask-image: linear-gradient(#000 calc(100% - 24px), transparent); }
+.md-n { display: flex; align-items: center; gap: 6px; font-size: var(--t-sub); line-height: 1.6; color: var(--semantic-color-text-tertiary); overflow-wrap: anywhere; animation: fade .2s both; } .md-n > svg { flex: none; } .md-n.is-why { color: var(--semantic-color-feedback-error); }
+.md-f { display: grid; grid-template-columns: minmax(0, 1fr); } .md-f > p { grid-area: 1 / 1; } .md-f > .is-held { visibility: hidden; animation: none; }
+.md-one { display: flex; align-items: center; } .md-one b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 400; }
+
+/* The levels share the line; the block under the lit one slides to it. With none lit it is only hidden: Safari 26 gives up the page when what is anchored gets display: none. With no room for their words they slide sideways */
+.tabs.is-flat.is-even { position: relative; flex-wrap: nowrap; gap: 0; padding: 2px; border-radius: 9px; background: var(--semantic-color-surface-background); overflow-x: auto; overscroll-behavior: contain; scrollbar-width: none; scroll-padding-inline: 24px; mask-image: linear-gradient(90deg, transparent, #000 var(--fl), #000 calc(100% - var(--fr)), transparent); transition: --fl .2s, --fr .2s; } .tabs.is-even.is-l { --fl: 24px; } .tabs.is-even.is-r { --fr: 24px; } .tabs.is-even.is-many button { font-size: var(--t-sub); }
+:is(.wide, .phone) .tabs.is-flat.is-even button { flex: 1 0 auto; display: flex; align-items: center; justify-content: center; height: 28px; padding: 0 5px !important; border-radius: 7px; white-space: nowrap; }
+.tabs.is-even::before { border-radius: 7px; background: var(--semantic-color-key-plain); box-shadow: 0 0 0 var(--hair), 0 1px 2px #0000001a; } .tabs.is-even:not(:has([aria-checked="true"]))::before { visibility: hidden; }
+@supports not (anchor-scope: --tab) { .tabs.is-even [aria-checked="true"] { background: var(--semantic-color-key-plain) !important; box-shadow: 0 0 0 var(--hair), 0 1px 2px #0000001a; } }
+
+/* Eight lines at most, and less in a low window. `--rest`: what there is besides them (a new session has no note under the levels) */
+.wide .md { --rest: 116px; } .wide .md:has(.md-n) { --rest: 161px; } .wide .md:has(.well) { --rest: 205px; }
+.phone .md { --rest: 208px; } .phone .md:has(.md-n) { --rest: 264px; } .phone .md:has(.well) { --rest: 312px; }
+
+/* On a wide window. `--room`: how far up or down it may go (session/model.tsx) */
+.wide .md { position: absolute; width: 304px; max-height: var(--room, 100vh); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; padding: 4px; border-radius: 12px; background: var(--semantic-color-surface-overlay); --face: var(--semantic-color-surface-overlay); box-shadow: 0 0 0 var(--hair), 0 16px 40px -12px #0000004d; } .wide:lang(en) .md { width: 336px; }
+.wide .md.is-pop { animation: drop .22s var(--semantic-motion-easing-enter), fade .06s linear; } .wide .md.is-up { animation-name: lift-in, fade; } .wide .md.is-pop > * { animation: fade .16s .06s linear backwards; } @keyframes lift-in { from { transform: translateY(8px) scale(.985); } }
+.wide .md .pk { height: 36px; padding: 0 12px !important; border-radius: 8px; } .wide .md-l { max-height: clamp(142px, var(--room, 100vh) - var(--rest), 304px); } .wide .md .well + .md-l { height: 304px; } .wide .md-l > .mem-none { padding: 8px 12px; } .wide .md .tabs { margin: 0 8px; } .wide .md .folds:last-child { padding-bottom: 8px; }
+.wide .md-n { padding: 8px 12px; } .wide .folds + div > .md-n { padding-top: 10px; } .wide .md-one { height: 32px; padding: 0 12px; } .wide .md-one + div > .md-n { padding-top: 0; } .wide .md .is-failed { padding: 8px 12px 10px; }
+.wide .md .well { min-height: 36px; margin: 4px 8px; padding: 0 10px; gap: 6px; font-size: var(--t-body); color: var(--semantic-color-icon-muted); } .md .well input { color: var(--semantic-color-text-primary); }
+.md-k > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .md-k > svg { flex: none; color: var(--semantic-color-icon-muted); } .md-k[aria-expanded="true"] { background: var(--semantic-color-surface-selected) !important; }
+.md-k.to { max-width: 320px; height: 28px; margin-left: 2px !important; color: var(--semantic-color-text-secondary) !important; }
+.info .md-v { display: inline-flex; align-items: center; gap: 4px; box-sizing: border-box; max-width: calc(100% + 12px); height: 24px; margin: -2px -6px !important; padding: 0 6px !important; border-radius: 6px; font-size: var(--t-body); outline-offset: calc(-1 * var(--focus-ring-width)); }
+
+/* On a phone. Under the name all of the line can be pressed, and somewhat round it; the folder is cut first, to 2em at least */
+.md-s { position: relative; gap: 4px; } .md-s::after { content: ""; position: absolute; inset: -14px 0 -10px; } .md-s i { font-style: normal; } .md-s > :is(span, b) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .md-s > span { flex-shrink: 1000000; } .md-s > span ~ b { max-width: calc(100% - 2em - 31px); } .ph .bar-t .md-s b { font-size: var(--t-sub); font-weight: 400; color: var(--semantic-color-text-secondary); }
+.md-m { margin-left: auto; padding-left: 12px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.phone .md .pk { height: 52px; } .phone .md-l { max-height: clamp(198px, 100dvh - var(--rest) - var(--roof) - var(--low), 432px); margin: 0 -8px; } .phone .md .well + .md-l { height: 432px; } .phone .md-l > .mem-none { padding: 14px 8px; } .phone .md h4.md-h { padding: 12px 0 8px; } .phone .md-l section h4 { padding: 12px 8px 4px; }
+.phone .md-n { padding-top: 14px; } .phone .md-one { height: 40px; } .phone .md-one + div > .md-n { padding-top: 0; } .phone .md .is-failed { justify-items: stretch; gap: 16px; padding-top: 14px; } .phone .md .well { min-height: 44px; margin-bottom: 4px; padding: 0 12px; gap: 8px; }
+.phone .tabs.is-flat.is-even { padding: 3px; border-radius: 12px; } .phone .tabs.is-flat.is-even button { height: 40px; border-radius: 9px; } .phone .tabs.is-even::before { border-radius: 9px; }
+
+/* It takes the form's place, whose footer has the sheet do without its own room at the foot until it is gone: it brings that itself */
+.sheet:has(.swap-i > .md) { padding-bottom: 0; } .swap-i > .md { padding-bottom: calc(20px + var(--low)); }
+
+/* Its computer is being asked: the bars show once that takes a moment, in room that is there from the start */
+.bones.is-md { padding: 0 12px; gap: 0; animation: fade .2s .3s both; } .bones.is-md > div { height: 36px; } .bones.is-md i { display: none; } .phone .bones.is-md { padding: 0 8px; } .phone .bones.is-md > div { height: 52px; }
+
+/* A new session: one line, that folds away for a tool without a list */
+.make-g > .folds > div > .folds { margin: 0 -4px; } .make-g > .folds > div > .folds > div { padding: 0 4px; } .make-g > .folds:last-child > div > .folds { margin-top: 0; } .make-g .folds.is-open > div > .is-one { margin-top: var(--gap); }
+.phone .make-g .is-one { grid-template-columns: auto minmax(0, 1fr); gap: 16px; } .phone .make-g .is-one > .chips { justify-content: flex-end; }
+@media (prefers-reduced-motion: reduce) { .md-n, .md .pr-m i { animation: none; } }

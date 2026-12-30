@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type RefObject } from "react"
+import { useEffect, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type Ref, type RefObject } from "react"
 import { Check, Copy, Search as Glass, WifiOff, X } from "lucide-react"
 import { messageOf } from "@/data/layer"
 import { t } from "@/i18n"
@@ -82,8 +82,8 @@ export const Switch = ({ on, label, onClick, disabled }: { on: boolean; label: s
 /** The tick at the end of a row that can be picked. */
 export const Tick = ({ on }: { on: boolean }) => <span className={`tick ${on ? "is-on" : ""}`}>{on && <I of={Check} size={12} w={3} />}</span>
 
-/** Arrow keys go through a set of radios, as they do in a form's own. */
-export function onArrows(e: React.KeyboardEvent<HTMLElement>) {
+/** An arrow key goes to the next of a set of radios, or the one before. */
+function goTo(e: React.KeyboardEvent<HTMLElement>) {
   const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]
   if (!step || e.nativeEvent.isComposing) return
   const all = [...e.currentTarget.querySelectorAll<HTMLElement>('[role="radio"]:not(:disabled)')]
@@ -91,21 +91,38 @@ export function onArrows(e: React.KeyboardEvent<HTMLElement>) {
   if (!next) return
   e.preventDefault()
   next.focus()
-  next.click()
+  return next
+}
+/** Arrow keys go through a set of radios, as they do in a form's own. */
+export const onArrows = (e: React.KeyboardEvent<HTMLElement>) => goTo(e)?.click()
+/**
+ * For radios where picking one does something at once: the arrow keys (`keys` of them) only go to it, and Enter or the space
+ * bar picks it. The Tab key comes in at `first`.
+ */
+export function useStops<K>(first: K, ...keys: string[]) {
+  const [at, setAt] = useState<K>()
+  return {
+    group: { onKeyDown: (e: React.KeyboardEvent<HTMLElement>) => void (keys.includes(e.key) && goTo(e)), onBlur: () => setAt(undefined) },
+    one: (k: K) => ({ tabIndex: k === (at ?? first) ? 0 : -1, onFocus: () => setAt(k) }),
+  }
 }
 export type TabOf<K extends string> = [id: K, name: string, n?: number, loud?: boolean]
-export const Tabs = <K extends string>({ label, value, options, pick, cls = "" }: { label: string; value: K; options: TabOf<K>[]; pick: (id: K) => void; cls?: string }) => (
-  <div className={`tabs ${cls}`} role="radiogroup" aria-label={label} onKeyDown={onArrows}>
-    {options.map(([id, name, n, loud]) => (
-      <B key={id} role="radio" aria-checked={id === value} tabIndex={id === value ? 0 : -1} onClick={() => pick(id)}>
-        <span className="tab-n" data-name={name}>
-          {name}
-        </span>
-        {!!n && <em className={loud ? "unread" : ""}>{n}</em>}
-      </B>
-    ))}
-  </div>
-)
+/** `still`: picking one does something at once, so the arrow keys only go to it. */
+export function Tabs<K extends string>({ label, value, options, pick, cls = "", still, ...rest }: { label: string; value?: K; options: TabOf<K>[]; pick: (id: K) => void; cls?: string; still?: boolean; ref?: Ref<HTMLDivElement>; onScroll?: () => void }) {
+  const stops = useStops((options.find(([id]) => id === value) ?? options[0])?.[0], "ArrowLeft", "ArrowRight")
+  return (
+    <div className={`tabs ${cls}`} role="radiogroup" aria-label={label} onKeyDown={onArrows} {...(still && stops.group)} {...rest}>
+      {options.map(([id, name, n, loud]) => (
+        <B key={id} role="radio" aria-checked={id === value} tabIndex={id === value ? 0 : -1} {...(still && stops.one(id))} onClick={() => pick(id)}>
+          <span className="tab-n" data-name={name}>
+            {name}
+          </span>
+          {!!n && <em className={loud ? "unread" : ""}>{n}</em>}
+        </B>
+      ))}
+    </div>
+  )
+}
 
 /** What opens at the end of a list is below the edge: the list follows it. */
 function useFollow(box: RefObject<HTMLElement | null>, on: boolean) {
@@ -392,8 +409,8 @@ export const Search = ({ text = t("Search"), kbd, onClick }: { text?: string; kb
 )
 
 const WIDTHS = [62, 44, 70, 52, 38, 58, 66, 48]
-/** Loading: grey bars in the shape of what comes. `tall`: rows of two lines beside a face. */
-export const Bones = ({ n = 8, kind, tall }: { n?: number; kind: "list" | "talk"; tall?: boolean }) => (
+/** Loading: grey bars in the shape of what comes. `tall`: rows of two lines beside a face; `md`: models. */
+export const Bones = ({ n = 8, kind, tall }: { n?: number; kind: "list" | "talk" | "md"; tall?: boolean }) => (
   <div className={`bones is-${kind} ${tall ? "is-tall" : ""}`} role="status" aria-label={t("Loading")}>
     {Array.from({ length: n }, (_, i) => (
       <div key={i} className={kind === "talk" && i % 3 === 2 ? "is-own" : ""}>

@@ -12,7 +12,7 @@ const EASE = "cubic-bezier(.2,.8,.2,1)"
 /** Room given away and taken over must move alike, or the edges come apart. */
 const SLIDE = { duration: 300, easing: EASE, fill: "backwards" } as const
 /** Over everything, with an entrance of their own. */
-const OVER = ".scrim, .modal, .menu.is-pop, .viewer, .drop, .down"
+const OVER = ".scrim, .modal, .menu.is-pop, .md.is-pop, .viewer, .drop, .down"
 /** Replaced as a whole. */
 const PART = ".list, .list-b, .people, .chat, .bar-id, .t-box, .set-b, .v-body, .comp, .pickbar, .stopped, .t-wrap, .t-done, .nod"
 /** Taken away on their own. */
@@ -20,7 +20,7 @@ const BIT = ".side, .seekbar, .offline, .foot, .ask, .re, .atts, .prev, [data-fl
 const COLUMN = ".list, .people, .chat"
 /** On a phone. */
 const SMALL = "[data-flip], .nod, .re, .atts, .prev, [data-out]"
-const ROLL = ".scroll, .thread, .finder-l, .shotbox, .gives, .v-body"
+const ROLL = ".scroll, .thread, .finder-l, .shotbox, .gives, .v-body, .md-l, .md .tabs"
 
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches
 const shown = (e: Element) => e.isConnected && e.getClientRects().length > 0
@@ -110,7 +110,7 @@ function leave(dev: Element, e: HTMLElement, { r, up, roll, as }: Was, dx = 0, c
   const go: Go | null = cut ?? (e.matches(".seekbar") ? { keys: [{ height: `${r.h}px` }, { height: 0, paddingBlock: 0, opacity: 0 }], how: SLIDE } : null)
   // Only hidden, because the window got narrow, it's still needed: a copy fades instead.
   const g = e.isConnected ? (e.cloneNode(true) as HTMLElement) : e
-  const side = e.matches(".side"), over = side || e.matches(OVER), menu = e.matches(".menu")
+  const side = e.matches(".side"), over = side || e.matches(OVER), menu = e.matches(".menu, .md")
   while (up && !shown(up)) up = up.isConnected ? up.parentElement : null
   if (!up) return false
   if (g !== e && e.matches(COLUMN)) g.style.display = "flex"
