@@ -106,6 +106,8 @@ export function useStops<K>(first: K, ...keys: string[]) {
     one: (k: K) => ({ tabIndex: k === (at ?? first) ? 0 : -1, onFocus: () => setAt(k) }),
   }
 }
+/** A count as it is written in its circle: past 99 there is no room, it says 99+. */
+export const upTo99 = (n: number) => (n > 99 ? "99+" : n)
 export type TabOf<K extends string> = [id: K, name: string, n?: number, loud?: boolean]
 /** `still`: picking one does something at once, so the arrow keys only go to it. */
 export function Tabs<K extends string>({ label, value, options, pick, cls = "", still, ...rest }: { label: string; value?: K; options: TabOf<K>[]; pick: (id: K) => void; cls?: string; still?: boolean; ref?: Ref<HTMLDivElement>; onScroll?: () => void }) {
@@ -117,7 +119,7 @@ export function Tabs<K extends string>({ label, value, options, pick, cls = "", 
           <span className="tab-n" data-name={name}>
             {name}
           </span>
-          {!!n && <em className={loud ? "unread" : ""}>{n}</em>}
+          {!!n && <em className={loud ? "unread" : ""}>{loud ? upTo99(n) : n}</em>}
         </B>
       ))}
     </div>

@@ -3084,11 +3084,17 @@ await run({
       await rest(1500)
       await none(row(a, "bob").locator(".unread"))
     })
-    await step("6: named in a channel, I see how often", a, async () => {
+    const said = (words) => a.key(`Channel payments, ${words}`, true)
+    await step("6: what is new in a channel is counted at the end of its row, in grey", a, async () => {
       await a.go(`/groups/${group}/${channel}`)
-      await box(a).waitFor()
+      await until("it is read", () => !api("alice", "GET", `/v1/groups/${group}/channels`).channels.find((c) => c.id === channel).unread, 15_000)
       await a.go(`/groups/${group}/${main}`)
-      await a.key("Channel payments", true).waitFor({ timeout: 15_000 })
+      await a.key("Channel payments", true).waitFor()
+      for (const n of [1, 2]) stage("say", "bob", "channel", `T645 ${n} (${once})`)
+      await said("2 new messages").waitFor()
+      must((await said("2 new messages").locator(".unread.is-muted").innerText()) === "2", "a grey 2")
+    })
+    await step("7: in blue once I am named, and it says how often", a, async () => {
       await b.go(`/groups/${group}/${channel}`)
       await box(b).click()
       await b.page.keyboard.type("@al")
@@ -3096,9 +3102,24 @@ await run({
       await b.page.keyboard.press("Tab")
       await b.page.keyboard.type(`T645 (${once})`)
       await b.page.keyboard.press("Enter")
-      const it = a.key("Channel payments, 1 mention")
+      const it = said("3 new messages, 1 mention")
       await it.waitFor()
-      must(/\b1\b/.test(await it.innerText()), "a 1 on its row")
+      must((await it.locator(".unread:not(.is-muted)").innerText()) === "3", "a blue 3")
+    })
+    await step("8: past 99 it says 99+", a, async () => {
+      let n = 0
+      await a.page.route(/\/v1\/groups\/\d+\/channels$/, async (r) => {
+        const response = await r.fetch(), json = await response.json()
+        for (const c of json.channels) if (c.id === channel) c.unread = n
+        await r.fulfill({ response, json })
+      })
+      for (const [many, shown] of [[99, "99"], [100, "99+"]]) {
+        n = many
+        stage("say", "bob", "channel", `T645 more, ${n} (${once})`)
+        const it = said(`${n} new messages, 1 mention`)
+        await it.waitFor()
+        must((await it.locator(".unread").innerText()) === shown, `${shown} for ${n}`)
+      }
     })
   },
 

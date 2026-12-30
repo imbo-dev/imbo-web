@@ -5,7 +5,7 @@ import type { Conversation, Group } from "@/data/contract"
 import { conversationTitle, foldSection, iRun, retryChannels, ringing, type ThreadKey, joinsOf } from "@/data/store"
 import { t } from "@/i18n"
 import { groupPath, groupSetPath, navigate } from "@/lib/router"
-import { B, Bones, Cut, Failed, Fold, Ghost } from "@/ui/bits"
+import { B, Bones, Cut, Failed, Fold, Ghost, upTo99 } from "@/ui/bits"
 import { Avatar } from "@/ui/faces"
 import { Menu } from "@/ui/frame"
 import { useHold } from "@/ui/hold"
@@ -29,18 +29,29 @@ function Row({ dev, id, held, on, cls, name, label, go, children }: RowProps) {
 
 /** Something in it I haven't seen, unless it is silenced; what I marked unread stays so. */
 const fresh = (c: Conversation, muted: boolean) => !!c.marked_unread || (!muted && c.notify !== "none" && c.unread > 0 && (c.kind === "channel" || !!c.joined))
+/** How many there are to write. None where I was only just let in or marked it unread myself, and none where it is silenced. */
+const countOf = (c: Conversation, silent: boolean) => (silent ? 0 : c.unread)
+/** The same in words, with how many of them name me. */
+const newsIn = (c: Conversation, silent: boolean) => {
+  const n = countOf(c, silent)
+  if (!n) return [t("New messages")]
+  return [n === 1 ? t("1 new message") : t("{n} new messages", { n }), c.at > 0 && (c.at === 1 ? t("1 mention") : t("{n} mentions", { n: c.at }))]
+}
 /** What a screen reader is told of a row: its name, then how it stands. */
-const told = (name: string, c: Conversation, n: number, isNew: boolean, ...more: (string | false)[]) =>
-  [name, n > 0 ? (c.notify === "all" ? (n === 1 ? t("1 new message") : t("{n} new messages", { n })) : n === 1 ? t("1 mention") : t("{n} mentions", { n })) : isNew && t("New messages"), ...more].filter(Boolean).join(t(", "))
-const Count = ({ c, n }: { c: Conversation; n: number }) => (
-  <span className="unread" title={c.notify === "all" ? t("New messages") : t("Mentions you")}>
-    {n}
-  </span>
-)
+const told = (...words: (string | false)[]) => words.filter(Boolean).join(t(", "))
+/** At the end of a row that has something new: how many, blue if they ring and grey if they don't, or only a dot. */
+const Count = ({ c, silent }: { c: Conversation; silent: boolean }) => {
+  const n = countOf(c, silent)
+  return (
+    <span className={`unread ${!n ? "is-dot" : ringing(c) ? "" : "is-muted"}`} title={told(...newsIn(c, silent))}>
+      {n > 0 && upTo99(n)}
+    </span>
+  )
+}
 
 function Channel({ s, u, dev, g, c, at, topic, topics }: View & { g: Group; c: Conversation; at?: ThreadKey; topic?: ThreadKey; topics: Conversation[] }) {
   const key = `c:${c.id}` as const, on = at === key, up = on && topics.some((x) => topic === `c:${x.id}`), name = conversationTitle(c)
-  const muted = g.muted || c.notify === "none", isNew = !on && fresh(c, g.muted), n = isNew && !g.muted ? ringing(c) : 0, draft = !on && !!s.drafted[key]?.trim()
+  const muted = g.muted || c.notify === "none", isNew = !on && fresh(c, g.muted), draft = !on && !!s.drafted[key]?.trim()
   return (
     <>
       <Row
@@ -48,9 +59,9 @@ function Channel({ s, u, dev, g, c, at, topic, topics }: View & { g: Group; c: C
         id={c.id}
         held={u.menu?.name === `chan:${c.id}`}
         on={on && !up}
-        cls={`${on ? (up ? "is-up" : "is-on") : ""} ${isNew ? "is-new" : ""} ${isNew && !n ? "has-dot" : ""} ${muted ? "is-muted" : ""}`}
+        cls={`${on ? (up ? "is-up" : "is-on") : ""} ${isNew ? "is-new" : ""} ${muted ? "is-muted" : ""}`}
         name={name}
-        label={told(t("Channel {name}", { name }), c, n, isNew, !!c.viewers && t("Selected members only"), draft && t("Has a draft"), muted && t("Muted"))}
+        label={told(t("Channel {name}", { name }), ...(isNew ? newsIn(c, muted) : []), !!c.viewers && t("Selected members only"), draft && t("Has a draft"), muted && t("Muted"))}
         go={() => navigate(groupPath(g.id, c.id))}
       >
         <I of={ChannelMark} size={17} />
@@ -58,10 +69,11 @@ function Channel({ s, u, dev, g, c, at, topic, topics }: View & { g: Group; c: C
           <Locked c={c}>{name}</Locked>
         </span>
         {draft && <I of={Pencil} size={14} className="drafted" />}
-        {n > 0 ? <Count c={c} n={n} /> : muted && <I of={BellOff} size={14} />}
+        {isNew && <Count c={c} silent={muted} />}
+        {muted && <I of={BellOff} size={14} />}
       </Row>
       {topics.map((x) => {
-        const open = topic === `c:${x.id}`, isNew = !open && fresh(x, g.muted), n = isNew && !g.muted ? ringing(x) : 0, name = x.title || t("Untitled topic")
+        const open = topic === `c:${x.id}`, isNew = !open && fresh(x, g.muted), silent = g.muted || x.notify === "none", name = x.title || t("Untitled topic")
         return (
           <Row
             key={x.id}
@@ -71,12 +83,12 @@ function Channel({ s, u, dev, g, c, at, topic, topics }: View & { g: Group; c: C
             on={open}
             cls={`is-topic is-in ${open ? "is-on" : ""} ${isNew ? "is-new" : ""}`}
             name={name}
-            label={told(t("Topic {title}", { title: name }), x, n, isNew)}
+            label={told(t("Topic {title}", { title: name }), ...(isNew ? newsIn(x, silent) : []))}
             go={() => navigate(groupPath(g.id, c.id, `c:${x.id}`))}
           >
             <i className="elbow" />
             <span>{name}</span>
-            {n > 0 && <Count c={x} n={n} />}
+            {isNew && <Count c={x} silent={silent} />}
           </Row>
         )
       })}

@@ -2,6 +2,7 @@ import { useRef, useState, type KeyboardEvent, type ReactNode } from "react"
 import { dataOf, newsOf, orderGroups, type State } from "@/data/store"
 import { t } from "@/i18n"
 import { groupPath } from "@/lib/router"
+import { upTo99 } from "@/ui/bits"
 import { Place as Badge } from "@/ui/faces"
 import { moved, useSort } from "@/ui/sort"
 import { attempt } from "@/ui/state"
@@ -53,7 +54,7 @@ export function GroupKeys({ s, now, size, go, children }: { s: State; now?: numb
             onClick={(e) => dragged(e) || go(groupPath(g.id), g.id)}
           >
             <Badge name={g.name} src={g.avatar_url} size={size} />
-            {news.count > 0 && <em className="unread">{news.count}</em>}
+            {news.count > 0 && <em className="unread">{upTo99(news.count)}</em>}
           </button>
         )
       })}

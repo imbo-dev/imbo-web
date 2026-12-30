@@ -699,7 +699,6 @@ export const zh = {
   "Invite people": "邀请人",
   "1 mention": "1 次提及",
   "{n} mentions": "{n} 次提及",
-  "Mentions you": "提及我",
   "Untitled topic": "无标题话题",
   "Channel name": "频道名",
   "Channel description": "频道说明",

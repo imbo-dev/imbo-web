@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type 
 import { Check, ChevronLeft, ChevronRight, CircleAlert, CircleCheck, EyeOff, TriangleAlert, X } from "lucide-react"
 import { onForget } from "@/data/store"
 import { t } from "@/i18n"
-import { B, Ghost, Key, nudge, Offline, Slot, Swap, Tick, useHeight } from "./bits"
+import { B, Ghost, Key, nudge, Offline, Slot, Swap, Tick, upTo99, useHeight } from "./bits"
 import { I } from "./icons"
 import { clearToast, closeMenu, closeSheet, getUi, setUi, useBand, useUi } from "./state"
 
@@ -306,7 +306,7 @@ export const Split = <K extends string>({ label, offline, head, name, at, parts,
       {parts.map(([k, n, count]) => (
         <B key={k} aria-current={k === at ? "page" : undefined} onClick={() => pick(k)}>
           {n}
-          {!!count && <em className="unread">{count}</em>}
+          {!!count && <em className="unread">{upTo99(count)}</em>}
         </B>
       ))}
     </nav>

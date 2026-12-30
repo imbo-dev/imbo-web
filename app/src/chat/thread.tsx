@@ -6,7 +6,7 @@ import { t } from "@/i18n"
 import { eventOf } from "@/lib/events"
 import { dayLabel, sameDay } from "@/lib/format"
 import { askedThere } from "@/lib/there"
-import { Bones, Failed, Spin } from "@/ui/bits"
+import { Bones, Failed, Spin, upTo99 } from "@/ui/bits"
 import { glide, gliding } from "@/ui/glide"
 import { I } from "@/ui/icons"
 import { Covered } from "@/ui/props"
@@ -463,7 +463,7 @@ export function Thread({ s, u, sub, dev, slim, says, branches, empty, foot }: { 
       {far && (
         <button type="button" className="down is-pop state-layer focus-ring" aria-label={!below ? t("Jump to latest") : below === 1 ? t("1 new · Jump to latest") : t("{n} new · Jump to latest", { n: below })} onClick={() => glide(box.current!, "end", 360)}>
           <I of={ArrowDown} size={18} w={2} />
-          {below > 0 && <em className="unread">{below}</em>}
+          {below > 0 && <em className="unread">{upTo99(below)}</em>}
         </button>
       )}
     </div>

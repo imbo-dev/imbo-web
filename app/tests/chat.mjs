@@ -751,7 +751,7 @@ await run({
   },
 
   async between() {
-    const a = await visit("alice"), { group, main, channel, topic } = kept(), lists = [], groups = [], on = a.key("Channel payments, New messages")
+    const a = await visit("alice"), { group, main, channel, topic } = kept(), lists = [], groups = [], on = a.key("Channel payments, 1 new message")
     let hold = false, fail = 0
     await a.enter()
     // Two channels that are read, and neither of them open.
@@ -1036,7 +1036,9 @@ await run({
       await a.key("Channel General").click()
       await a.key("Channel payments", true).waitFor()
       stage("say", "bob", "channel", `In payments (${once})`)
-      await a.key("Channel payments, New messages").waitFor({ timeout: 2000 })
+      const it = a.key("Channel payments, 1 new message", true)
+      await it.waitFor({ timeout: 2000 })
+      must((await it.locator(".unread.is-muted").innerText()) === "1", "a grey 1, as nothing in it names me")
       await chat(a, "bob")
       await msg(a, `At once 3 (${once})`).waitFor()
     })

@@ -46,7 +46,8 @@ span:has(> .switch) { display: grid; }
 .switch i { position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px #0004; transition: transform .2s var(--semantic-motion-easing-standard); }
 .switch.is-on { background: var(--semantic-color-action-primary) !important; } .switch.is-on i { transform: translateX(14px); }
 [data-theme="dark"] .switch.is-on i { background: var(--semantic-color-surface-raised); }
-.unread.is-muted { background: var(--semantic-color-surface-selected); color: var(--semantic-color-text-secondary); }
+/* 不会响的是灰底，半透明，压在选中的底色上也看得出是个圈 */
+.unread.is-muted { background: var(--semantic-color-border-subtle); color: var(--semantic-color-text-primary); }
 
 .tabs { display: flex; gap: 4px; padding: 0 12px 8px; }
 .tabs button { height: 28px; padding: 0 10px !important; border-radius: 14px; font-size: var(--t-body); color: var(--semantic-color-text-secondary); }
@@ -73,8 +74,8 @@ span:has(> .switch) { display: grid; }
 .chans { padding: 6px 8px 12px; } .chans section { display: grid; gap: 1px; } .chans section + section { margin-top: 12px; }
 .cat { display: flex; align-items: center; height: 28px; } .cat > button:first-child { flex: 1; display: flex; align-items: center; gap: 4px; height: 24px; padding: 0 10px !important; border-radius: var(--semantic-radius-sm); font-size: var(--t-sub); font-weight: 600; color: var(--semantic-color-text-tertiary); } .cat [aria-expanded="false"] svg { transform: rotate(-90deg); }
 .chan { position: relative; display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 10px !important; border-radius: var(--semantic-radius-sm); color: var(--semantic-color-text-secondary) !important; font-size: var(--t-body); }
-.chan > span:not(.unread) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .chan > svg { flex: none; color: var(--semantic-color-icon-muted); }
-.chan.is-new { color: var(--semantic-color-text-primary) !important; font-weight: 600; } .chan.has-dot::before { content: ""; position: absolute; left: -8px; width: 4px; height: 8px; border-radius: 0 4px 4px 0; background: var(--semantic-color-text-primary); } .chan.is-muted > span { opacity: .62; }
+.chan > .unread.is-dot { margin-right: 4px; } .chan > span:not(.unread) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .chan > svg { flex: none; color: var(--semantic-color-icon-muted); }
+.chan.is-new { color: var(--semantic-color-text-primary) !important; font-weight: 600; } .chan.is-muted > span:not(.unread) { opacity: .62; }
 .chan.is-on { background: var(--semantic-color-surface-selected) !important; color: var(--semantic-color-text-primary) !important; font-weight: 600; } .chan.is-up { color: var(--semantic-color-text-primary) !important; font-weight: 600; }
 /* 话题的折线：从第二个起，线的上端接在上一条的弧刚离开竖线的地方，连成一根。颜色半透明，不能叠 */
 .chan.is-topic { height: 30px; margin-left: 27px; font-size: var(--t-body); } .elbow { position: absolute; box-sizing: border-box; left: -9px; top: -6px; width: 11px; height: 21px; border: solid var(--semantic-color-border-strong); border-width: 0 0 1.5px 1.5px; border-radius: 0 0 0 7px; }

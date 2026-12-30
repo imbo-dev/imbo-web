@@ -9,7 +9,7 @@ import { chatPath, navigate, sessionPath, setPath } from "@/lib/router"
 import { waitLine } from "@/lib/session-line"
 import { gist } from "@/chat/message"
 import { visible } from "@/lib/visible"
-import { B, Cut, cut, Fold, Ghost, sideOf, Swap, Tabs } from "@/ui/bits"
+import { B, Cut, cut, Fold, Ghost, sideOf, Swap, Tabs, upTo99 } from "@/ui/bits"
 import { AppTile, TalkFace, Tile } from "@/ui/faces"
 import { glide } from "@/ui/glide"
 import { useHold } from "@/ui/hold"
@@ -94,7 +94,7 @@ function ChatRow({ s, c, dev, on }: { s: State; c: Conversation; dev: Dev; on: b
       right={
         <>
           {muted && <I of={BellOff} size={14} role="img" aria-hidden={false} aria-label={t("Muted")} />}
-          {c.unread > 0 && !on ? <span className={`unread ${muted ? "is-muted" : ""}`}>{c.unread}</span> : c.marked_unread ? <span className="unread is-dot" aria-label={t("Unread")} /> : null}
+          {c.unread > 0 && !on ? <span className={`unread ${muted ? "is-muted" : ""}`}>{upTo99(c.unread)}</span> : c.marked_unread ? <span className="unread is-dot" aria-label={t("Unread")} /> : null}
         </>
       }
       onClick={() => navigate(chatPath(`c:${c.id}`))}
@@ -201,7 +201,7 @@ function Session({ s, a, dev, on }: { s: State; a: MyAgent; dev: Dev; on: boolea
         {a.title}
         {line && <span className={`prev ${line.tone === "stuck" ? "is-warn" : line.tone === "asks" ? "is-ask" : ""}`}>{line.tone === "said" ? <Said>{line.text}</Said> : line.text}</span>}
       </span>
-      {a.unread > 0 && !on ? <span className="unread">{a.unread}</span> : <small>{when}</small>}
+      {a.unread > 0 && !on ? <span className="unread">{upTo99(a.unread)}</span> : <small>{when}</small>}
     </B>
   )
 }
@@ -296,7 +296,7 @@ export function Directory({ s, u, dev, at }: { s: State; u: Ui; dev: Dev; at?: s
                   {n}
                 </small>
               )}
-              {news > 0 && <em className="unread is-in">{news}</em>}
+              {news > 0 && <em className="unread is-in">{upTo99(news)}</em>}
             </>
           )
           return (

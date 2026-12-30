@@ -23,7 +23,7 @@ import { PersonMenu } from "@/people/menu"
 import { PersonPage } from "@/people/person"
 import { Info } from "@/session/info"
 import { SessionMenu } from "@/session/menu"
-import { B, BarBones, Bones, Failed, Ghost, Key, Offline, Search, Swap, TabBones, Tabs } from "@/ui/bits"
+import { B, BarBones, Bones, Failed, Ghost, Key, Offline, Search, Swap, TabBones, Tabs, upTo99 } from "@/ui/bits"
 import { Avatar, TalkFace, Tile } from "@/ui/faces"
 import { CloseOver, Item, Menu, Modal } from "@/ui/frame"
 import { ChannelMark, ChatIcon, ChatSolid, I, SessionIcon, SessionSolid } from "@/ui/icons"
@@ -52,7 +52,7 @@ function Rail({ s, u, at }: { s: State; u: View["u"]; at: Place }) {
     <B cls="rail-i" aria-current={now === id ? "page" : undefined} onClick={() => to(now === id ? `/${id}` : (u.last[id] ?? `/${id}`))}>
       <span className="rail-ic">
         {icon}
-        {n > 0 && <em className="unread">{n}</em>}
+        {n > 0 && <em className="unread">{upTo99(n)}</em>}
       </span>
       <small>{name}</small>
     </B>
@@ -198,7 +198,7 @@ function Column({ s, u, dev, at }: View & { at: Place }) {
                 <I of={Users} size={20} />
               </span>
               <span className="ses-t">{t("Contacts")}</span>
-              {callsOf(s).length > 0 && <span className="unread">{callsOf(s).length}</span>}
+              {callsOf(s).length > 0 && <span className="unread">{upTo99(callsOf(s).length)}</span>}
             </B>
           </div>
           <Listed tall l={s.conversations} again={() => retry("conversations")}>

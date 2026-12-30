@@ -17,7 +17,7 @@ import { AddContact } from "@/people/add"
 import { ContactRows } from "@/people/contacts"
 import { PersonPage } from "@/people/person"
 import { ModelLine } from "@/session/model"
-import { B, BarBones, Bones, cut, Edges, Failed, Ghost, layer, Offline, Slot, Stay, Swap, TabBones, useStay } from "@/ui/bits"
+import { B, BarBones, Bones, cut, Edges, Failed, Ghost, layer, Offline, Slot, Stay, Swap, TabBones, upTo99, useStay } from "@/ui/bits"
 import { TalkFace, Tile } from "@/ui/faces"
 import { BottomSheet } from "@/ui/frame"
 import { ChannelIcon, ChannelMark, ChannelSolid, ChatIcon, ChatSolid, I, MeIcon, MeSolid, SessionIcon, SessionSolid } from "@/ui/icons"
@@ -75,7 +75,7 @@ function Tabs({ s, now, group }: { s: State; now: TabId; group?: number }) {
     <button key={id} type="button" className="focus-ring" aria-current={now === id ? "page" : undefined} aria-label={n ? t("{name}, {n} unread", { name, n }) : name} onClick={() => navigate(to)}>
       <span key={now === id ? "on" : "off"}>
         {now === id ? solid : line}
-        {n > 0 && <em className="unread">{n}</em>}
+        {n > 0 && <em className="unread">{upTo99(n)}</em>}
       </span>
       {name}
     </button>
@@ -178,7 +178,7 @@ function Root({ s, u, dev, at, under }: View & { at: Place; under: boolean }) {
             <Ghost label={t("Contacts")} onClick={() => navigate("/contacts")}>
               <I of={Users} size={24} />
             </Ghost>
-            {callsOf(s).length > 0 && <em className="unread">{callsOf(s).length}</em>}
+            {callsOf(s).length > 0 && <em className="unread">{upTo99(callsOf(s).length)}</em>}
           </span>
           {(s.conversations.status !== "ready" || chatsShown(s).length > 0) && <Find />}
         </Head>
