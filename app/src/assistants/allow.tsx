@@ -20,7 +20,7 @@ type Got = { state: "wait" } | { state: "over" } | { state: "lost"; why: string 
 
 const CAN: [typeof Eye, Text, Text?][] = [
   [Eye, "See your sessions", "Names, folders and whether they're busy. You can limit this later."],
-  [MessageCircle, "Message your sessions and reply to you in Imbo"],
+  [MessageCircle, "Message your sessions and reply to you in Imbo", "What you and your sessions say to it goes to {name}."],
   [ShieldCheck, "Can't see chats or channels, or approve anything for you"],
 ]
 /** Where it says to go on to, unless that is no site: over http only on this very computer, where Grok Bot waits for it. */
@@ -70,7 +70,7 @@ function Ask({ me, home, cold, answer }: { me: Account; home: Home; cold: boolea
             <I of={icon} size={20} />
             <span className="line-t">
               <b>{t(what)}</b>
-              {more && <small>{t(more)}</small>}
+              {more && <small>{t(more, { name: home.app })}</small>}
             </span>
           </li>
         ))}

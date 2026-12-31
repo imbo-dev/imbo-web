@@ -1479,6 +1479,7 @@ export const zh = {
   "See your sessions": "可以查看你的会话",
   "Names, folders and whether they're busy. You can limit this later.": "名称、文件夹和忙不忙。连接后可以改范围",
   "Message your sessions and reply to you in Imbo": "可以给会话发消息，在 Imbo 中回复你",
+  "What you and your sessions say to it goes to {name}.": "你和会话对它说的话，会发给 {name}",
   "Can't see chats or channels, or approve anything for you": "不能查看私聊和频道，也不能替你审批",
   "If you didn't start this, choose Don't allow.": "如果不是你本人在添加，请点「不允许」。",
   "You haven't set out to connect an assistant in Imbo lately. If you didn't start this, choose Don't allow.": "你最近没有在 Imbo 中连接助理。如果不是你本人在添加，请点「不允许」。",
