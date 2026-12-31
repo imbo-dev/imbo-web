@@ -139,4 +139,26 @@ await run({
       await both(true)
     })
   },
+  async front() {
+    const v = await visit("nobody", { w: 390, h: 800, touch: true })
+    await its(v)
+    await v.go("/?scene=me&lang=en&theme=light")
+    const row = v.page.locator(".line", { hasText: "Assistants" }), says = (n) => until(`${n} words`, async () => (await row.locator("small").count()) === n)
+    await step("on a phone my own page says that none is connected", v, async () => {
+      await says(1)
+      assert.equal(await row.locator("small").textContent(), "Not connected")
+    })
+    await step("not before it is known, nor when that can't be had", v, async () => {
+      await again(v)
+      await says(0)
+      await end(v, "no")
+      await rest(300)
+      await says(0)
+    })
+    await step("and it leads to where they are shown then, not to connecting one", v, async () => {
+      await row.click()
+      await v.page.waitForURL(/\/settings\/assistants$/)
+      await v.page.locator(".set-c").getByRole("button", { name: "Retry" }).waitFor()
+    })
+  },
 })
