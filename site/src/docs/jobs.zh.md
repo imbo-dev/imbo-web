@@ -1,7 +1,7 @@
 ---
-title: 从你自己的程序里派活
-tab: 用 HTTPS 给 Claude Code、Codex 派活的接口 — Imbo
-description: 发一个 HTTPS 请求，你电脑上的 Claude Code 或 Codex 就开工，危险的事先问你，结果按你定的格式送回。
+title: 用程序派活
+tab: Imbo｜给 Claude Code 和 Codex 派活的接口
+description: 用 HTTPS 派活，助手在你的电脑上执行，遇到风险先问你，再按指定格式返回 JSON。含 curl、Node 和 Python 示例。
 updated: 2026-12-23
 ---
 

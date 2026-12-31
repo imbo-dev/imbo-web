@@ -32,7 +32,7 @@ const { t } = Astro.props, a = t.ask, e = t.end, name = { white: a.white, ink: a
   <footer class="foot">
     <canvas aria-hidden="true"></canvas>
     <span class="slot-h" data-head><Duo kind="ink" /></span>
-    <nav aria-label={t.lang === "en" ? "Footer" : "页脚"}><a class="focus-ring" href={`${t.path}download`}>{e.foot.get}</a><a class="focus-ring" href={`${t.path}docs/jobs`}>{e.foot.jobs}</a><a class="focus-ring" href={links.github}>{e.foot.github}</a><a class="focus-ring" href="/privacy">{e.foot.privacy}</a><a class="focus-ring" href="/terms">{e.foot.terms}</a><a class="focus-ring" href={`mailto:${links.support}`}>{e.foot.support}</a></nav>
+    <nav aria-label={t.lang === "en" ? "Footer" : "页脚"}><a class="focus-ring" href={`${t.path}download`}>{e.foot.get}</a><a class="focus-ring" href={`${t.path}docs/`}>{e.foot.guide}</a><a class="focus-ring" href={`${t.path}docs/jobs`}>{e.foot.jobs}</a><a class="focus-ring" href={links.github}>{e.foot.github}</a><a class="focus-ring" href="/privacy">{e.foot.privacy}</a><a class="focus-ring" href="/terms">{e.foot.terms}</a><a class="focus-ring" href={`mailto:${links.support}`}>{e.foot.support}</a></nav>
   </footer>
 </section>
 <style is:global>

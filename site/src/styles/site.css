@@ -97,7 +97,7 @@ img, svg, canvas { display: block; }
 /* 第一屏往下滚先走开，到第二屏再落下来；最后一屏整个让给对话 */
 .top[data-at="small"]:is([data-end], :not([data-on], [data-bare])) { translate: 0 calc(-100% - 40px); }
 
-@media (min-width: 761px) and (max-width: 900px) { .toc a, .lang { padding: 0 .56em; } .top:not([data-at="small"]) .top-get { width: 0; margin: 0; opacity: 0; scale: 0; visibility: hidden; } }
+@media (min-width: 761px) and (max-width: 1040px) { .toc a, .lang { padding: 0 .56em; } .top:not([data-at="small"]) .top-get { width: 0; margin: 0; opacity: 0; scale: 0; visibility: hidden; } }
 @media (prefers-reduced-motion: reduce) { .top, .top * { transition-duration: .01ms !important; animation: none !important; } }
 
 [data-for] { display: none !important; }

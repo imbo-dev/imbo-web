@@ -48,10 +48,10 @@ function open(p: Preview): void {
   const { group, by, member_count: n, sessions_online: live } = p, end = new Date(p.expires_at), soon = +end - Date.now() < 864e5;
   const day = (l: string) => new Intl.DateTimeFormat(l, { month: "long", day: "numeric", ...(soon && { hour: "numeric", minute: "2-digit" }) }).format(end);
   fill("by", [by.name, by.name]); fill("group", [group.name, group.name]); fill("until", [day("en"), day("zh-CN")]);
-  fill("people", [n === 1 ? "1 person" : `${n} people`, `${n}个人`]); fill("online", live ? [` · ${live} session${live === 1 ? "" : "s"} online`, ` · ${live}个会话在线`] : ["", ""]);
+  fill("people", [n === 1 ? "1 person" : `${n} people`, `${n} 人`]); fill("online", live ? [` · ${live} session${live === 1 ? "" : "s"} online`, ` · ${live} 个会话在线`] : ["", ""]);
   picture(one("[data-group]"), group.avatar_url, group.name, 2); picture(one("[data-by]"), by.avatar_url, by.name, 1);
   const note = one("[data-note]"); note.textContent = p.note ?? "";
-  title = p.member ? [`Already in “${group.name}”`, `你已经在「${group.name}」里了`] : [`${by.name} invites you to “${group.name}”`, `${by.name}请你进「${group.name}」`];
+  title = p.member ? [`Already in “${group.name}”`, `已加入「${group.name}」`] : [`${by.name} invites you to “${group.name}”`, `${by.name} 请你加入「${group.name}」`];
   show(p.member ? "member" : "ok");
   if (p.note) hug([note]);
 }

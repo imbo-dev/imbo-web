@@ -1,0 +1,54 @@
+---
+/** 使用指南：总览页（不给 slug）和每一页。哪些页、怎么分组在 src/config/guide.ts，正文在 src/docs/guide/ */
+import mono from "../brand/fonts/JetBrainsMono-Ascii.woff2?url";
+import "../styles/doc.css";
+import "../styles/guide.css";
+import Page from "./Page.astro";
+import Foot from "../components/Foot.astro";
+import Icon from "../components/Icon.astro";
+import T from "../components/T.astro";
+import { guide } from "../config/guide";
+import { guidePage } from "../config/jsonld";
+import type { Copy } from "../copy/en";
+import { guideCopy } from "../copy/guide";
+import { around, day, front, read } from "../lib/guide";
+interface Props { t: Copy; slug?: string }
+const { t, slug } = Astro.props, lang = t.lang === "en" ? "en" : "zh", c = guideCopy[lang], root = `${t.path}docs/`, at = (s: string) => root + s;
+const f = slug ? front(slug, lang) : undefined, group = guide.find((g) => (g.pages as readonly string[]).includes(slug ?? ""));
+const { lede, body } = slug ? await read(slug, lang, c) : { lede: c.lede, body: "" };
+const { prev, next } = slug ? around(slug) : {};
+const iso = f && day(f.updated), date = iso && new Intl.DateTimeFormat(t.lang, { dateStyle: "long", timeZone: "UTC" }).format(new Date(iso));
+const meta = { title: f?.tab ?? c.tab, description: f?.description ?? c.description, path: at(slug ?? "") };
+---
+<Page t={t} {...meta} alternates={{ en: `/docs/${slug ?? ""}`, zh: `/zh/docs/${slug ?? ""}` }} jsonld={guidePage(t, meta, { name: c.name, path: root }, f && { headline: f.title, name: f.nav, updated: iso! })} bare>
+  <link slot="head" rel="preload" href={mono} as="font" type="font/woff2" crossorigin />
+  <main id="main" class="doc gd" data-guide>
+    <div class="doc-n">
+      <details open data-fold>
+        <summary class="focus-ring"><Icon name="chevron-down" size={18} />{c.toc}</summary>
+        <nav aria-label={c.toc}>
+          <a class="focus-ring" href={root} aria-current={slug ? undefined : "page"}>{c.name}</a>
+          {guide.map((g) => <><p class="gd-g" id={`g-${g.id}`}>{c.groups[g.id]}</p><ul aria-labelledby={`g-${g.id}`}>{g.pages.map((s) => <li><a class="focus-ring" href={at(s)} aria-current={s === slug ? "page" : undefined}>{front(s, lang).nav}</a></li>)}</ul></>)}
+          <p class="gd-g" id="g-dev">{c.dev}</p><ul aria-labelledby="g-dev"><li><a class="focus-ring" href={at("jobs")}>{c.jobs}</a></li></ul>
+        </nav>
+      </details>
+    </div>
+    <script is:inline>if (!matchMedia("(min-width: 1000px)").matches) document.querySelector("[data-fold]").open = false;</script>
+    <header class="gd-h">
+      {group && <nav aria-label={c.where}><ol class="gd-w"><li><a class="focus-ring" href={root}>{c.name}</a></li><li>{c.groups[group.id]}</li></ol></nav>}
+      <h1><T s={f?.title ?? c.title} /></h1>
+      <p class="lede"><T s={lede} /></p>
+    </header>
+    {slug ? <article class="doc-b" set:html={body} /> : <div class="gd-l">
+      {guide.map((g) => <section aria-labelledby={`l-${g.id}`}><h2 id={`l-${g.id}`}>{c.groups[g.id]}</h2><ul>{g.pages.map((s) => { const x = front(s, lang); return <li><a class="focus-ring" href={at(s)}><b><T s={x.title} /></b><span><T s={x.description} /></span><Icon name="arrow-right" size={20} /></a></li>; })}</ul></section>)}
+      <section aria-labelledby="l-dev"><h2 id="l-dev">{c.dev}</h2><ul><li><a class="focus-ring" href={at("jobs")}><b><T s={c.jobs} /></b><span><T s={c.jobsText} /></span><Icon name="arrow-right" size={20} /></a></li></ul></section>
+    </div>}
+    {slug && <nav class="gd-p" aria-label={`${c.prev} / ${c.next}`}>
+      {prev && <a class="focus-ring" href={at(prev)} rel="prev"><small>{c.prev}</small><b><T s={front(prev, lang).title} /></b></a>}
+      {next && <a class="focus-ring is-next" href={at(next)} rel="next"><small>{c.next}</small><b><T s={front(next, lang).title} /></b></a>}
+    </nav>}
+    {iso && <p class="doc-f"><span>{c.updated} <time datetime={iso}>{date}</time></span></p>}
+  </main>
+  <Foot t={t} />
+  <script>import guide from "../scenes/guide"; guide(document.querySelector<HTMLElement>("[data-guide]")!);</script>
+</Page>

@@ -4,7 +4,7 @@ import { put } from "./lib/put";
 /** 导航栏：页首一整条，往下滚收成一颗，往上滚、鼠标移上去或者点它就展开。每一页都要 */
 type At = "wide" | "small" | "open";
 const top = document.querySelector<HTMLElement>("[data-top]")!, $ = (q: string) => top.querySelector<HTMLElement>(q)!;
-const bar = $("[data-isle]"), here = $("[data-here]"), word = $("[data-here-t]"), toc = $("[data-toc]"), thumb = $("[data-thumb]"), lang = top.querySelector<HTMLElement>(".lang"), links = [...toc.querySelectorAll("a")];
+const bar = $("[data-isle]"), here = $("[data-here]"), word = $("[data-here-t]"), toc = $("[data-toc]"), thumb = $("[data-thumb]"), lang = top.querySelector<HTMLElement>(".lang"), links = [...toc.querySelectorAll<HTMLAnchorElement>('a[href*="#"]')];
 /** 目录的每一项管哪几节，顺序和文案里的一样 */
 const parts = ["[data-desk], [data-chat]", "[data-index]", "[data-chan], [data-thread]", "[data-phone]", "[data-keys], [data-raw]", ".price", "[data-fin]"];
 const phone = matchMedia("(max-width: 760px)"), sections = [...document.querySelectorAll<HTMLElement>("main > section")];
