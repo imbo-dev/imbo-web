@@ -30,12 +30,13 @@ export function act(canvas: HTMLCanvasElement, aim: (w: number, h: number) => Ai
   if (!stage) return null
   const quiet = matchMedia("(prefers-reduced-motion: reduce)"), start = performance.now()
   const who: (One | undefined)[] = [undefined, undefined], did: { hop?: number; no?: number }[] = [{}, {}]
-  let bub: Springs | undefined, bubAt: number | undefined, last = start, size: { w: number; h: number } | undefined, was = "", raf = 0, shown = false
+  let bub: Springs | undefined, bubAt: number | undefined, last = start, size: { w: number; h: number } | undefined, was = "", raf = 0, shown = false, over = false
   const tone: Springs = { v: dark() }
   const watch = new ResizeObserver(() => (size = undefined))
   watch.observe(canvas)
 
   const frame = (now: number) => {
+    if (over && !canvas.isConnected) return end()
     raf = requestAnimationFrame(frame)
     if (!stage.ready()) return void (was = "")
     if (!size) {
@@ -119,5 +120,7 @@ export function act(canvas: HTMLCanvasElement, aim: (w: number, h: number) => Ai
     if (!shown) (shown = true), first()
   }
   raf = requestAnimationFrame(frame)
-  return () => (cancelAnimationFrame(raf), watch.disconnect(), stage.drop())
+  const end = () => (cancelAnimationFrame(raf), watch.disconnect(), stage.drop())
+  // What was taken away can still be on the page, fading (ui/move.tsx): it is drawn until that is over, as a canvas without its context shows a broken picture.
+  return () => ((over = true), canvas.isConnected || end())
 }
