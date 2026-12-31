@@ -43,7 +43,7 @@ function Form({ s, h, sheet }: { s: State; h: Helper; sheet: SheetOf<"reach">["s
           ["some", t("Custom"), t("By project or session")],
         ]}
       />
-      {asks === "some" && <Picks s={s} given={(dataOf(s.agents) ?? []).filter((x) => a.sessions.includes(x.id))} before={a.projects} spots={spots} sessions={sessions} onSpots={then(setSpots)} onSessions={then(setSessions)} />}
+      {asks === "some" && <Picks s={s} asks given={(dataOf(s.agents) ?? []).filter((x) => a.sessions.includes(x.id))} before={a.projects} spots={spots} sessions={sessions} onSpots={then(setSpots)} onSessions={then(setSessions)} />}
       <Oops>{error}</Oops>
       <footer>
         <small>

@@ -39,9 +39,9 @@ type One = { id: string; title: string; tool: string; avatar?: string; device?: 
 type Group = { id: string; name: string; spot?: Spot; computer?: string; all: One[] }
 
 type Given = Pick<ContactShare["sessions"][number], "id" | "title" | "tool" | "avatar" | "device_id">
-type PicksProps = { s: State; given: Given[]; before: Spot[]; whole?: { before: ContactShare["devices"]; devices: string[]; on: (l: string[]) => void }; spots: Spot[]; sessions: string[]; onSpots: (l: Spot[]) => void; onSessions: (l: string[]) => void }
-/** Whole folders and single sessions, and with `whole` whole computers. `given`, `before`: the sessions and folders picked as it opened. */
-export function Picks({ s, given, before, whole: wide, spots, sessions, onSpots, onSessions }: PicksProps) {
+type PicksProps = { s: State; asks?: boolean; given: Given[]; before: Spot[]; whole?: { before: ContactShare["devices"]; devices: string[]; on: (l: string[]) => void }; spots: Spot[]; sessions: string[]; onSpots: (l: Spot[]) => void; onSessions: (l: string[]) => void }
+/** Whole folders and single sessions, and with `whole` whole computers. `asks`: they are what an assistant may ask, not what is shared. `given`, `before`: the sessions and folders picked as it opened. */
+export function Picks({ s, asks, given, before, whole: wide, spots, sessions, onSpots, onSessions }: PicksProps) {
   const [open, setOpen] = useState<string>(), [q, setQ] = useState("")
   const agents = dataOf(s.agents)!, mine = agents.filter((a) => a.online || a.wakeable || given.some((y) => y.id === a.id))
   const computers = [...(dataOf(s.devices) ?? []), ...(wide?.before ?? []).filter((d) => !dataOf(s.devices)?.some((y) => y.id === d.id))], several = computers.length > 1
@@ -83,7 +83,7 @@ export function Picks({ s, given, before, whole: wide, spots, sessions, onSpots,
                     <small>{[groups.some((y) => y !== g && y.name === g.name) && g.computer, how].filter(Boolean).join(" · ")}</small>
                   </span>
                 </B>
-                {g.spot && <Switch on={whole} label={t("Share all in {project}", { project: g.name })} disabled={wholeOn(g.spot.device)} onClick={() => onSpots(whole ? spots.filter((p) => !same(p, g.spot!)) : [...spots, g.spot!])} />}
+                {g.spot && <Switch on={whole} label={asks ? t("Can ask all in {project}", { project: g.name }) : t("Share all in {project}", { project: g.name })} disabled={wholeOn(g.spot.device)} onClick={() => onSpots(whole ? spots.filter((p) => !same(p, g.spot!)) : [...spots, g.spot!])} />}
               </div>
               <Fold open={unfolded}>
                 <div className="give-l">

@@ -1110,6 +1110,7 @@ export const zh = {
   "All, including future sessions": "全部（含新增）",
   "The whole computer": "整台电脑",
   "Share all in {project}": "共享 {project} 全部会话",
+  "Can ask all in {project}": "可以问 {project} 全部会话",
   "Include empty folders": "含空文件夹",
   "All computers · New sessions included": "全部电脑，含新会话",
   "Custom": "自定义",
