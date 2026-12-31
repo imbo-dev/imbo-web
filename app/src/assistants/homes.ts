@@ -18,6 +18,8 @@ export type Home = {
   mate: string
   app: string
   from: string
+  /** The company that gets what is said to it, as its own privacy policy has it: Grok Bot's is Anysphere, not xAI. */
+  by: string
   mark: string
   /** Connected on a web page: that page, the one where it is talked to, and the site's own logo. The others are connected in their own app. */
   web?: { page: string; chat: string; site: string }
@@ -56,6 +58,7 @@ export const HOMES: Home[] = [
     mate: "Dot",
     app: "ChatGPT",
     from: "ChatGPT",
+    by: "OpenAI",
     mark: dot,
     web: { page: "https://chatgpt.com/plugins", chat: "https://chatgpt.com/", site: openai },
     steps: 3,
@@ -83,6 +86,7 @@ export const HOMES: Home[] = [
     mate: "Grok Bot",
     app: "Grok Bot",
     from: "Grok",
+    by: "Anysphere",
     mark: grokBot,
     steps: 4,
     link: "Connect Grok Bot",
@@ -107,6 +111,7 @@ export const HOMES: Home[] = [
     mate: "Duet",
     app: "Duet",
     from: "Claude",
+    by: "Anthropic",
     mark: duet,
     steps: 3,
     slow: true,

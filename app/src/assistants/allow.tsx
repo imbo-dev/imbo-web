@@ -70,7 +70,7 @@ function Ask({ me, home, cold, answer }: { me: Account; home: Home; cold: boolea
             <I of={icon} size={20} />
             <span className="line-t">
               <b>{t(what)}</b>
-              {more && <small>{t(more, { name: home.app })}</small>}
+              {more && <small>{t(more, { name: home.by })}</small>}
             </span>
           </li>
         ))}
