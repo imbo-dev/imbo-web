@@ -26,7 +26,7 @@ Sign in with the same account, tap **+** in the middle of the bottom bar, and ch
 
 ## 3. Choose where to run the session
 
-Choose a **Tool**, **Computer**, and **Folder**. Check the path and approval status, shown here as **Approval required**. Tap **Start**.
+Choose a **Tool**, **Computer**, and **Folder**. Check the path and approval status, shown here as **Approval required**. You can also pick the **Model** and **Effort** here. Tap **Start**.
 
 ![Claude Code starts in storefront on a MacBook Pro, replies on the phone, and reads the export code](shot:spawn)
 
@@ -47,6 +47,12 @@ imbo spawn allow
 ```
 
 If several are waiting, add a space after the command and enter the request number. The first few characters are enough if they identify just one request.
+
+## How do I change the model later?
+
+Open the session, tap the line with the model under its title, and choose a **Model** and **Effort**. In the desktop app, it’s below the message box. If the session is busy, your choice applies after the current turn.
+
+Only this session changes. After you switch models, the next message rereads the whole chat and uses more.
 
 ## Which tools can I start from my phone?
 

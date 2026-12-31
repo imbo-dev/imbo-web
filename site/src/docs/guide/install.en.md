@@ -75,13 +75,13 @@ curl -fsSL https://imbo.dev/install | sh
 
 ### Windows preview
 
-Run this in PowerShell or [download the Windows installer](/download). Both previews support only Claude Code and Codex.
+Run this in PowerShell or [download the Windows installer](/download). Both previews support Claude Code, Codex, and the Antigravity app.
 
 ```powershell
 irm https://imbo.dev/install.ps1 | iex
 ```
 
-Windows warns you because the app installer isn’t signed yet. On Windows 11, **Smart App Control** blocks both installation methods when it’s on.
+Windows warns you because the app installer isn’t signed yet. On Windows 11, **Smart App Control** may block both installation methods when it’s on.
 
 ### Sign in and select tools
 

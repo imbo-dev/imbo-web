@@ -75,13 +75,13 @@ curl -fsSL https://imbo.dev/install | sh
 
 ### Windows 预览版
 
-在 PowerShell 里运行下面的命令，或从[下载页](/zh/download)获取桌面端安装包。两种方式目前都只支持 Claude Code 和 Codex。
+在 PowerShell 里运行下面的命令，或从[下载页](/zh/download)获取桌面端安装包。两种方式目前都支持 Claude Code、Codex 和 Antigravity 的 App。
 
 ```powershell
 irm https://imbo.dev/install.ps1 | iex
 ```
 
-桌面端安装包还没签名，Windows 会发出警告。Windows 11 开着**智能应用控制**时，两种方式都装不上。
+桌面端安装包还没签名，Windows 会发出警告。Windows 11 开着**智能应用控制**时，两种方式都可能被拦下。
 
 ### 登录并选择工具
 

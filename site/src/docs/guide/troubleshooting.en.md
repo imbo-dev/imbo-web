@@ -78,7 +78,7 @@ On WSL 2, use the [Linux install command](/docs/install#macos-and-linux) and tur
 
 ## Windows installation fails
 
-Check whether **Smart App Control** is on in Windows 11. It blocks both the desktop and command-line previews. Windows also warns about the unsigned desktop installer.
+Check whether **Smart App Control** is on in Windows 11. It may block both the desktop and command-line previews. Windows also warns about the unsigned desktop installer.
 
 ## How do I update or uninstall Imbo?
 

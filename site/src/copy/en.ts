@@ -24,7 +24,7 @@ export const en = {
     items: [["how", "Overview"], ["sessions", "Sessions"], ["channels", "Channels"], ["phone", "Phone"], ["tools", "Tools"], ["pricing", "Pricing"], ["faq", "FAQ"]] as [string, string][],
     guide: "Guide", other: "中文", otherLang: "zh-CN", get: "Download", home: "Imbo home",
   },
-  get: { mac: "Download for Mac", ios: "iPhone app", android: "Android APK", win: "Windows preview", copy: "Copy command", copied: "Copied", terms: "Free with email signup.", need: `Apple silicon · ${minMac}+`, needWin: `${release.win ? "App + CLI" : "CLI only"} for Claude Code & Codex. CLI tested on Windows 11 ARM, Server 2025 x64. Windows 10 untested.` },
+  get: { mac: "Download for Mac", ios: "iPhone app", android: "Android APK", win: "Windows preview", copy: "Copy command", copied: "Copied", terms: "Free with email signup.", need: `Apple silicon · ${minMac}+`, needWin: `${release.win ? "App + CLI" : "CLI only"} for Claude Code, Codex & the Antigravity app. Tested on Windows 11. Windows 10 untested.` },
 
   hero: {
     title: ["Let them talk."],
