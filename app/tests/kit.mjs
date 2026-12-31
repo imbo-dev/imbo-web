@@ -142,10 +142,10 @@ export async function visit(who, { w = 1280, h = 800, touch = false, lang = "en-
     async enter() {
       if (fs.existsSync(at)) return
       await v.go("/login")
-      const phone = v.key("Sign in with email", true)
+      const phone = v.key("Email sign-in", true)
       if (touch) await phone.click()
       await v.signIn(`${who}@imbo.test`)
-      const inside = page.getByRole("navigation").first(), name = page.getByLabel("Name", { exact: true }), look = v.key("Look around first")
+      const inside = page.getByRole("navigation").first(), name = page.getByLabel("Name", { exact: true }), look = v.key("Skip")
       await inside.or(name).or(look).first().waitFor()
       if (await name.isVisible()) {
         await name.fill(who[0].toUpperCase() + who.slice(1))

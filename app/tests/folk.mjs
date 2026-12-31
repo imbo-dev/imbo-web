@@ -99,7 +99,7 @@ await run({
       await a.go(`/groups/${g.id}/invite`)
       await one(a, "checkbox", "carol").click()
       await press(a, "Invite 1 person").click()
-      await sees(a, "Invitation sent to carol")
+      await sees(a, "Invited carol")
       await a.sheet().getByRole("button", { name: "Close", exact: true }).click()
       await gone(a.sheet())
       if (!(await a.page.getByPlaceholder("Search contacts").count())) {
@@ -117,7 +117,7 @@ await run({
       if (await one(a, "checkbox", "carol").isEnabled()) {
         await one(a, "checkbox", "carol").click()
         await press(a, "Invite 1 person").click()
-        await sees(a, "carol already has an invitation to this group.")
+        await sees(a, "carol already invited")
       } else await sees(a, wait)
     })
     await step("7: on a phone in the dark it is all on the screen", p, async () => {
@@ -134,7 +134,7 @@ await run({
     const kim = await person("kim"), leo = await person("leo"), k = await inside(kim), p = await inside(kim, night), note = `T332 (${once})`
     await step("5: turned down elsewhere, a request goes from the page by itself", k, async () => {
       await k.go("/contacts")
-      await sees(k, "No contacts yet.")
+      await sees(k, "Connect to message across sessions")
       const { request } = api(leo, "POST", "/v1/contacts/requests", { account_id: idOf(kim), note })
       await sees(k, note)
       stage("api", kim, "POST", `/v1/requests/${request.id}/decline`)
@@ -200,7 +200,7 @@ await run({
     const rid = () => sheet.getByRole("button", { name: "Remove", exact: true })
     await step("1: without a picture a group has two letters", a, async () => {
       await a.go(profile(g))
-      await press(a, "Change picture").waitFor()
+      await press(a, "Change image").waitFor()
       await none(rid())
       await sheet.getByText("Fr", { exact: true }).first().waitFor()
     })
@@ -215,7 +215,7 @@ await run({
       await press(b, "Leave group…").waitFor()
       await b.sheet().locator("img").first().waitFor()
       await b.sheet().getByText(g.name).first().waitFor()
-      await none(b.page.getByRole("button", { name: "Change picture" }))
+      await none(b.page.getByRole("button", { name: "Change image" }))
       await none(b.sheet().getByRole("textbox", { name: "Name" }))
     })
     await step("3: taken down, the letters are back", a, async () => {
@@ -226,7 +226,7 @@ await run({
     const p = await inside("alice", small)
     await step("5: on a phone", p, async () => {
       await p.go(profile(g))
-      await whole(p, press(p, "Change picture"))
+      await whole(p, press(p, "Change image"))
       await flat(p)
     })
   },
@@ -386,7 +386,7 @@ await run({
       await p.go(`/contacts/${idOf("carol")}`)
       await press(p, "Message").click()
       await at(p, new RegExp(`/chats/p${idOf("carol")}$`))
-      await sees(p, "Nothing said yet. What you say goes to carol.")
+      await sees(p, "Messages go to carol")
       await p.page.getByPlaceholder("Message carol").waitFor()
     })
     await step("384, 3: once something is, the address is the chat's", p, async () => {
@@ -417,7 +417,7 @@ await run({
       await v.go("/contacts/new")
       await field(v, "Account ID or email").fill(`${ann}@imbo.test`)
       await press(v, "Send request").click()
-      await sees(v, `${named(ann)} had asked you too. You're contacts now.`)
+      await sees(v, `Mutual request. ${named(ann)} added.`)
       await at(v, new RegExp(`/contacts/${idOf(ann)}$`))
       await press(v, "Message").waitFor()
     })
@@ -459,16 +459,16 @@ await run({
       expects(s, /\/v1\/me\//)
       await email.fill("bob@imbo.test")
       await press(s, "Send code").click()
-      await sees(s, "Email in use")
+      await sees(s, "That email is already used by another Imbo account.")
       await email.waitFor()
     })
     await step("8: the new one stays after a reload, still signed in", s, async () => {
       await email.fill(`${next}@imbo.test`)
       await press(s, "Send code").click()
-      await sees(s, `Sent to ${next}@imbo.test. It's good for 10 minutes.`)
+      await sees(s, `Sent to ${next}@imbo.test · Valid 10 min`)
       await field(s, "6-digit code").waitFor()
       await s.page.keyboard.type(await newCode(next, 0), { delay: 30 })
-      await sees(s, `Email changed to ${next}@imbo.test.`)
+      await sees(s, `Email changed to ${next}@imbo.test`)
       await s.page.reload()
       await s.sheet().getByText(`${next}@imbo.test`).first().waitFor()
     })
@@ -533,7 +533,7 @@ await run({
       })
       must(got.length === 21 && got.at(-1) === 429, `the 21st is refused: ${got}`)
       await r.sheet().locator("input[type=file]").setInputFiles(await photo(r, "more.png", 200, 200))
-      await press(r, "Use this").click()
+      await press(r, "Use photo").click()
       await sees(r, "Photo limit. Retry tomorrow.")
     })
   },
@@ -609,7 +609,7 @@ await run({
     })
     await step("6: it says what goes with an account", a, async () => {
       await press(a, "Delete account…").click()
-      await sees(a, "Groups you own are dissolved too")
+      await sees(a, "Dissolve your groups")
       await a.sheet().getByText(g.name).first().waitFor()
       await off(a, "Delete account").waitFor()
       await field(a, "Type DELETE to confirm").fill("DELETE")
@@ -618,7 +618,7 @@ await run({
     })
     await step("8: blocking and removing are asked under the name", a, async () => {
       await a.go(`/contacts/${idOf("bob")}`)
-      for (const [line, words, yes] of [["Block…", "Block bob?", "Block"], ["Delete contact…", "Remove bob?", "Remove"]]) {
+      for (const [line, words, yes] of [["Block…", "Block bob silently?", "Block"], ["Delete contact…", "Remove bob for both sides?", "Remove"]]) {
         await more(a, line)
         await sees(a, words)
         await press(a, yes).waitFor()
@@ -736,16 +736,16 @@ await run({
       await more(v, "View profile")
       await at(v, new RegExp(`/contacts/${idOf(jack)}$`))
       const all = await lines(await more(v))
-      must(all.join() === "Copy their account ID,Block…,Report…,Remove contact…", `those four, not ${all}`)
+      must(all.join() === "Copy their ID,Block…,Report…,Delete contact…", `those four, not ${all}`)
       await press(v, "Block…").click()
-      await sees(v, `Block ${named(jack)}? They can't message you, send requests or invite you, and you don't see what they say in groups you share. They aren't told.`)
+      await sees(v, `Block ${named(jack)} silently? Stops chats, requests and invites. Hides their group posts.`)
       await press(v, "Cancel").waitFor()
     })
     await step("224, 3: unblocked in the chat itself, without being asked again", v, async () => {
       await press(v, "Block").click()
       await sees(v, "Blocked")
       await v.go(`/chats/p${idOf(jack)}`)
-      await sees(v, `You blocked ${named(jack)}`)
+      await sees(v, `${named(jack)} blocked`)
       await press(v, "Unblock").click()
       await v.page.getByPlaceholder(`Message ${named(jack)}`).waitFor()
       await j.go(`/chats/p${idOf(ivy)}`)
@@ -841,7 +841,7 @@ await run({
       await b.sheet().getByRole("radio", { name: "Spam" }).click()
       await b.sheet().getByRole("checkbox", { name: "Also block" }).click()
       await b.sheet().getByRole("button", { name: "Report", exact: true }).click()
-      await b.text(/Report sent\. Thanks for telling us\.|You already reported carol/).waitFor()
+      await b.text(/Report submitted|carol reported · Review within 24h/).waitFor()
     })
     await step("225, 2, 3: blocked, what they said is gone from the group, and the members say so", b, async () => {
       await page()
@@ -865,7 +865,7 @@ await run({
     await step("228, 3, 4: an admin reads where it was, and what was said there", a, async () => {
       await a.go("/admin")
       await entry().click()
-      await doc.getByText(new RegExp(`In the group “Release team”, ID ${g}`)).waitFor()
+      await doc.getByText(new RegExp(`Group “Release team” · ID ${g}`)).waitFor()
       await doc.getByText(said).waitFor()
     })
     await step("230, 3: its link is copied", a, async () => {
@@ -888,16 +888,16 @@ await run({
       await first.waitFor()
     })
     await step("237, 3–6: nor is anything wider than the screen elsewhere", p, async () => {
-      for (const [to, words] of [["/admin/users", "newest first"], ["/admin/dashboard", "Counted on"], ["/settings/account", "Account ID"], ["/settings/blocked", "No blocked users"]]) {
+      for (const [to, words] of [["/admin/users", "Newest first"], ["/admin/dashboard", "Active if sent in 7 days"], ["/settings/account", "Account ID"], ["/settings/blocked", "No blocked users"]]) {
         await p.go(to)
         await sees(p, words)
         await flat(p)
       }
       await p.go(`/contacts/${people.bob}?ask=block`)
-      await sees(p, "Block bob?")
+      await sees(p, "Block bob silently?")
       for (const x of ["Block", "Cancel"]) await whole(p, press(p, x))
       await press(p, "Cancel").click()
-      await gone(p.text("Block bob?"))
+      await gone(p.text("Block bob silently?"))
       must(!api("alice", "GET", "/v1/blocks").blocks.length, "nobody is blocked")
     })
     const v = await visit("nobody")
@@ -935,7 +935,7 @@ await run({
     await step("227, 3: unblocked on their page", m, async () => {
       await sees(m, "Blocked")
       await press(m, "Unblock").click()
-      await gone(m.text("Blocked"))
+      await gone(m.text("Blocked", true))
       await press(m, "Message").waitFor()
     })
     await step("227, 4: a second report blocks them as well", m, async () => {
@@ -944,7 +944,7 @@ await run({
       await sheet.getByRole("radio", { name: "Spam" }).click()
       await sheet.getByRole("checkbox", { name: "Also block", checked: true }).waitFor()
       await send().click()
-      await sees(m, `You already reported ${named(nina)}.`)
+      await sees(m, `${named(nina)} reported`)
       await sees(m, "Blocked")
     })
     await step("226, 6: without the tick nobody is blocked", m, async () => {
@@ -957,7 +957,7 @@ await run({
       await send().click()
       await sees(m, "Report submitted")
       await press(m, "Message").waitFor()
-      await none(m.page.getByText("Blocked"))
+      await none(m.page.locator(".halt.notice", { hasText: "Blocked" }))
     })
   },
 
@@ -974,7 +974,7 @@ await run({
     })
     await step("231, 3: asked about a ban, nothing is done yet", a, async () => {
       await press(a, "Ban…").click()
-      await sees(a, `Ban ${named(opal)}? They're signed out everywhere at once. Messages not delivered yet are canceled, open requests are declined, and every open report about them is closed. They aren't told. You can unban them later under Users.`)
+      await sees(a, `Ban ${named(opal)}? Signs out all devices, cancels undelivered messages, rejects pending requests and closes reports. No notice. Unban in Users.`)
       await press(a, "Cancel").click()
       for (const x of ["Ban…", "Dismiss"]) await press(a, x).waitFor()
       must(api(opal, "GET", "/v1/me").account.name === named(opal), "they are still in")
@@ -1066,11 +1066,11 @@ await run({
 
   async tc234() {
     const quinn = await person("quinn"), email = `${quinn}@imbo.test`, a = await inside("alice"), p = await inside("alice", small), was = idOf(quinn)
-    const box = field(a, "Account ID or email"), says = (v) => v.page.getByRole("status").filter({ hasText: /found|newest first/ })
+    const box = field(a, "Account ID or email"), says = (v) => v.page.getByRole("status").filter({ hasText: /found|results|Newest first/ })
     await step("234, 1: everyone, the newest first; I can't be managed", a, async () => {
       await a.go("/admin/users")
       const all = await a.page.evaluate(async () => (await (await fetch("/v1/admin/stats", { headers: { "imbo-api": "2" } })).json()).accounts)
-      await until("how many there are", async () => new RegExp(`^1–\\d+ of ${all}, newest first$`).test((await says(a).innerText()).trim()))
+      await until("how many there are", async () => new RegExp(`^1–\\d+ of ${all} · Newest first$`).test((await says(a).innerText()).trim()))
       await box.fill("alice@imbo.test")
       await says(a).filter({ hasText: /^1 found$/ }).waitFor()
       await sees(a, "Admin")
@@ -1095,7 +1095,7 @@ await run({
       await sees(a, `${named(quinn)} is banned.`)
       await a.key(`Manage ${named(quinn)}`).click()
       await press(a, "Delete account…").click()
-      await sees(a, `Delete ${named(quinn)}'s account for good? Contacts, messages and files go, and the groups it owns are dissolved. Reports stay. ${email} can sign up again as a new account.`)
+      await sees(a, `Delete ${named(quinn)}, contacts, messages and files permanently? Groups dissolve. Reports stay. ${email} can register anew.`)
       await field(a, "Type DELETE to confirm").fill("DELETE")
       await press(a, "Delete account").click()
       await sees(a, `${named(quinn)}'s account is deleted.`)
@@ -1118,7 +1118,7 @@ await run({
     const a = await inside("alice")
     await step("1: three numbers, as the server has them", a, async () => {
       const [r] = await Promise.all([a.page.waitForResponse((x) => x.url().includes("/v1/admin/stats")), a.go("/admin/dashboard")]), got = await r.json()
-      await sees(a, "Counted on")
+      await sees(a, "Active if sent in 7 days")
       const text = (await one(a, "region", "Dashboard").or(a.page.locator("main, .is-page")).first().innerText()).replace(/\s+/g, " ")
       for (const [name, n] of [["Accounts", got.accounts], ["Active in the last 7 days", got.days.at(-1).active_7d], ["Today’s messages", got.messages_today]]) must(new RegExp(`${name} ${n}\\b|\\b${n} ${name}`).test(text), `${name} ${n} in ${text.slice(0, 300)}`)
     })
@@ -1127,7 +1127,7 @@ await run({
       const { server } = await (await a.page.request.get(new URL("/v1/admin/stats", a.page.url()).href)).json()
       for (const [name, reads] of [["Connected computers", server.computers_online], ["Disk space left", `${server.disk_free_pct}%`]]) must((await row(name).getByRole("cell").innerText()) === String(reads), `${name}: ${await row(name).innerText()}`)
       // A computer whose disk is nearly full is past a limit of its own.
-      must((await table.getByText("Pending").count()) === server.over.length, `over: ${server.over}`)
+      must((await table.getByText("Pending", { exact: true }).count()) === server.over.length, `over: ${server.over}`)
       must((await table.boundingBox()).y > (await a.page.getByRole("figure").first().boundingBox()).y === !server.over.length, "after the charts only when nothing is past its limit")
     })
     await step("6: one past its limit is marked, and they come first", a, async () => {
@@ -1136,8 +1136,8 @@ await run({
         await r.fulfill({ response: got, json: { ...b, server: { ...b.server, backup_age_h: 31.2, over: ["backup_age_h"] } } })
       })
       await a.page.reload()
-      await row("Latest backup").getByText("Pending").waitFor()
-      must((await table.getByText("Pending").count()) === 1 && (await row("Latest backup").getByRole("cell").innerText()) === "31.2 h ago", await table.innerText())
+      await row("Latest backup").getByText("Pending", { exact: true }).waitFor()
+      must((await table.getByText("Pending", { exact: true }).count()) === 1 && (await row("Latest backup").getByRole("cell").innerText()) === "31.2 h ago", await table.innerText())
       must((await table.boundingBox()).y < (await a.page.getByRole("figure").first().boundingBox()).y, "it comes after the charts")
       await a.snap("server")
     })
@@ -1148,7 +1148,7 @@ await run({
         await r.fulfill({ response: got, json: b })
       })
       await a.page.reload()
-      await sees(a, "Counted on")
+      await sees(a, "Active if sent in 7 days")
       await none(table)
     })
   },
@@ -1164,7 +1164,7 @@ await run({
         .join(" ").match(/[A-Za-z]{2,}/g).map((w) => w.toLowerCase())
     }
     const english = (v) => v.page.evaluate((names) => {
-      const own = "imbo claude code codex cursor opencode antigravity cli agent agents mac web app id ios android testflight macos windows linux english markdown jpeg png am pm ta dev".split(" "), mine = { test: (w) => own.includes(w.toLowerCase()) || names.includes(w.toLowerCase()) }
+      const own = "imbo claude code codex cursor opencode antigravity cli agent agents mac web app id ios android testflight macos windows linux english markdown jpeg png am pm ta dev opus".split(" "), mine = { test: (w) => own.includes(w.toLowerCase()) || names.includes(w.toLowerCase()) }
       const bad = new Set()
       const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
       for (let n = texts.nextNode(); n; n = texts.nextNode()) {
@@ -1210,7 +1210,7 @@ await run({
     await step("6: a refusal is in Chinese, too", a, async () => {
       expects(a, /\/v1\/me\//)
       await a.go("/settings/account")
-      await a.sheet().getByRole("button", { name: /^(换邮箱|更改)$/ }).first().click()
+      await a.sheet().getByRole("button", { name: /^(更改邮箱|更改)$/ }).first().click()
       await a.page.getByLabel("新邮箱").fill("bob@imbo.test")
       await press(a, "发送验证码").click()
       await sees(a, "邮箱已被占用")
@@ -1235,14 +1235,14 @@ await run({
         await rest(700)
         await flat(p)
       }
-      await p.page.getByRole("button", { name: /^(换邮箱|更改)$/ }).first().click()
+      await p.page.getByRole("button", { name: /^(更改邮箱|更改)$/ }).first().click()
       await p.page.getByLabel("新邮箱").waitFor()
       await flat(p)
     })
     await step("10: and so is the page to sign in", v, async () => {
       await v.go("/login")
-      await sees(v, "让你的 agent")
-      await sees(v, "和别人的说上话")
+      await sees(v, "跨账号")
+      await sees(v, "连接智能体")
       await press(v, "发送验证码").waitFor()
     })
   },

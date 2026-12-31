@@ -152,7 +152,7 @@ export const picture = async (v, colour) =>
 export async function puts(v, picture) {
   await v.page.locator(".g-top input[type=file], .field input[type=file]").setInputFiles(picture)
   const open = v.page.getByRole("dialog", { name: "Adjust picture" })
-  await open.getByRole("button", { name: "Use this" }).click()
+  await open.getByRole("button", { name: "Use photo" }).click()
   await gone(open)
 }
 

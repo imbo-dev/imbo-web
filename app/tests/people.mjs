@@ -14,7 +14,7 @@ await run({
     await step("a group that isn't searchable isn't found", e, async () => {
       await e.go("/groups/new")
       await box.fill(name)
-      await sees(e, "Nothing found. A group shows up only if its owner made it searchable.")
+      await sees(e, "No results. Hidden groups require an invite.")
     })
     await step("made searchable, it is found by its ID and asked to be let in", e, async () => {
       await a.go(`/groups/${g.id}`)
@@ -22,7 +22,7 @@ await run({
       await press(a, "Group settings").click()
       await sees(a, "Invite only")
       await one(a, "switch", "Discoverable").click()
-      await sees(a, "Anyone can find it by name or ID.")
+      await sees(a, "Find by name or ID · Owner or admin approval")
       await box.fill(String(g.id))
       await sees(e, "1 person · Owner alice")
       await press(e, "Ask to join").click()
@@ -36,7 +36,7 @@ await run({
     })
     await step("its owner is told by itself, and lets them in", a, async () => {
       await press(a, "Close").click()
-      await a.key(`${named(erin)} wants to join`).click()
+      await a.key(`${named(erin)} requests access`).click()
       await at(a, /\/settings\/members/)
       await sees(a, `I read a lot (${once})`)
       await a.snap("find-knock")
@@ -99,7 +99,7 @@ await run({
     await step("someone is removed, and the group leaves their list", a, async () => {
       await a.key("Manage carol").click()
       await press(a, "Remove from group…").click()
-      await sees(a, "Remove carol from the group?")
+      await sees(a, "Remove carol? Only owners or admins can reinvite.")
       await press(a, "Remove").click()
       await sees(a, `carol removed from ${name}`)
       await gone(a.key("Manage carol"))
@@ -112,7 +112,7 @@ await run({
       await gone(b.page.getByRole("switch", { name: "Discoverable" }))
       await a.key("Manage bob").click()
       await press(a, "Transfer ownership…").click()
-      await sees(a, "Make bob the owner?")
+      await sees(a, "Make bob owner?")
       await press(a, "Make owner").click()
       await sees(a, `bob is now the owner of ${name}`)
       await gone(a.key("Manage bob"))
@@ -128,7 +128,7 @@ await run({
     await step("a member leaves, and the group with them", b, async () => {
       await b.go(`/groups/${g.id}/settings/profile`)
       await press(b, "Leave group…").click()
-      await sees(b, "You stop seeing its messages")
+      await sees(b, "You and your sessions lose access. Rejoin by invite only.")
       await press(b, "Leave").click()
       await sees(b, `You left ${name}`)
       await gone(rail(b, name))
@@ -178,19 +178,19 @@ await run({
       await gone(a.key(/^Make an invite link/))
       to = `/i/${(await a.page.locator("text=/imbo.*\\/i\\//").first().innerText()).trim().split("/i/")[1]}`
       await v.go(to)
-      await sees(v, `alice invites you to “${name}”`)
+      await sees(v, `alice invited you to “${name}”`)
     })
     await step("pasted where groups are found, it says whose it is and what they wrote", b, async () => {
       await b.go("/groups/new")
       await field(b, "Group name or ID").fill(`https://imbo.dev${to}`)
-      await sees(b, "alice invited you · 1 person")
+      await sees(b, "Invite from alice · 1 member")
       await sees(b, `For the neighbors (${once})`)
       await press(b, "Join group").waitFor()
       await b.snap("revoke-paste")
     })
     await step("turned off, it no longer works, signed in or not", v, async () => {
       await press(a, "Turn off").click()
-      await sees(a, "Turn off this link?")
+      await sees(a, "Revoke link? Members stay.")
       await a.page.locator(".inv-l .ask").getByRole("button", { name: "Turn off" }).click()
       await gone(a.text(`For the neighbors (${once})`))
       await a.key(/^Make an invite link/).waitFor()
@@ -233,7 +233,7 @@ await run({
     })
     await step("it is dragged to where it belongs, and Escape lets go of it rather than close the settings", a, async () => {
       await a.go(`/groups/${g.id}/settings/channels`)
-      const grip = press(a, "Move front desk with the up and down keys"), held = a.page.locator(".set-cat [data-lift]"), names = () => a.page.locator(".set-cat .line:not(.is-leaving) b").allInnerTexts()
+      const grip = press(a, "Move front desk with ↑ or ↓"), held = a.page.locator(".set-cat [data-lift]"), names = () => a.page.locator(".set-cat .line:not(.is-leaving) b").allInnerTexts()
       const lift = async () => {
         await until("they are in their places", () => still(a))
         const { x, y } = await grip.boundingBox()
@@ -419,11 +419,11 @@ await run({
       await f.go(`/groups/${g.id}/invite`)
       await one(f, "checkbox", named(grace)).click()
       await press(f, "Invite 1 person").click()
-      await sees(f, `Invitation sent to ${named(grace)}`)
+      await sees(f, `Invited ${named(grace)}`)
       await v.go("/groups/new")
-      await sees(v, `${named(frank)} invited you · 1 person`)
+      await sees(v, `Invite from ${named(frank)} · 1 member`)
       await press(v, "Decline").click()
-      await gone(v.text(`${named(frank)} invited you`))
+      await gone(v.text(`Invite from ${named(frank)}`))
       await none(rail(v, name))
     })
   },
@@ -444,7 +444,7 @@ await run({
       await sees(h, nothing)
       await a.go(`/contacts/${idOf(hugo)}`)
       await change("Inbox only", async (sheet) => {
-        await sheet.getByRole("radio", { name: /^Pick/, checked: true }).waitFor()
+        await sheet.getByRole("radio", { name: /^Custom/, checked: true }).waitFor()
         await sheet.getByRole("button", { name: /^blog/ }).click()
         await a.snap("share-pick")
         await sheet.getByRole("checkbox", { name: /^Release notes/ }).click()
@@ -455,7 +455,7 @@ await run({
       await none(h.page.getByText("Checkout rewrite"))
     })
     await step("a whole folder, then all of them", h, async () => {
-      await change("Release notes", (sheet) => sheet.getByRole("switch", { name: "Let them see all of blog" }).click())
+      await change("Release notes", (sheet) => sheet.getByRole("switch", { name: "Share all in blog" }).click())
       // Release notes is in blog: it isn't named once more.
       await a.key("Every session in blog", true).waitFor()
       await change(/^Every session in blog/, (sheet) => sheet.getByRole("radio", { name: /^All of them/ }).click())
@@ -464,7 +464,7 @@ await run({
       await h.snap("share-seen")
     })
     await step("taken back, they see none", h, async () => {
-      await change("All current and future sessions", (sheet) => sheet.getByRole("radio", { name: /^None/ }).click())
+      await change("All current and future sessions", (sheet) => sheet.getByRole("radio", { name: /^Hide all/ }).click())
       await a.key("Inbox only").waitFor()
       await sees(h, nothing)
     })
@@ -477,9 +477,9 @@ await run({
     const i = await inside(ivy), j = await inside(jack), box = `Message ${named(jack)}`
     await step("asked for by its address, a block is confirmed first", i, async () => {
       await i.go(`/contacts/${idOf(jack)}?ask=block`)
-      await sees(i, `Block ${named(jack)}?`)
+      await sees(i, `Block ${named(jack)} silently?`)
       await press(i, "Cancel").click()
-      await gone(i.text(`Block ${named(jack)}?`))
+      await gone(i.text(`Block ${named(jack)} silently?`))
       await i.go(`/contacts/${idOf(jack)}?ask=block`)
       await press(i, "Block").click()
       await sees(i, "Blocked")
@@ -488,7 +488,7 @@ await run({
     })
     await step("nothing can be said to them, nor by them", j, async () => {
       await i.go(`/chats/p${idOf(jack)}`)
-      await sees(i, `You blocked ${named(jack)}`)
+      await sees(i, `${named(jack)} blocked`)
       await sees(i, "Unblock first")
       await none(i.page.getByPlaceholder(box))
       expects(j, /\/v1\/messages/)
@@ -523,13 +523,13 @@ await run({
       await k.go(`/contacts/${idOf(leo)}`)
       await k.key("More", true).click()
       await press(k, "Delete contact…").click()
-      await sees(k, `Remove ${named(leo)}? You're no longer each other's contacts.`)
+      await sees(k, `Remove ${named(leo)} for both sides? History stays.`)
       await press(k, "Remove").click()
       await sees(k, `${named(leo)} removed`)
       await sees(k, "Connect to message across sessions")
     })
     await step("the other one's chat stays, and takes nothing more", l, async () => {
-      await sees(l, `${named(kim)} isn't your contact any more`)
+      await sees(l, `${named(kim)} no longer a contact`)
       await gone(l.page.getByPlaceholder(`Message ${named(kim)}`))
       await l.page.getByRole("log").getByText(`Bye (${once})`).waitFor()
       await l.snap("remove-left")
@@ -559,7 +559,7 @@ await run({
       elsewhere(true)
       await gone(said)
       await press(k, "Settings").click()
-      await k.sheet().getByRole("button", { name: "Blocked", exact: true }).click()
+      await k.sheet().getByRole("button", { name: "Blocked users", exact: true }).click()
       await k.sheet().getByRole("button", { name: "Unblock", exact: true }).click()
       await sees(k, "No blocked users")
       await press(k, "Close").click()
@@ -609,7 +609,7 @@ await run({
       await t.go("/chats")
       await gone(row(t, sam).locator(".unread"))
       stage("api", sam, "DELETE", `/v1/groups/${g.id}/members/${idOf(tess)}`)
-      const words = `${named(sam)} took you out of “${name}”`
+      const words = `${named(sam)} removed you from “${name}”`
       await row(t, sam).getByText(words).waitFor()
       await none(row(t, sam).locator(".unread"))
       await row(t, sam).click()
@@ -625,7 +625,7 @@ await run({
     })
     await step("who did it reads it from their side, and the list still says what was said last", s, async () => {
       await s.go("/chats")
-      for (const [who, words] of [[tess, `You took ${named(tess)} out of “${name}”`], [uma, `You dissolved “${name}”`]]) {
+      for (const [who, words] of [[tess, `You removed ${named(tess)} from “${name}”`], [uma, `You dissolved “${name}”`]]) {
         await row(s, who).getByText(hello).waitFor()
         await row(s, who).click()
         await says(s, words).waitFor()
@@ -659,7 +659,7 @@ await run({
       await m.sheet().getByRole("radio", { name: "Harassment" }).click()
       await none(m.sheet().getByRole("checkbox", { name: "Also block" }))
       await send().click()
-      await sees(m, `You already reported ${named(nina)}. The Imbo team handles it within 24 hours.`)
+      await sees(m, `${named(nina)} reported · Review within 24h`)
     })
     await step("an admin reads it, with what was said", a, async () => {
       await a.go("/admin")
@@ -703,7 +703,7 @@ await run({
       await field(o, "Email").fill(email)
       await press(o, "Send code").click()
       await sees(o, "Account inactive")
-      await sees(o, "Think that's a mistake? Write to support@imbo.dev.")
+      await sees(o, "Appeals: support@imbo.dev")
       await o.snap("ban-sign-in")
     })
     await step("unbanned under Users, they can sign in again", o, async () => {
@@ -723,7 +723,7 @@ await run({
 
   async users() {
     const quinn = await person("quinn"), email = `${quinn}@imbo.test`, held = 3000, a = await inside("alice")
-    const box = field(a, "Account ID or email"), says = a.page.getByRole("status").filter({ hasText: /found|newest first/ }), keys = a.page.getByRole("button", { name: /^Manage / })
+    const box = field(a, "Account ID or email"), says = a.page.getByRole("status").filter({ hasText: /found|results|Newest first/ }), keys = a.page.getByRole("button", { name: /^Manage / })
     await step("what was searched for stays when the whole list answers after it", a, async () => {
       // Closed before it goes on, there is nothing to go on with.
       await a.page.route(/\/v1\/admin\/accounts\?/, async (route) => {
@@ -740,7 +740,7 @@ await run({
     })
     await step("cleared, everyone is back; by email it is in the address, and there after a reload", a, async () => {
       await press(a, "Clear").click()
-      await says.filter({ hasText: /newest first$/ }).waitFor()
+      await says.filter({ hasText: /Newest first$/ }).waitFor()
       await box.fill(email)
       await says.filter({ hasText: /^1 found$/ }).waitFor()
       await at(a, /[?&]q=quinn/)
@@ -768,7 +768,7 @@ await run({
   },
 
   async board() {
-    const a = await inside("alice"), charts = a.page.getByRole("img", { name: /The left and right arrow keys read each day\.$/ }), table = one(a, "table", "30 days · Newest first")
+    const a = await inside("alice"), charts = a.page.getByRole("img", { name: /←\/→ by day\.$/ }), table = one(a, "table", "30 days · Newest first")
     await step("three charts, read day by day with the arrow keys", a, async () => {
       await a.go("/admin/dashboard")
       await charts.nth(2).waitFor()
@@ -868,7 +868,7 @@ await run({
       const text = path.join(tmp, "text.png")
       fs.writeFileSync(text, "not a picture")
       await file.setInputFiles(text)
-      await sees(r, /This file can't be used as a picture\. Choose a JPEG, PNG, WebP/)
+      await sees(r, /Use JPEG, PNG, WebP/)
       await remove.click()
       await gone(remove)
       await gone(r.sheet().locator("img"))
@@ -892,7 +892,7 @@ await run({
     await step("a new one gets a code, and can still be corrected", s, async () => {
       await field(s, "New email").fill(`${next}@imbo.test`)
       await press(s, "Send code").click()
-      await sees(s, `Sent to ${next}@imbo.test.`)
+      await sees(s, `Sent to ${next}@imbo.test`)
       await field(s, "6-digit code").waitFor()
       if (!(await newCode(next, 0))) throw new Error("no code went out")
       await s.snap("email-code")
@@ -912,14 +912,14 @@ await run({
       await sees(s, "Incorrect code. 4 tries left.")
       if (!(await code.evaluate((el) => el === document.activeElement && !el.value && !el.readOnly))) throw new Error("the next one can't be typed")
       await s.page.keyboard.type(right)
-      await sees(s, `Email changed to ${last}@imbo.test.`)
+      await sees(s, `Email changed to ${last}@imbo.test`)
     })
   },
 
   async computer() {
     const tess = await person("tess"), name = `Old laptop ${once}`
     const { token } = await signs(tess, "/v1/auth/verify", { device_name: name, platform: "macos", client_version: "2.0.0" })
-    const t = await inside(tess), asked = t.text(`Sessions on ${name} stop sending and receiving right away.`)
+    const t = await inside(tess), asked = t.text(`${name} stops messaging.`)
     await step("signing a computer out is asked about first", t, async () => {
       await t.go("/settings/computers")
       await t.page.getByText(name, { exact: true }).first().waitFor()
@@ -941,12 +941,12 @@ await run({
   },
 
   async program() {
-    const pc = going("job"), id = (await pc.said('"job"')).match(/"program": "?([^",]+)/)[1], a = await inside("alice"), on = (checked) => one(a, "switch", "Take jobs from Error watcher", { checked })
+    const pc = going("job"), id = (await pc.said('"job"')).match(/"program": "?([^",]+)/)[1], a = await inside("alice"), on = (checked) => one(a, "switch", "Accept jobs from Error watcher", { checked })
     await step("a program with a job under way is turned off after a question", a, async () => {
       await a.go(`/settings/programs/${id}`)
       await on(true).click()
-      await sees(a, "The unfinished job is canceled and new ones aren't taken.")
-      await press(a, "Turn off").click()
+      await sees(a, "Cancel 1 unfinished job and pause new ones.")
+      await press(a, "Disable").click()
       await on(false).waitFor()
       await sees(a, "Intake paused · History kept")
       await a.page.getByText("Disabled", { exact: true }).first().waitFor()
@@ -954,7 +954,7 @@ await run({
     })
     await step("the list says so, and it can be turned on again", a, async () => {
       await a.sheet().getByRole("button", { name: "Back", exact: true }).click()
-      await a.sheet().getByRole("button", { name: /Error watcher.*Off$/ }).click()
+      await a.sheet().getByRole("button", { name: /Error watcher.*Disabled$/ }).click()
       await on(false).click()
       await on(true).waitFor()
       await a.page.getByText("Enabled", { exact: true }).first().waitFor()
@@ -970,7 +970,7 @@ await run({
         return !!img && el.querySelector("img").naturalWidth > 0 && ["left", "top", "right", "bottom"].every((k) => Math.abs(out[k] - img[k]) < 1)
       }))
       const words = await a.sheet().innerText()
-      if (!/Works with Claude Code in \S+ on /.test(words) || words.includes("\u2060")) throw new Error(`it reads ${words.slice(0, 200)}`)
+      if (!/\S+ · \S+ · Claude Code/.test(words) || words.includes("\u2060")) throw new Error(`it reads ${words.slice(0, 200)}`)
       await a.snap("program-picture")
     })
   },
@@ -1041,7 +1041,7 @@ await run({
       await v.key(named(uma)).waitFor()
       await u.go("/settings/account")
       await press(u, "Delete account…").click()
-      await sees(u, `Groups you own are dissolved too: ${name}`)
+      await sees(u, `Dissolve your groups: ${name}`)
       await u.sheet().getByRole("button", { name: "Delete account", exact: true, disabled: true }).waitFor()
       await u.snap("gone-asked")
     })

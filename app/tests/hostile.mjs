@@ -226,7 +226,7 @@ await run({
     await step("opened it says the picture couldn't be read, and can be saved", v, async () => {
       await v.page.locator(".filecard", { hasText: "exe.png" }).first().click()
       await v.page.locator(".v-none").waitFor()
-      assert.match(await v.page.locator(".v-none").innerText(), /Couldn't read the picture/)
+      assert.match(await v.page.locator(".v-none").innerText(), /Image unavailable/)
     })
     await step("one that can be opened goes on to none of those that can't", v, async () => {
       const [mine, all] = await v.page.evaluate(async () => {
@@ -279,7 +279,7 @@ await run({
       for (const x of await worded("en", all)) assert.equal(x, own)
     })
     await step("a name that turns itself around is refused with what is wrong with it", v, async () => {
-      for (const x of await worded("zh", TURNED)) assert.match(x, /会改变文字方向的字符/)
+      for (const x of await worded("zh", TURNED)) assert.match(x, /方向符/)
       assert.deepEqual(await worded("en", TURNED), TURNED.map((x) => x[1]))
     })
     await step("what this page says itself stays as it is", v, async () => {

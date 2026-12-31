@@ -101,7 +101,8 @@ def up():
     alice = W.begin(True)
     # Set up with Claude Code, as `imbo setup` leaves it. Its Claude Code also writes what came of a topic, when it is started for that alone.
     # It also goes on with a session that is over.
-    fake_claude = open(f"{L}/h/bin/claude").read().replace('id = str(uuid.uuid4())', 'id = args[args.index("--resume") + 1] if "--resume" in args else str(uuid.uuid4())')
+    fake_claude = open(f"{L}/h/bin/claude").read().replace('id = str(uuid.uuid4())', 'id = args[args.index("--resume") + 1] if "--resume" in args else str(uuid.uuid4())') \
+        .replace('if "-p" in args:', 'if "-p" in args and "stream-json" in args:')  # a draft goes by -p, too
     with open(f"{L}/h/bin/claude", "w") as f:
         f.write(fake_claude + f"else:\n    sys.stdin.read()\n    time.sleep(2)\n    print(json.dumps({{'is_error': False, 'api_error_status': None, 'result': {DRAFT!r}}}))\n")
     open(f"{L}/alice/state/tools", "w").write("claude-code\n")

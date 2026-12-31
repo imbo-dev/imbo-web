@@ -480,7 +480,7 @@ await run({
     })
     await step("letters narrow it, Enter writes the name, and only that session gets it", a, async () => {
       await a.page.keyboard.type("paym")
-      await until("one is left, and under it the way to bring in others", async () => (await all.allInnerTexts()).map((x) => x.split("\n")[0]).join() === "Payments API,Bring in other sessions…")
+      await until("one is left, and under it the way to bring in others", async () => (await all.allInnerTexts()).map((x) => x.split("\n")[0]).join() === "Payments API,Add more sessions…")
       await a.page.keyboard.press("Enter")
       await names.waitFor({ state: "detached" })
       must((await box(a).inputValue()) === "@Payments API ", "the whole name is in the box")
@@ -666,10 +666,10 @@ await run({
     await step("over 32,000 characters it says so and keeps them", a, async () => {
       await box(a).fill("x".repeat(32_001))
       await box(a).press("Enter")
-      const said = a.text("Messages can be up to 32,000 characters. This one has 32,001.")
+      const said = a.text("32,001/32,000 characters")
       await said.waitFor()
-      await rest(3000)
-      must(await said.isVisible(), "a long one is there for longer than a short one")
+      await rest(1500)
+      must(await said.isVisible(), "it is there long enough to read")
       await said.waitFor({ state: "hidden", timeout: 2500 })
       must((await box(a).inputValue()).length === 32_001, "nothing is lost")
       await box(a).fill("")
@@ -896,7 +896,7 @@ await run({
     await step("beside a chat, too, it says that what is there may be old", a, async () => {
       const old = a.page.getByText("Offline · Sync pending")
       await a.key("Settings").click()
-      await a.sheet().getByText(/^You're offline\. This is how it stood before/).waitFor()
+      await a.sheet().getByText(/^Offline · Sync pending/).waitFor()
       await a.page.keyboard.press("Escape")
       await a.sheet().waitFor({ state: "detached" })
       await a.page.getByRole("navigation", { name: "Destination" }).getByRole("button", { name: /Chats/ }).click()
@@ -972,25 +972,25 @@ await run({
     }
     const path = "/Users/alice/Projects/a-rather-long-folder-name/docs-site"
     await step("why a session didn't open is said in Chinese", a, async () => {
-      await says("zh", "The computer didn't answer.", "那台电脑没有应答。现在说的话会留着，它再打开时就会收到。")
+      await says("zh", "The computer didn't answer.", "电脑无响应 重开后送达")
     })
     await step("so is one that names a folder", a, async () => {
-      await says("zh", `Its folder ${path} is gone.`, `它的文件夹 ${path} 不在了。现在说的话会留着`)
+      await says("zh", `Its folder ${path} is gone.`, `文件夹不存在：${path} 重开后送达`)
       await a.snap("why-zh")
     })
     await step("what a tool says itself stays as it is", a, async () => {
-      await says("zh", "error: rate limit reached (429)", "error: rate limit reached (429) 现在说的话会留着")
-      await says("zh", "Claude Code couldn't open it: error: unknown option '--bg'", "Claude Code 没打开它：error: unknown option '--bg' 现在说的话会留着")
+      await says("zh", "error: rate limit reached (429)", "error: rate limit reached (429) 重开后送达")
+      await says("zh", "Claude Code couldn't open it: error: unknown option '--bg'", "Claude Code：error: unknown option '--bg' 重开后送达")
     })
     await step("on a phone a long folder name stays in the card", a, async () => {
       await a.page.setViewportSize({ width: 390, height: 844 })
-      await says("zh", `Its folder ${path}/${"refunds_reconciliation_".repeat(4)} is gone.`, "不在了")
+      await says("zh", `Its folder ${path}/${"refunds_reconciliation_".repeat(4)} is gone.`, "文件夹不存在")
       must(await over.evaluate((el) => el.scrollWidth <= el.clientWidth), "it is no wider than the card")
       await a.snap("why-phone")
       await a.page.setViewportSize({ width: 1280, height: 800 })
     })
     await step("in English all of them do", a, async () => {
-      await says("en", `Its folder ${path} is gone.`, `Its folder ${path} is gone. What you say now is kept`)
+      await says("en", `Its folder ${path} is gone.`, `Its folder ${path} is gone. Queued until reopened`)
     })
   },
 
@@ -1122,7 +1122,7 @@ await run({
         await until("what it was opened on is out of sight", async () => !(await inSight(msg(a, `Again three (${once})`))))
       })
       must(!(await inSight(line)), "the line is further down")
-      await a.key("Jump to latest, 2 new messages").waitFor()
+      await a.key("2 new · Jump to latest").waitFor()
     })
     await step("so it does the first time a chat is opened", a, async () => {
       const to = new URL(a.page.url()).pathname
@@ -1222,7 +1222,7 @@ await run({
     await step("removed, a chat can be brought back, or comes back with what is said next", a, async () => {
       await does(a, "carol", "Remove")
       await row(a, "carol").waitFor({ state: "detached" })
-      await sees(a, "carol is off this list until its next message.")
+      await sees(a, "carol hidden until next message")
       await a.key("Undo").click()
       await row(a, "carol").waitFor()
       await does(a, "carol", "Remove")
@@ -1306,7 +1306,7 @@ await run({
     await a.enter()
     await step("a session is found by a few letters of its name, and Enter opens it", a, async () => {
       await a.go("/sessions")
-      await a.key("Jump to").waitFor()
+      await a.key("Sessions, people, channels").waitFor()
       await finds(a, "release no")
       await finder(a).getByRole("option", { name: /^Release notes/, selected: true }).waitFor()
       await a.page.keyboard.press("Enter")
@@ -1379,7 +1379,7 @@ await run({
     })
     await step("what isn't there is said so, and Escape closes it", a, async () => {
       await finds(a, `plum${once}`)
-      await finder(a).getByText(`No session, person or channel named “plum${once}”.`).waitFor()
+      await finder(a).getByText(`No results for “plum${once}”`).waitFor()
       await a.page.keyboard.press("Escape")
       await finder(a).waitFor({ state: "detached" })
     })
@@ -1390,7 +1390,7 @@ await run({
     await a.enter()
     await step("the finder can be typed in as soon as it opens", a, async () => {
       await a.go("/sessions")
-      await a.key("Jump to").waitFor()
+      await a.key("Sessions, people, channels").waitFor()
       await a.page.keyboard.press("Meta+k")
       await finder(a).waitFor()
       await a.page.keyboard.type("carol")
@@ -1639,7 +1639,7 @@ await run({
       const top = await fromTop(line)
       must(top >= 0 && top < 40, `the line is at the top: ${top}`)
     })
-    await step("the key to the latest says how many are new", a, () => a.key("Jump to latest, 28 new messages", true).waitFor())
+    await step("the key to the latest says how many are new", a, () => a.key("28 new · Jump to latest", true).waitFor())
     await step("older ones come in over what is read, which stays where it is", a, async () => {
       // They take a while to come, so what was the first one is in sight right after.
       const old = /\/messages\?.*\bbefore=/
