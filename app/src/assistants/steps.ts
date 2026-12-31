@@ -14,8 +14,8 @@ export const stepOf = (home: Home, h?: Helper) => (!h?.assistant.added ? 1 : !h.
 const isBegun = ({ assistant: a }: Helper) => a.added || a.allowed || a.denied || a.lost
 /** On its way to being connected. */
 export const isHalf = (h: Helper) => !h.assistant.ready && !h.assistant.gone && isBegun(h)
-/** It has been here: what was said with it is kept, connected or not. */
-export const isMet = (h: Helper) => h.assistant.ready || !!h.assistant.gone || !!h.last_message_at
+/** It has been here: what was said with it is kept, connected or not. `last_message_at` wouldn't tell: it is only given for 7 days. */
+export const isMet = (h: Helper) => h.assistant.ready || !!h.assistant.gone || !!h.last
 /** Those of them there is a row for. */
 export const metOf = (s: State) => s.helpers.filter((h) => isMet(h) && homeOf(h.tool))
 /** The one that is on its way, of several the one begun last. */
