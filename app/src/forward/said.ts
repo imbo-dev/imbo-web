@@ -71,7 +71,7 @@ export function stage(s: State, f: Forward): { s: State; k: ThreadKey; kind: Kin
     const account = numberOf(x)
     return {
       id: i + 1,
-      from: { account_id: account, name: nameOf(x), agent: x.session && { id: `${account}/${x.session.title}`, short_id: "", ...x.session } },
+      from: { account_id: account, name: nameOf(x), ...(x.session?.tool ? { agent: { id: `${account}/${x.session.title}`, short_id: "", ...x.session } } : x.session && { program: { id: x.session.title, name: x.session.title } }) },
       conversation: { kind: "channel", id: 0 },
       body: x.gone ? `*${goneText()}*` : x.cut ? `${x.body}…` : x.body,
       created_at: x.created_at,
@@ -82,7 +82,7 @@ export function stage(s: State, f: Forward): { s: State; k: ThreadKey; kind: Kin
       forward: x.forward && { source: { kind: "direct" }, count: x.forward.count, items: [] },
     }
   })
-  const held = new Set(list.flatMap((m) => m.from.agent?.id ?? [])), alone = !others.length && held.size === 1
+  const held = new Set(list.flatMap((m) => m.from.agent?.id ?? [])), alone = !others.length && held.size === 1 && !list.some((m) => m.from.program)
   const contacts = others.map(({ name, avatar_url }, i) => ({ id: -(i + 1), name, avatar_url, active: true, sessions: [] }))
   return { s: { ...s, contacts: { status: "ready", data: contacts as unknown as Contact[] } }, k: alone ? `a:${[...held][0]}` : "c:0", kind: alone ? "s" : "g", list }
 }

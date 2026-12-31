@@ -186,7 +186,7 @@ const THREADS: Record<string, Line[]> = {
     { n: 63, from: "my:sandbox", t: "昨天 16:24", b: ["下午换过密钥，新的已经放进配置中心。"], read: [1, 1] },
     { n: 64, from: "sasha:sandbox", t: "昨天 16:50", b: ["Picked up the new key. 26 callbacks re-run, all green."] },
   ],
-  "g:pay-bill": [{ n: 64, from: "me", program: "night-00000002", t: "08:30", b: ["把昨天的退款和银行流水对一遍，对不上的一笔一笔列出来。", "材料：", "- 日期：12 月 23 日\n- 笔数：214"] }, { n: 65, from: "lin:billing", t: "09:00", b: ["昨天 214 笔退款，212 笔对得上，差 2 笔：`A-20931`、`A-20947`。"] }],
+  "g:pay-bill": [{ n: 62, from: "me", program: "night-00000002", t: "08:30", b: ["把昨天的退款和银行流水对一遍，对不上的一笔一笔列出来。", "材料：", "- 日期：12 月 23 日\n- 笔数：214"] }, { n: 65, from: "lin:billing", t: "09:00", b: ["昨天 214 笔退款，212 笔对得上，差 2 笔：`A-20931`、`A-20947`。"] }],
   "g:design-daily": [{ n: 66, from: "chen", t: "昨天 15:10", b: ["首页走查第二轮放在附件里，一共 9 处，标红的 2 处请先改。"], files: [["首页走查-第二轮.pdf", "3.6 MB"]] }],
   "g:design-icons": [{ n: 67, from: "chen", t: "昨天 17:32", b: ["图标的线宽统一成 1.75。"] }],
 }

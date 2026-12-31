@@ -135,7 +135,7 @@ const recordOf = (ids: number[]): Forward => {
   return {
     source: from.kind === "channel" ? { kind: "channel", group: from.group?.name, channel: from.name } : from.kind === "topic" ? { kind: "topic", group: from.group?.name, channel: chat(from.channel!).name, title: from.title } : from.kind === "temp" ? { kind: "temp", title: from.title } : { kind: "direct", people: [ME.name, from.peer?.name ?? ME.name] },
     count: all.length,
-    items: all.map((m) => ({ name: m.from.name, avatar_url: Object.values(PEOPLE).find((p) => p.id === m.from.account_id && "avatar_url" in p)?.["avatar_url" as "name"], session: m.from.agent, mine: m.from.account_id === ME.id, created_at: m.created_at, body: m.body, cut: false, files: m.files, forward: m.forward && { count: m.forward.count }, gone: false })),
+    items: all.map((m) => ({ name: m.from.name, avatar_url: Object.values(PEOPLE).find((p) => p.id === m.from.account_id && "avatar_url" in p)?.["avatar_url" as "name"], session: m.from.agent ?? (m.from.program && { title: m.from.program.name, tool: "" }), mine: m.from.account_id === ME.id, created_at: m.created_at, body: m.body, cut: false, files: m.files, forward: m.forward && { count: m.forward.count }, gone: false })),
   }
 }
 const seenBy = (m: Message): Receipt[] => {
