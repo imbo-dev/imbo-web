@@ -1164,7 +1164,7 @@ await run({
         .join(" ").match(/[A-Za-z]{2,}/g).map((w) => w.toLowerCase())
     }
     const english = (v) => v.page.evaluate((names) => {
-      const own = "imbo claude code codex cursor opencode antigravity cli agent agents mac web app id ios android testflight macos windows linux english markdown jpeg png am pm ta dev opus".split(" "), mine = { test: (w) => own.includes(w.toLowerCase()) || names.includes(w.toLowerCase()) }
+      const own = "imbo claude code codex cursor opencode antigravity dot grok bot duet cli agent agents mac web app id ios android testflight macos windows linux english markdown jpeg png am pm ta dev opus".split(" "), mine = { test: (w) => own.includes(w.toLowerCase()) || names.includes(w.toLowerCase()) }
       const bad = new Set()
       const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
       for (let n = texts.nextNode(); n; n = texts.nextNode()) {
