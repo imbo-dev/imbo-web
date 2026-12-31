@@ -87,9 +87,9 @@ export function act(canvas: HTMLCanvasElement, aim: (w: number, h: number) => Ai
     const b = want.b
     // It comes once what was there before has gone: out of half its size; away it shrinks back.
     bubAt = b ? (bubAt ?? t + 0.14) : undefined
-    if (b && !bub && (calm || !shown || t >= bubAt!)) bub = { x: b.x, y: b.y, unit: b.unit / 2, full: b.unit, show: 0, turn: b.side === 1 ? 1 : 0 }
+    if (b && !bub && (calm || !shown || t >= bubAt!)) bub = { x: b.x, y: b.y, unit: b.unit / 2, full: b.unit, show: 0, turn: b.side === 1 ? 1 : 0, roll: b.roll ?? 0, kind: b.mark ? 2 : 0 }
     if (bub) {
-      if (b) Object.assign(bub, { full: b.unit, side: b.side === 1 ? 1 : 0 })
+      if (b) Object.assign(bub, { full: b.unit, side: b.side === 1 ? 1 : 0, roll: b.roll ?? 0, kind: b.mark ? 2 : 0 })
       const to: Springs = { x: b?.x ?? bub.x, y: b?.y ?? bub.y, unit: b?.unit ?? bub.full / 2, show: b ? 1 : 0, turn: bub.side }
       if (calm || !shown) Object.assign(bub, to)
       else for (const k in to) pull(bub, k, to[k], k === "show" || k === "unit" ? (b ? 2.8 : 5) : 1.4, dt)
@@ -98,7 +98,7 @@ export function act(canvas: HTMLCanvasElement, aim: (w: number, h: number) => Ai
         const hop = [0, 1, 2].map((n) => (calm ? 0 : Math.max(0, Math.sin(t * 4.2 - n * 0.7)))) as Bubble["hop"]
         // Where the page has one, their own make place for it.
         for (const own of bubbles) own.show *= Math.max(0, 1 - bub.show)
-        bubbles.unshift({ x: bub.x, y: bub.y + (calm ? 0 : Math.sin(t * 1.3) * 1.5), unit: bub.unit, show: bub.show, yaw: bub.turn * Math.PI + (calm ? 0 : Math.sin(t * 0.9) * 0.1), roll: 0, kind: 0, dots: b?.dots ?? 1, hop })
+        bubbles.unshift({ x: bub.x, y: bub.y + (calm ? 0 : Math.sin(t * 1.3) * 1.5), unit: bub.unit, show: bub.show, yaw: bub.turn * Math.PI + (calm ? 0 : Math.sin(t * 0.9) * 0.1), roll: bub.roll, kind: bub.kind, dots: b?.dots ?? 1, hop })
       }
     }
     if (calm || !shown) tone.v = dark()

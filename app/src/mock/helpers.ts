@@ -1,4 +1,4 @@
-import { addressOf, HOMES, homeOf } from "@/assistants/homes"
+import { HOMES, homeOf } from "@/assistants/homes"
 import type { Grant, Helper, Message } from "@/data/contract"
 import { ApiError, type DataLayer } from "@/data/layer"
 import { at, ME, type World } from "./world"
@@ -10,7 +10,7 @@ type Of = Partial<Omit<Helper, "assistant">> & { assistant?: Partial<Helper["ass
 
 /** One that is connected, unless it says otherwise. */
 export function addHelper(w: World, tool: string, { assistant, ...more }: Of = {}): Helper {
-  const home = homeOf(tool)!, n = w.helpers.filter((h) => h.tool === tool).length, id = more.id ?? `${home.path}${n || ""}`
+  const home = homeOf(tool)!, n = w.helpers.filter((h) => h.tool === tool).length, id = more.id ?? `${home.path}${n + 1}`
   const h: Helper = {
     id,
     short_id: id,
@@ -22,7 +22,7 @@ export function addHelper(w: World, tool: string, { assistant, ...more }: Of = {
     unread: 0,
     wakeable: false,
     ...more,
-    assistant: { address: addressOf(home), added: true, allowed: true, ready: true, ready_at: at("-9 10:00"), denied: false, lost: false, heard_at: at("14:07"), asks: "all", sessions: [], projects: [], open_to_sessions: false, ...assistant },
+    assistant: { address: `https://api.imbo.dev/mcp/${home.path}`, added: true, allowed: true, ready: true, ready_at: at("-9 10:00"), denied: false, lost: false, heard_at: at("14:07"), asks: "all", sessions: [], projects: [], open_to_sessions: false, ...assistant },
   }
   w.helpers.push(h)
   return h
@@ -30,6 +30,17 @@ export function addHelper(w: World, tool: string, { assistant, ...more }: Of = {
 /** One that isn't yet: how far it got. */
 export const begun = (w: World, tool: string, step: 1 | 2 | 3, more: Partial<Helper["assistant"]> = {}) =>
   addHelper(w, tool, { assistant: { added: step > 1, allowed: step > 2, ready: false, ready_at: undefined, heard_at: undefined, ...more } })
+
+/** What this browser knows of it (`Ties` of the store): the row that offers to connect one is closed, unless it is offered. */
+export const ties = (w: World, { offer, sent, said }: { offer?: boolean; sent?: "here" | "computer" | "mail"; said?: string } = {}) => {
+  const id = w.helpers.at(-1)?.id ?? ""
+  localStorage.setItem(`imbo.helpers.${ME.id}`, JSON.stringify({ off: !offer, sent: sent ? { [id]: { by: sent, on: "MacBook Pro" } } : {}, said: said ? { [id]: at(said) } : {} }))
+}
+/** All its steps are done. */
+export function finish(w: World) {
+  Object.assign(w.helpers.at(-1)!.assistant, { added: true, allowed: true, ready: true, ready_at: at("14:08") })
+  w.tell("agents")
+}
 
 let id = 5000
 const direct: Message["conversation"] = { kind: "direct", id: 130, peer: { id: ME.id, name: ME.name } }
@@ -82,12 +93,11 @@ export function helpersOf(w: World, answer: <T>(make: () => T | Promise<T>, ms?:
         return put(begun.id, { denied: false })
       }, 300),
     changeAssistant: (id, change) => answer(() => put(id, change), 200),
-    // The end of the address or the key says how it goes.
     hookAssistant: (id, url, key) =>
       answer(() => {
-        if (!url.startsWith("https://")) throw refuse("The webhook's address is wrong.", 400, "url")
-        if (key.endsWith("no")) throw refuse("The key is wrong.", 400, "key")
-        if (key.endsWith("off")) throw refuse("The webhook didn't answer. Try again shortly.", 400, "unreachable")
+        if (!url.startsWith("https://api2.cursor.sh/")) throw refuse("The webhook's address is wrong.", 400, "url")
+        if (!key.startsWith("whk_")) throw refuse("The key is wrong.", 400, "key")
+        if (url.endsWith("?away")) throw refuse("The webhook didn't answer. Try again shortly.", 400, "unreachable")
         return put(id, { ready: true, ready_at: new Date().toISOString(), gone: undefined, hook: { url } })
       }, 1400),
     disconnectAssistant: (id) => answer(() => put(id, { gone: "person", gone_at: new Date().toISOString(), added: true, allowed: false, ready: false }), 300),

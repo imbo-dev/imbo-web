@@ -1,12 +1,13 @@
 import { startPick } from "@/chat/message"
-import type { Conversation } from "@/data/contract"
+import { HOMES } from "@/assistants/homes"
+import type { Conversation, Helper } from "@/data/contract"
 import { hostile } from "./hostile"
 import { attach, dataOf, forwardTo, getState, openDraft, replyTo, send, subscribe, type ThreadKey } from "@/data/store"
 import { hear } from "@/data/online"
 import { setLanguage, t } from "@/i18n"
 import { fillIn } from "@/ui/frame"
 import { getUi, openSheet, setUi, showBeside, toggleMenu } from "@/ui/state"
-import { asksIn } from "./helpers"
+import { addHelper, asksIn, begun, finish, ties } from "./helpers"
 import { OFFERS, runs } from "./models"
 import { ASKS, at, DEVICES, PEOPLE, PLACES, ref, TOPIC, type World } from "./world"
 
@@ -187,6 +188,23 @@ const outOfDeal = (w: World) => {
 // Assistants (prototype/flows/9-dot*.js).
 /** Allowed or not at once, as hands would. */
 const answered = (path: string, allow: boolean): Scene => ({ path: `/allow/${path}`, before: asksIn(path), after: () => press(allow ? t("Allow") : t("Don't allow")) })
+/** On its way to being connected: how many steps it has got, and what was done about it here. */
+const tying = (path: string, step: 1 | 2 | 3, { sent, said, offer, ...more }: Partial<Helper["assistant"]> & Parameters<typeof ties>[1] = {}, after?: Scene["after"]): Scene => ({
+  path: `/connect/${path}`,
+  before: (w) => {
+    if (step > 1 || sent) begun(w, HOMES.find((h) => h.path === path)!.tool, step, more)
+    ties(w, { sent, said, offer })
+  },
+  after,
+})
+/** What is pasted in the last step of Grok Bot, as it is typed. */
+const pasting = (url: string, key: string) => () =>
+  Object.entries({ url, key }).forEach(([name, value]) => {
+    const box = document.querySelector<HTMLInputElement>(`.tie-h [name=${name}]`)!
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(box, value)
+    box.dispatchEvent(new Event("input", { bubbles: true }))
+  })
+const HOOK = "https://api2.cursor.sh/automations/webhook/7f3a91c2", HOOK_KEY = "whk_7f3a91c2d8"
 const crowd = (w: World) => ["许知远", "Marcus Lindqvist", "顾南", "沈一帆", "Aiko Tanaka", "程砚秋", "罗祎", "Priya Raman", "梁思成的小号", "唐果", "Oluwaseun Adeyemi", "叶子", "韩松", "Zoë Fournier", "苏木"].forEach((name, i) => w.groups[0].members.push({ id: 30000000 + i * 7919, name, active: true, role: "member", sessions: [] }))
 /** As hands would: presses what has this name, one after another, each once it is there. */
 async function press(...names: string[]) {
@@ -442,6 +460,35 @@ const SCENES: Record<string, Scene> = {
   "dot-grok-word": answered("grok", true),
   "dot-duet-allow": { path: "/allow/duet", before: asksIn("duet") },
   "dot-duet-word": answered("duet", true),
+  "dot-tie": tying("dot", 1, { offer: true }),
+  "dot-tie-open": tying("dot", 1, { sent: "here" }),
+  "dot-tie-mac": tying("dot", 1, { sent: "computer" }),
+  "dot-tie-mail": tying("dot", 1, { sent: "mail" }),
+  "dot-tie-2": tying("dot", 2, { sent: "here" }),
+  "dot-tie-no": tying("dot", 2, { denied: true, sent: "here" }),
+  "dot-tie-lost": tying("dot", 2, { lost: true, sent: "here" }),
+  "dot-tie-3": tying("dot", 3),
+  "dot-tie-wait": tying("dot", 3, { said: "14:07" }),
+  "dot-tie-late": tying("dot", 3, { said: "14:01" }),
+  "dot-tie-ok": tying("dot", 3, { said: "14:07" }, finish),
+  "dot-pick": { path: "/connect", before: (w) => ties(w, { offer: true }) },
+  "dot-pick-half": { path: "/connect", before: (w) => (addHelper(w, "dots"), begun(w, "grok-bot", 3), ties(w, { sent: "here" })) },
+  "dot-grok-1": tying("grok", 1),
+  "dot-grok-mac": tying("grok", 1, { sent: "computer" }),
+  "dot-grok-no": tying("grok", 2, { denied: true, sent: "here" }),
+  "dot-grok-lost": tying("grok", 2, { lost: true, sent: "here" }),
+  "dot-grok-3": tying("grok", 3),
+  "dot-grok-4": tying("grok", 3, { said: "14:07" }),
+  "dot-grok-try": tying("grok", 3, { said: "14:07" }, (w) => (pasting(HOOK, HOOK_KEY)(), setTimeout(() => (w.net = "hangs"), 500))),
+  "dot-grok-url": tying("grok", 3, { said: "14:07" }, pasting("https://grok.com/bot/tasks/7f3a91c2", HOOK_KEY)),
+  "dot-grok-key": tying("grok", 3, { said: "14:07" }, pasting(HOOK, "7f3a91c2")),
+  "dot-grok-none": tying("grok", 3, { said: "14:07" }, pasting(`${HOOK}?away`, HOOK_KEY)),
+  "dot-grok-ok": tying("grok", 3, { said: "14:07" }, finish),
+  "dot-duet-1": tying("duet", 1),
+  "dot-duet-3": tying("duet", 3),
+  "dot-duet-wait": tying("duet", 3, { said: "14:07" }),
+  "dot-duet-late": tying("duet", 3, { said: "12:50" }),
+  "dot-duet-ok": tying("duet", 3, { said: "14:07" }, finish),
 }
 /** What was being written when the page was last closed. */
 function keepLater(key: ThreadKey, text: string) {
@@ -453,6 +500,7 @@ export function enter(w: World) {
   const asked = new URLSearchParams(location.search), name = asked.get("scene"), look = asked.get("theme"), lang = asked.get("lang"), it = name && (SCENES[name] ?? SCENES[name.replace(/^[dp]w?-/, "")])
   if (!it) return
   localStorage.removeItem(`imbo.kept.${PEOPLE.me.id}`)
+  ties(w)
   setUi({ look: look === "light" || look === "dark" ? look : "auto" })
   setLanguage(lang === "zh" || lang === "en" ? lang : "system")
   it.before?.(w)

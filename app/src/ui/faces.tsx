@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react"
-import { MessagesSquare, Terminal } from "lucide-react"
+import { MessagesSquare, Plus, Terminal } from "lucide-react"
 import { homeOf, type Home } from "@/assistants/homes"
 import names from "@/brand/avatars/names.json"
 import type { Conversation, Someone } from "@/data/contract"
@@ -69,11 +69,22 @@ const Dots = () => (
 const size$ = (size: number, more?: React.CSSProperties) => ({ "--size": `${size}px`, ...more }) as React.CSSProperties
 
 /** An assistant's own logo, as it is: the same in the dark, nothing recoloured, stretched or covered. */
-const Mark = ({ home }: { home: Home }) => (
+export const Mark = ({ home }: { home: Home }) => (
   <i className={`mark is-${home.path}`}>
     <img src={home.mark} alt={home.mate} />
   </i>
 )
+/** One that isn't connected: whose it is, or a plus before one is picked. */
+export const HomeMark = ({ home }: { home?: Home }) =>
+  home ? (
+    <span className="tie-i tile is-mate">
+      <Mark home={home} />
+    </span>
+  ) : (
+    <span className="tie-i is-add">
+      <I of={Plus} size={18} />
+    </span>
+  )
 /** An assistant: its logo on a tile, or the picture I gave it with the logo in the corner. `out`: it is no longer connected. */
 export const HelperFace = ({ home, avatar, size = 40, out, cls = "" }: { home: Home; avatar?: string; size?: number; out?: boolean; cls?: string }) => {
   const face = avatar && INK[avatar] ? avatarUrl(avatar) : undefined

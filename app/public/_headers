@@ -10,7 +10,10 @@
 # 网址里有邀请码，或是连接助理的编号，点到别的网站时不带出去
 /i/*
   Referrer-Policy: no-referrer
+# 点「允许」的那一页也不让别的网站套在框里
 /allow/*
   Referrer-Policy: no-referrer
+  X-Frame-Options: DENY
+  Content-Security-Policy: frame-ancestors 'none'
 /connect/*
   Referrer-Policy: no-referrer

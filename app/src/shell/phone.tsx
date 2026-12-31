@@ -29,7 +29,7 @@ import { NoChats, NoGroups, NoSessions } from "./empty"
 import { GroupKeys } from "./groups"
 import { ChatRows, Directory } from "./lists"
 import { Palette } from "./palette"
-import { rest, type Rest } from "./parts"
+import { connect, rest, type Rest } from "./parts"
 
 // The app on a phone (prototype/screens/p-main.js): four tabs at the bottom with the key that starts something between
 // them, pages pushed over them from the right, and sheets from the bottom. What is pushed comes from the address: a page
@@ -333,6 +333,14 @@ function Page({ s, u, dev, at }: View & { at: Place }) {
         </div>
       </Plain>
     )
+  if (at.page === "connect")
+    return (
+      <Plain title="" bare>
+        <div className="pscroll pgx on-p">
+          <Part of={connect}>{({ Connect }) => <Connect {...x} at={at.assistant} />}</Part>
+        </div>
+      </Plain>
+    )
   if (at.person !== undefined)
     return (
       <Plain title="" s={s}>
@@ -447,5 +455,5 @@ export function Mobile({ s, u, dev, path }: View & { path: string }) {
     </div>
   )
 }
-/** The page stays the same one when the first message gives a chat its number. */
-const keyOf = (path: string, at: Place) => (at.tab === "groups" && at.set && at.set[0] !== "sessions" ? groupSetPath(at.group!) : (at.topic ?? at.key) && !at.set && !at.who ? `${at.tab}/${stayOf((at.topic ?? at.key)!)}` : path)
+/** The page stays the same one when the first message gives a chat its number, and when what is connected gets its own. */
+const keyOf = (path: string, at: Place) => (at.assistant ? "connect/" : at.tab === "groups" && at.set && at.set[0] !== "sessions" ? groupSetPath(at.group!) : (at.topic ?? at.key) && !at.set && !at.who ? `${at.tab}/${stayOf((at.topic ?? at.key)!)}` : path)

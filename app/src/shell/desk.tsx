@@ -34,7 +34,7 @@ import { GroupKeys } from "./groups"
 import { ChatRows, chatActs, Directory } from "./lists"
 import { Nothing } from "./nothing"
 import { Palette, PALETTE_KEYS } from "./palette"
-import { rest, type Rest } from "./parts"
+import { connect, rest, type Rest } from "./parts"
 
 // The app on a wide window (prototype/screens/d-main.js), four columns: the rail with a place for my sessions, my chats
 // and each group; the list of what is in that place; the chat; and beside it who listens, a topic, or the session.
@@ -369,15 +369,15 @@ const NoTopic = ({ found }: { found: Exclude<Found, Subject> }) => (
 
 // ── Pages of their own ───────────────────────────────────────────────────────
 
-/** A form with a page to itself: walked away from and come back to, what was filled in is still there. */
-const Page = ({ name, children }: { name: string; children: ReactNode }) => (
+/** A form with a page to itself: walked away from and come back to, what was filled in is still there. `bare`: its name is on the page. */
+const Page = ({ name, bare, children }: { name: string; bare?: boolean; children: ReactNode }) => (
   <section className="chat is-page" aria-label={name}>
     <header className="bar">
       <Ghost label={t("Back")} onClick={() => goUp(parentOf(location.pathname))}>
         <I of={ChevronLeft} size={20} />
       </Ghost>
       <span className="bar-t">
-        <b>{name}</b>
+        <b>{!bare && name}</b>
       </span>
     </header>
     <div className="pgx on-d scroll">{children}</div>
@@ -452,7 +452,11 @@ function Main({ s, u, dev, at }: View & { at: Place }) {
   return (
     <>
       <Column s={s} u={u} dev={dev} at={at} />
-      {at.page === "invite" && g ? (
+      {at.page === "connect" ? (
+        <Page name={t("Connect an assistant")} bare>
+          <Part of={connect}>{({ Connect }) => <Connect s={s} u={u} dev={dev} at={at.assistant} />}</Part>
+        </Page>
+      ) : at.page === "invite" && g ? (
         <Page name={t("Invite to “{group}”", { group: g.name })}>
           <Part of={rest}>{({ InvitePage }) => <InvitePage s={s} u={u} dev={dev} g={g} />}</Part>
         </Page>

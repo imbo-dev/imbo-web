@@ -4,7 +4,8 @@ import type { ThreadKey } from "@/data/store"
 // Path-based routing: the address holds the tab, what is open and the settings page, so a refresh, a link and the
 // browser's Back land on the same screen.
 //
-//   /sessions[/<session>]                 /chats[/<chat>[/who]]        <chat>: its number, or p<account> before its first message
+//   /sessions[/<session>]   /connect[/<assistant>]                    <assistant>: `dot`, `grok`, `duet` for another one, else its ID
+//   /chats[/<chat>[/who]]        <chat>: its number, or p<account> before its first message
 //   /groups[/<group>[/<channel>[/<topic>]]]                            <topic>: its number, or t<message> before the first thing said in it
 //   /groups/new  /groups/<group>/invite  /groups/<group>/settings[/<part>]
 //   /contacts[/<account>]  /contacts/new
@@ -115,7 +116,9 @@ export type Place = {
   /** From a chat on a phone: the page of who it is with. */
   who?: boolean
   /** A form with a page to itself. */
-  page?: "new-group" | "new-contact" | "invite"
+  page?: "new-group" | "new-contact" | "invite" | "connect"
+  /** The assistant that is being connected; without it, which one is asked. */
+  assistant?: string
   /** My settings, or those of `group`: which part of them, `[]` for their front page. */
   set?: string[]
 }
@@ -133,6 +136,8 @@ export function placeOf(path: string): Place | undefined {
   switch (first) {
     case "sessions":
       return { tab: "sessions", key: a ? `a:${a}` : undefined }
+    case "connect":
+      return { tab: "sessions", page: "connect", assistant: a || undefined }
     case "chats":
       return { tab: "chats", key: chatKey(a), who: !!chatKey(a) && b === "who" }
     case "groups": {
@@ -163,6 +168,11 @@ export const setPath = (...part: string[]) => ["/settings", ...part.map(encodeUR
 export function parentOf(path: string) {
   const p = placeOf(path)
   if (!p) return "/sessions"
+  if (p.page === "connect") {
+    // Its steps are opened from many places, and are gone back from to there.
+    const from = cameFrom()
+    return from && (/^\/(sessions|settings)(\/|$)/.test(from) || (p.assistant && from === "/connect")) ? from : "/sessions"
+  }
   if ((p.set?.length && p.tab !== "groups") || p.topic || p.who) return path.slice(0, path.lastIndexOf("/"))
   if (p.set?.[0] === "sessions") return groupSetPath(p.group!)
   if (p.tab === "groups") return p.page === "invite" ? groupSetPath(p.group!, "members") : p.group && (p.key || p.set) ? `/groups/${p.group}` : "/groups"

@@ -19,8 +19,8 @@ export type Home = {
   app: string
   from: string
   mark: string
-  /** Connected on a web page: that page, and the site's own logo. The others are connected in their own app. */
-  web?: { page: string; site: string }
+  /** Connected on a web page: that page, the one where it is talked to, and the site's own logo. The others are connected in their own app. */
+  web?: { page: string; chat: string; site: string }
   steps: 3 | 4
   /** Can't be told of a message; it looks by itself, once an hour at most. */
   slow?: boolean
@@ -56,7 +56,7 @@ export const HOMES: Home[] = [
     app: "ChatGPT",
     from: "ChatGPT",
     mark: dot,
-    web: { page: "https://chatgpt.com/plugins", site: openai },
+    web: { page: "https://chatgpt.com/plugins", chat: "https://chatgpt.com/", site: openai },
     steps: 3,
     what: "Your assistant in ChatGPT",
     pace: "In ChatGPT · Replies in about a minute",

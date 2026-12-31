@@ -1441,6 +1441,7 @@ export const zh = {
   "Waiting for Dot": "等待 Dot 回应",
   "Dot replied": "已回应",
   "Copy & open": "复制并打开",
+  "No computer is on": "没有开着的电脑",
   "Use computer": "用电脑打开",
   "Open page": "打开网页",
   "Continue on {name}": "请在 {name} 上继续",

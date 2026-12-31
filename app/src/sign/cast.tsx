@@ -10,8 +10,8 @@ export type Spot = { x: number; y: number }
 export type Face = Id | "ghost"
 /** Where one of them stands, in pixels of the canvas. `look`: at that spot, or at the other; none, it looks about. One more `hop` and it hops, one more `no` and it shakes its head. */
 export type Ball = Spot & { r: number; face?: Face; look?: Spot | "other"; hop?: number; no?: number; show?: number }
-/** The bubble over one of them; `side`: where its tail is. */
-export type Say = Spot & { unit: number; side?: -1 | 1; dots?: 0 | 1 }
+/** The bubble over one of them; `side`: where its tail is; `mark`: a tick in it instead of the three dots; `roll`: how far it leans, in radians. */
+export type Say = Spot & { unit: number; side?: -1 | 1; dots?: 0 | 1; mark?: "yes"; roll?: number }
 /** `w` the white one, `k` the ink one. */
 export type Aim = { w?: Ball; k?: Ball; b?: Say }
 

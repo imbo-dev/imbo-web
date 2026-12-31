@@ -11,6 +11,7 @@ import { I } from "@/ui/icons"
 import type { View } from "@/ui/props"
 import { attempt, copy, useUi } from "@/ui/state"
 import { homeOf, type Home } from "./homes"
+import { Words } from "./words"
 
 // Where an assistant's own site sends me to let it into my Imbo (FLOW-ASSISTANT; prototype/screens/d-dot-web.js): what it
 // will be able to do, my yes or no, and back to it. After a yes the words it has yet to be told are copied on the way.
@@ -22,10 +23,11 @@ const CAN: [typeof Eye, Text, Text?][] = [
   [MessageCircle, "Message your sessions and reply to you in Imbo"],
   [ShieldCheck, "Can't see chats or channels, or approve anything for you"],
 ]
-/** Where it says to go on to, unless that isn't a site: what this page itself came by will do, too, which is how a test server is asked. */
+/** Where it says to go on to, unless that is no site: over http only on this very computer, where Grok Bot waits for it. */
 function goodUrl(to: string) {
   try {
-    return ["https:", location.protocol].includes(new URL(to).protocol) ? to : undefined
+    const { protocol, hostname } = new URL(to)
+    return protocol === "https:" || (protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(hostname)) ? to : undefined
   } catch {
     return undefined
   }
@@ -105,7 +107,9 @@ function Answered({ home, to, its, yes, late }: { home: Home; to: string; its?: 
     <Card icon={CircleCheck} title={home.steps === 3 ? t("Allowed. One step left.") : t("Allowed. Two steps left.")}>
       <p>{t(home.after)}</p>
       <div className="well is-field pr-cmd">
-        <span className="is-text">{t(home.word)}</span>
+        <span className="is-text">
+          <Words home={home} />
+        </span>
       </div>
       <Key
         cls="is-lg"
