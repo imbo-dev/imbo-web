@@ -89,8 +89,8 @@ function Steps({ s, dev, home, h }: { s: State; dev: Dev; home: Home; h?: Helper
   if (!back && a?.gone) setBack(true)
 
   const said = id && !done ? s.ties.said[id] : undefined, late = useAfter(said, home.slow ? 3_600_000 : 180_000) && !!home.miss, wait = !!said && !late
-  // One that fell silent has its task still, as far as is known: only what it is woken by is to be pasted anew.
-  const made = four && at === 3 && a?.gone === "silent", paste = made || (four && at === 3 && !!said), mute = !done && hook.now === "none"
+  // Whether one that fell silent has its task still isn't known: it can be told anew, or what it is woken by pasted at once.
+  const paste = four && at === 3 && (!!said || a?.gone === "silent"), mute = !done && hook.now === "none"
   const sent = going ? ({ by: "here" } as const) : id ? s.ties.sent[id] : undefined, here = sent?.by === "here", away = !!sent && !here
 
   const opened = useRef(done)
@@ -202,11 +202,11 @@ function Steps({ s, dev, home, h }: { s: State; dev: Dev; home: Home; h?: Helper
         </Step>
         <Step
           n={3}
-          now={at === 3 && !made}
-          ok={done || made}
+          now={at === 3}
+          ok={done}
           name={t(home.tell)}
-          slim={four && (done || made)}
-          sub={done || made ? { k: "ok", body: t(home.heard) } : wait && home.wait ? { k: "wait", body: t(home.wait) } : { k: "word", body: quote }}
+          slim={four && done}
+          sub={done ? { k: "ok", body: t(home.heard) } : wait && home.wait ? { k: "wait", body: t(home.wait) } : { k: "word", body: quote }}
           act={late ? "late" : ""}
         >
           <CopyGo

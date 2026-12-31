@@ -208,12 +208,14 @@ const about = (id: string, before: Scene["before"], after?: Scene["after"]): Sce
 const looking = (q: string, before?: Scene["before"]): Scene => ({ path: innerWidth < 700 ? "/chats" : "/sessions", before, after: () => setUi({ palette: q }) })
 const some = { asks: "some" as const, projects: [{ device: "mbp", key: "mbp:~/code/storefront" }] }
 /** What is pasted in the last step of Grok Bot, as it is typed. */
-const pasting = (url: string, key: string) => () =>
-  Object.entries({ url, key }).forEach(([name, value]) => {
-    const box = document.querySelector<HTMLInputElement>(`.tie-h [name=${name}]`)!
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(box, value)
-    box.dispatchEvent(new Event("input", { bubbles: true }))
-  })
+const pasting = (url: string, key: string) => async () => {
+  for (const [name, value] of Object.entries({ url, key })) {
+    const find = () => document.querySelector<HTMLInputElement>(`.tie-h [name=${name}]`)
+    while (!find()) await new Promise(requestAnimationFrame)
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(find(), value)
+    find()!.dispatchEvent(new Event("input", { bubbles: true }))
+  }
+}
 const HOOK = "https://api2.cursor.sh/automations/webhook/7f3a91c2", HOOK_KEY = "whk_7f3a91c2d8"
 const crowd = (w: World) => ["许知远", "Marcus Lindqvist", "顾南", "沈一帆", "Aiko Tanaka", "程砚秋", "罗祎", "Priya Raman", "梁思成的小号", "唐果", "Oluwaseun Adeyemi", "叶子", "韩松", "Zoë Fournier", "苏木"].forEach((name, i) => w.groups[0].members.push({ id: 30000000 + i * 7919, name, active: true, role: "member", sessions: [] }))
 /** As hands would: presses what has this name, one after another, each once it is there. */
@@ -489,7 +491,7 @@ const SCENES: Record<string, Scene> = {
   "dot-grok-lost": tying("grok", 2, { lost: true, sent: "here" }),
   "dot-grok-3": tying("grok", 3),
   "dot-grok-4": tying("grok", 3, { said: "14:07" }),
-  "dot-grok-try": tying("grok", 3, { said: "14:07" }, (w) => (pasting(HOOK, HOOK_KEY)(), setTimeout(() => (w.net = "hangs"), 500))),
+  "dot-grok-try": tying("grok", 3, { said: "14:07" }, (w) => void pasting(HOOK, HOOK_KEY)().then(() => setTimeout(() => (w.net = "hangs"), 500))),
   "dot-grok-url": tying("grok", 3, { said: "14:07" }, pasting("https://grok.com/bot/tasks/7f3a91c2", HOOK_KEY)),
   "dot-grok-key": tying("grok", 3, { said: "14:07" }, pasting(HOOK, "7f3a91c2")),
   "dot-grok-none": tying("grok", 3, { said: "14:07" }, pasting(`${HOOK}?away`, HOOK_KEY)),
