@@ -72,7 +72,7 @@ function Called({ h }: { h: Helper }) {
         </label>
       ) : (
         <h3>
-          <button type="button" className="ren-n focus-ring" title={t("Rename|assistants")} onClick={() => setText(name)}>
+          <button type="button" className="ren-n focus-ring" title={t("Rename")} onClick={() => setText(name)}>
             {name}
             <I of={Pencil} size={14} />
           </button>

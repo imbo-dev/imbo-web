@@ -131,14 +131,14 @@ function Steps({ s, dev, home, h }: { s: State; dev: Dev; home: Home; h?: Helper
       ? !away
         ? { k: "", body: home.web ? t("Browser only") : t("On your computer", { name }) }
         : sent.by === "mail"
-          ? { k: "mail", body: t("Link sent to {mail}|assistants", { mail: s.account?.email ?? "" }) }
+          ? { k: "mail", body: t("Link sent to {mail}", { mail: s.account?.email ?? "" }) }
           : onIt()
       : home.web && here
         ? { k: "sent", body: whole(t("Copied {url}. Paste it in plugins", { url })) }
         : { k: "", body: whole(t(home.add, { url })) }
   const firstKey = far ? (
     <Key look={away ? "plain" : undefined} sm busy={busy} onClick={away ? toMail : toComputer}>
-      {!away ? t("Use computer") : sent.by === "mail" ? t("Resend|assistants") : t("Send by email")}
+      {!away ? t("Use computer") : sent.by === "mail" ? t("Resend") : t("Send by email")}
     </Key>
   ) : (
     <CopyGo
