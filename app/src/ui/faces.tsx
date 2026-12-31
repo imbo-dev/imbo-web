@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react"
 import { MessagesSquare, Terminal } from "lucide-react"
+import { homeOf, type Home } from "@/assistants/homes"
 import names from "@/brand/avatars/names.json"
 import type { Conversation, Someone } from "@/data/contract"
 import { conversationTitle, isMe, photoOf, type State } from "@/data/store"
@@ -67,8 +68,35 @@ const Dots = () => (
 )
 const size$ = (size: number, more?: React.CSSProperties) => ({ "--size": `${size}px`, ...more }) as React.CSSProperties
 
+/** An assistant's own logo, as it is: the same in the dark, nothing recoloured, stretched or covered. */
+const Mark = ({ home }: { home: Home }) => (
+  <i className={`mark is-${home.path}`}>
+    <img src={home.mark} alt={home.mate} />
+  </i>
+)
+/** An assistant: its logo on a tile, or the picture I gave it with the logo in the corner. `out`: it is no longer connected. */
+export const HelperFace = ({ home, avatar, size = 40, out, cls = "" }: { home: Home; avatar?: string; size?: number; out?: boolean; cls?: string }) => {
+  const face = avatar && INK[avatar] ? avatarUrl(avatar) : undefined
+  return (
+    <span className={`tile is-mate ${face ? "is-face" : ""} ${out ? "is-out" : ""} ${cls}`} style={size$(size)}>
+      {face ? (
+        <>
+          <img src={face} alt="" />
+          <span className="by">
+            <Mark home={home} />
+          </span>
+        </>
+      ) : (
+        <Mark home={home} />
+      )}
+    </span>
+  )
+}
+
 /** `off`: not online. `bare`: without the tool's logo. */
 export function Tile({ of, tool, size = 40, busy, off, bare }: { of: Drawn; tool?: string; size?: number; busy?: boolean; off?: boolean; bare?: boolean }) {
+  const home = tool && homeOf(tool)
+  if (home) return <HelperFace home={home} avatar={of.avatar} size={size} />
   return (
     <span className={`tile is-face ${off ? "is-off" : ""}`} style={size$(size, inkOf(of))}>
       <Pic src={avatarUrl(avatarOf(of))} />

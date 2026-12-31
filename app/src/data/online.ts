@@ -7,10 +7,10 @@ import { API } from "./server"
 // imbo-server's browser API, with the session cookie. Every body is parsed with its contract schema.
 
 /**
- * On every request: this page knows channels, and messages from programs; without it the server answers as it did before there were any. And the
+ * On every request: this page knows channels, messages from programs, and assistants; without it the server answers as it did before there were any. And the
  * page's language, which its mails are written in: it can be another than the browser's.
  */
-const always = () => ({ "imbo-api": "3", "accept-language": currentLang() === "zh" ? "zh-CN" : "en" })
+const always = () => ({ "imbo-api": "4", "accept-language": currentLang() === "zh" ? "zh-CN" : "en" })
 
 let heard: ((answered: boolean) => void) | undefined
 /** Told after each request whether the server answered it, whatever it said. */
@@ -157,6 +157,14 @@ export const online = {
   agents: async () => (await get(c.myAgents, "/v1/agents")).agents,
   renameAgent: async (id, title) => (await call(c.agentRenamed, "PUT", `/v1/agents/${encodeURIComponent(id)}/title`, { title })).agent,
   setAgentAvatar: async (id, avatar) => (await call(c.agentRenamed, "PUT", `/v1/agents/${encodeURIComponent(id)}/avatar`, { avatar })).agent,
+  connectAssistant: async (of) => (await call(c.agentRenamed, "POST", "/v1/assistants", of)).agent,
+  changeAssistant: async (id, change) => (await call(c.agentRenamed, "PATCH", `/v1/assistants/${encodeURIComponent(id)}`, change)).agent,
+  hookAssistant: async (id, url, key) => (await call(c.agentRenamed, "PUT", `/v1/assistants/${encodeURIComponent(id)}/hook`, { url, key })).agent,
+  disconnectAssistant: async (id) => (await call(c.agentRenamed, "POST", `/v1/assistants/${encodeURIComponent(id)}/disconnect`)).agent,
+  assistantOnComputer: async (id) => (await call(c.assistantComputer, "POST", `/v1/assistants/${encodeURIComponent(id)}/computer`)).computer,
+  mailAssistantLink: (id) => call(none, "POST", `/v1/assistants/${encodeURIComponent(id)}/email`),
+  grant: (id) => get(c.grant, `/v1/assistants/grants/${encodeURIComponent(id)}`),
+  answerGrant: (id, allow) => call(c.grantAnswer, "POST", `/v1/assistants/grants/${encodeURIComponent(id)}/${allow ? "allow" : "deny"}`),
   endAgent: (id) => call(c.ending, "POST", `/v1/agents/${encodeURIComponent(id)}/end`),
   models: (id) => get(c.modelOffers, `/v1/agents/${encodeURIComponent(id)}/models`),
   setModel: (id, pick) => call(c.modelAnswer, "POST", `/v1/agents/${encodeURIComponent(id)}/model`, pick),

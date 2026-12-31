@@ -1,4 +1,4 @@
-import type { AgentRef, Ask, Change, Contact, Conversation, FileRef, Group, GroupLink, HeldSession, Job, Member, Message, MyAgent, Program, Request, Someone, TopicCard } from "@/data/contract"
+import type { AgentRef, Ask, Change, Contact, Conversation, FileRef, Grant, Group, GroupLink, HeldSession, Helper, Job, Member, Message, MyAgent, Program, Request, Someone, TopicCard } from "@/data/contract"
 import { modelFor } from "./models"
 
 // Made-up people, sessions and chats: those of the prototype (prototype/parts/0-data.js, 1-threads.js), as the server
@@ -398,6 +398,9 @@ export function build() {
     /** Invite links that stand, by the group they are into. */
     links: [] as (GroupLink & { group: number })[],
     agents, messages, chats, groups, contacts, requests,
+    helpers: [] as Helper[],
+    /** Those who ask to be let in, by the number in the address of the page that asks me. */
+    grants: {} as Record<string, Grant>,
     /** Channels that others let me into or took me out of. */
     shown: [] as { conversation: number; before: number; visible: boolean }[],
     /** Says that something changed, as if someone else had done it. */

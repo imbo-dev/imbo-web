@@ -4,6 +4,7 @@ import { hear } from "@/data/online"
 import { effortOn } from "@/lib/model"
 import { admin } from "./admin"
 import { chart } from "./chart"
+import { helpersOf } from "./helpers"
 import { modelFor, OFFERS, runs } from "./models"
 import { enter } from "./scenes"
 import { build, DEVICES, DIRS, file, ME, PEOPLE, PLACES, ref, TEXTS, type World } from "./world"
@@ -45,7 +46,7 @@ const group = (id: number) => {
   return g
 }
 const mine = (id: string) => {
-  const a = w.agents.find((x) => x.id === id)
+  const a = w.agents.find((x) => x.id === id) ?? w.helpers.find((x) => x.id === id)
   if (!a) throw refuse("not-found", "It isn't there any more.", 404)
   return a
 }
@@ -276,7 +277,8 @@ export const mock: DataLayer = {
   cancelJob: (id) => answer(() => settle(theJob(id), { state: "canceled", error: "by_owner", finished_at: now(), question: undefined }), 300),
   muteGroup: (id, muted) => answer(() => void (group(id).muted = muted)),
   messages: (id, p) => answer(() => page(w.messages.filter((m) => m.conversation.id === id), p)),
-  agents: () => slowly(() => w.agents),
+  agents: () => slowly(() => [...w.helpers, ...w.agents]),
+  ...helpersOf(w, answer),
   renameAgent: (id, title) => answer(() => Object.assign(mine(id), { title: title || mine(id).title })),
   setAgentAvatar: (id, avatar) => answer(() => Object.assign(mine(id), { avatar })),
   endAgent: (id) => answer(() => (Object.assign(mine(id), { online: false, state: undefined, wakeable: true, last_online_at: now() }), tell("agents"), { ended: true }), 500),

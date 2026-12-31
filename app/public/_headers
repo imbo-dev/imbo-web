@@ -7,6 +7,10 @@
   ! Cache-Control
   Cache-Control: public, max-age=0, must-revalidate
 
-# 网址里有邀请码，点到别的网站时不带出去
+# 网址里有邀请码，或是连接助理的编号，点到别的网站时不带出去
 /i/*
+  Referrer-Policy: no-referrer
+/allow/*
+  Referrer-Policy: no-referrer
+/connect/*
   Referrer-Policy: no-referrer

@@ -3,8 +3,8 @@ import { kindOf } from "@/lib/file-kind"
 import { picking, type ModelChoice } from "@/lib/model"
 import { partOf } from "@/lib/part"
 import { videoCover } from "@/lib/picture"
-import type { Accepted, Account, AccountRef, Activity, AgentRef, Ask, Block, Change, Channels, Contact, ContactShare, Conversation, ConversationPrefs, Device, FileRef, Group, GroupHit, InReplyTo, Member, Message, Model, ModelPick, MyAgent, Program, Ran, Receipt, ReportReason, Request, SentRequest, ShareLevel, Spawn, Uploaded, TopicDraft } from "./contract"
-import { ApiError, messageOf, noAnswer, type DataLayer, type Named, type Page, type Picked, type Start } from "./layer"
+import type { Accepted, Account, AccountRef, Activity, AgentRef, Ask, Block, Change, Channels, Contact, ContactShare, Conversation, ConversationPrefs, Device, FileRef, Group, GroupHit, Helper, InReplyTo, Member, Message, Model, ModelPick, MyAgent, Program, Ran, Receipt, ReportReason, Request, SentRequest, ShareLevel, Spawn, Uploaded, TopicDraft } from "./contract"
+import { ApiError, messageOf, noAnswer, type DataLayer, type HelperChange, type Named, type Page, type Picked, type Start } from "./layer"
 import { onHeard, online } from "./online"
 import { t } from "@/i18n"
 
@@ -67,6 +67,8 @@ export type State = {
   /** Direct chats and huddles; a group's are in `channels`. */
   conversations: Load<Conversation[]>
   agents: Load<MyAgent[]>
+  /** My assistants in other clouds, in the server's order. They come with my sessions, and aren't among them. */
+  helpers: Helper[]
   contacts: Load<Contact[]>
   groups: Load<Group[]>
   /** Per group, its channels and open topics. */
@@ -77,6 +79,7 @@ export type State = {
   folded: number[]
   /** The folders my sessions stand under (`spotKey`), as left in this browser: folded away, and with their idle ones shown. The newest are last. */
   spots: Spots
+  ties: Ties
   /** Conversations asked for one by one, with who is in them: topics, and any that no list has. */
   details: Partial<Record<number, Load<Conversation>>>
   /** The message each topic was opened from, or will be: it's in the channel, not among the topic's own. */
@@ -139,11 +142,13 @@ const fresh = (account: Account | null | undefined, isNew = false): State => ({
   offline: false,
   conversations: LOADING,
   agents: LOADING,
+  helpers: [],
   contacts: LOADING,
   groups: LOADING,
   channels: {},
   folded: [],
   spots: { shut: [], more: [] },
+  ties: { sent: {}, said: {} },
   details: {},
   roots: {},
   asks: [],
@@ -237,6 +242,36 @@ export function foldSpot(how: keyof Spots, key: string) {
     // A browser that keeps nothing still has it for this visit.
   }
 }
+
+/**
+ * What this browser knows of the assistants I connect. `off`: the row that offers to was closed. Per assistant, `sent`: how
+ * its first step was gone off to from here, with the name of the computer that goes on with it; `said`: when the words for
+ * it were copied here.
+ */
+export type Ties = { off?: boolean; sent: Record<string, { by: "here" | "computer" | "mail"; on?: string }>; said: Record<string, string> }
+const tiesKey = () => `imbo.helpers.${state.account?.id}`
+function keptTies(): Ties {
+  try {
+    return { sent: {}, said: {}, ...JSON.parse(localStorage.getItem(tiesKey()) ?? "{}") }
+  } catch {
+    return { sent: {}, said: {} }
+  }
+}
+function tie(change: (was: Ties) => Partial<Ties>) {
+  const was = keptTies(), ties = { ...was, ...change(was) }
+  set({ ties })
+  try {
+    localStorage.setItem(tiesKey(), JSON.stringify(ties))
+  } catch {
+    // A browser that keeps nothing still has it for this visit.
+  }
+}
+// It is allowed in a tab of its own, which the one with its steps hears of.
+addEventListener("storage", (e) => state.account && e.key === tiesKey() && set({ ties: keptTies() }))
+export const closeOffer = () => tie(() => ({ off: true }))
+export const sentOff = (id: string, how: Ties["sent"][string]) => tie((was) => ({ sent: { ...was.sent, [id]: how } }))
+/** The words for it were copied here. */
+export const saidTo = (id: string) => tie((was) => ({ said: { ...was.said, [id]: new Date().toISOString() } }))
 
 const everyOut = (all: State["outbox"]) => Object.entries(all).flatMap(([key, out]) => (out ?? []).map((o) => ({ key: key as ThreadKey, o })))
 /**
@@ -373,7 +408,7 @@ async function fetchList(key: ListKey, quiet: boolean) {
     const got = await fetchers[key](), data = key === "groups" ? inOrder(got as Group[]) : key === "agents" ? asTold(got as MyAgent[], n) : got
     if (isOld(key, n)) return false
     const blocks = key === "blocks" && dataOf(state.blocks)
-    if (key === "agents" && shown) showAgents(() => data as MyAgent[])
+    if (key === "agents") showMine(data as MyAgent[], shown)
     else set({ [key]: ready(data) })
     if (blocks && idsOf(blocks) !== idsOf(data as Block[])) regroup()
     if (key === "agents" || key === "conversations") showAll()
@@ -410,6 +445,20 @@ const asTold = (mine: MyAgent[], n: number) =>
 /** What is known of my sessions and not shown yet, in the order it came; `n`: the load it is shown along with. */
 let later: { n: number; change: (mine: MyAgent[]) => MyAgent[] }[] = []
 const stuck = (mine: MyAgent[]) => mine.flatMap((a) => (a.online && a.state === "stuck" ? a.id : [])).join()
+const isHelper = (a: MyAgent): a is Helper => !!a.assistant
+/** What came as my sessions, with my assistants among them. */
+function showMine(all: MyAgent[], shown: boolean) {
+  const sessions = all.filter((a) => !isHelper(a))
+  set({ helpers: all.filter(isHelper), ...(!shown && { agents: ready(sessions) }) })
+  if (shown) showAgents(() => sessions)
+}
+/** One of my sessions or assistants. */
+export const agentOf = (s: State, id: string) => dataOf(s.agents)?.find((a) => a.id === id) ?? s.helpers.find((a) => a.id === id)
+/** All of both, one of them changed. */
+function withAgent(id: string, change: (a: MyAgent) => MyAgent): Pick<State, "helpers"> & Partial<Pick<State, "agents">> {
+  const mine = dataOf(state.agents), put = <A extends MyAgent>(a: A) => (a.id === id ? (change(a) as A) : a)
+  return { helpers: state.helpers.map(put), ...(mine && { agents: ready(mine.map(put)) }) }
+}
 /** One that gets stuck, or no longer is, takes or gives back the count of a job that waits: it is shown along with that. */
 function showAgents(change: (mine: MyAgent[]) => MyAgent[]) {
   const mine = dataOf(state.agents)
@@ -1021,11 +1070,11 @@ async function markShown(key: ThreadKey, arrived = false) {
   const id = key.slice(2)
   const last = t.data.messages.at(-1)?.id
   const c = chat ? conversationOf(state, Number(id)) : undefined
-  const unread = chat ? c?.unread || c?.marked_unread : dataOf(state.agents)?.find((a) => a.id === id)?.unread
+  const unread = chat ? c?.unread || c?.marked_unread : agentOf(state, id)?.unread
   const before = readUpTo[key] ?? 0
   // The first time the thread's messages and its count are both in, what is unread decides the line, if anything does:
   // what arrives later, with the thread open, never draws one.
-  const known = chat ? !!c : !!dataOf(state.agents)?.some((a) => a.id === id)
+  const known = chat ? !!c : !!agentOf(state, id)
   const justOpened = known ? opened.get(key) : undefined
   // Reopened, a thread still shows what was loaded before: the line waits for what came in since.
   const heard = c?.last?.id
@@ -1054,8 +1103,7 @@ async function markShown(key: ThreadKey, arrived = false) {
       putRead(Number(id), true)
     } else {
       await api.markRead(id, last)
-      const agents = dataOf(state.agents)
-      if (agents) set({ agents: ready(agents.map((a) => (a.id === id ? { ...a, unread: 0 } : a))) })
+      set(withAgent(id, (a) => ({ ...a, unread: 0 })))
     }
     if (!chat) mended("agents", true)
     else if (c?.group) void Promise.all([mended(channelsKey(c.group), true), mended("groups", true)])
@@ -1727,7 +1775,7 @@ function begin(account: Account, isNew = false) {
   const { group, folded = [], removed = {}, drafts: written = {}, outbox = {}, settled: upTo } = kept()
   drafts.clear()
   for (const [key, text] of Object.entries(written)) drafts.set(key as ThreadKey, text)
-  set({ group, folded, spots: keptSpots(), removed, outbox: unsent(outbox), drafted: Object.fromEntries([...drafts].filter(([, text]) => text.trim())) })
+  set({ group, folded, spots: keptSpots(), ties: keptTies(), removed, outbox: unsent(outbox), drafted: Object.fromEntries([...drafts].filter(([, text]) => text.trim())) })
   // What is on its way was asked for as somebody else.
   for (const key of out.keys()) turn(key)
   out.clear()
@@ -1944,8 +1992,7 @@ export async function markSessionRead(id: string) {
   await act(async () => {
     const last = (await fetchPage(`a:${id}`, {})).messages.at(-1)
     if (last) await api.markRead(id, last.id)
-    const agents = dataOf(state.agents)
-    if (agents) set({ agents: ready(agents.map((a) => (a.id === id ? { ...a, unread: 0 } : a))) })
+    set(withAgent(id, (a) => ({ ...a, unread: 0 })))
     mended("agents")
   })
 }
@@ -2062,9 +2109,8 @@ export async function renameSession(id: string, title: string) {
         : t,
     ])
   )
-  const agents = dataOf(state.agents)
   outdate("agents")
-  set(agents ? { threads, agents: ready(agents.map((x) => (x.id === id ? a : x))) } : { threads })
+  set({ threads, ...withAgent(id, () => a) })
   load("groups", true)
   for (const g of dataOf(state.groups) ?? []) behind.add(g.id)
   const group = shownGroup(state)
@@ -2081,9 +2127,8 @@ export async function setFace(id: string, avatar: string) {
       t?.status === "ready" ? ready({ ...t.data, messages: t.data.messages.map((m) => ({ ...m, to: put(m.to), from: { ...m.from, agent: put(m.from.agent) } })) }) : t,
     ]),
   )
-  const agents = dataOf(state.agents)
   outdate("agents")
-  set({ threads, ...(agents && { agents: ready(agents.map(put)) }) })
+  set({ threads, ...withAgent(id, put) })
   for (const g of dataOf(state.groups) ?? []) behind.add(g.id)
   const group = shownGroup(state)
   if (group) loadChannels(group.id)
@@ -2117,6 +2162,35 @@ export const pickModel = picking(
     set({ picks: { ...state.picks, [id]: pick } })
   },
 )
+
+// ── Assistants ───────────────────────────────────────────────────────────────
+
+/** What the server says of one of them now; a new one comes last. */
+function putHelper(a: MyAgent | undefined) {
+  if (!a || !isHelper(a)) return
+  outdate("agents")
+  set({ helpers: state.helpers.some((x) => x.id === a.id) ? state.helpers.map((x) => (x.id === a.id ? a : x)) : [...state.helpers, a] })
+  return a
+}
+// Each throws ApiError when refused, and gives nothing when signed out.
+export const connectHelper = async (of: Parameters<DataLayer["connectAssistant"]>[0]) => putHelper(await said(() => api.connectAssistant(of)))
+export const changeHelper = async (id: string, change: HelperChange) => putHelper(await said(() => api.changeAssistant(id, change)))
+export const hookHelper = async (id: string, url: string, key: string) => putHelper(await said(() => api.hookAssistant(id, url, key)))
+export async function disconnectHelper(id: string) {
+  const a = putHelper(await said(() => api.disconnectAssistant(id)))
+  // What it hasn't read waits again.
+  if (a && openKeys.has(`a:${id}`)) void newer(`a:${id}`)
+  return a
+}
+export const helperOnComputer = (id: string) => said(() => api.assistantOnComputer(id))
+export const mailHelperLink = (id: string) => act(() => api.mailAssistantLink(id))
+/** Who asks to be let into my Imbo, and my answer. */
+export const grantOf = (id: string) => said(() => api.grant(id))
+export async function answerGrant(id: string, allow: boolean) {
+  const r = await said(() => api.answerGrant(id, allow))
+  putHelper(r?.agent)
+  return r
+}
 
 // ── Opening sessions ─────────────────────────────────────────────────────────
 
@@ -2664,7 +2738,7 @@ export const waitsForMe = (s: State, a: MyAgent) => a.unread > 0 || stopped(s, a
 /** It goes on only once I did something: said OK, or got it going again. */
 export const stopped = (s: State, a: MyAgent) => (a.online && a.state === "stuck") || openAsks(s, a.id).length > 0
 /** What the Sessions tab counts. */
-export const waitingTotal = (s: State) => (dataOf(s.agents) ?? []).filter((a) => waitsForMe(s, a)).length
+export const waitingTotal = (s: State) => [...s.helpers, ...(dataOf(s.agents) ?? [])].filter((a) => waitsForMe(s, a)).length
 /** What a session is at now; `asks`: it stopped for my OK, so it isn't busy; `unknown`: its tool doesn't say. */
 export function nowOf(s: State, a: MyAgent): "busy" | "asks" | "opening" | "stuck" | "idle" | "off" | "unknown" {
   if (a.wake?.state === "waking" || a.state === "opening") return "opening"

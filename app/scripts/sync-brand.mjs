@@ -20,6 +20,7 @@ const copies = [
   [path.join(brand, "fonts/fonts.css"), "src/brand/fonts/fonts.css"],
   ...["Figtree-Latin.woff2", "Figtree-OFL.txt", "JetBrainsMono-VF.woff2", "JetBrainsMono-OFL.txt"].map((f) => [path.join(brand, "fonts", f), `src/brand/fonts/${f}`]),
   ...["imbo-wordmark-light.svg", "imbo-wordmark-dark.svg"].map((f) => [path.join(release, "logo", f), `src/brand/logo/${f}`]),
+  [path.join(release, "icon/imbo-app-icon-rounded.svg"), "src/brand/logo/imbo-app-icon-rounded.svg"],
   ...["session", "channel", "dm", "me", "channel-mark"].flatMap((n) => [n, `${n}-16`]).map((n) => [path.join(brand, "assets/icons", `${n}.svg`), `src/brand/icons/${n}.svg`]),
   ...["session", "channel", "dm", "me"].flatMap((n) => [n, `${n}-16`]).map((n) => [path.join(brand, "assets/icons-filled", `${n}.svg`), `src/brand/icons-filled/${n}.svg`]),
   ...dir(path.join(brand, "examples/source/logos"), "src/brand/tools"),

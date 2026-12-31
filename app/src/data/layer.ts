@@ -1,4 +1,4 @@
-import type { Accepted, Account, AccountRef, Activity, AdminAccount, AdminAccountsPage, AgentRef, Ask, Banned, Block, Change, Channels, Contact, ContactShare, Conversation, ConversationPrefs, Device, Ending, FileRef, Folders, Found, Forward, Forwarded, Group, GroupHit, GroupLink, Job, LinkPreview, Me, Message, MessagesPage, ModelAnswer, ModelOffers, ModelPick, MyAgent, NewMessages, Opened, Pixels, Program, ProgramPage, Ran, Receipt, Report, ReportReason, ReportsPage, Request, Resolved, Sent, SentRequest, ShareLevel, Spawn, Stats, TopicDraft, Uploaded, WebLogin } from "./contract"
+import type { Accepted, Account, AccountRef, Activity, AdminAccount, AdminAccountsPage, AgentRef, Ask, Banned, Block, Change, Channels, Contact, ContactShare, Conversation, ConversationPrefs, Device, Ending, FileRef, Folders, Found, Forward, Forwarded, Grant, Group, GroupHit, GroupLink, Helper, Job, LinkPreview, Me, Message, MessagesPage, ModelAnswer, ModelOffers, ModelPick, MyAgent, NewMessages, Opened, Pixels, Program, ProgramPage, Ran, Receipt, Report, ReportReason, ReportsPage, Request, Resolved, Sent, SentRequest, ShareLevel, Spawn, Stats, TopicDraft, Uploaded, WebLogin } from "./contract"
 import { currentLang, t, type Key } from "@/i18n"
 
 /** Which messages to fetch: the newest page by default, or only those before or after a message number. */
@@ -12,6 +12,8 @@ export type Opening = { title: string; body: string; client_msg_id: string; file
 export type Start = { tool: string; folder?: string; project?: string; body: string; files: string[]; client_msg_id: string } & ModelPick
 /** What a contact is let see when some is picked: whole computers, single sessions, and folders, with what is opened there later. */
 export type Picked = { devices: string[]; sessions: string[]; projects: { device: string; key: string }[] }
+/** What my assistant may do; only what is given changes, a list as a whole. */
+export type HelperChange = { asks?: Helper["assistant"]["asks"]; sessions?: string[]; projects?: Picked["projects"]; open_to_sessions?: boolean }
 /** API-064 `action` */
 export type ResolveAction = "ban" | "remove_avatar" | "dismiss"
 
@@ -101,6 +103,24 @@ export type DataLayer = {
   /** API-073: an empty title brings back the tool's own. */
   renameAgent(agentId: string, title: string): Promise<MyAgent>
   setAgentAvatar(agentId: string, avatar: string): Promise<MyAgent>
+  /**
+   * API-ASSISTANT-001: I set out to connect one, a new one of `tool` or `id` again; whom I allow next is taken to be that.
+   * One of `tool` not allowed yet goes on.
+   */
+  connectAssistant(of: { tool: string } | { id: string }): Promise<MyAgent>
+  /** API-ASSISTANT-002 */
+  changeAssistant(id: string, change: HelperChange): Promise<MyAgent>
+  /** API-ASSISTANT-003: where it is told of messages; tried at once. A refusal's `reason`: `url`, `key` or `unreachable`. */
+  hookAssistant(id: string, url: string, key: string): Promise<MyAgent>
+  /** API-ASSISTANT-004: what was said stays. */
+  disconnectAssistant(id: string): Promise<MyAgent>
+  /** API-ASSISTANT-005: has a computer of mine go on with it. The answer is that computer's name; none is on without. */
+  assistantOnComputer(id: string): Promise<string | undefined>
+  /** API-ASSISTANT-006: emails me the address of its page here. */
+  mailAssistantLink(id: string): Promise<void>
+  /** API-ASSISTANT-007: who asks to be let in, and my yes or no, once. The answer is where to go on to. */
+  grant(id: string): Promise<Grant>
+  answerGrant(id: string, allow: boolean): Promise<{ redirect: string; agent?: MyAgent }>
   /** Ends it on its computer; what was said stays. */
   endAgent(agentId: string): Promise<Ending>
   /** The models a session can go on with, as its computer has them now. */

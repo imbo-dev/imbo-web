@@ -6,12 +6,13 @@ import { hear } from "@/data/online"
 import { setLanguage, t } from "@/i18n"
 import { fillIn } from "@/ui/frame"
 import { getUi, openSheet, setUi, showBeside, toggleMenu } from "@/ui/state"
+import { asksIn } from "./helpers"
 import { OFFERS, runs } from "./models"
 import { ASKS, at, DEVICES, PEOPLE, PLACES, ref, TOPIC, type World } from "./world"
 
 // The prototype's scenes (prototype/flows/0-scenes.js) under the same names: `path` is where one is, `before` what the
 // world is like, `after` what has been done on the page once its lists are there.
-type Scene = { path: string; before?: (w: World) => void; after?: (w: World) => void }
+type Scene = { path: string; before?: (w: World) => void; after?: (w: World) => unknown }
 
 const G = "/groups/7042118", CANARY = `${G}/103`, canary: ThreadKey = "c:103"
 const message = (w: World, n: number) => w.messages.find((m) => m.id === w.nr(n))!
@@ -183,6 +184,9 @@ const outOfDeal = (w: World) => {
   w.tell("messages")
   w.tell("channels", undefined, 5530276)
 }
+// Assistants (prototype/flows/9-dot*.js).
+/** Allowed or not at once, as hands would. */
+const answered = (path: string, allow: boolean): Scene => ({ path: `/allow/${path}`, before: asksIn(path), after: () => press(allow ? t("Allow") : t("Don't allow")) })
 const crowd = (w: World) => ["许知远", "Marcus Lindqvist", "顾南", "沈一帆", "Aiko Tanaka", "程砚秋", "罗祎", "Priya Raman", "梁思成的小号", "唐果", "Oluwaseun Adeyemi", "叶子", "韩松", "Zoë Fournier", "苏木"].forEach((name, i) => w.groups[0].members.push({ id: 30000000 + i * 7919, name, active: true, role: "member", sessions: [] }))
 /** As hands would: presses what has this name, one after another, each once it is there. */
 async function press(...names: string[]) {
@@ -421,6 +425,23 @@ const SCENES: Record<string, Scene> = {
   login: { path: "/login", before: (w) => void (w.signed = false) },
   reports: { path: "/admin" },
   dashboard: { path: "/admin/dashboard" },
+  "dot-allow": { path: "/allow/dot", before: asksIn("dot") },
+  "dot-allow-cold": { path: "/allow/dot", before: asksIn("dot", false) },
+  "dot-allow-old": { path: "/allow/gone" },
+  "dot-allow-word": answered("dot", true),
+  "dot-allow-no": answered("dot", false),
+  "dot-allow-late": {
+    ...answered("dot", true),
+    after: async (w) => {
+      await press(t("Allow"))
+      Object.assign(w.helpers[0].assistant, { allowed: false, lost: true })
+      setTimeout(() => w.tell("agents"), 600)
+    },
+  },
+  "dot-grok-allow": { path: "/allow/grok", before: asksIn("grok") },
+  "dot-grok-word": answered("grok", true),
+  "dot-duet-allow": { path: "/allow/duet", before: asksIn("duet") },
+  "dot-duet-word": answered("duet", true),
 }
 /** What was being written when the page was last closed. */
 function keepLater(key: ThreadKey, text: string) {

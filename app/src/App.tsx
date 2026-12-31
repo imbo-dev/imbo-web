@@ -6,7 +6,7 @@ import { t, useLanguage } from "@/i18n"
 import { reopen } from "@/lib/later"
 import { goUp, groupPath, keepOver, navigate, onBack, parentOf, placeOf, talkPath, usePath, type Place } from "@/lib/router"
 import { leftIn } from "@/shell/left"
-import { admin, home, sign } from "@/shell/parts"
+import { admin, allow, home, sign } from "@/shell/parts"
 import { visible } from "@/lib/visible"
 import { Failed, Stay } from "@/ui/bits"
 import { Crop } from "@/ui/crop"
@@ -37,7 +37,7 @@ function aim(s: State, u: Ui, dev: Dev, path: string, search: string): string | 
   if (!s.account) return path === "/login" || path.startsWith("/i/") ? undefined : path === "/" ? "/login" : `/login?next=${encodeURIComponent(here)}`
   if (s.isNew) return path === "/welcome" ? undefined : `/welcome?next=${encodeURIComponent(path === "/login" ? nextPage(search) : here)}`
   if (path === "/login" || path === "/welcome") return nextPage(search)
-  if (/^\/(i|admin)(\/|$)/.test(path)) return undefined
+  if (/^\/(i|admin|allow)(\/|$)/.test(path)) return undefined
   const at = placeOf(path)
   if (path === "/" || !at) return dev === "p" ? "/sessions" : (u.last.main ?? "/sessions")
   if (at.key || at.set || at.page || at.person !== undefined) {
@@ -215,8 +215,8 @@ export function App() {
 
   // While who is signed in is being asked, the file that is most likely wanted is on its way too.
   const first = path.split("/")[1], out = known ? !s.account || s.isNew : !u.last.main || first === "login"
-  const signs = out || first === "i" ? sign : undefined, admins = !signs && first === "admin" ? admin : undefined
-  const file = (signs ?? admins ?? home).use(), page = !known || !file ? "wait" : signs ? "sign" : admins ? "admin" : "home"
+  const signs = out || first === "i" ? sign : undefined, alone = !signs && (first === "admin" ? admin : first === "allow" ? allow : undefined)
+  const file = (signs ?? (alone || home)).use(), page = !known || !file ? "wait" : signs ? "sign" : alone ? first : "home"
   return (
     <Ground key={lang} dev={dev} theme={theme} size={u.size} still={page}>
       {file === null ? (
@@ -227,6 +227,8 @@ export function App() {
         <file.Sign s={s} u={u} dev={dev} next={nextPage(search)} code={first === "i" ? decodeURIComponent(path.split("/")[2] ?? "") : undefined} />
       ) : "AdminPage" in file ? (
         <file.AdminPage s={s} u={u} dev={dev} at={path.split("/")[2]} />
+      ) : "Allow" in file ? (
+        <file.Allow s={s} u={u} dev={dev} id={decodeURIComponent(path.split("/")[2] ?? "")} />
       ) : (
         <file.Home s={s} u={u} dev={dev} path={path} />
       )}

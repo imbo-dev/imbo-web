@@ -33,16 +33,16 @@ function useInvite(code: string | undefined, signedIn: boolean): Invited | undef
   return { code, state: "here", link: got.link, about: on === undefined ? who : `${who} · ${on === 1 ? t("1 session online") : t("{n} sessions online", { n: on })}` }
 }
 
+/** An invite and what an assistant asks were opened for themselves: signing in is on the way, and a computer can wait. */
+const ERRANDS = /^\/(i|allow|connect)\//
 /** Before the App: signing in, the first steps of a new account, and an invite link. `next`: where to go after; `code`: of the link. */
 export function Sign({ s, dev, next, code }: View & { next: string; code?: string }) {
   const me = s.account ?? undefined, v = useInvite(code, !!me)
-  // Straight from an invite the first page of a phone is passed over: the invite was that.
-  const f = useFlow(dev === "p" && !code && !next.startsWith("/i/") ? "hi" : "mail")
-  // Someone who came by an invite goes back to that, a computer can wait.
-  const invited = next.startsWith("/i/"), fresh = s.isNew && !code
+  // From one of those the first page of a phone is passed over, and the steps of a new account are.
+  const errand = ERRANDS.test(next), f = useFlow(dev === "p" && !code && !errand ? "hi" : "mail"), fresh = s.isNew && !code
   useEffect(() => {
-    if (fresh && invited) welcomed()
-  }, [fresh, invited])
+    if (fresh && errand) welcomed()
+  }, [fresh, errand])
   // Just signed out: they wave, until something is typed.
   const [waves, setWaves] = useState(bye.on), typed = !!f.mail
   useEffect(() => {

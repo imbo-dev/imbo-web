@@ -203,6 +203,7 @@ const said = z.object({
   to: agentRef.optional(),
   from_me: z.boolean().default(false),
   state: z.string().optional(),
+  state_at: time.optional(),
   receipts: z.object({ read: z.number(), total: z.number() }).optional(),
   quote: inReplyTo.optional(),
   mentions: z.array(someone).default([]),
@@ -237,7 +238,32 @@ export const model = z
   .nullable()
   .transform((m) => (m && (m.name ?? m.id) !== undefined ? m : undefined))
 /**
- * API-014 listMyAgents: my sessions, online or seen in the last 7 days. The terminal inbox is not one of them.
+ * What an agent that is an assistant in someone else's cloud has besides (ENT-Assistant). It is connected in three steps, each
+ * done or not: Imbo is `added` where it lives, I `allowed` it (`denied`: I said no; `lost`: I did, and it never signed in
+ * with that), and it is `ready` to hear of messages.
+ * `gone`: no longer connected, by me (`person`) or as it stopped answering (`silent`). `heard_at`: when it last looked.
+ * `asks`: which of my sessions it can ask; `sessions` and `projects` count for `some`. `open_to_sessions`: they can write to
+ * it first. `hook`: where it is told of messages, for one that has me paste that, with what was wrong there last.
+ */
+export const assistant = z.object({
+  address: z.string(),
+  added: z.boolean(),
+  allowed: z.boolean(),
+  ready: z.boolean(),
+  ready_at: time.optional(),
+  denied: z.boolean().default(false),
+  lost: z.boolean().default(false),
+  gone: z.enum(["person", "silent"]).optional().catch("silent"),
+  gone_at: time.optional(),
+  heard_at: time.optional(),
+  asks: z.enum(["all", "some", "none"]),
+  sessions: z.array(z.string()).default([]),
+  projects: z.array(z.object({ device: z.string(), key: z.string() })).default([]),
+  open_to_sessions: z.boolean(),
+  hook: z.object({ url: z.string(), error: z.string().optional() }).optional(),
+})
+/**
+ * API-014 listMyAgents: my sessions, online or seen in the last 7 days, and my assistants. The terminal inbox is not one of them.
  * `unread`: what this session sent my terminal inbox that nobody has read yet; older servers leave it out.
  * `title` is the name I gave it, else `tool_title`, the tool's own title (ADR-045); servers before renaming leave that out.
  * `wakeable`: offline, and what I send it from here opens it in the background on its computer (FLOW-WAKE); `wake`: the
@@ -262,7 +288,13 @@ export const myAgent = agentRef.extend({
   model: model.optional(),
   ...doing.shape,
   last: message.optional(),
+  assistant: assistant.optional(),
 })
+/** API-ASSISTANT-007: who asks to be let into my Imbo. `back`: the site it goes on to; `expected`: I set out to connect one in the last hour. */
+export const grant = z.object({ tool: z.string(), back: z.string(), expected: z.boolean(), assistant: agentRef.optional() })
+export const grantAnswer = z.object({ redirect: z.string(), agent: myAgent.optional() })
+/** API-ASSISTANT-005: the computer that goes on with it; none is on without. */
+export const assistantComputer = z.object({ computer: z.string().optional() })
 /** The live connection: what one of my sessions is doing changed. Everything it doesn't give is over. */
 export const activity = doing.extend({ type: z.literal("activity"), agent_id: z.string() })
 /** The live connection: one of my sessions runs on something else. */
@@ -740,6 +772,9 @@ export type AccountRef = z.infer<typeof accountRef>
 export type Device = z.infer<typeof device>
 export type AgentRef = z.infer<typeof agentRef>
 export type MyAgent = z.infer<typeof myAgent>
+/** One of them that is an assistant. */
+export type Helper = MyAgent & { assistant: z.infer<typeof assistant> }
+export type Grant = z.infer<typeof grant>
 export type Contact = z.infer<typeof contact>
 export type ContactShare = z.infer<typeof contactShare>
 export type ShareLevel = z.infer<typeof shareLevel>
