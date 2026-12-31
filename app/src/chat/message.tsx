@@ -130,7 +130,7 @@ function headOf(s: State, m: Message, key: ThreadKey): Head | undefined {
   const mate = agent && homeOf(agent.tool)
   return {
     // What a session answers an assistant is on that session's own page.
-    name: agent?.id === it && homeOf(m.to!.tool) ? undefined : (agent?.title ?? program?.name ?? (mine ? t("Me") : m.from.name)),
+    name: agent && agent.id === it && m.to && homeOf(m.to.tool) ? undefined : (agent?.title ?? program?.name ?? (mine ? t("Me") : m.from.name)),
     kind: program ? t("Program") : mate && t("Assistant"),
     of: agent && !mate ? { id: agent.id, name: agent.title, avatar: agent.avatar } : undefined,
     owner: agent && !mine && !direct ? { name: m.from.name, url: photoOf(s, m.from.account_id) } : undefined,
