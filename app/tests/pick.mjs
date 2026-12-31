@@ -1,15 +1,17 @@
-// What each assistant says where one is picked to connect (src/assistants/pick.tsx, RULE-ASSISTANT-005), and where it goes on from.
+// What each assistant says where one is picked to connect (src/assistants/pick.tsx, RULE-ASSISTANT-005), and where it goes on from;
+// what my settings say of them until they are known (src/assistants/pref.tsx).
 // On made-up data, so it needs no server:
 //
 //     pnpm dev:mock & WEB_ORIGIN=http://localhost:5191 IMBO_TEST_HOME=<a folder> node tests/pick.mjs <folder for pictures>
 import assert from "node:assert/strict"
-import { run, step, until, visit } from "./kit.mjs"
+import { rest, run, step, until, visit } from "./kit.mjs"
 
+/** The page's own module, as in hostile.mjs. */
+const its = (v) => v.page.addInitScript(() => (window.its = (path) => import(performance.getEntriesByType("resource").findLast((x) => new URL(x.name).pathname === path)?.name ?? path)))
 /** A scene, then Dot as `is` in it, and where one is picked. `old`: nothing was said with it these 7 days, and the server gives no time for that. */
 async function picking(scene, is, old) {
   const v = await visit("nobody")
-  // The page's own module, as in hostile.mjs.
-  await v.page.addInitScript(() => (window.its = (path) => import(performance.getEntriesByType("resource").findLast((x) => new URL(x.name).pathname === path)?.name ?? path)))
+  await its(v)
   await v.go(`/?scene=${scene}&lang=en&theme=light`)
   await v.page.locator(".tie, .picks").first().waitFor()
   if (is) {
@@ -57,5 +59,59 @@ await run({
       await v.page.waitForURL(/\/connect\/grok1$/)
       await at(v, 2)
     })
+  },
+  async late() {
+    for (const w of [1280, 390]) {
+      const v = await visit("nobody", { w, h: 800, touch: w < 700 })
+      await its(v)
+      await v.go("/?scene=dot-set-on&lang=en&theme=light")
+      const on = v.page.locator(".set-c"), bones = on.getByRole("status"), rows = on.locator(".line"), retry = on.getByRole("button", { name: "Retry" })
+      /** Asks for them all over again, as when the page opens, and leaves how that ends to `end`. */
+      const again = () =>
+        v.page.evaluate(async () => {
+          const { mock } = await its("/src/mock/index.ts"), { retry } = await its("/src/data/store.ts"), { ApiError } = await its("/src/data/layer.ts"), all = (window.all ??= mock.agents)
+          mock.agents = () => new Promise((yes, no) => (window.end = (how) => ((mock.agents = all), how === "no" ? no(new ApiError(503, "/errors/unavailable", "The server is busy.")) : yes(all()))))
+          void retry("agents")
+        })
+      const end = (how) => v.page.evaluate((how) => window.end(how), how), n = 3
+      /** Those that were there fade away first. */
+      const none = () => until("no rows", async () => (await rows.count()) === 0)
+      await step(`${w} wide: what is there is drawn`, v, () => until("two and the way to one more", async () => (await rows.count()) === n))
+      await step("while they are on their way there are grey bars, and nobody is asked to connect one", v, async () => {
+        await again()
+        await bones.waitFor()
+        await none()
+      })
+      await step("when they can't be had it says so, with a key", v, async () => {
+        await end("no")
+        await retry.waitFor()
+        await none()
+      })
+      await step("and that key gets them", v, async () => {
+        await retry.click()
+        await until("all of them", async () => (await rows.count()) === n)
+        assert.equal((await bones.count()) + (await retry.count()), 0)
+      })
+      await step("asked for again meanwhile, they stay", v, async () => {
+        const seen = await v.page.evaluate(async () => {
+          const { mock } = await its("/src/mock/index.ts"), seen = [], on = document.querySelector(".set-c"), watch = new MutationObserver(() => seen.push(on.querySelectorAll(".line").length, on.querySelectorAll(".bones").length))
+          watch.observe(on, { childList: true, subtree: true })
+          await mock.changeAssistant("dot1", { asks: "none" })
+          await new Promise((r) => setTimeout(r, 900))
+          return seen
+        })
+        assert.ok(seen.every((x, i) => (i % 2 ? x === 0 : x === n)), JSON.stringify(seen))
+      })
+      await v.go("/?scene=dot-set&lang=en&theme=light")
+      await step("with none, what they are and the three stand on the line of the other settings", v, async () => {
+        await rows.nth(2).waitFor()
+        await rest(400)
+        const at = await v.page.evaluate(() => {
+          const words = document.createRange(), left = (e) => (words.selectNodeContents(e), words.getBoundingClientRect().left)
+          return [left(document.querySelector(".set-c .lead")), ...[...document.querySelectorAll(".set-c .line > :first-child")].map((e) => e.getBoundingClientRect().left), document.querySelector(".set-c").getBoundingClientRect().left + parseFloat(getComputedStyle(document.querySelector(".set-c")).paddingLeft) + 8]
+        })
+        assert.equal(new Set(at).size, 1, JSON.stringify(at))
+      })
+    }
   },
 })

@@ -1,9 +1,10 @@
 import type { ReactNode } from "react"
 import { Plus } from "lucide-react"
 import type { Helper } from "@/data/contract"
-import type { State } from "@/data/store"
+import { retry, type State } from "@/data/store"
 import { t } from "@/i18n"
 import { navigate, sessionPath } from "@/lib/router"
+import { Bones, Failed } from "@/ui/bits"
 import { MateFace } from "@/ui/faces"
 import { Line } from "@/ui/frame"
 import { I } from "@/ui/icons"
@@ -22,7 +23,8 @@ function goInfo(h: Helper, dev: Dev) {
 
 /** In my settings (prototype/parts/9-dot-pick.js): those I have, and the way to one more; with none, which one to connect. */
 export function Assistants({ s, dev }: { s: State; dev: Dev }): ReactNode {
-  const all = metOf(s), half = halfOf(s)
+  const l = s.agents, all = metOf(s), half = halfOf(s)
+  if (l.status !== "ready") return <div className="set-c">{l.status === "loading" ? <Bones n={3} kind="list" /> : <Failed why={l.error.message} again={() => retry("agents")} />}</div>
   if (!all.length)
     return (
       <div className="set-c">

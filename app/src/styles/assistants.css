@@ -44,7 +44,7 @@
 .h-only { display: flex; gap: 8px; margin: 16px 0 20px !important; font-size: var(--t-sub); line-height: 18px; color: var(--semantic-color-text-tertiary); } .h-only svg { flex: none; margin-top: 1px; } .phone .tie > .h-only { margin-bottom: calc(20px + var(--low)) !important; }
 /* 选哪家：三行，左边线和标题对齐 */
 .tie-i { --size: 28px; flex: none; } .tie-i.is-add { display: grid; place-items: center; width: var(--size); height: var(--size); border-radius: 24%; box-shadow: inset 0 0 0 .5px var(--semantic-color-border-strong); } .phone .tie-i { --size: 40px; } .tie-i svg { color: var(--semantic-color-icon-muted); }
-.picks { display: grid; } .tie .picks { margin-top: 24px; } .picks .line-t small { white-space: normal; text-wrap: pretty; } .picks .is-warn { color: var(--semantic-color-feedback-warning); } .phone .picks .line { min-height: 68px; } .wide .picks .tie-i { --size: 36px; } .pal-i > .tie-i { --size: 22px !important; }
+.picks { display: grid; } .tie .picks { margin: 24px -8px 0; } .set-c > .lead { margin-inline: 8px; } .picks .line-t small { white-space: normal; text-wrap: pretty; } .picks .is-warn { color: var(--semantic-color-feedback-warning); } .phone .picks .line { min-height: 68px; } .wide .picks .tie-i { --size: 36px; } .pal-i > .tie-i { --size: 22px !important; }
 /* 顶上的图让位和回来：收的时候先淡掉，等位置让出来再淡进来，两只头不会露半截 */
 .tie > .folds:first-child > div { transition: opacity .1s, visibility 0s .1s; } .tie > .folds:first-child.is-open > div { transition: opacity .2s .2s, visibility 0s; }
 /* 粘 Webhook 的两格，和步骤的字同一条左边线 */
