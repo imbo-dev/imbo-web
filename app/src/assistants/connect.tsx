@@ -31,11 +31,12 @@ type Sub = { k: string; body: ReactNode; warn?: boolean }
 /**
  * One step. Its key keeps its place while it isn't its turn, so that no words are folded anew as they are ticked off. The words it
  * is told are the longest there is: a row that has had them stays that high, and what is under it stays where it is; `slim`: all is
- * done and the boxes under it go, and it goes back along with them.
+ * done and the boxes under it go, and it goes back along with them. As its turn ends its key goes the way it looked.
  */
 function Step({ n, now, ok, name, sub, act, slim, children }: { n: number; now: boolean; ok: boolean; name: string; sub: Sub; act?: string; slim?: boolean; children?: ReactNode }) {
-  const li = useRef<HTMLLIElement>(null), tall = useRef(0), says = sub.k === "word"
+  const li = useRef<HTMLLIElement>(null), tall = useRef(0), says = sub.k === "word", kept = useRef({ act, children }), key = now ? { act, children } : kept.current
   useLayoutEffect(() => {
+    kept.current = key
     const { style } = li.current!
     if (says) {
       style.minHeight = ""
@@ -61,7 +62,7 @@ function Step({ n, now, ok, name, sub, act, slim, children }: { n: number; now: 
         </small>
       </span>
       <span className="tie-k" inert={!now}>
-        <Swap k={act ?? ""}>{children}</Swap>
+        <Swap k={key.act ?? ""}>{key.children}</Swap>
       </span>
     </li>
   )
