@@ -223,10 +223,13 @@ export function Composer({ s, u, sub, dev, listed }: { s: State; u: Ui; sub: Sub
   }, [key])
 
   useLayoutEffect(() => {
-    const el = area.current!
+    const el = area.current!, around = el.parentElement!
+    // Measured from nothing. What is around it stays as high meanwhile: the thread over it, higher for that moment, would be moved off its end.
+    around.style.minHeight = `${around.offsetHeight}px`
     el.style.height = "0px"
     el.style.height = `${Math.min(TALL, el.scrollHeight)}px`
     el.style.overflowY = el.scrollHeight > TALL ? "auto" : ""
+    around.style.minHeight = ""
     if (el.selectionEnd === el.value.length) el.scrollTop = el.scrollHeight
   }, [text, dev])
 
