@@ -132,8 +132,9 @@ export const Place = ({ name, src, size = 44 }: { name: string; src?: string; si
   </span>
 )
 
-/** A person or a session, as a message or a topic names them. */
-export function Member({ s, of, size = 28, busy, tool }: { s: State; of: Someone & { tool?: string }; size?: number; busy?: boolean; tool?: string }) {
+/** A person, a session or a program, as a message or a topic names them. */
+export function Member({ s, of, size = 28, busy, tool }: { s: State; of: Someone & { tool?: string; program?: string }; size?: number; busy?: boolean; tool?: string }) {
+  if (of.program) return <AppTile id={of.program} name={of.name} src={of.avatar_url} size={size} />
   if (of.session) return <Tile of={{ id: of.session, avatar: of.avatar }} tool={tool ?? of.tool} size={size} busy={busy} />
   return <Avatar name={of.name} src={of.avatar_url ?? (of.account === undefined ? undefined : photoOf(s, of.account))} size={size} />
 }

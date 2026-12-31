@@ -33,7 +33,7 @@ function sourceOf(s: State, { kind, name, group, channel, c }: Subject): Forward
 export const recordOf = (s: State, sub: Subject, messages: Message[]): Forward => ({
   source: sourceOf(s, sub),
   count: messages.length,
-  items: messages.map((m) => ({ name: m.from.name, session: m.from.agent, mine: isMe(s, m.from.account_id), created_at: m.created_at, body: m.body, cut: false, files: m.files, forward: m.forward, gone: false })),
+  items: messages.map((m) => ({ name: m.from.name, session: m.from.agent ?? (m.from.program && { title: m.from.program.name, tool: "" }), mine: isMe(s, m.from.account_id), created_at: m.created_at, body: m.body, cut: false, files: m.files, forward: m.forward, gone: false })),
 })
 
 export const inner = (n: number) => (n === 1 ? t("[Forwarded] 1 message") : t("[Forwarded] {n} messages", { n }))

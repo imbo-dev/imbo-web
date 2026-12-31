@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { Bell, BellOff, ChevronDown, ChevronRight, CircleMinus, Folder, MessageSquareDot, MessageSquareText, Pin, PinOff, Plus, Unplug } from "lucide-react"
 import type { Conversation, MyAgent } from "@/data/contract"
-import { conversationTitle, chatsShown, cutOff, dataOf, folderOf, foldSpot, isMe, markChatRead, nowOf, openingsShown, questionsOf, questionsTotal, removeChat, setChatPrefs, silenced, spotKey, stopped, titleFrom, waitsForMe, type Opening, type State } from "@/data/store"
+import { byMe, conversationTitle, chatsShown, cutOff, dataOf, folderOf, foldSpot, markChatRead, nowOf, openingsShown, questionsOf, questionsTotal, removeChat, setChatPrefs, silenced, spotKey, stopped, titleFrom, waitsForMe, whoOf, type Opening, type State } from "@/data/store"
 import { t } from "@/i18n"
 import { eventOf } from "@/lib/events"
 import { shortWhen, since } from "@/lib/format"
@@ -66,9 +66,9 @@ export function chatActs(c: Conversation) {
 
 function ChatRow({ s, c, dev, on }: { s: State; c: Conversation; dev: Dev; on: boolean }) {
   const { last } = c, muted = silenced(c), draft = on ? undefined : s.drafted[`c:${c.id}`]?.replace(/\s+/g, " ").trim()
-  // Who said it: a session by its name, me, or in a huddle someone else. What the one I talk with says is theirs.
+  // Who said it: a session or a program by its name, me, or in a huddle someone else. What the one I talk with says is theirs.
   const event = last && eventOf(s, last)
-  const who = last && !event && (last.from.agent?.title ?? (isMe(s, last.from.account_id) ? t("You") : c.kind !== "direct" ? last.from.name : undefined))
+  const who = last && !event && (c.kind === "direct" && !last.from.agent && !byMe(s, last) ? undefined : whoOf(s, last))
   const says = event?.text ?? (last ? gist(last) : "")
   return (
     <Row

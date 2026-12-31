@@ -107,7 +107,7 @@ export function subjectOf(s: State, key: ThreadKey): Found {
       root: n,
       state: "open",
       joined: true,
-      people: [{ id: me.id, name: me.name, avatar_url: me.avatar_url }, ...(m.from.agent || isMe(s, m.from.account_id) ? [] : [{ id: m.from.account_id, name: m.from.name }])],
+      people: [{ id: me.id, name: me.name, avatar_url: me.avatar_url }, ...(m.from.agent || m.from.program || isMe(s, m.from.account_id) ? [] : [{ id: m.from.account_id, name: m.from.name }])],
       sessions: broughtTo(s, n),
     }
     return of(c, { born: topicFrom(s, n)?.id })

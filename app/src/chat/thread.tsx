@@ -1,7 +1,7 @@
 import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react"
 import { ArrowDown } from "lucide-react"
 import type { Ask as Asked, Message } from "@/data/contract"
-import { bringIn, conversationOf, isMe, loadOlder, loadThread, openThread, seeThread, whoOf, type Opening, type Outgoing, type State, type Thread as Loaded, type ThreadKey } from "@/data/store"
+import { bringIn, byMe, conversationOf, isMe, loadOlder, loadThread, openThread, seeThread, whoOf, type Opening, type Outgoing, type State, type Thread as Loaded, type ThreadKey } from "@/data/store"
 import { t } from "@/i18n"
 import { eventOf } from "@/lib/events"
 import { dayLabel, sameDay } from "@/lib/format"
@@ -159,7 +159,7 @@ export function Thread({ s, u, sub, dev, slim, says, branches, empty, foot }: { 
   /** Where it was left for further up: what came after that is counted on the key back to the newest. */
   const [left, setLeft] = useState<number>()
   const newest = messages?.at(-1)?.id ?? 0
-  const theirs = (m: Message) => shows(s, key, m) && !m.event && (session ? !m.from_me : !isMe(s, m.from.account_id))
+  const theirs = (m: Message) => shows(s, key, m) && !m.event && (session ? !m.from_me : !byMe(s, m))
   const below = far && left !== undefined ? (messages?.filter((m) => m.id > left && theirs(m)).length ?? 0) : 0
 
   // What came while the chat is open comes in; what was there when it opened is just there.

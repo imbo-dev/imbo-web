@@ -1003,7 +1003,7 @@ const stale = new Set<ThreadKey>()
  */
 function markUnreadStart(key: ThreadKey, messages: Message[], n: number, upTo = Infinity) {
   // One of my sessions naming me in a channel counts too, as on the server.
-  const toMe = (m: Message) => !isMe(state, m.from.account_id) || (!!m.from.agent && m.mentions.some((x) => x.account && isMe(state, x.account)))
+  const toMe = (m: Message) => !byMe(state, m) || (!!m.from.agent && m.mentions.some((x) => x.account && isMe(state, x.account)))
   const theirs = messages.filter((m) => !m.event && (key.startsWith("c:") ? toMe(m) : !m.from_me))
   const counted = theirs.filter((m) => m.id <= upTo).length
   const first = theirs[Math.max(counted - n, 0)]
@@ -1425,8 +1425,10 @@ export function resendTo(key: ThreadKey, cid: string, to: string) {
 }
 export const discard = (key: ThreadKey, cid: string) => setOutbox(key, (state.outbox[key] ?? []).filter((o) => o.cid !== cid))
 
-/** Who said it, by the name it goes by here: a session's own, mine "You". */
-export const whoOf = (s: State, m: Message) => m.from.agent?.title ?? (isMe(s, m.from.account_id) ? t("You") : m.from.name)
+/** I said it, or a session of mine did. What a program of mine says is its own. */
+export const byMe = (s: State, m: Message) => isMe(s, m.from.account_id) && !m.from.program
+/** Who said it, by the name it goes by here: a session's or a program's own, mine "You". */
+export const whoOf = (s: State, m: Message) => m.from.agent?.title ?? m.from.program?.name ?? (byMe(s, m) ? t("You") : m.from.name)
 /** What a reply shows of a message until the server's own comes: its first 80 characters with newlines as spaces, or its first file's name. */
 const quoteOf = (m: Message): InReplyTo => ({
   id: m.id,
@@ -2752,7 +2754,7 @@ export const addressOf = (s: State, c: Conversation) => {
 
 /** A reply to `m` goes to who said it: in a direct chat, the session or the person that sent it (RULE-039). */
 export function answerTo(s: State, c: Conversation, m: Message) {
-  if (c.kind !== "direct" || isMe(s, m.from.account_id)) return
+  if (c.kind !== "direct" || byMe(s, m)) return
   chooseRecipient(c.id, m.from.agent?.short_id)
 }
 

@@ -45,7 +45,7 @@ const HELD = "\uE000"
 /** Nobody's name or picture is in what this gives, but for what was written out in the words themselves. */
 function hidden(s: State, list: Message[]): Message[] {
   const met = [...(dataOf(s.contacts) ?? []), ...(dataOf(s.groups) ?? []).flatMap((g) => g.members)].flatMap((x) => [x.name, ...x.sessions.map((y) => y.title)])
-  const said = list.flatMap((m) => [m.from.name, m.from.agent?.title, m.to?.title, m.quote?.from_name, ...m.mentions.map((x) => x.name), ...(m.forward?.items.flatMap((x) => [x.name, x.session?.title]) ?? [])])
+  const said = list.flatMap((m) => [m.from.name, m.from.agent?.title, m.from.program?.name, m.to?.title, m.quote?.from_name, ...m.mentions.map((x) => x.name), ...(m.forward?.items.flatMap((x) => [x.name, x.session?.title]) ?? [])])
   const names = [...met, ...said, ...(dataOf(s.agents) ?? []).map((x) => x.title)].filter((x) => x !== undefined)
   const words = (text: string) => {
     for (const [from, to] of namesAt(text, names).reverse()) text = text.slice(0, from) + HELD + text.slice(to)
@@ -54,7 +54,7 @@ function hidden(s: State, list: Message[]): Message[] {
   const veil = (text: string) => text.split(CODE).map((x, i) => (i % 2 ? x : words(x))).join("")
   return list.map((m) => ({
     ...m,
-    from: { ...m.from, name: " ", agent: m.from.agent && { ...m.from.agent, title: t("A session") } },
+    from: { ...m.from, name: " ", agent: m.from.agent && { ...m.from.agent, title: t("A session") }, program: m.from.program && { id: m.from.program.id, name: t("A program") } },
     to: m.to && { ...m.to, title: "" },
     body: veil(m.body),
     mentions: [],

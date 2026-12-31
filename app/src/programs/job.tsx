@@ -2,16 +2,16 @@ import { useState } from "react"
 import { Check, CircleAlert, CircleCheck, CircleSlash, Clock, MessageCircleQuestionMark, Unplug, X, type LucideIcon } from "lucide-react"
 import { Long, useFolded } from "@/chat/ask"
 import type { Job, Program } from "@/data/contract"
-import { answerJob, cancelJob, dataOf, jobPage, jobsOf, type State } from "@/data/store"
+import { answerJob, cancelJob, conversationOf, dataOf, jobPage, jobsOf, type State } from "@/data/store"
 import { t } from "@/i18n"
 import { clock, dateTime, sameDay, shortWhen, within } from "@/lib/format"
 import { plain } from "@/lib/markdown"
-import { navigate, sessionPath } from "@/lib/router"
+import { groupPath, navigate, sessionPath } from "@/lib/router"
 import { visible } from "@/lib/visible"
 import { Bones, Failed, Key, Swap, YesNo } from "@/ui/bits"
 import { AppTile, Tile } from "@/ui/faces"
 import { Line, useKept } from "@/ui/frame"
-import { I } from "@/ui/icons"
+import { ChannelMark, I } from "@/ui/icons"
 import { attempt, type Dev } from "@/ui/state"
 import { Said, Text } from "@/ui/text"
 import { go, lastOf, placeOf, standOf, tookOf, useAsked } from "./parts"
@@ -160,6 +160,7 @@ export const JobRow = ({ dev, j }: Omit<Row, "s">) => (
 const WHY: Record<string, (j: Job) => string> = {
   too_long: (j) => (tookOf(j) ? t("Timeout ({time})", { time: tookOf(j)! }) : t("Execution timed out")),
   no_answer: () => t("No reply in 24h"),
+  no_taker: () => t("No session took it in time"),
   never_started: () => t("24h queue timeout"),
   by_owner: () => t("Canceled by you"),
   by_program: () => t("Canceled by program"),
@@ -301,20 +302,43 @@ export function JobPage({ s, dev, id }: { s: State; dev: Dev; id: string }) {
           </pre>
         </>
       )}
+      {j.channel && <Given s={s} of={j.channel} />}
       {j.session && <Did s={s} dev={dev} j={j} p={p} going={going} lost={lost} />}
     </div>
+  )
+}
+/** The channel it was given to: a way to the message there, and to the topic it is worked on in once there is one. */
+function Given({ s, of }: { s: State; of: NonNullable<Job["channel"]> }) {
+  const group = conversationOf(s, of.id)?.group
+  return (
+    <>
+      <h4 data-flip="h7">{t("Channel")}</h4>
+      <Line
+        flip="ch"
+        face={
+          <span className="ch-face" style={{ "--size": "36px" } as React.CSSProperties}>
+            <I of={ChannelMark} size={18} />
+          </span>
+        }
+        name={of.name ?? of.group ?? `c${of.id}`}
+        sub={[of.name && of.group, of.topic === undefined ? "" : t("View topic")].filter(Boolean).join(" · ")}
+        onClick={group === undefined ? undefined : () => navigate(groupPath(group, of.id, of.topic === undefined ? undefined : `c:${of.topic}`))}
+        go={group !== undefined}
+      />
+    </>
   )
 }
 /** The session that did it: a way there while my list still has it. */
 function Did({ s, dev, j, p, going, lost }: Row & { p?: Program; going: boolean; lost: boolean }) {
   const { agent_id, title } = j.session!, x = dataOf(s.agents)?.find((a) => a.id === agent_id)
-  const where = [lastOf(p?.folder), p?.computer?.name].filter(Boolean).join(" · "), after = going ? "" : x ? t("Closed · History kept") : t("Closed and removed from list")
+  const ran = [j.by?.model, j.by?.effort].filter(Boolean).join(" ")
+  const where = (j.channel ? [x ? "" : j.by?.owner] : [ran, lastOf(p?.folder), p?.computer?.name]).filter(Boolean).join(" · "), after = going || j.channel ? "" : x ? t("Closed · History kept") : t("Closed and removed from list")
   return (
     <>
       <h4 data-flip="h4">{t("Assigned session")}</h4>
       <Line
         flip="ses"
-        face={<Tile of={x ?? { id: agent_id }} tool={x?.tool ?? p?.tool} size={36} busy={j.state === "working" && !lost} off={!going || lost} />}
+        face={<Tile of={x ?? { id: agent_id }} tool={x?.tool ?? j.by?.tool ?? p?.tool} size={36} busy={j.state === "working" && !lost} off={j.channel ? x?.online === false : !going || lost} />}
         name={<span title={title}>{x?.title ?? title}</span>}
         sub={
           <>

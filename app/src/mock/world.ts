@@ -82,7 +82,7 @@ const THEIRS: Partial<Record<Who, [title: string, tool: Tool, online: boolean][]
 type Block = string | { code: string[]; lang?: string } | { diff: string[] } | { list: string[] } | { todo: [boolean, string][] } | { table: string[][] }
 type File = [name: string, size: string, width?: number, height?: number]
 type From = "me" | "mine" | "it" | Who | `${"my" | Who}:${string}`
-type Line = { n: number; from: From; t: string; b?: Block[]; files?: File[]; to?: string; read?: [number, number]; quote?: number; topic?: string; at?: string[]; event?: string | { kind: string; group: { id: number; name: string }; accounts?: Who[] }; closes?: string }
+type Line = { n: number; from: From; t: string; b?: Block[]; files?: File[]; to?: string; read?: [number, number]; quote?: number; topic?: string; at?: string[]; event?: string | { kind: string; group: { id: number; name: string }; accounts?: Who[] }; closes?: string; program?: string }
 
 const bytes = (s: string) => Number.parseFloat(s) * (s.endsWith("MB") ? 1 << 20 : s.endsWith("KB") ? 1024 : 1)
 let files = 0
@@ -186,7 +186,7 @@ const THREADS: Record<string, Line[]> = {
     { n: 63, from: "my:sandbox", t: "昨天 16:24", b: ["下午换过密钥，新的已经放进配置中心。"], read: [1, 1] },
     { n: 64, from: "sasha:sandbox", t: "昨天 16:50", b: ["Picked up the new key. 26 callbacks re-run, all green."] },
   ],
-  "g:pay-bill": [{ n: 65, from: "lin:billing", t: "09:00", b: ["昨天 214 笔退款，212 笔对得上，差 2 笔：`A-20931`、`A-20947`。"] }],
+  "g:pay-bill": [{ n: 64, from: "me", program: "night-00000002", t: "08:30", b: ["把昨天的退款和银行流水对一遍，对不上的一笔一笔列出来。", "材料：", "- 日期：12 月 23 日\n- 笔数：214"] }, { n: 65, from: "lin:billing", t: "09:00", b: ["昨天 214 笔退款，212 笔对得上，差 2 笔：`A-20931`、`A-20947`。"] }],
   "g:design-daily": [{ n: 66, from: "chen", t: "昨天 15:10", b: ["首页走查第二轮放在附件里，一共 9 处，标红的 2 处请先改。"], files: [["首页走查-第二轮.pdf", "3.6 MB"]] }],
   "g:design-icons": [{ n: 67, from: "chen", t: "昨天 17:32", b: ["图标的线宽统一成 1.75。"] }],
 }
@@ -241,6 +241,7 @@ const JOBS: Job[] = [
   job("j3", "mon", "11:40", "expired", "对账任务变慢", { task: "对账任务从 4 分钟变成 31 分钟，看是哪一步慢了。", input: "job=reconcile  p50=31m" }, { error: "too_long", finished_at: at("13:40"), questions: [{ n: 1, about: "computer", asked_at: at("11:52"), answered_at: at("11:54"), by: "terminal", content: { text: "Claude Code: waiting for approval" } }] }),
   job("j4", "mon", "昨天 09:12", "failed", "沙箱证书", { task: "沙箱环境的证书还有 3 天到期，换掉。", input: "cn=sandbox.pay  notAfter=2026-12-24" }, { error: "no_answer", finished_at: at("09:20"), questions: [{ n: 1, about: "production", asked_at: at("昨天 09:20"), content: { text: "要替换沙箱网关上的证书，会断开大约 5 秒。" } }] }),
   job("j5", "mon", "昨天 08:40", "done", "日志告警", { task: "日志里反复出现 pool exhausted，看要不要调大连接数。", input: "pool=20  waiting=57", result: { 改了: "config/pool.yaml，20 → 40" }, note: "高峰时最多用到 31。" }, { finished_at: at("昨天 08:43"), questions: [{ n: 1, about: "other", asked_at: at("昨天 08:41"), answered_at: at("昨天 08:42"), by: "app", content: { text: "连接数调到 40 还是 60？数据库最多给 200。", answer: "40" } }] }),
+  job("j6", "night-00000002", "08:30", "done", "billing", { task: "把昨天的退款和银行流水对一遍，对不上的一笔一笔列出来。", input: { 日期: "12 月 23 日", 笔数: 214 }, result: { 对上了: 212, 差的: ["A-20931", "A-20947"] }, note: "214 笔退款，212 笔对得上，差 2 笔。" }, { finished_at: at("09:00"), sheet: "对账", by: { tool: "claude-code", session: "billing", owner: "林晚" }, channel: { id: 113, name: "对账", group: "支付联调", message: 1 } }),
 ]
 
 /** A line that was sent; `c`: the conversation as a message names it. */
@@ -298,14 +299,14 @@ export function build() {
     const to = l.to ?? (self && l.from === "me" ? self : undefined), body = (l.b ?? []).map(md).join("\n\n")
     return {
       id: nr.get(l.n)!,
-      from: { account_id: PEOPLE[who].id, name: PEOPLE[who].name, agent: bySession ? slim(sess(from)) : undefined, via: bySession ? undefined : "desktop" },
+      from: { account_id: PEOPLE[who].id, name: PEOPLE[who].name, agent: bySession ? slim(sess(from)) : undefined, via: bySession || l.program ? undefined : "desktop", program: PROGRAMS.find((p) => p.id === l.program) },
       conversation: refOf(key),
       body,
       created_at: at(l.t),
       reply_to: String(PEOPLE[who].id),
       files: (l.files ?? []).map(file),
       to: to?.includes(":") ? slim(sess(to)) : to || self ? { id: `inbox-${to ?? "me"}`, short_id: "", title: PEOPLE[(to ?? "me") as Who].name, tool: "terminal" } : undefined,
-      from_me: from === "me",
+      from_me: from === "me" && !l.program,
       state: self && from === "me" ? "delivered" : undefined,
       receipts: l.read && { read: l.read[0], total: l.read[1] },
       quote: undefined,

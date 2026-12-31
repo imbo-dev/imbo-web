@@ -14,8 +14,8 @@ import type { Subject } from "./subject"
 // (prototype/parts/9-states.js).
 
 const VIA = { app: () => t("App"), web: () => t("Web"), desktop: () => t("computer"), terminal: () => t("terminal") }
-/** Who sent it, as text names them: "bob docs-site", "alice · App"; never "You". */
-const senderOf = (m: Message) => m.from.name + (m.from.agent ? ` ${m.from.agent.title}` : ` · ${VIA[m.from.via ?? "terminal"]()}`)
+/** Who sent it, as text names them: "bob docs-site", "alice · App", "Nightly · Program"; never "You". */
+const senderOf = ({ from: { program, name, agent, via } }: Message) => (program ? `${program.name} · ${t("Program")}` : name + (agent ? ` ${agent.title}` : ` · ${VIA[via ?? "terminal"]()}`))
 /** RULE-038: the messages as text, oldest first, one "sender: text" paragraph each; one of files only by their names, what one forwards by how many. */
 const transcriptOf = (ms: Message[]) => ms.map((m) => `${senderOf(m)}: ${[m.body || m.files.map((f) => f.name).join(", "), m.forward && inner(m.forward.count)].filter(Boolean).join("\n")}`).join("\n\n")
 /** The messages picked in a thread, oldest first; the one a topic was opened from is among them. */

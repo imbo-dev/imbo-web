@@ -104,7 +104,7 @@ export const uploaded = z.object({ file, quota: z.object({ used: z.number(), lim
  * No `agent` when sent in person. `via`: where it was sent in person (ADR-056); left out on what a session sent and on
  * messages older than it, which read as a terminal. One this App doesn't know reads as a terminal too. `unconfirmed`: said
  * to one of my own sessions on another computer, from this one, where no one has confirmed they are me: its name, empty
- * once it is removed.
+ * once it is removed. `program`: one of the account's said it by itself, no person did.
  */
 export const sender = z.object({
   account_id: accountId,
@@ -112,6 +112,7 @@ export const sender = z.object({
   agent: agentRef.optional(),
   via: z.enum(["terminal", "app", "web", "desktop"]).optional().catch(undefined),
   unconfirmed: z.string().optional(),
+  program: z.object({ id: z.string(), name: z.string(), avatar_url: avatarUrl }).optional(),
 })
 
 /**
@@ -423,7 +424,8 @@ const jobAbout = z.enum(["send_out", "delete", "spend", "production", "other", "
  * One piece of work a program handed over. `content`: what people and programs wrote: `task`, the `question` it stopped
  * for and the `command` that is about, the `note` with the result, the `reason` it wasn't done; opened, also what it was
  * given (`input`), the form asked for (`schema`) and the `result`. `calls`: what the program was told at its address, and
- * whether that got there.
+ * whether that got there. `sheet`: the task sheet it was started with. `by`: what does it, in a channel the session that
+ * took it and whose it is. `channel`: the one it was given to, with the `topic` it is worked on in once someone took it.
  */
 export const job = z.object({
   id: z.string(),
@@ -439,6 +441,9 @@ export const job = z.object({
   started_at: time.optional(),
   finished_at: time.optional(),
   due_at: time.optional(),
+  sheet: z.string().optional(),
+  by: z.object({ tool: z.string(), model: z.string().optional(), effort: z.string().optional(), session: z.string().optional(), owner: z.string().optional() }).optional(),
+  channel: z.object({ id: z.number(), name: z.string().optional(), group: z.string().optional(), message: z.number().optional(), topic: z.number().optional() }).optional(),
   content: z
     .object({ task: z.string(), question: z.string(), command: z.string(), note: z.string(), reason: z.string(), input: z.unknown(), schema: z.unknown(), result: z.unknown() })
     .partial(),

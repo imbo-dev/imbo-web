@@ -1362,4 +1362,10 @@ export const zh = {
   "{tool} no longer offers this model": "{tool} 已不提供此模型",
   "{tool} no longer offers the selected model": "{tool} 已不提供所选模型",
   "{tool} refused: {detail}": "{tool} 拒绝：{detail}",
+  // said by a program, and jobs given to a channel
+  "Program": "程序",
+  "A program": "某个程序",
+  "Program {name}": "程序 {name}",
+  "Channel": "频道",
+  "No session took it in time": "到时间没有会话接",
 } as const

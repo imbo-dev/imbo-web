@@ -7,10 +7,10 @@ import { API } from "./server"
 // imbo-server's browser API, with the session cookie. Every body is parsed with its contract schema.
 
 /**
- * On every request: this page knows channels; without it the server answers as it did before there were any. And the
+ * On every request: this page knows channels, and messages from programs; without it the server answers as it did before there were any. And the
  * page's language, which its mails are written in: it can be another than the browser's.
  */
-const always = () => ({ "imbo-api": "2", "accept-language": currentLang() === "zh" ? "zh-CN" : "en" })
+const always = () => ({ "imbo-api": "3", "accept-language": currentLang() === "zh" ? "zh-CN" : "en" })
 
 let heard: ((answered: boolean) => void) | undefined
 /** Told after each request whether the server answered it, whatever it said. */

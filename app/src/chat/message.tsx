@@ -4,6 +4,7 @@ import type { InReplyTo, Message, Someone, TopicCard } from "@/data/contract"
 import { messageOf, type ApiError } from "@/data/layer"
 import {
   answerTo,
+  byMe,
   contactOf,
   conversationOf,
   discard,
@@ -28,7 +29,7 @@ import { widthOf } from "@/lib/chars"
 import { clock, dateTime } from "@/lib/format"
 import { codeLines, onlyCode, plain, quoted } from "@/lib/markdown"
 import { wordsIn } from "@/lib/part"
-import { groupPath, navigate, personPath, sessionPath } from "@/lib/router"
+import { groupPath, navigate, personPath, sessionPath, setPath } from "@/lib/router"
 import { Copied, Read, Tick } from "@/ui/bits"
 import { Avatar, Member, Name } from "@/ui/faces"
 import { Menu } from "@/ui/frame"
@@ -47,13 +48,13 @@ import type { Kind } from "./subject"
 /** The session whose own page a thread is. */
 const itOf = (key: ThreadKey) => (key.startsWith("a:") ? key.slice(2) : undefined)
 type Side = "own" | "agent" | "other"
-export const sideOf = (s: State, m: Message, key: ThreadKey): Side => (!isMe(s, m.from.account_id) || (m.from.agent && m.from.agent.id === itOf(key)) ? "other" : m.from.agent ? "agent" : "own")
+export const sideOf = (s: State, m: Message, key: ThreadKey): Side => (!byMe(s, m) || (m.from.agent && m.from.agent.id === itOf(key)) ? "other" : m.from.agent ? "agent" : "own")
 
 /** What tells one run of messages from the next: who said them, from which session, and to whom when that is one of a few. */
 export function runOf(key: ThreadKey, m: Message) {
   const it = itOf(key)
   const to = m.conversation.kind !== "direct" || !m.to ? "" : m.to.id === it ? "it" : m.to.tool === "terminal" ? "inbox" : m.to.short_id
-  return `${m.from.account_id}/${m.from.agent?.id ?? ""}>${to}`
+  return `${m.from.account_id}/${m.from.agent?.id ?? m.from.program?.id ?? ""}>${to}`
 }
 
 /** Whom one on its way names, by the names the chat has for them. */
@@ -116,16 +117,17 @@ export const PICKS = 50
 /** Ticks go beside the messages, this one's first. */
 export const startPick = (key: ThreadKey, id?: number) => setUi({ pick: { key, ids: id === undefined ? [] : [id] }, seek: null, menu: null, sheet: null })
 
-type Head = { name: string; of?: Someone & { id?: string }; owner?: { name: string; url?: string }; to?: string }
+type Head = { name: string; program?: boolean; of?: Someone & { id?: string }; owner?: { name: string; url?: string }; to?: string }
 /** Over the words of the first of a run: who said it, whose session it is, and to whom when not to everyone. */
 function headOf(s: State, m: Message, key: ThreadKey): Head | undefined {
-  const it = itOf(key), { agent } = m.from
-  const mine = isMe(s, m.from.account_id), direct = m.conversation.kind === "direct"
+  const it = itOf(key), { agent, program } = m.from
+  const mine = byMe(s, m), direct = m.conversation.kind === "direct"
   // To someone's inbox is to them: it goes unsaid.
   const to = !direct || !m.to || m.to.id === it || m.to.tool === "terminal" ? undefined : m.to.title
   if (agent ? agent.id === it && !to : (mine || direct) && !to) return undefined
   return {
-    name: agent?.title ?? (mine ? t("Me") : m.from.name),
+    name: agent?.title ?? program?.name ?? (mine ? t("Me") : m.from.name),
+    program: !!program,
     of: agent && { id: agent.id, name: agent.title, avatar: agent.avatar },
     owner: agent && !mine && !direct ? { name: m.from.name, url: photoOf(s, m.from.account_id) } : undefined,
     to,
@@ -136,6 +138,7 @@ const givesWay = (name: string) => (widthOf(name) > 9 ? "is-long" : "")
 const Who = ({ h }: { h: Head }) => (
   <div className="who">
     {h.of ? <Name of={h.of}>{h.name}</Name> : <b>{h.name}</b>}
+    {h.program && <span>{t("Program")}</span>}
     {h.owner && (
       <span className={givesWay(h.owner.name)}>
         <Avatar name={h.owner.name} src={h.owner.url} size={14} />
@@ -327,7 +330,7 @@ function endOf(el: HTMLElement) {
 
 const Row = ({ s, m, k, kind, dev, first, last, out, slim, still, picked, going, seen, whole, quoted, mark, hit, lit, fresh, branches, says }: MsgProps) => {
   const row = useRef<HTMLDivElement>(null), inner = useRef<HTMLDivElement>(null)
-  const side = sideOf(s, m, k), mine = isMe(s, m.from.account_id)
+  const side = sideOf(s, m, k), mine = byMe(s, m)
   const head = first ? headOf(s, m, k) : undefined
   const body = wordsOf(m), names = m.mentions.flatMap((x) => x.name || [])
   // Only code, pictures, videos, files or a record: they stand by themselves, what they answer above them and the time below.
@@ -503,12 +506,18 @@ export const Msg = memo(Row, ({ s: a, ...x }, { s: b, ...y }) => {
   return (a.contacts === b.contacts && a.groups === b.groups) || photoOf(a, x.m.from.account_id) === photoOf(b, x.m.from.account_id)
 })
 
-const someoneOf = (m: Message): Someone & { tool?: string } =>
-  m.from.agent ? { session: m.from.agent.id, name: m.from.agent.title, avatar: m.from.agent.avatar, tool: m.from.agent.tool } : { account: m.from.account_id, name: m.from.name }
-/** The picture by the last of a run opens whose it is: someone's page, or my session's own. */
+const someoneOf = (m: Message): Someone & { tool?: string; program?: string } =>
+  m.from.program ? { program: m.from.program.id, name: m.from.program.name, avatar_url: m.from.program.avatar_url } : m.from.agent ? { session: m.from.agent.id, name: m.from.agent.title, avatar: m.from.agent.avatar, tool: m.from.agent.tool } : { account: m.from.account_id, name: m.from.name }
+/** The picture by the last of a run opens whose it is: someone's page, or my session's or program's own. */
 function Opens({ s, m }: { s: State; m: Message }) {
-  const mine = isMe(s, m.from.account_id), face = <Member s={s} of={someoneOf(m)} size={32} />
-  if (mine && !m.from.agent) return face
+  const mine = isMe(s, m.from.account_id), { program } = m.from, face = <Member s={s} of={someoneOf(m)} size={32} />
+  if (mine && program && s.programs.some((p) => p.id === program.id))
+    return (
+      <button type="button" className="m-who focus-ring" title={program.name} aria-label={t("Program {name}", { name: program.name })} onClick={() => navigate(setPath("programs", program.id))}>
+        {face}
+      </button>
+    )
+  if (program || (mine && !m.from.agent)) return face
   const name = mine ? m.from.agent!.title : m.from.name
   return (
     <button type="button" className="m-who focus-ring" title={name} aria-label={mine ? t("Session {title}", { title: name }) : t("{name}'s profile", { name })} onClick={() => navigate(mine ? sessionPath(m.from.agent!.id) : personPath(m.from.account_id))}>
