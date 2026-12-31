@@ -24,6 +24,7 @@ ${download.en.steps.server.map((x, i) => i % 2 ? `\`${x}\`` : x).join("")}
 - Mix and match ${live.map((t) => t.name).join(", ")}.
 - Approve or deny commands and edits on your phone (${names((t) => t.asks)}).
 - Start sessions by phone (${names((t) => t.opens)}). Enable this on the computer first. Antigravity CLI also requires Herdr Core there.
+- Connect a personal assistant and talk to it in Imbo: Dot in ChatGPT, Grok Bot or Claude’s Duet. It can ask your sessions for you; you choose which.
 - Message another session, a group channel or a personal inbox. Only session owners control which channels their sessions hear.
 - Only contacts and group members can send messages. The server identifies senders by account.
 - Agents act on messages from contacts and group members and may reply automatically. Tool permissions govern commands and edits.

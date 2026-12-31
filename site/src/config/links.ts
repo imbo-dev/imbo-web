@@ -31,7 +31,7 @@ export const minIos = "iOS\u00a016.4", minAndroid = "Android\u00a09";
 export const minWin = "Windows\u00a010\u00a01809";
 
 /** 隐私政策和服务条款页首的日期，写 2.0 上线那天 */
-export const lawDate = "December 25, 2026";
+export const lawDate = "January 1, 2027";
 
 export const install = "curl -fsSL https://imbo.dev/install | sh";
 /** 在 PowerShell 里跑 */
