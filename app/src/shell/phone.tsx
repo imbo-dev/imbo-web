@@ -1,5 +1,8 @@
 import { useEffect, type ReactNode } from "react"
 import { ChevronLeft, ChevronRight, Ellipsis, Plus, Search as Glass, UserPlus, Users } from "lucide-react"
+import { HelperInfo } from "@/assistants/info"
+import { HelperRows } from "@/assistants/rows"
+import { infoPath, metOf } from "@/assistants/steps"
 import { Channels } from "@/channel/channels"
 import { Locked } from "@/channel/locked"
 import { mayWrap, topicDock, TopicHead, WrapKey } from "@/channel/topic"
@@ -18,7 +21,7 @@ import { ContactRows } from "@/people/contacts"
 import { PersonPage } from "@/people/person"
 import { ModelLine } from "@/session/model"
 import { B, BarBones, Bones, cut, Edges, Failed, Ghost, layer, Offline, Slot, Stay, Swap, TabBones, upTo99, useStay } from "@/ui/bits"
-import { TalkFace, Tile } from "@/ui/faces"
+import { MateFace, TalkFace, Tile } from "@/ui/faces"
 import { BottomSheet } from "@/ui/frame"
 import { ChannelIcon, ChannelMark, ChannelSolid, ChatIcon, ChatSolid, I, MeIcon, MeSolid, SessionIcon, SessionSolid } from "@/ui/icons"
 import { Part } from "@/ui/part"
@@ -147,11 +150,12 @@ function Root({ s, u, dev, at, under }: View & { at: Place; under: boolean }) {
   const tab: Record<Place["tab"], () => ReactNode> = {
     sessions: () => (
       <>
-        <Head title={t("Sessions")}>{dataOf(s.agents)?.length !== 0 && <Find />}</Head>
+        <Head title={t("Sessions")}>{(dataOf(s.agents)?.length !== 0 || metOf(s).length > 0) && <Find />}</Head>
         <Lost s={s} />
         <div className="pscroll" key="s">
           {s.agents.status === "loading" && <TabBones />}
           <Listed l={s.agents} again={() => retry("agents")}>
+            <HelperRows s={s} dev={dev} at={at} />
             {dataOf(s.agents)?.length ? <Directory s={s} u={u} dev={dev} /> : <NoSessions s={s} />}
           </Listed>
         </div>
@@ -249,7 +253,7 @@ const lostPage = (x: ReactNode) => (
   </Plain>
 )
 
-const more = ({ c, x }: Subject) => (x ? openSheet({ name: "session-menu", agent: x.id }) : c?.kind === "direct" ? navigate(`${location.pathname}/who`) : c && openSheet({ name: "channel-menu", id: c.id }))
+const more = ({ c, x, helper }: Subject) => (helper ? navigate(infoPath(helper.id)) : x ? openSheet({ name: "session-menu", agent: x.id }) : c?.kind === "direct" ? navigate(`${location.pathname}/who`) : c && openSheet({ name: "channel-menu", id: c.id }))
 
 function ChatPage({ s, u, dev, sub }: View & { sub: Subject }) {
   const { c, x, kind, key } = sub, topic = kind === "t", keyed = topic && (c?.state === "open" || mayWrap(s, sub)), model = x && runsOn(s, x)
@@ -261,6 +265,8 @@ function ChatPage({ s, u, dev, sub }: View & { sub: Subject }) {
           <span className="hash">
             <I of={ChannelMark} size={24} />
           </span>
+        ) : sub.helper ? (
+          <MateFace of={sub.helper} size={32} />
         ) : x ? (
           <Tile of={x} tool={x.tool} size={32} busy={nowOf(s, x) === "busy"} off={!x.online && !cutOff(s, x)} />
         ) : sub.opening ? (
@@ -286,8 +292,8 @@ function ChatPage({ s, u, dev, sub }: View & { sub: Subject }) {
           <WrapKey s={s} u={u} dev={dev} sub={sub} />
         ) : (
           !sub.opening &&
-          (x || (c && c.id > 0)) && (
-            <B cls="back" aria-label={c?.kind === "direct" ? t("View profile") : t("More")} onClick={() => more(sub)}>
+          (x || sub.helper || (c && c.id > 0)) && (
+            <B cls="back" aria-label={sub.helper ? t("Details") : c?.kind === "direct" ? t("View profile") : t("More")} onClick={() => more(sub)}>
               <I of={Ellipsis} size={24} />
             </B>
           )
@@ -393,7 +399,15 @@ function Page({ s, u, dev, at }: View & { at: Place }) {
     )
   const found = subjectOf(s, (at.topic ?? at.key)!)
   if (!isHere(found)) return <Missing found={found} />
-  if (!at.who) return <ChatPage {...x} sub={found} />
+  if (!at.who || (at.tab === "sessions" && !found.helper)) return <ChatPage {...x} sub={found} />
+  if (found.helper)
+    return (
+      <Plain title={t("Details")} s={s}>
+        <div className="info on-page">
+          <HelperInfo key={found.key} s={s} h={found.helper} dev={dev} />
+        </div>
+      </Plain>
+    )
   const peer = found.c?.peer?.id
   return <Plain title="" s={s}>{peer !== undefined && <PersonPage {...x} id={peer} />}</Plain>
 }

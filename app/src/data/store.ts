@@ -269,6 +269,11 @@ function tie(change: (was: Ties) => Partial<Ties>) {
 // It is allowed in a tab of its own, which the one with its steps hears of.
 addEventListener("storage", (e) => state.account && e.key === tiesKey() && set({ ties: keptTies() }))
 export const closeOffer = () => tie(() => ({ off: true }))
+/** Once one is connected all this is over: gone again, it is begun anew. */
+function untie(helpers: Helper[]) {
+  const over = ([id]: [string, unknown]) => helpers.some((h) => h.id === id && h.assistant.ready), left = <T,>(of: Record<string, T>) => Object.fromEntries(Object.entries(of).filter((x) => !over(x)))
+  if ([state.ties.sent, state.ties.said].some((x) => Object.entries(x).some(over))) tie((was) => ({ sent: left(was.sent), said: left(was.said) }))
+}
 export const sentOff = (id: string, how: Ties["sent"][string]) => tie((was) => ({ sent: { ...was.sent, [id]: how } }))
 /** The words for it were copied here. */
 export const saidTo = (id: string) => tie((was) => ({ said: { ...was.said, [id]: new Date().toISOString() } }))
@@ -451,6 +456,7 @@ function showMine(all: MyAgent[], shown: boolean) {
   const sessions = all.filter((a) => !isHelper(a))
   set({ helpers: all.filter(isHelper), ...(!shown && { agents: ready(sessions) }) })
   if (shown) showAgents(() => sessions)
+  untie(state.helpers)
 }
 /** One of my sessions or assistants. */
 export const agentOf = (s: State, id: string) => dataOf(s.agents)?.find((a) => a.id === id) ?? s.helpers.find((a) => a.id === id)
@@ -2170,6 +2176,7 @@ function putHelper(a: MyAgent | undefined) {
   if (!a || !isHelper(a)) return
   outdate("agents")
   set({ helpers: state.helpers.some((x) => x.id === a.id) ? state.helpers.map((x) => (x.id === a.id ? a : x)) : [...state.helpers, a] })
+  untie([a])
   return a
 }
 // Each throws ApiError when refused, and gives nothing when signed out.

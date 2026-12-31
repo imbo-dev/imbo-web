@@ -32,9 +32,9 @@ export const begun = (w: World, tool: string, step: 1 | 2 | 3, more: Partial<Hel
   addHelper(w, tool, { assistant: { added: step > 1, allowed: step > 2, ready: false, ready_at: undefined, heard_at: undefined, ...more } })
 
 /** What this browser knows of it (`Ties` of the store): the row that offers to connect one is closed, unless it is offered. */
-export const ties = (w: World, { offer, sent, said }: { offer?: boolean; sent?: "here" | "computer" | "mail"; said?: string } = {}) => {
+export const ties = (w: World, { offer, sent, said }: { offer?: boolean; sent?: "here" | "computer" | "none" | "mail"; said?: string } = {}) => {
   const id = w.helpers.at(-1)?.id ?? ""
-  localStorage.setItem(`imbo.helpers.${ME.id}`, JSON.stringify({ off: !offer, sent: sent ? { [id]: { by: sent, on: "MacBook Pro" } } : {}, said: said ? { [id]: at(said) } : {} }))
+  localStorage.setItem(`imbo.helpers.${ME.id}`, JSON.stringify({ off: !offer, sent: sent ? { [id]: sent === "none" ? { by: "computer" } : { by: sent, on: "MacBook Pro" } } : {}, said: said ? { [id]: at(said) } : {} }))
 }
 /** All its steps are done. */
 export function finish(w: World) {
@@ -60,7 +60,8 @@ export function talk(w: World, h: Helper, ...lines: [who: "me" | "it" | { ask: s
       files: [],
       mentions: [],
       to: who === "me" || back ? w.slim(h) : its ? w.slim(its) : { id: "inbox-me", short_id: "", title: ME.name, tool: "terminal" },
-      ...(who === "me" && { state: "delivered", receipts: { read: 1, total: 1 } }),
+      ...(who === "me" && { state: "delivered" }),
+      ...((who === "me" || (its && !back)) && { receipts: { read: 1, total: 1 } }),
       ...more,
     }
     w.messages.push(m)

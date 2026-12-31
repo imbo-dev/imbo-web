@@ -1,4 +1,5 @@
 import { useState, type ComponentType, type ReactNode } from "react"
+import { ReachForm } from "@/assistants/reach"
 import { SendTo } from "@/chat/composer"
 import { MessageSheet, PartForm } from "@/chat/held"
 import { isHere, subjectOf } from "@/chat/subject"
@@ -62,6 +63,7 @@ export const SHEETS: { [N in Name]: Form<N> } = {
   section: { title: ({ sheet }) => (sheet.id === undefined ? t("Add a section") : t("Rename section")), Body: SectionForm },
   face: { title: () => t("Change picture"), Body: FaceForm, cls: "is-faces" },
   rename: { title: () => t("Rename"), Body: RenameForm },
+  reach: { title: () => t("Sessions it can ask"), Body: ReachForm },
   image: { title: () => t("Save as image"), Body: ImageForm, cls: "is-shot" },
   forward: { title: () => t("Forward to"), Body: ForwardForm, cls: "is-fwd" },
   record: { title: ({ sheet }) => whence(sheet.message.forward!.source), Body: RecordView, cls: "is-rec" },

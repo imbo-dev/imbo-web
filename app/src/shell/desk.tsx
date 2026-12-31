@@ -1,5 +1,7 @@
 import { useEffect, type ReactNode } from "react"
 import { ChevronDown, ChevronLeft, Ellipsis, MessagesSquare, PanelRight, Plus, Search as Glass, Settings as Gear, UserPlus, Users, X } from "lucide-react"
+import { HelperSide } from "@/assistants/info"
+import { HelperRows } from "@/assistants/rows"
 import { Channels } from "@/channel/channels"
 import { Members } from "@/channel/members"
 import { Locked } from "@/channel/locked"
@@ -24,7 +26,7 @@ import { PersonPage } from "@/people/person"
 import { Info } from "@/session/info"
 import { SessionMenu } from "@/session/menu"
 import { B, BarBones, Bones, Failed, Ghost, Key, Offline, Search, Swap, TabBones, Tabs, upTo99 } from "@/ui/bits"
-import { Avatar, TalkFace, Tile } from "@/ui/faces"
+import { Avatar, MateFace, TalkFace, Tile } from "@/ui/faces"
 import { CloseOver, Item, Menu, Modal } from "@/ui/frame"
 import { ChannelMark, ChatIcon, ChatSolid, I, SessionIcon, SessionSolid } from "@/ui/icons"
 import { Part } from "@/ui/part"
@@ -165,6 +167,7 @@ function Column({ s, u, dev, at }: View & { at: Place }) {
             </Key>
           </header>
           {find}
+          <HelperRows s={s} dev={dev} at={at} />
           <div className="scroll">
             {s.agents.status === "loading" && <TabBones />}
             <Listed l={s.agents} again={() => retry("agents")}>
@@ -220,6 +223,8 @@ const Id = ({ s, sub }: { s: State; sub: Subject }) => (
       <span className="hash">
         <I of={ChannelMark} size={20} />
       </span>
+    ) : sub.helper ? (
+      <MateFace of={sub.helper} size={32} />
     ) : sub.x ? (
       <Tile of={sub.x} tool={sub.x.tool} size={32} busy={nowOf(s, sub.x) === "busy"} off={!sub.x.online && !cutOff(s, sub.x)} />
     ) : sub.opening ? (
@@ -257,7 +262,7 @@ function MoreMenu({ s, u, dev, sub }: View & { sub: Subject }) {
 
 function Chat({ s, u, dev, sub, topic }: View & { sub: Subject; topic: boolean }) {
   const { kind, key } = sub, side = kind === "g" ? "members" : "info", shown = besideShown(u, side, key)
-  const has = kind === "g" || !!sub.x, some = !!sub.x || (sub.c && sub.c.id > 0)
+  const has = kind === "g" || !!sub.x || !!sub.helper, some = !!sub.x || (sub.c && sub.c.id > 0)
   return (
     <section className="chat" aria-label={sub.name}>
       <header className="bar">
@@ -477,7 +482,7 @@ function Main({ s, u, dev, at }: View & { at: Place }) {
       ) : (
         <>
           <Chat s={s} u={u} dev={dev} sub={sub} topic={!!beside} />
-          {beside ? isHere(beside) ? <Topic s={s} u={u} dev={dev} sub={beside} /> : <NoTopic found={beside} /> : sub.kind === "g" ? besideShown(u, "members", sub.key) && <Side s={s} u={u} dev={dev} sub={sub} /> : sub.x && besideShown(u, "info", sub.key) && <Info s={s} u={u} dev={dev} x={sub.x} />}
+          {beside ? isHere(beside) ? <Topic s={s} u={u} dev={dev} sub={beside} /> : <NoTopic found={beside} /> : sub.kind === "g" ? besideShown(u, "members", sub.key) && <Side s={s} u={u} dev={dev} sub={sub} /> : besideShown(u, "info", sub.key) && (sub.helper ? <HelperSide s={s} h={sub.helper} /> : sub.x && <Info s={s} u={u} dev={dev} x={sub.x} />)}
         </>
       )}
     </>

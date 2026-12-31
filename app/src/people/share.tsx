@@ -38,10 +38,13 @@ type One = { id: string; title: string; tool: string; avatar?: string; device?: 
 /** `spot`: it can be given as a whole. */
 type Group = { id: string; name: string; spot?: Spot; computer?: string; all: One[] }
 
-function Picks({ s, x, devices, spots, sessions, onDevices, onSpots, onSessions }: { s: State; x: ContactShare; devices: string[]; spots: Spot[]; sessions: string[]; onDevices: (l: string[]) => void; onSpots: (l: Spot[]) => void; onSessions: (l: string[]) => void }) {
+type Given = Pick<ContactShare["sessions"][number], "id" | "title" | "tool" | "avatar" | "device_id">
+type PicksProps = { s: State; given: Given[]; before: Spot[]; whole?: { before: ContactShare["devices"]; devices: string[]; on: (l: string[]) => void }; spots: Spot[]; sessions: string[]; onSpots: (l: Spot[]) => void; onSessions: (l: string[]) => void }
+/** Whole folders and single sessions, and with `whole` whole computers. `given`, `before`: the sessions and folders picked as it opened. */
+export function Picks({ s, given, before, whole: wide, spots, sessions, onSpots, onSessions }: PicksProps) {
   const [open, setOpen] = useState<string>(), [q, setQ] = useState("")
-  const agents = dataOf(s.agents)!, mine = agents.filter((a) => a.online || a.wakeable || x.sessions.some((y) => y.id === a.id))
-  const computers = [...(dataOf(s.devices) ?? []), ...x.devices.filter((d) => !dataOf(s.devices)?.some((y) => y.id === d.id))], several = computers.length > 1
+  const agents = dataOf(s.agents)!, mine = agents.filter((a) => a.online || a.wakeable || given.some((y) => y.id === a.id))
+  const computers = [...(dataOf(s.devices) ?? []), ...(wide?.before ?? []).filter((d) => !dataOf(s.devices)?.some((y) => y.id === d.id))], several = computers.length > 1
   const groups: Group[] = []
   for (const a of mine) {
     const spot = a.project && a.device_id ? { device: a.device_id, key: a.project.key } : undefined, id = spot ? `${spot.device}/${spot.key}` : ""
@@ -50,13 +53,13 @@ function Picks({ s, x, devices, spots, sessions, onDevices, onSpots, onSessions 
     g.all.push({ ...a, device: a.device_id })
   }
   groups.sort((a, b) => Number(!a.spot) - Number(!b.spot))
-  const gone = x.sessions.filter((y) => !agents.some((a) => a.id === y.id))
+  const gone = given.filter((y) => !agents.some((a) => a.id === y.id))
   if (gone.length) groups.push({ id: "gone", name: t("Other sessions"), all: gone.map((y) => ({ ...y, device: y.device_id })) })
   // Folders given earlier that no session is open in now: they have no name here, and can only be taken back.
-  const lost = (x.projects ?? []).filter((p) => !agents.some((a) => inSpot(a, p))), lostOn = lost.some((p) => spots.some((y) => same(y, p)))
+  const lost = before.filter((p) => !agents.some((a) => inSpot(a, p))), lostOn = lost.some((p) => spots.some((y) => same(y, p)))
   const v = q.trim().toLowerCase(), hit = (text?: string) => !!text?.toLowerCase().includes(v)
   const shown = groups.map((g) => (!v || hit(g.name) || hit(g.computer) ? g : { ...g, all: g.all.filter((y) => hit(y.title)) })).filter((g) => g.all.length)
-  const wholeOn = (d?: string | null) => !!d && devices.includes(d)
+  const wholeOn = (d?: string | null) => !!d && !!wide?.devices.includes(d)
   return (
     <>
       {mine.length > MANY && (
@@ -102,7 +105,8 @@ function Picks({ s, x, devices, spots, sessions, onDevices, onSpots, onSessions 
           )
         })}
         {!v &&
-          (several || x.devices.length > 0) &&
+          wide &&
+          (several || wide.before.length > 0) &&
           computers.map((d) => (
             <div key={d.id} className="line is-low">
               <span className="give-n">
@@ -112,7 +116,7 @@ function Picks({ s, x, devices, spots, sessions, onDevices, onSpots, onSessions 
                   <small>{wholeOn(d.id) ? t("All, including future sessions") : t("The whole computer")}</small>
                 </span>
               </span>
-              <Switch on={wholeOn(d.id)} label={t("Share all in {project}", { project: d.name })} onClick={() => onDevices(flip(devices, d.id))} />
+              <Switch on={wholeOn(d.id)} label={t("Share all in {project}", { project: d.name })} onClick={() => wide.on(flip(wide.devices, d.id))} />
             </div>
           ))}
         {!v && lost.length > 0 && (
@@ -165,7 +169,7 @@ function Form({ s, sheet, x }: { s: State; sheet: SheetOf<"share">["sheet"]; x: 
           ["chosen", t("Custom"), t("By project or session")],
         ]}
       />
-      {level === "chosen" && (s.agents.status === "loading" ? <Bones n={4} kind="list" /> : s.agents.status === "error" ? <Failed why={s.agents.error.message} again={() => retry("agents")} /> : <Picks s={s} x={x} devices={devices} spots={spots} sessions={sessions} onDevices={then(setDevices)} onSpots={then(setSpots)} onSessions={then(setSessions)} />)}
+      {level === "chosen" && (s.agents.status === "loading" ? <Bones n={4} kind="list" /> : s.agents.status === "error" ? <Failed why={s.agents.error.message} again={() => retry("agents")} /> : <Picks s={s} given={x.sessions} before={x.projects ?? []} whole={{ before: x.devices, devices, on: then(setDevices) }} spots={spots} sessions={sessions} onSpots={then(setSpots)} onSessions={then(setSessions)} />)}
       <Oops>{error}</Oops>
       <footer>
         <small>

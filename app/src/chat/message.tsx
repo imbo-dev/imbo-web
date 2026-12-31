@@ -1,5 +1,7 @@
 import { memo, useLayoutEffect, useRef, useState, type ReactNode } from "react"
 import { ArrowRight, CircleCheck, Clock, ListChecks, MessagesSquare, Reply, RotateCcw, Trash2 } from "lucide-react"
+import { homeOf } from "@/assistants/homes"
+import { Asked, askedOf } from "@/assistants/talk"
 import type { InReplyTo, Message, Someone, TopicCard } from "@/data/contract"
 import { messageOf, type ApiError } from "@/data/layer"
 import {
@@ -43,7 +45,7 @@ import type { Kind } from "./subject"
 // A message as it stands in a chat (prototype/parts/4-thread.js). Mine are on the right, blue when I said them and pale
 // when one of my sessions did; everyone else's are on the left. What the same one says in a row to the same place stands
 // together: its name in the first bubble, its picture by the last. In a session's own page that session is the other side,
-// and no pictures show.
+// and no pictures show but between it and an assistant.
 
 /** The session whose own page a thread is. */
 const itOf = (key: ThreadKey) => (key.startsWith("a:") ? key.slice(2) : undefined)
@@ -117,7 +119,7 @@ export const PICKS = 50
 /** Ticks go beside the messages, this one's first. */
 export const startPick = (key: ThreadKey, id?: number) => setUi({ pick: { key, ids: id === undefined ? [] : [id] }, seek: null, menu: null, sheet: null })
 
-type Head = { name: string; program?: boolean; of?: Someone & { id?: string }; owner?: { name: string; url?: string }; to?: string }
+type Head = { name?: string; kind?: string; of?: Someone & { id?: string }; owner?: { name: string; url?: string }; to?: string }
 /** Over the words of the first of a run: who said it, whose session it is, and to whom when not to everyone. */
 function headOf(s: State, m: Message, key: ThreadKey): Head | undefined {
   const it = itOf(key), { agent, program } = m.from
@@ -125,10 +127,12 @@ function headOf(s: State, m: Message, key: ThreadKey): Head | undefined {
   // To someone's inbox is to them: it goes unsaid.
   const to = !direct || !m.to || m.to.id === it || m.to.tool === "terminal" ? undefined : m.to.title
   if (agent ? agent.id === it && !to : (mine || direct) && !to) return undefined
+  const mate = agent && homeOf(agent.tool)
   return {
-    name: agent?.title ?? program?.name ?? (mine ? t("Me") : m.from.name),
-    program: !!program,
-    of: agent && { id: agent.id, name: agent.title, avatar: agent.avatar },
+    // What a session answers an assistant is on that session's own page.
+    name: agent?.id === it && homeOf(m.to!.tool) ? undefined : (agent?.title ?? program?.name ?? (mine ? t("Me") : m.from.name)),
+    kind: program ? t("Program") : mate && t("Assistant"),
+    of: agent && !mate ? { id: agent.id, name: agent.title, avatar: agent.avatar } : undefined,
     owner: agent && !mine && !direct ? { name: m.from.name, url: photoOf(s, m.from.account_id) } : undefined,
     to,
   }
@@ -137,8 +141,8 @@ function headOf(s: State, m: Message, key: ThreadKey): Head | undefined {
 const givesWay = (name: string) => (widthOf(name) > 9 ? "is-long" : "")
 const Who = ({ h }: { h: Head }) => (
   <div className="who">
-    {h.of ? <Name of={h.of}>{h.name}</Name> : <b>{h.name}</b>}
-    {h.program && <span>{t("Program")}</span>}
+    {h.name !== undefined && (h.of ? <Name of={h.of}>{h.name}</Name> : <b>{h.name}</b>)}
+    {h.kind && <span>{h.kind}</span>}
     {h.owner && (
       <span className={givesWay(h.owner.name)}>
         <Avatar name={h.owner.name} src={h.owner.url} size={14} />
@@ -316,6 +320,8 @@ export type MsgProps = {
   branches?: boolean
   /** It can be answered here. */
   says?: boolean
+  /** It is kept for an assistant that is gone. */
+  kept?: boolean
 }
 
 /** Code by itself is folded when it has more lines than this. */
@@ -328,14 +334,14 @@ function endOf(el: HTMLElement) {
   return at > 0 && foot(lines[Math.min(lines.length, 2) - 1]) > max ? foot(blocks[at - 1]) : undefined
 }
 
-const Row = ({ s, m, k, kind, dev, first, last, out, slim, still, picked, going, seen, whole, quoted, mark, hit, lit, fresh, branches, says }: MsgProps) => {
+const Row = ({ s, m, k, kind, dev, first, last, out, slim, still, picked, going, seen, whole, quoted, mark, hit, lit, fresh, branches, says, kept }: MsgProps) => {
   const row = useRef<HTMLDivElement>(null), inner = useRef<HTMLDivElement>(null)
   const side = sideOf(s, m, k), mine = byMe(s, m)
-  const head = first ? headOf(s, m, k) : undefined
+  const asked = askedOf(m, itOf(k)), head = first && !asked ? headOf(s, m, k) : undefined
   const body = wordsOf(m), names = m.mentions.flatMap((x) => x.name || [])
   // Only code, pictures, videos, files or a record: they stand by themselves, what they answer above them and the time below.
-  const code = onlyCode(body), cards = (m.files.length > 0 || !!m.forward) && readable(m), extra = code || cards
-  const said = !code && (!!body || (!!m.quote && !cards))
+  const code = !asked && onlyCode(body), cards = !!asked || ((m.files.length > 0 || !!m.forward) && readable(m)), extra = code || cards
+  const said = !code && !asked && (!!body || (!!m.quote && !cards))
   const topic = still || k !== `c:${m.conversation.id}` ? undefined : m.topic
   const fail = out && failureOf(s, k, out)
   const picking = picked !== undefined
@@ -361,7 +367,7 @@ const Row = ({ s, m, k, kind, dev, first, last, out, slim, still, picked, going,
   useLayoutEffect(() => setEnd(folded && code ? endOf(inner.current!) : undefined), [folded, code, body])
 
   // What others said has a mark only until my sessions have read it; its place then stays, so nothing moves.
-  const counted = !still && !!m.receipts && (mine || m.receipts.read < m.receipts.total)
+  const counted = !still && !asked && !!m.receipts && (mine || m.receipts.read < m.receipts.total)
   const [had, setHad] = useState(false)
   if (counted && !had) setHad(true)
   const readBy = had && m.receipts ? m.receipts : undefined
@@ -369,6 +375,10 @@ const Row = ({ s, m, k, kind, dev, first, last, out, slim, still, picked, going,
   const state =
     out && out.status === "sending" ? (
       <i role="img" aria-label={waits ? t("Send when online") : t("Sending…")} title={waits ? t("Send when online") : t("Sending…")}>
+        <I of={Clock} size={13} />
+      </i>
+    ) : kept ? (
+      <i role="img" aria-label={t("Not delivered")} title={t("Not delivered")}>
         <I of={Clock} size={13} />
       </i>
     ) : readBy ? (
@@ -413,7 +423,8 @@ const Row = ({ s, m, k, kind, dev, first, last, out, slim, still, picked, going,
     </div>
   )
   const tools = !still && dev === "d" && (out ? !!fail || waits || !!out.soon : true) && <Tools s={s} m={m} k={k} kind={kind} slim={slim} branches={branches} says={says} out={out} box={inner} />
-  const face = kind !== "s" && (
+  // An assistant's words to a session, and the answer, have the face of who said them in the other's chat.
+  const face = (kind !== "s" || (side === "agent" && [m.from.agent, m.to].some((x) => x && homeOf(x.tool)))) && (
     <span className="m-face">{last && (still || picking ? <Member s={s} of={someoneOf(m)} size={32} /> : <Opens s={s} m={m} />)}</span>
   )
   const notes = still
@@ -466,6 +477,7 @@ const Row = ({ s, m, k, kind, dev, first, last, out, slim, still, picked, going,
             <div className={said ? "m-extra" : "m-cards"}>
               {!said && quote}
               {code && words}
+              {asked && <Asked m={m} to={asked} />}
               {m.forward && <ForwardCard s={s} m={m} dev={dev} still={still} time={said ? undefined : time} />}
               <Files files={m.files} still={still} k={still || out ? undefined : k} id={m.id} />
               {!said && (!m.forward || (code && long)) && (
@@ -518,9 +530,9 @@ function Opens({ s, m }: { s: State; m: Message }) {
       </button>
     )
   if (program || (mine && !m.from.agent)) return face
-  const name = mine ? m.from.agent!.title : m.from.name
+  const name = mine ? m.from.agent!.title : m.from.name, mate = mine && homeOf(m.from.agent!.tool)
   return (
-    <button type="button" className="m-who focus-ring" title={name} aria-label={mine ? t("Session {title}", { title: name }) : t("{name}'s profile", { name })} onClick={() => navigate(mine ? sessionPath(m.from.agent!.id) : personPath(m.from.account_id))}>
+    <button type="button" className="m-who focus-ring" title={name} aria-label={mate ? name : mine ? t("Session {title}", { title: name }) : t("{name}'s profile", { name })} onClick={() => navigate(mine ? sessionPath(m.from.agent!.id) : personPath(m.from.account_id))}>
       {face}
     </button>
   )

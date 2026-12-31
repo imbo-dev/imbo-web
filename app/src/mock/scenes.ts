@@ -8,6 +8,7 @@ import { setLanguage, t } from "@/i18n"
 import { fillIn } from "@/ui/frame"
 import { getUi, openSheet, setUi, showBeside, toggleMenu } from "@/ui/state"
 import { addHelper, asksIn, begun, finish, ties } from "./helpers"
+import { dot, dot2, duet, grok, half, joined, LONG_NAME, says } from "./mates"
 import { OFFERS, runs } from "./models"
 import { ASKS, at, DEVICES, PEOPLE, PLACES, ref, TOPIC, type World } from "./world"
 
@@ -108,6 +109,7 @@ function worst(w: World) {
   all(Object.values(PEOPLE), (p) => p.name, (n, i) => cut(i % 2 ? `Aleksandra Wiśniewska-Kowalczyk ${n}` : `阿依古丽买买提江吐尔逊娜依古丽热合曼阿布都热依木${n}迪丽拜尔`, 32).replace(/.$/, String(i)))
   all(DEVICES, (d) => d.name, (n, i) => (i ? `MacBook Pro 16 英寸（公司发的备用机）${n}` : `MacBook Pro 16 英寸（公司发的那台）${n}`))
   all(PLACES, (p) => p.name, (n) => `northwind-storefront-checkout-address-${n}`)
+  for (const h of w.helpers) h.title = [...`${h.title} 行程报销对账杂事 personal-assistant-for-travel-and-reimbursement `.repeat(2)].slice(0, 60).join("")
   all(w.agents, (a) => a.title, (n) => cut(`修复 checkout 在 Safari 17.4 上偶发的双重提交，带重试队列与幂等键，顺便把老浏览器上的表单校验也统一掉：${n} `.repeat(4), 200))
   all(w.groups, (g) => g.name, (n) => cut(`跨团队的发版协调与事故响应小组（含外包、法务和客服同学）Release & Incident ${n}`, 64))
   all(w.programs, (p) => p.name, (n) => cut(`${n} incident-response-and-billing-watcher`, 40))
@@ -197,6 +199,14 @@ const tying = (path: string, step: 1 | 2 | 3, { sent, said, offer, ...more }: Pa
   },
   after,
 })
+/** Beside another session on a wide window, in the list on a phone. */
+const among = (before: Scene["before"], after?: Scene["after"]): Scene => ({ path: innerWidth < 700 ? "/sessions" : "/sessions/lcp", before, after })
+const withMate = (id: string, before: Scene["before"], after?: Scene["after"]): Scene => ({ path: `/sessions/${id}`, before, after })
+/** Its details, beside its chat or over it. */
+const about = (id: string, before: Scene["before"], after?: Scene["after"]): Scene => ({ path: `/sessions/${id}${innerWidth < 700 ? "/info" : ""}`, before, after: (w) => (innerWidth < 700 || showBeside("info", `a:${id}`), after?.(w)) })
+/** What is typed to look for something, over the chats on a phone. */
+const looking = (q: string, before?: Scene["before"]): Scene => ({ path: innerWidth < 700 ? "/chats" : "/sessions", before, after: () => setUi({ palette: q }) })
+const some = { asks: "some" as const, projects: [{ device: "mbp", key: "mbp:~/code/storefront" }] }
 /** What is pasted in the last step of Grok Bot, as it is typed. */
 const pasting = (url: string, key: string) => () =>
   Object.entries({ url, key }).forEach(([name, value]) => {
@@ -489,6 +499,57 @@ const SCENES: Record<string, Scene> = {
   "dot-duet-wait": tying("duet", 3, { said: "14:07" }),
   "dot-duet-late": tying("duet", 3, { said: "12:50" }),
   "dot-duet-ok": tying("duet", 3, { said: "14:07" }, finish),
+  dot: withMate("dot1", (w) => dot(w)),
+  "dot-there": withMate("dot1", says.there),
+  "dot-long": withMate("dot1", says.long),
+  "dot-read": withMate("dot1", says.read),
+  "dot-three": withMate("dot1", says.three),
+  "dot-late": withMate("dot1", says.late),
+  "dot-first": withMate("dot1", (w) => joined(w, "dots")),
+  "dot-full": withMate("dot1", says.full),
+  "dot-small": withMate("dot1", says.long),
+  "dot-gone": withMate("dot1", says.gone),
+  "dot-calls": among((w) => says.calls(w)),
+  "dot-full-list": among((w) => says.calls(w, 128, LONG_NAME)),
+  "dot-many": among(says.many),
+  "dot-two": among((w) => (dot(w), dot2(w))),
+  "dot-gone-list": among(says.gone),
+  "dot-offer": among((w) => ties(w, { offer: true })),
+  "dot-half": among((w) => half(w, "dots", 2)),
+  "dot-info": about("dot1", (w) => dot(w)),
+  "dot-info-cut": about("dot1", (w) => dot(w), () => press(t("Disconnect…"))),
+  "dot-info-gone": about("dot1", (w) => dot(w, [], { assistant: { allowed: false, ready: false, gone: "person" } })),
+  "dot-info-long": about("dot1", (w) => dot(w, [], { title: LONG_NAME, assistant: { ...some, sessions: ["refund", "canary"] } })),
+  "dot-reach": about("dot1", (w) => dot(w, [], { assistant: { ...some, sessions: ["refund"] } }), () => (openSheet({ name: "reach", agent: "dot1" }), press("pay-gateway"))),
+  "dot-face": about("dot1", (w) => dot(w), () => openSheet({ name: "face", agent: "dot1" })),
+  "dot-asks": withMate("refund", says.asks),
+  "dot-asks-it": withMate("dot1", says.asks),
+  "dot-again": { path: "/connect/dot1", before: says.gone },
+  "dot-find": looking("dot", (w) => (dot(w), dot2(w))),
+  "dot-find-new": looking("dot"),
+  "dot-find-blank": looking("", (w) => dot(w)),
+  "dot-grok": withMate("grok1", (w) => grok(w)),
+  "dot-grok-first": withMate("grok1", (w) => joined(w, "grok-bot")),
+  "dot-grok-gone": withMate("grok1", says.grokGone),
+  "dot-grok-again": { path: "/connect/grok1", before: says.grokGone },
+  "dot-grok-two": among((w) => (grok(w), joined(w, "grok-bot"))),
+  "dot-duet": withMate("duet1", (w) => duet(w)),
+  "dot-duet-first": withMate("duet1", (w) => joined(w, "claude-duet")),
+  "dot-duet-there": withMate("duet1", (w) => {
+    says.duet(w, "14:08", "pending", undefined, undefined)
+    w.messages.at(-1)!.created_at = new Date().toISOString()
+  }),
+  "dot-duet-long": withMate("duet1", (w) => says.duet(w, "14:08", "pending", undefined, undefined)),
+  "dot-duet-hour": withMate("duet1", (w) => says.duet(w, "12:58", "pending", undefined, ["12:02", "12:31"], "12:31")),
+  "dot-duet-held": withMate("duet1", (w) => says.duet(w, "13:05", "delivered", "13:12", ["11:40", "12:12"])),
+  "dot-duet-info": about("duet1", (w) => duet(w)),
+  "dot-duet-half": among((w) => half(w, "claude-duet", 3, "14:07")),
+  "dot-trio": among(says.trio),
+  "dot-trio-set": { path: "/settings/assistants", before: says.trio },
+  "dot-trio-find": looking("助理"),
+  "dot-set": { path: "/settings/assistants" },
+  "dot-set-on": { path: "/settings/assistants", before: (w) => (dot(w), dot2(w)) },
+  "dot-tie-none": tying("dot", 1, { sent: "none" }),
 }
 /** What was being written when the page was last closed. */
 function keepLater(key: ThreadKey, text: string) {

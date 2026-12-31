@@ -1,4 +1,6 @@
-import type { Conversation, Group, MyAgent } from "@/data/contract"
+import { homeOf } from "@/assistants/homes"
+import { metOf } from "@/assistants/steps"
+import type { Conversation, Group, Helper, MyAgent } from "@/data/contract"
 import {
   broughtTo,
   chatHere,
@@ -23,7 +25,7 @@ import {
 import { toolName } from "@/lib/format"
 import { t } from "@/i18n"
 
-/** What a chat's page is about. `s`: one of my sessions, `p`: a person, `g`: a channel, `t`: a topic, `h`: a huddle. */
+/** What a chat's page is about. `s`: one of my sessions or assistants, `p`: a person, `g`: a channel, `t`: a topic, `h`: a huddle. */
 export type Kind = "s" | "p" | "g" | "t" | "h"
 export type Subject = {
   key: ThreadKey
@@ -31,9 +33,10 @@ export type Subject = {
   name: string
   /** Under the name. */
   sub: string
-  /** The conversation; before there is one, one standing in for it, with an `id` below 0. None for a session. */
+  /** The conversation; before there is one, one standing in for it, with an `id` below 0. None for a session or an assistant. */
   c?: Conversation
   x?: MyAgent
+  helper?: Helper
   /** A session still being opened, or that didn't open. */
   opening?: Opening
   group?: Group
@@ -68,7 +71,8 @@ export function subOf(s: State, c: Conversation) {
 export function subjectOf(s: State, key: ThreadKey): Found {
   const id = key.slice(2), n = Number(id)
   if (key.startsWith("a:")) {
-    const x = dataOf(s.agents)?.find((a) => a.id === id), opening = openingOf(s, id)
+    const x = dataOf(s.agents)?.find((a) => a.id === id), opening = openingOf(s, id), helper = metOf(s).find((h) => h.id === id)
+    if (helper) return { key, kind: "s", name: helper.title, sub: t(homeOf(helper.tool)!.sub), helper }
     if (x) return { key, kind: "s", name: x.title, sub: [toolName(x.tool), x.project?.name, x.device_name].filter(Boolean).join(" · "), x }
     if (opening) {
       const on = dataOf(s.devices)?.find((d) => d.id === opening.device)?.name

@@ -1,5 +1,7 @@
 import { useMemo, useRef, useState, type ReactNode } from "react"
-import { ChevronLeft, MessagesSquare, Plus, Search } from "lucide-react"
+import { ChevronLeft, ConciergeBell, MessagesSquare, Plus, Search } from "lucide-react"
+import { HOMES, homeOf } from "@/assistants/homes"
+import { connectPath, goConnect, metOf, openOf } from "@/assistants/steps"
 import { subOf } from "@/chat/subject"
 import { chatsShown, conversationTitle, dataOf, nowOf, type State } from "@/data/store"
 import { t } from "@/i18n"
@@ -7,7 +9,7 @@ import { toolName } from "@/lib/format"
 import { chatPath, navigate, personPath, sessionPath, talkPath } from "@/lib/router"
 import { Head } from "@/sign/cast"
 import { B } from "@/ui/bits"
-import { Avatar, TalkFace, Tile } from "@/ui/faces"
+import { Avatar, HomeMark, MateFace, TalkFace, Tile } from "@/ui/faces"
 import { useTrap } from "@/ui/frame"
 import { ChannelMark, I } from "@/ui/icons"
 import { openSheet, setUi, type Dev } from "@/ui/state"
@@ -19,11 +21,12 @@ type Hit = { id: string; name: string; sub: string; also?: string; face: ReactNo
 const MOST = 8
 const RECENT = 6
 
-/** Everything that can be gone to: my sessions, the channels, my chats, and contacts I have no chat with yet. */
+/** Everything that can be gone to: my assistants and sessions, the channels, my chats, and contacts I have no chat with yet. */
 function all(s: State): Hit[] {
   const chats = chatsShown(s), talked = new Set(chats.map((c) => c.peer?.id))
   const online = (id: number) => !!dataOf(s.contacts)?.find((p) => p.id === id)?.sessions.some((x) => x.online)
   return [
+    ...metOf(s).map((h) => ({ id: `h:${h.id}`, name: h.title, sub: t(homeOf(h.tool)!.sub), also: homeOf(h.tool)!.mate, face: <MateFace of={h} size={28} />, go: () => navigate(sessionPath(h.id)), at: h.last_message_at ?? h.assistant.ready_at ?? "" })),
     ...(dataOf(s.agents) ?? []).map((a) => ({ id: `a:${a.id}`, name: a.title, sub: [a.project?.name, a.device_name, a.project ? undefined : toolName(a.tool)].filter(Boolean).join(" · "), also: toolName(a.tool), face: <Tile of={a} tool={a.tool} size={28} busy={nowOf(s, a) === "busy"} off={!a.online} />, go: () => navigate(sessionPath(a.id)), at: a.last_message_at ?? a.state_at ?? "" })),
     ...(dataOf(s.groups) ?? []).flatMap((g) => {
       const inside = dataOf(s.channels[g.id] ?? { status: "loading" })
@@ -45,17 +48,29 @@ function all(s: State): Hit[] {
   ]
 }
 
+/** Those I don't have, by the first letters of their names or of the word for them all. */
+function toConnect(s: State, words: string) {
+  if (words.length < 2) return []
+  const starts = (x?: string) => !!x?.toLowerCase().startsWith(words)
+  return [
+    ...HOMES.filter((home) => !metOf(s).some((h) => h.tool === home.tool) && (starts(home.mate) || (home.web && starts(home.app)))).map((home) => ({ id: `tie/${home.path}`, name: t(home.link), sub: t(home.what), face: <HomeMark home={home} />, go: () => goConnect(openOf(s, home) ?? home) })),
+    ...(starts(t("Assistants")) ? [{ id: "tie", name: t("Connect an assistant"), sub: HOMES.map((x) => x.mate).join(t(", ")), face: <I of={ConciergeBell} size={18} />, go: () => navigate(connectPath()) }] : []),
+  ].map((r) => ({ ...r, face: <span className="pal-i">{r.face}</span> }))
+}
+
 /** Goes anywhere by a few letters of its name; `q`: what is typed. On a phone it is a page. */
 export function Palette({ s, q, dev }: { s: State; q: string; dev: Dev }) {
   const box = useRef<HTMLDivElement>(null)
   useTrap(box)
   // eslint-disable-next-line react-hooks/exhaustive-deps -- these are all it is made of
-  const every = useMemo(() => all(s), [s.agents, s.groups, s.channels, s.conversations, s.contacts])
+  const every = useMemo(() => all(s), [s.helpers, s.agents, s.groups, s.channels, s.conversations, s.contacts])
   const words = q.trim().toLowerCase()
   const hits = words ? every.filter((h) => `${h.name} ${h.sub} ${h.also ?? ""}`.toLowerCase().includes(words)).sort((a, b) => Number(b.name.toLowerCase().startsWith(words)) - Number(a.name.toLowerCase().startsWith(words))).slice(0, MOST) : every.filter((h) => h.at).sort((a, b) => b.at.localeCompare(a.at)).slice(0, RECENT)
   const spot = words ? dataOf(s.agents)?.find((a) => a.project?.name.toLowerCase().includes(words)) : undefined
+  const ties = toConnect(s, words)
   const rows: { id: string; name: string; sub?: string; face: ReactNode; go: () => void }[] = [
     ...hits,
+    ...ties,
     {
       id: "new",
       name: spot?.project ? t("New session in {folder}", { folder: spot.project.name }) : t("New session"),
@@ -114,7 +129,7 @@ export function Palette({ s, q, dev }: { s: State; q: string; dev: Dev }) {
     <div className="pal-list" id="pal-list" role="listbox" aria-label={t("Jump to")}>
       {!words && hits.length > 0 && <h4>{t("Recent")}</h4>}
       {rows.slice(0, hits.length).map(row)}
-      {words && !hits.length && (
+      {words && !hits.length && !ties.length && (
         <div className="no-hit is-in">
           <Head who="w" face="lost" size={60} />
           <p className="mem-none">{t("No results for “{word}”", { word: q.trim() })}</p>

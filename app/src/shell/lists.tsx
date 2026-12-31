@@ -3,6 +3,7 @@ import { Bell, BellOff, ChevronDown, ChevronRight, CircleMinus, Folder, MessageS
 import type { Conversation, MyAgent } from "@/data/contract"
 import { byMe, conversationTitle, chatsShown, cutOff, dataOf, folderOf, foldSpot, markChatRead, nowOf, openingsShown, questionsOf, questionsTotal, removeChat, setChatPrefs, silenced, spotKey, stopped, titleFrom, waitsForMe, whoOf, type Opening, type State } from "@/data/store"
 import { t } from "@/i18n"
+import { useClock } from "@/lib/after"
 import { eventOf } from "@/lib/events"
 import { shortWhen, since } from "@/lib/format"
 import { chatPath, navigate, sessionPath, setPath } from "@/lib/router"
@@ -182,15 +183,6 @@ function useAlone(shown: Spot[], view: string) {
   if (kept.view !== view || come.length) setKept({ view, ids })
   return ids
 }
-/** Draws again every half minute: how long ago is in words. */
-function useClock() {
-  const [, tick] = useState(0)
-  useEffect(() => {
-    const id = setInterval(() => tick((n) => n + 1), 30_000)
-    return () => clearInterval(id)
-  }, [])
-}
-
 function Session({ s, a, dev, on }: { s: State; a: MyAgent; dev: Dev; on: boolean }) {
   const now = nowOf(s, a), line = waitLine(s, a), at = lastOf(a), cut = cutOff(s, a)
   const when = now === "opening" ? t("Opening") : now === "off" && !cut ? t("Closed") : (cut || now === "idle") && line?.tone !== "asks" && at ? since(at) : ""

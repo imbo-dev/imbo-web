@@ -1,5 +1,6 @@
 import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react"
 import { ArrowDown } from "lucide-react"
+import { HelperFoot, SentLine, useSent } from "@/assistants/talk"
 import type { Ask as Asked, Message } from "@/data/contract"
 import { bringIn, byMe, conversationOf, isMe, loadOlder, loadThread, openThread, seeThread, whoOf, type Opening, type Outgoing, type State, type Thread as Loaded, type ThreadKey } from "@/data/store"
 import { t } from "@/i18n"
@@ -136,7 +137,7 @@ const LIT_MS = 1400
 /** As long as a box takes to grow or close up (ui/move.tsx), and a little. */
 const FOLDS_MS = 320
 
-export function Thread({ s, u, sub, dev, slim, says, branches, empty, foot }: { s: State; u: Ui; sub: Subject; dev: Dev; slim?: boolean; says: boolean; branches?: boolean; empty?: string; foot: (bare: boolean) => ReactNode }) {
+export function Thread({ s, u, sub, dev, slim, says, branches, empty, foot }: { s: State; u: Ui; sub: Subject; dev: Dev; slim?: boolean; says: boolean; branches?: boolean; empty?: ReactNode; foot: (bare: boolean) => ReactNode }) {
   const { key } = sub
   const session = sub.kind === "s" ? key.slice(2) : undefined
   // One still being opened has nothing on the server yet.
@@ -152,6 +153,10 @@ export function Thread({ s, u, sub, dev, slim, says, branches, empty, foot }: { 
   // eslint-disable-next-line react-hooks/exhaustive-deps -- what it takes from the rest of the state is who I am
   const items = useMemo(() => (thread ? itemsOf(s, key, thread, asks, outbox ?? [], unread, root) : []), [s.account?.id, key, thread, asks, outbox, unread, root])
   const messages = thread?.messages
+  // An assistant: what became of the last thing I said to it stands under that.
+  const { helper } = sub, own = helper && items.findLast((i) => i.type === "m" && i.m.from_me), mine = own?.type === "m" ? own : undefined
+  const went = useSent(helper, mine?.out ? undefined : mine?.m, messages), ends = !!own && items.at(-1) === own
+  const holds = helper?.assistant.ready && mine && (mine.out ? mine.out.status === "sending" : went === "typing" ? ends : went ? went !== "late" && went !== "held" : mine.m.state === "pending")
   const said = useMemo(() => new Map(messages?.map((m) => [m.id, m])), [messages])
 
   const box = useRef<HTMLDivElement>(null)
@@ -402,8 +407,8 @@ export function Thread({ s, u, sub, dev, slim, says, branches, empty, foot }: { 
               )}
             </div>
           )}
-          {bare && !asleep && empty && <div className="hush">{empty}</div>}
-          {items.map((i) => {
+          {bare && !asleep && (typeof empty === "string" ? <div className="hush">{empty}</div> : empty)}
+          {items.flatMap((i) => {
             switch (i.type) {
               case "day":
                 return (
@@ -431,7 +436,7 @@ export function Thread({ s, u, sub, dev, slim, says, branches, empty, foot }: { 
                 )
             }
             const { m, out } = i, menu = u.menu?.name
-            return (
+            const row = (
               <Msg
                 key={i.k}
                 s={s}
@@ -454,10 +459,12 @@ export function Thread({ s, u, sub, dev, slim, says, branches, empty, foot }: { 
                 fresh={out ? out.at > opened : (known !== undefined && m.id > known) || undefined}
                 branches={opens(m)}
                 says={says && m.id !== root?.id}
+                kept={(helper && !helper.assistant.ready && m.from_me && !["delivered", "canceled"].includes(m.state ?? "")) || undefined}
               />
             )
+            return i === own && holds ? [row, <SentLine key="sent" h={helper!} is={out ? undefined : went} low={!ends} />] : row
           })}
-          {foot(bare)}
+          {helper ? <HelperFoot h={helper} is={went} last={ends} /> : foot(bare)}
         </div>
       </div>
       {far && (

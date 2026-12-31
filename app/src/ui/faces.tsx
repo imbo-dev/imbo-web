@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react"
 import { MessagesSquare, Plus, Terminal } from "lucide-react"
 import { homeOf, type Home } from "@/assistants/homes"
 import names from "@/brand/avatars/names.json"
-import type { Conversation, Someone } from "@/data/contract"
+import type { Conversation, Helper, Someone } from "@/data/contract"
 import { conversationTitle, isMe, photoOf, type State } from "@/data/store"
 import { charsOf } from "@/lib/chars"
 import { toolName } from "@/lib/format"
@@ -86,7 +86,7 @@ export const HomeMark = ({ home }: { home?: Home }) =>
     </span>
   )
 /** An assistant: its logo on a tile, or the picture I gave it with the logo in the corner. `out`: it is no longer connected. */
-export const HelperFace = ({ home, avatar, size = 40, out, cls = "" }: { home: Home; avatar?: string; size?: number; out?: boolean; cls?: string }) => {
+const HelperFace = ({ home, avatar, size = 40, out, cls = "" }: { home: Home; avatar?: string; size?: number; out?: boolean; cls?: string }) => {
   const face = avatar && INK[avatar] ? avatarUrl(avatar) : undefined
   return (
     <span className={`tile is-mate ${face ? "is-face" : ""} ${out ? "is-out" : ""} ${cls}`} style={size$(size)}>
@@ -103,6 +103,9 @@ export const HelperFace = ({ home, avatar, size = 40, out, cls = "" }: { home: H
     </span>
   )
 }
+
+/** One of mine, faded once it is gone. */
+export const MateFace = ({ of, size }: { of: Helper; size?: number }) => <HelperFace home={homeOf(of.tool)!} avatar={of.avatar} size={size} out={!of.assistant.ready} />
 
 /** `off`: not online. `bare`: without the tool's logo. */
 export function Tile({ of, tool, size = 40, busy, off, bare }: { of: Drawn; tool?: string; size?: number; busy?: boolean; off?: boolean; bare?: boolean }) {

@@ -1,5 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { ArrowUp, AtSign, ChevronDown, Paperclip, Plus, Reply, RotateCw, X } from "lucide-react"
+import { brief } from "@/assistants/talk"
 import { t } from "@/i18n"
 import {
   addressOf,
@@ -201,9 +202,9 @@ export function addFiles(key: ThreadKey, files: File[]) {
   if (why) toast(why, "warning")
 }
 
-/** `listed`: who gets it stands beside the chat already. */
+/** `listed`: who gets it stands beside the chat already. An assistant takes only words: nothing but the key to send stands beside them. */
 export function Composer({ s, u, sub, dev, listed }: { s: State; u: Ui; sub: Subject; dev: Dev; listed?: boolean }) {
-  const { key, c, kind } = sub, phone = dev === "p"
+  const { key, c, kind, helper } = sub, phone = dev === "p"
   const [text, setText] = useState(() => draftOf(key))
   const area = useRef<HTMLTextAreaElement>(null), picker = useRef<HTMLInputElement>(null)
   const files = s.attachments[key] ?? []
@@ -339,7 +340,7 @@ export function Composer({ s, u, sub, dev, listed }: { s: State; u: Ui; sub: Sub
       ref={area}
       rows={1}
       value={text}
-      placeholder={kind === "g" ? t("Message # {name}", { name: sub.name }) : t("Message {name}", { name: sub.name })}
+      placeholder={kind === "g" ? t("Message # {name}", { name: sub.name }) : t("Message {name}", { name: helper ? brief(sub.name) : sub.name })}
       enterKeyHint={byTouch() ? "enter" : "send"}
       role={lists ? "combobox" : undefined}
       aria-expanded={lists ? n > 0 : undefined}
@@ -356,7 +357,7 @@ export function Composer({ s, u, sub, dev, listed }: { s: State; u: Ui; sub: Sub
       onBlur={() => setCaret(undefined)}
       onKeyDown={onKeyDown}
       onPaste={(e) => {
-        const pasted = [...e.clipboardData.files]
+        const pasted = helper ? [] : [...e.clipboardData.files]
         // A table copied from a spreadsheet comes with a picture of itself: its words win.
         if (!pasted.length || e.clipboardData.types.includes("text/plain")) return
         e.preventDefault()
@@ -390,11 +391,25 @@ export function Composer({ s, u, sub, dev, listed }: { s: State; u: Ui; sub: Sub
         {files1}
         <Above s={s} k={key} />
         <div className="comp-row">
-          <Key look="plain" icon aria-label={t("Attach")} onClick={() => picker.current!.click()}>
-            <I of={Plus} size={20} />
-          </Key>
+          {!helper && (
+            <Key look="plain" icon aria-label={t("Attach")} onClick={() => picker.current!.click()}>
+              <I of={Plus} size={20} />
+            </Key>
+          )}
           <label className="well focus-ring is-field">{box}</label>
           {key2send}
+        </div>
+      </div>
+    )
+  if (helper)
+    return (
+      <div className="comp is-one">
+        <div className="well focus-ring is-field" data-grow={`${re}`} onClick={(e) => e.target === e.currentTarget && area.current?.focus()}>
+          <Above s={s} k={key} />
+          <div className="comp-line">
+            {box}
+            {key2send}
+          </div>
         </div>
       </div>
     )

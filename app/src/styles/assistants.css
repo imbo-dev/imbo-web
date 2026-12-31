@@ -1,4 +1,4 @@
-/* 助理（ChatGPT 的 Dot、Grok Bot、Claude 的 Duet）：标志、授权页、连接的步骤页。照原型的 p-dot.css、q-dot-tie.css */
+/* 助理（ChatGPT 的 Dot、Grok Bot、Claude 的 Duet）：标志、授权页、连接的步骤页、名单里的行、对话、详情。照原型的 p-dot.css、q-dot-tie.css */
 
 /* 标志。放它的方块和会话头像一样大、一样圆；换过头像的，标志挂在角上 */
 .mark { display: grid; place-items: center; width: 100%; height: 100%; border-radius: inherit; } .mark > img { width: 78%; height: 78%; object-fit: contain; } .by > .mark > img { width: 86%; height: 86%; }
@@ -44,10 +44,32 @@
 .h-only { display: flex; gap: 8px; margin: 16px 0 20px !important; font-size: var(--t-sub); line-height: 18px; color: var(--semantic-color-text-tertiary); } .h-only svg { flex: none; margin-top: 1px; } .phone .tie > .h-only { margin-bottom: calc(20px + var(--low)) !important; }
 /* 选哪家：三行，左边线和标题对齐 */
 .tie-i { --size: 28px; flex: none; } .tie-i.is-add { display: grid; place-items: center; width: var(--size); height: var(--size); border-radius: 24%; box-shadow: inset 0 0 0 .5px var(--semantic-color-border-strong); } .phone .tie-i { --size: 40px; } .tie-i svg { color: var(--semantic-color-icon-muted); }
-.picks { display: grid; } .tie .picks { margin-top: 24px; } .picks .line-t small { white-space: normal; text-wrap: pretty; } .picks .is-warn { color: var(--semantic-color-feedback-warning); } .phone .picks .line { min-height: 68px; } .wide .picks .tie-i { --size: 36px; }
+.picks { display: grid; } .tie .picks { margin-top: 24px; } .picks .line-t small { white-space: normal; text-wrap: pretty; } .picks .is-warn { color: var(--semantic-color-feedback-warning); } .phone .picks .line { min-height: 68px; } .wide .picks .tie-i { --size: 36px; } .pal-i > .tie-i { --size: 22px !important; }
 /* 顶上的图让位和回来：收的时候先淡掉，等位置让出来再淡进来，两只头不会露半截 */
 .tie > .folds:first-child > div { transition: opacity .1s, visibility 0s .1s; } .tie > .folds:first-child.is-open > div { transition: opacity .2s .2s, visibility 0s; }
 /* 粘 Webhook 的两格，和步骤的字同一条左边线 */
 .tie li.tie-more { display: block; min-height: 0; border: 0; } .tie-h { display: grid; padding: 0 0 16px 40px; } .tie-f { display: grid; gap: 6px; } .tie li .tie-f small { font-size: var(--t-sub); line-height: 18px; color: var(--semantic-color-text-secondary); } * + .tie-f { margin-top: 12px; } .tie-f .well { min-height: 40px; } .phone .tie-f .well { min-height: 48px; } .tie-f .well.is-err { box-shadow: inset 0 0 0 1px var(--semantic-color-feedback-error), inset 0 2px 3px var(--semantic-color-key-well); } .tie-e { padding-top: 6px; font-size: var(--t-sub); line-height: 18px; color: var(--semantic-color-feedback-error); }
 /* 遮住，又不当它是密码：浏览器不会来问要不要存 */
 .is-secret { -webkit-text-security: disc; }
+
+/* 会话页顶上那一行，和下面会话的行左右对齐；里面照私聊的行排：名字和时间一行，最后一句和没读的数一行。和下面的筛选隔开 16，是两组 */
+.mates { flex: none; } .wide .mates { padding: 0 var(--col); } .phone .mates { padding: 0 10px; } .mate-b { position: relative; } .mate:last-child .mate-b { margin-bottom: 16px; } .mate-i { flex: 1; min-width: 0; gap: inherit; } .mate-i > div { display: flex; align-items: center; gap: inherit; }
+.mates .row-main { gap: 0; } .mates .row-line b { font-weight: 400; } .mates .has-prev .row-line b { font-weight: 600; } .mates .prev { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t-sub); color: var(--semantic-color-text-secondary); } .mates .prev.is-warn { color: var(--semantic-color-feedback-warning); }
+/* 走到哪一步：占着三个点那么高的一格，字贴着气泡，右边和气泡对齐 */
+.sent { box-sizing: border-box; height: 50px; padding-top: 12px; text-align: right; font-size: var(--t-micro); line-height: 16px; color: var(--semantic-color-text-tertiary); } .sent:has(.typing) { padding-top: 16px; text-align: left; } .sent.is-low { height: 28px; }
+.halt.is-mate { align-items: center; } .halt.is-mate .key { align-self: center; } /* 手机上字和键各占一行 */ .phone .halt.is-mate { flex-wrap: wrap; align-items: flex-start; } .phone .halt.is-mate > span { flex: 1 0 calc(100% - 60px); } .phone .halt.is-mate > .key { flex: 1 0 100%; box-sizing: border-box; min-height: 44px; }
+.stub.is-asked { color: var(--semantic-color-icon-muted) !important; } .stub.is-asked .stub-main small { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; white-space: normal; text-wrap: pretty; }
+/* 第一次见面：头像、它是谁、两句现成的 */
+.hush.is-mate { display: grid; justify-items: center; max-width: 560px; color: var(--semantic-color-text-primary); } .hush.is-mate h2 { margin-top: 16px; font-size: var(--t-title); font-weight: 700; line-height: 28px; overflow-wrap: anywhere; } .hush.is-mate p { margin-top: 6px; font-size: var(--t-body); line-height: 24px; color: var(--semantic-color-text-secondary); } .hush.is-mate p span { display: inline-block; }
+.hush.is-mate > div { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 24px; } .hush.is-mate .chip { color: var(--semantic-color-text-primary) !important; } .phone .hush.is-mate > div { display: grid; } .phone .hush.is-mate .chip { height: 44px; text-align: left; }
+/* 只能打字：没有附件、没有模型，发送键和字排一行 */
+.comp-line { display: flex; align-items: flex-end; gap: 8px; } .comp.is-one .comp-line textarea { flex: 1; min-width: 0; padding-block: 5px !important; } .wide .comp.is-one .well { padding-block: 8px; } .wide .comp.is-one .comp-line .key { width: 36px; min-height: 32px; margin-bottom: var(--semantic-depth-key); border-radius: 8px; } /* 灰着的没有厚底，就把厚底那点也占上，上下右一样远 */ .wide .comp.is-one .comp-line .key:disabled { min-height: calc(32px + var(--semantic-depth-key)); margin-bottom: 0; transform: none; }
+/* 收起来的那一行：先淡掉，底下的再往上收 */
+.mate > .folds { transition-delay: .1s; } .mate > .folds > div { transition: opacity .1s, visibility 0s .42s; } .mate .ses:has(+ .ghost) { padding-right: 44px !important; } .mate .ghost { position: absolute; right: 4px; top: 50%; translate: 0 -50%; } /* 叉的右边和下面没读的数对齐 */ .phone .mate .ghost { right: 0; width: 44px; height: 44px; place-items: center end; padding-right: 10px !important; }
+/* 详情 */
+.ren { justify-self: stretch; text-align: center; font-size: var(--t-head); font-weight: 600; line-height: 24px; } .ren-n { position: relative; max-width: 100%; border-radius: var(--semantic-radius-sm); text-align: center; overflow-wrap: anywhere; white-space: normal; text-wrap: balance; }
+.ren-n > svg { position: absolute; left: 100%; top: 50%; margin: -7px 0 0 5px; color: var(--semantic-color-icon-muted); opacity: 0; transition: opacity .12s; } .ren-n:is(:hover, :focus-visible) > svg { opacity: 1; }
+/* 框比字往外伸一圈，伸出来的由负的外边距收回去，字不动 */
+.ren .well { min-height: 0; margin: -4px -8px; padding: 4px 8px; animation: ren-in .14s; } @keyframes ren-in { from { background-color: transparent; box-shadow: none; } } .ren textarea { display: block; overflow: hidden; text-align: center; overflow-wrap: anywhere; }
+.info:has(> .h-name), .h-name { grid-template-columns: minmax(0, 1fr); } .h-set { display: grid; border-block: .5px solid var(--semantic-color-border-subtle); padding: 8px 0; } .h-set .line { width: calc(100% + 16px); margin-inline: -8px; } .h-set .line-t b { font-weight: 400 !important; } .h-set .line-t small { white-space: normal; text-wrap: pretty; } /* 最下面从确认换回一颗键时，这一栏不跟着变矮，正在淡掉的确认不会被切 */ .info:has(> .h-end) { flex: 1; min-height: 0; } .h-end > div { display: grid; } .h-end .ask { margin: 0; } .phone .h-end .ask-b .key { flex: 1; }
+.info.on-page { padding: 0 20px 40px; gap: 4px; overflow: visible; } .phone .info.on-page .key:not(.is-sm) { min-height: 48px; } .phone .info.on-page dl { grid-template-columns: 72px 1fr; font-size: var(--t-body); } .phone:lang(en) .info.on-page dl { grid-template-columns: 88px 1fr; }

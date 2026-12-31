@@ -11,3 +11,11 @@ export function useAfter(from: string | undefined, ms: number) {
   }, [due])
   return due !== undefined && Date.now() >= due
 }
+/** Draws again every half minute: how long ago is in words. */
+export function useClock() {
+  const [, tick] = useState(0)
+  useEffect(() => {
+    const id = setInterval(() => tick((n) => n + 1), 30_000)
+    return () => clearInterval(id)
+  }, [])
+}

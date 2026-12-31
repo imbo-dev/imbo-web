@@ -1,5 +1,7 @@
 import { useState, type ReactNode } from "react"
-import { AppWindow, ArrowUpRight, Bell, BellOff, ChevronRight, Info, Laptop, Share, Shield, SunMoon } from "lucide-react"
+import { AppWindow, ArrowUpRight, Bell, BellOff, ChevronRight, ConciergeBell, Info, Laptop, Share, Shield, SunMoon } from "lucide-react"
+import { Assistants } from "@/assistants/pref"
+import { connectPath, halfOf, metOf, noteOf } from "@/assistants/steps"
 import type { Block } from "@/data/contract"
 import { nameSchema, problem } from "@/data/schema"
 import { contactOf, dataOf, muteGroup, photoOf, questionsTotal, removeAvatar, renameMe, retry, setAvatar, signOut, unblock, type State } from "@/data/store"
@@ -254,6 +256,7 @@ const PARTS = {
   account: [() => t("Account"), Account],
   computers: [() => t("Computers"), Computers],
   programs: [() => t("Programs"), undefined],
+  assistants: [() => t("Assistants"), Assistants],
   alerts: [() => t("Notifications"), Alerts],
   look: [() => t("Display and language"), Look],
   keys: [() => t("Shortcuts"), Keys],
@@ -265,10 +268,11 @@ const partOf = (k?: string): Part => (k !== undefined && Object.hasOwn(PARTS, k)
 
 /** A phone's tab of my own: who I am, and a row for each part. */
 function Front({ s, u }: View) {
-  const me = s.account!, waits = questionsTotal(s), n = dataOf(s.devices)?.length
+  const me = s.account!, waits = questionsTotal(s), n = dataOf(s.devices)?.length, mates = metOf(s).length, half = halfOf(s)
   const rows: [Part, typeof Bell, ReactNode][] = [
     ["computers", Laptop, n !== undefined && <small>{n === 1 ? t("1|computers") : t("{n}|computers", { n })}</small>],
     ["programs", AppWindow, waits ? <small className="is-link">{waits === 1 ? t("1 pending") : t("{n} pending", { n: waits })}</small> : <small>{s.programs.length ? t("{n}|programs", { n: s.programs.length }) : t("Disconnected|programs")}</small>],
+    ["assistants", ConciergeBell, <small key="mates">{mates ? t("{n}|assistants", { n: mates }) : half ? noteOf(s, half) : t("Not connected")}</small>],
     ["alerts", Bell, null],
     ["look", SunMoon, <small key="look">{LOOKS[u.look]()}</small>],
     ["about", Info, null],
@@ -284,7 +288,7 @@ function Front({ s, u }: View) {
         <I of={ChevronRight} size={20} />
       </B>
       {rows.map(([k, icon, now]) => (
-        <Line key={k} icon={<I of={icon} />} name={PARTS[k][0]()} onClick={() => navigate(setPath(k))} go>
+        <Line key={k} icon={<I of={icon} />} name={PARTS[k][0]()} onClick={() => navigate(k === "assistants" && !mates ? connectPath() : setPath(k))} go>
           {now}
         </Line>
       ))}

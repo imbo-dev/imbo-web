@@ -24,7 +24,8 @@ export type Home = {
   steps: 3 | 4
   /** Can't be told of a message; it looks by itself, once an hour at most. */
   slow?: boolean
-  /** What it is, how soon it answers, and whether one more can be connected. */
+  /** To connect it, what it is, how soon it answers, and whether one more can be connected. */
+  link: Key
   what: Key
   pace: Key
   more: Key
@@ -58,6 +59,7 @@ export const HOMES: Home[] = [
     mark: dot,
     web: { page: "https://chatgpt.com/plugins", chat: "https://chatgpt.com/", site: openai },
     steps: 3,
+    link: "Connect Dot",
     what: "Your assistant in ChatGPT",
     pace: "In ChatGPT · Replies in about a minute",
     more: "Connected. Add another with a different account",
@@ -83,6 +85,7 @@ export const HOMES: Home[] = [
     from: "Grok",
     mark: grokBot,
     steps: 4,
+    link: "Connect Grok Bot",
     what: "Your assistant from Grok",
     pace: "From Grok · Replies in about 20 seconds",
     more: "Connected. You can add another",
@@ -107,6 +110,7 @@ export const HOMES: Home[] = [
     mark: duet,
     steps: 3,
     slow: true,
+    link: "Connect Duet",
     what: "Your assistant from Claude",
     pace: "From Claude · Checks once an hour",
     more: "Connected. Add another with a different account",

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type DragEvent, type ReactNode } from "react"
 import { Archive, Ban, Paperclip, UserX, type LucideIcon } from "lucide-react"
-import { loadThread, unblock, type State } from "@/data/store"
+import { HelperHush } from "@/assistants/talk"
+import { keepDraft, loadThread, unblock, type State } from "@/data/store"
 import { t } from "@/i18n"
 import { OpeningFoot } from "@/new/opening"
 import { Failed, Key, Offline, Slot, Swap, useHeight } from "@/ui/bits"
@@ -104,19 +105,21 @@ export const Talk = (x: Shown) => (
  * who gets what is said stands beside it. `branches`: topics can be opened from its messages. `slim`: in the narrow column, beside a chat that says it is offline.
  */
 function Said({ s, u, sub, dev, head, dock, listed, branches, slim }: Shown) {
-  const { key, opening } = sub, shut = shutOf(s, sub), phone = dev === "p"
+  const { key, opening, helper } = sub, shut = shutOf(s, sub), phone = dev === "p", [filled, setFilled] = useState(0)
   const picking = u.pick?.key === key && !u.pick.out, seeking = u.seek?.key === key
   const says = !shut && !opening && !(sub.c?.kind === "topic" && sub.c.state === "closed")
-  const drop = useDrop(says, (files) => addFiles(key, files))
+  const drop = useDrop(says && !helper, (files) => addFiles(key, files))
   // Left, what was looked for or picked here is over.
   useEffect(() => () => setUi((x) => ({ seek: x.seek?.key === key ? null : x.seek, pick: x.pick?.key === key ? null : x.pick })), [key])
+  /** Words picked for me to say go into the box, which begins anew with them. */
+  const fill = (text: string) => (keepDraft(key, text), setFilled((n) => n + 1))
   const at = picking
     ? { k: "pick", node: <PickBar s={s} u={u} sub={sub} /> }
     : shut
       ? { k: "shut", node: <Stopped shut={shut} /> }
       : opening
         ? undefined
-        : (dock ?? { k: "say", node: <Composer s={s} u={u} sub={sub} dev={dev} listed={listed} /> })
+        : (dock ?? { k: "say", node: <Composer key={filled} s={s} u={u} sub={sub} dev={dev} listed={listed} /> })
   const seek = seeking && <SeekBar s={s} u={u} sub={sub} keep={(m) => !m.event && shows(s, key, m) && (!key.startsWith("a:") || [m.from.agent?.id, m.to?.id].includes(key.slice(2)))} />
   return (
     <div className="talk" {...drop.on}>
@@ -134,7 +137,7 @@ function Said({ s, u, sub, dev, head, dock, listed, branches, slim }: Shown) {
         </>
       )}
       {head}
-      <Thread s={s} u={u} sub={sub} dev={dev} slim={slim} says={says} branches={branches} empty={emptyOf(s, sub)} foot={(bare) => (opening ? <OpeningFoot s={s} o={opening} dev={dev} /> : sub.x && <Working s={s} x={sub.x} bare={bare} />)} />
+      <Thread s={s} u={u} sub={sub} dev={dev} slim={slim} says={says} branches={branches} empty={helper ? helper.assistant.ready && <HelperHush s={s} h={helper} fill={fill} /> : emptyOf(s, sub)} foot={(bare) => (opening ? <OpeningFoot s={s} o={opening} dev={dev} /> : sub.x && <Working s={s} x={sub.x} bare={bare} />)} />
       {at && (phone ? <Dock k={at.k} over={`${s.replying[sub.key]?.id}/${s.attachments[sub.key]?.length ?? 0}`}>{at.node}</Dock> : <div key={at.k}>{at.node}</div>)}
       {drop.over && (
         <div className="drop">

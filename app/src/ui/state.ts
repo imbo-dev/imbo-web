@@ -19,6 +19,7 @@ export type Sheet =
   | { name: "section"; group: number; id?: number }
   | { name: "face"; agent: string }
   | { name: "rename"; agent: string }
+  | { name: "reach"; agent: string }
   | { name: "image"; key: ThreadKey; ids: number[] }
   | { name: "forward"; key: ThreadKey; ids: number[] }
   | { name: "record"; message: Message }
