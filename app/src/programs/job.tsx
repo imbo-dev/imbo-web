@@ -8,6 +8,7 @@ import { clock, dateTime, sameDay, shortWhen, within } from "@/lib/format"
 import { plain } from "@/lib/markdown"
 import { groupPath, navigate, sessionPath } from "@/lib/router"
 import { visible } from "@/lib/visible"
+import { modelText } from "@/session/model"
 import { Bones, Failed, Key, Swap, YesNo } from "@/ui/bits"
 import { AppTile, Tile } from "@/ui/faces"
 import { Line, useKept } from "@/ui/frame"
@@ -332,7 +333,7 @@ function Given({ s, of }: { s: State; of: NonNullable<Job["channel"]> }) {
 /** The session that did it: a way there while my list still has it. */
 function Did({ s, dev, j, p, going, lost }: Row & { p?: Program; going: boolean; lost: boolean }) {
   const { agent_id, title } = j.session!, x = dataOf(s.agents)?.find((a) => a.id === agent_id), one = x ?? { ...j.session!, id: agent_id }
-  const off = j.channel ? !one.online : !going || lost, ran = [j.by?.model, j.by?.effort].filter(Boolean).join(" ")
+  const off = j.channel ? !one.online : !going || lost, ran = j.by?.model && modelText({ name: j.by.model, effort: j.by.effort })
   const where = (j.channel ? [x ? "" : j.by?.owner] : [ran, lastOf(p?.folder), p?.computer?.name]).filter(Boolean).join(" · "), after = going || j.channel ? "" : x ? t("Closed · History kept") : t("Closed and removed from list")
   return (
     <>
