@@ -22,8 +22,9 @@
 
 - **两套版面**：宽屏（`src/shell/desk.tsx`）照原型 `../prototype` 的 `d-` 画面，窄屏（`src/shell/phone.tsx`）照 `p-` 画面，登录是 `dw-`、`pw-`。改界面先看原型那一张；网页自己加的东西写在 `src/styles/web*.css`，其余几份 CSS 是从原型抄来的，原型改了照着改。
 - **数据**：走 imbo-server 的浏览器接口 `/v1`（`src/data/online.ts`；构建产物直接请求 `https://api.imbo.dev`，开发模式走下面的代理）。每个响应都用 `src/data/contract.ts` 的 zod schema 校验（字段名与 `docs/DESIGN.md` §8 一致），组件只经 `src/data/store.ts` 取数。
+- **助理**（Dot、Grok Bot、Duet）：画面在 `src/assistants/`，三家不一样的地方只写在 `homes.ts`，画面里不判断是哪一家。它们在 store 里是单独一份 `helpers`，不进会话的名单、计数和筛选。授权页 `/allow/<id>` 是三家的云端打开的，不带引用来源，跳回去只认 https；`/connect/<id>` 是各家的步骤页。假数据的画面都以 `dot-` 开头，名字和原型相同。
 - **看不见的字**：名字、文件名、路径、命令、问话里看不见的和会把后面倒过来的字，写成 `⟨U+202E⟩` 这样。只在画出来时写：`src/ui/jsx/` 是全站建元素的地方，字和 `title`、`aria-label` 这些都在那里过一遍，新画面不用自己处理；store 里的值、`value`、发回服务端的都是原样。别人说的话只写会倒过来的和控制字符，用 `src/ui/text.tsx` 的 `Text`、`Said`。规矩和样本同 imbo 仓的 `imbo-proto/src/text.rs`。
-- **分包**：入口只有数据层、文字和通用零件；登录、首屏（名单和对话）、弹框与设置、管理后台各是一个文件（`src/shell/parts.ts`），用 `src/ui/part.tsx` 的 `<Part>` 取。首屏的代码不要直接 import 这几个文件里的东西，一 import 就又并回入口。
+- **分包**：入口只有数据层、文字和通用零件；登录、首屏（名单和对话）、弹框与设置、管理后台、授权页、连接助理各是一个文件（`src/shell/parts.ts`），用 `src/ui/part.tsx` 的 `<Part>` 取。首屏的代码不要直接 import 这几个文件里的东西，一 import 就又并回入口。
 - **文字**：代码里写英文，中文在 `src/i18n/zh.ts`，三端同一句，照《界面文字-中英》那张表。
 - **品牌**：`pnpm run brand` 从 `../../brand/next/` 抄进 `src/brand/` 和 `public/`，副本不要手改。登录页和空页上两只头是 `src/sign/gl/` 里的 WebGL2 着色器，`src/sign/stills/` 是显卡用不了和「减少动态效果」时的静态图；换表情跑 `scripts/faces.mjs`，再跑 `scripts/stills.mjs`。
 
