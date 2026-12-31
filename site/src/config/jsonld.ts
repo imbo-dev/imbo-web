@@ -1,5 +1,6 @@
 import type { Copy } from "../copy/en";
-import { links, minMac } from "./links";
+import { links, minMac, minWin } from "./links";
+import { release } from "./release";
 
 const root = "https://imbo.dev/", org = { "@id": `${root}#organization` }, site = { "@id": `${root}#website` };
 const lang = (t: Copy) => (t.lang === "en" ? "en" : "zh");
@@ -12,7 +13,9 @@ const page = (t: Copy, m: Meta, about?: object) => ({ "@type": "WebPage", "@id":
 const crumbs = (t: Copy, m: Meta, name: string, mid?: { name: string; path: string }) => ({ "@type": "BreadcrumbList", itemListElement: [{ name: "Imbo", path: t.path }, ...(mid ? [mid] : []), { name, path: m.path }].map((x, i) => ({ "@type": "ListItem", position: i + 1, name: x.name, item: `https://imbo.dev${x.path}` })) });
 /** 没有真实评价就不写评分 */
 const software = (t: Copy) => ({
-  "@type": "SoftwareApplication", "@id": `${root}#software`, name: "Imbo", url: root, description: t.meta.description, applicationCategory: "DeveloperApplication", operatingSystem: "macOS, Linux, iOS, Android", softwareRequirements: `Desktop app: a Mac with Apple silicon, ${minMac.replace("\u00a0", " ")} or later`,
+  "@type": "SoftwareApplication", "@id": `${root}#software`, name: "Imbo", url: root, description: t.meta.description, applicationCategory: "DeveloperApplication",
+  operatingSystem: `macOS, Linux, iOS, Android${release.win ? ", Windows" : ""}`,
+  softwareRequirements: `Mac app: Apple silicon, ${minMac.replaceAll("\u00a0", " ")}+. Windows preview (${release.win ? "app and CLI" : "CLI only"}): ${minWin.replaceAll("\u00a0", " ")}+ for Claude Code and Codex`,
   downloadUrl: `${root}download`, publisher: org,
   isAccessibleForFree: true, offers: { "@type": "Offer", price: "0", priceCurrency: "USD", url: `${root}#pricing` },
 });

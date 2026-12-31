@@ -9,7 +9,7 @@ const { title, date, description, path, body } = Astro.props;
 const cut = body.indexOf("</section>") + 10, short = body.slice(0, cut), rest = body.slice(cut);
 const toc = [...rest.matchAll(/<h2 id="([^"]+)"><span>\d+<\/span>(.*?)<\/h2>/g)].map(([, id, h]) => ({ id: id!, h: h! }));
 ---
-<Page t={t} title={`${title} — Imbo`} description={description} path={path} bare>
+<Page t={t} title={`Imbo ${title}`} description={description} path={path} bare>
   <main id="main" class="law">
     <header class="law-h"><h1 class="h">{title}</h1><p class="lede">Last updated {date}</p></header>
     <div class="law-s"><span class="law-d"><Duo kind="ink" eager /></span><Fragment set:html={short} /></div>

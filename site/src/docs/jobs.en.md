@@ -1,7 +1,7 @@
 ---
-title: Send jobs from your own programs
-tab: Jobs API for Claude Code and Codex over HTTPS — Imbo
-description: One HTTPS call puts Claude Code or Codex to work on your own computer. It asks before anything risky and returns JSON. For curl, Node and Python.
+title: Send jobs from your code
+tab: Imbo Jobs API for Claude Code and Codex
+description: Send jobs over HTTPS with curl, Node or Python. Agents run on your computer, ask before risky actions and return JSON.
 updated: 2026-12-23
 ---
 
