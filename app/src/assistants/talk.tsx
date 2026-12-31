@@ -70,10 +70,12 @@ export const SentLine = ({ h, is, low }: { h: Helper; is?: Sent; low: boolean })
   </div>
 )
 
+/** Which of them stands at the foot. */
+export const footOf = (h: Helper, is: Sent | undefined, last: boolean) => (!h.assistant.ready ? "gone" : is === "typing" ? (last ? undefined : "works") : is === "late" || is === "held" ? "late" : undefined)
 /** At the foot: that it is answering though something came after, that it takes too long and what may be why, or that it is gone. */
 export function HelperFoot({ h, is, last }: { h: Helper; is?: Sent; last: boolean }) {
-  const home = homeOf(h.tool)!, name = brief(h.title)
-  if (!h.assistant.ready)
+  const home = homeOf(h.tool)!, name = brief(h.title), at = footOf(h, is, last)
+  if (at === "gone")
     return (
       <div key="gone" className="halt notice is-warning is-mate is-in" data-flip="">
         <I of={Unplug} size={18} />
@@ -86,13 +88,13 @@ export function HelperFoot({ h, is, last }: { h: Helper; is?: Sent; last: boolea
         </Key>
       </div>
     )
-  if (is === "typing" && !last)
+  if (at === "works")
     return (
       <div key="works" className="working" data-flip="">
         <Dots />
       </div>
     )
-  if (is !== "late" && is !== "held") return null
+  if (!at) return null
   return (
     <div key="late" className="halt notice is-mate is-in" data-flip="">
       <I of={Clock} size={18} />

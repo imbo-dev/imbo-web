@@ -1,6 +1,6 @@
 import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react"
 import { ArrowDown } from "lucide-react"
-import { HelperFoot, SentLine, useSent } from "@/assistants/talk"
+import { footOf, HelperFoot, SentLine, useSent } from "@/assistants/talk"
 import type { Ask as Asked, Message } from "@/data/contract"
 import { bringIn, byMe, conversationOf, isMe, loadOlder, loadThread, openThread, seeThread, whoOf, type Opening, type Outgoing, type State, type Thread as Loaded, type ThreadKey } from "@/data/store"
 import { t } from "@/i18n"
@@ -261,14 +261,14 @@ export function Thread({ s, u, sub, dev, slim, says, branches, empty, foot }: { 
     setFar(true)
   }, [unread, items, lined])
 
-  // More at the end: along with it, unless it was scrolled away to read. My own always.
-  const tail = items.at(-1)?.k, sent = s.sent[key] ?? 0, seen = useRef({ tail, sent })
+  // More at the end, or an assistant's note under it: along with it, unless it was scrolled away to read. My own always.
+  const tail = items.at(-1)?.k, sent = s.sent[key] ?? 0, note = helper && footOf(helper, went, ends), seen = useRef({ tail, sent, note })
   useLayoutEffect(() => {
     const el = box.current, was = seen.current
-    seen.current = { tail, sent }
-    if (!el || (was.tail === tail && was.sent === sent) || was.tail === undefined) return
+    seen.current = { tail, sent, note }
+    if (!el || (was.tail === tail && was.sent === sent && was.note === note) || was.tail === undefined) return
     if (sent > was.sent || at.current.end) glide(el, "end")
-  }, [tail, sent])
+  }, [tail, sent, note])
 
   // The pane or what is in it changed its size: at its end it stays there; the box to write in grew: what shows moves up.
   useEffect(() => {
