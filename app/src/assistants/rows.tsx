@@ -77,7 +77,7 @@ export function HelperRows({ s, dev, at }: { s: State; dev: Dev; at: Place }) {
     )
   })
   if (half || offer) {
-    const on = dev === "d" && at.page === "connect" && !all.some((h) => h.id === at.assistant)
+    const on = dev === "d" && at.page === "connect" && (!half || at.assistant === half.id || at.assistant === home!.path)
     rows.push(
       <Mate
         key={all.length}
