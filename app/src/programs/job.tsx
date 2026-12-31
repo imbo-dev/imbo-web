@@ -14,7 +14,7 @@ import { Line, useKept } from "@/ui/frame"
 import { ChannelMark, I } from "@/ui/icons"
 import { attempt, type Dev } from "@/ui/state"
 import { Said, Text } from "@/ui/text"
-import { go, lastOf, placeOf, standOf, tookOf, useAsked } from "./parts"
+import { go, isFree, isTold, lastOf, placeOf, standOf, tookOf, useAsked } from "./parts"
 
 type Row = { s: State; dev: Dev; j: Job }
 const programOf = (s: State, j: Job): Program | undefined => s.programs.find((p) => p.id === j.program.id)
@@ -147,8 +147,8 @@ export const JobRow = ({ dev, j }: Omit<Row, "s">) => (
   <Line
     cls="pr-job"
     flip={j.id}
-    face={<Mark st={j.state} />}
-    name={<span title={j.content.task}>{plain(j.content.task ?? "")}</span>}
+    face={<Mark st={isFree(j) ? "queued" : j.state} />}
+    name={<span title={j.content.task}>{j.sheet ?? plain(j.content.task ?? "")}</span>}
     sub={`${shortWhen(j.created_at)} · ${standOf(j)}`}
     onClick={() => go(dev, j.program.id, j.id)}
     go
@@ -177,6 +177,7 @@ const sentOf = (j: Job) => j.calls.filter((c) => c.type === "job.done").at(-1)?.
 /** How it goes, or how it ended, in a sentence. */
 function howOf(j: Job, p?: Program) {
   if (j.state === "queued") return t("Queued|job")
+  if (isFree(j) || (isTold(j) && sentOf(j) !== "given_up")) return t("Posted {at}", { at: within(j.started_at ?? j.created_at) })
   if (j.state === "working") return t("Started {at}", { at: within(j.started_at ?? j.created_at) })
   if (j.state === "waiting") return ""
   if (j.state === "done") {
@@ -204,7 +205,7 @@ function Result({ of }: { of: unknown }) {
     )
   return (
     <dl className="pr-res notice is-in is-text" data-flip="res">
-      {Object.entries(of).flatMap(([k, v]) => [<dt key={k}>{k}</dt>, <dd key={`${k}:`}>{v && typeof v === "object" ? <pre><Said>{written(v)}</Said></pre> : <Said>{String(v ?? "")}</Said>}</dd>])}
+      {Object.entries(of).flatMap(([k, v]) => [<dt key={k}>{k}</dt>, <dd key={`${k}:`}>{v && typeof v === "object" ? <pre><Said>{written(v)}</Said></pre> : <Said>{String(v)}</Said>}</dd>])}
     </dl>
   )
 }
@@ -227,12 +228,12 @@ export function JobPage({ s, dev, id }: { s: State; dev: Dev; id: string }) {
   const { task, note, reason, input, result } = j.content
   return (
     <div className="set-c job">
-      <Swap k={q ? `waiting${q.n}` : j.state}>
+      <Swap k={q ? `waiting${q.n}` : isFree(j) ? "free" : j.state}>
         {q ? (
           <JobAsk s={s} dev={dev} j={j} bare onDone={(after) => (after ? put(after) : again())} />
         ) : (
           <div className={`halt notice ${unsent ? "is-warning" : j.state === "done" ? "is-success" : bad ? "is-error" : ""}`} role="status">
-            {lost ? <I of={Unplug} size={18} /> : j.state === "working" ? <Mark st="working" /> : <I of={(!unsent && MARK[j.state]) || CircleAlert} size={18} />}
+            {lost ? <I of={Unplug} size={18} /> : isFree(j) ? <I of={Clock} size={18} /> : j.state === "working" ? <Mark st="working" /> : <I of={(!unsent && MARK[j.state]) || CircleAlert} size={18} />}
             <span>
               <b>{lost ? t("Paused") : standOf(j)}</b>
               <small>{lost ? t("Resumes when {computer} reconnects", { computer: computerOf(p) }) : howOf(j, p)}</small>
@@ -248,7 +249,7 @@ export function JobPage({ s, dev, id }: { s: State; dev: Dev; id: string }) {
       {why && !gone && <Failed why={why} again={again} />}
       {task && (
         <>
-          <h4 data-flip="h1">{t("Task")}</h4>
+          <h4 data-flip="h1">{[t("Task"), j.sheet].filter(Boolean).join(" · ")}</h4>
           <div className="pr-text is-text" data-flip="t">
             <Text body={visible(task)} />
           </div>
@@ -330,15 +331,15 @@ function Given({ s, of }: { s: State; of: NonNullable<Job["channel"]> }) {
 }
 /** The session that did it: a way there while my list still has it. */
 function Did({ s, dev, j, p, going, lost }: Row & { p?: Program; going: boolean; lost: boolean }) {
-  const { agent_id, title } = j.session!, x = dataOf(s.agents)?.find((a) => a.id === agent_id)
-  const ran = [j.by?.model, j.by?.effort].filter(Boolean).join(" ")
+  const { agent_id, title } = j.session!, x = dataOf(s.agents)?.find((a) => a.id === agent_id), one = x ?? { ...j.session!, id: agent_id }
+  const off = j.channel ? !one.online : !going || lost, ran = [j.by?.model, j.by?.effort].filter(Boolean).join(" ")
   const where = (j.channel ? [x ? "" : j.by?.owner] : [ran, lastOf(p?.folder), p?.computer?.name]).filter(Boolean).join(" · "), after = going || j.channel ? "" : x ? t("Closed · History kept") : t("Closed and removed from list")
   return (
     <>
       <h4 data-flip="h4">{t("Assigned session")}</h4>
       <Line
         flip="ses"
-        face={<Tile of={x ?? { id: agent_id }} tool={x?.tool ?? j.by?.tool ?? p?.tool} size={36} busy={j.state === "working" && !lost} off={j.channel ? x?.online === false : !going || lost} />}
+        face={<Tile of={one} tool={x?.tool ?? j.by?.tool ?? p?.tool} size={36} busy={j.state === "working" && !off} off={off} />}
         name={<span title={title}>{x?.title ?? title}</span>}
         sub={
           <>

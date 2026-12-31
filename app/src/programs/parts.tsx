@@ -65,9 +65,14 @@ export function tookOf(j: Job) {
   if (m < 60) return t("{n} min", { n: m })
   return m % 60 ? t("{h} h {m} min", { h: Math.floor(m / 60), m: m % 60 }) : t("{n} h", { n: m / 60 })
 }
+/** Only said in a channel, and done with that: nothing was to come back. */
+export const isTold = (j: Job) => j.state === "done" && !!j.channel && !j.by
+/** Said in a channel, and no session has it: none took it yet, or the one that did is gone. */
+export const isFree = (j: Job) => j.state === "working" && !!j.channel && !j.session
 /** How it stands, with the time it took once it is done. */
 export function standOf(j: Job) {
-  const time = j.state === "done" && tookOf(j)
+  if (isFree(j)) return t("Not taken yet")
+  const time = j.state === "done" && !isTold(j) && tookOf(j)
   return time ? t("{state}, took {time}", { state: STATE[j.state](), time }) : STATE[j.state]()
 }
 

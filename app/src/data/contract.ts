@@ -432,7 +432,7 @@ export const job = z.object({
   program: z.object({ id: z.string(), name: z.string(), avatar_url: avatarUrl }),
   state: z.enum(["queued", "working", "waiting", "done", "failed", "canceled", "expired"]).catch("working"),
   access: z.enum(["ask_first", "full"]).optional().catch(undefined),
-  session: z.object({ agent_id: z.string(), title: z.string(), online: z.boolean().default(false) }).optional(),
+  session: z.object({ agent_id: z.string(), title: z.string(), online: z.boolean().default(false), avatar: z.string().optional() }).optional(),
   question: z.object({ n: z.number(), about: jobAbout, asked_at: time, ask_id: z.string().optional() }).optional(),
   error: z.string().optional(),
   rejections: z.number().default(0),
