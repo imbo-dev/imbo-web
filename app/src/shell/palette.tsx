@@ -48,9 +48,9 @@ function all(s: State): Hit[] {
   ]
 }
 
-/** Those I don't have, by the first letters of their names or of the word for them all. */
+/** Those I don't have, by the first letters of their names or of the word for them all. Until my assistants are known, nobody can say which those are. */
 function toConnect(s: State, words: string) {
-  if (words.length < 2) return []
+  if (words.length < 2 || s.agents.status !== "ready") return []
   const starts = (x?: string) => !!x?.toLowerCase().startsWith(words)
   return [
     ...HOMES.filter((home) => !metOf(s).some((h) => h.tool === home.tool) && (starts(home.mate) || (home.web && starts(home.app)))).map((home) => ({ id: `tie/${home.path}`, name: t(home.link), sub: t(home.what), face: <HomeMark home={home} />, go: () => goConnect(openOf(s, home) ?? home) })),

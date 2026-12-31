@@ -1,5 +1,5 @@
 // What each assistant says where one is picked to connect (src/assistants/pick.tsx, RULE-ASSISTANT-005), and where it goes on from;
-// what my settings say of them until they are known (src/assistants/pref.tsx).
+// what my settings and the finder say of them until they are known (src/assistants/pref.tsx, src/shell/palette.tsx).
 // On made-up data, so it needs no server:
 //
 //     pnpm dev:mock & WEB_ORIGIN=http://localhost:5191 IMBO_TEST_HOME=<a folder> node tests/pick.mjs <folder for pictures>
@@ -8,6 +8,14 @@ import { rest, run, step, until, visit } from "./kit.mjs"
 
 /** The page's own module, as in hostile.mjs. */
 const its = (v) => v.page.addInitScript(() => (window.its = (path) => import(performance.getEntriesByType("resource").findLast((x) => new URL(x.name).pathname === path)?.name ?? path)))
+/** Asks for my sessions and assistants all over again, as when the page opens, and leaves how that ends to `end`. */
+const again = (v) =>
+  v.page.evaluate(async () => {
+    const { mock } = await its("/src/mock/index.ts"), { retry } = await its("/src/data/store.ts"), { ApiError } = await its("/src/data/layer.ts"), all = (window.all ??= mock.agents)
+    mock.agents = () => new Promise((yes, no) => (window.end = (how) => ((mock.agents = all), how === "no" ? no(new ApiError(503, "/errors/unavailable", "The server is busy.")) : yes(all()))))
+    void retry("agents")
+  })
+const end = (v, how) => v.page.evaluate((how) => window.end(how), how)
 /** A scene, then Dot as `is` in it, and where one is picked. `old`: nothing was said with it these 7 days, and the server gives no time for that. */
 async function picking(scene, is, old) {
   const v = await visit("nobody")
@@ -65,25 +73,17 @@ await run({
       const v = await visit("nobody", { w, h: 800, touch: w < 700 })
       await its(v)
       await v.go("/?scene=dot-set-on&lang=en&theme=light")
-      const on = v.page.locator(".set-c"), bones = on.getByRole("status"), rows = on.locator(".line"), retry = on.getByRole("button", { name: "Retry" })
-      /** Asks for them all over again, as when the page opens, and leaves how that ends to `end`. */
-      const again = () =>
-        v.page.evaluate(async () => {
-          const { mock } = await its("/src/mock/index.ts"), { retry } = await its("/src/data/store.ts"), { ApiError } = await its("/src/data/layer.ts"), all = (window.all ??= mock.agents)
-          mock.agents = () => new Promise((yes, no) => (window.end = (how) => ((mock.agents = all), how === "no" ? no(new ApiError(503, "/errors/unavailable", "The server is busy.")) : yes(all()))))
-          void retry("agents")
-        })
-      const end = (how) => v.page.evaluate((how) => window.end(how), how), n = 3
+      const on = v.page.locator(".set-c"), bones = on.getByRole("status"), rows = on.locator(".line"), retry = on.getByRole("button", { name: "Retry" }), n = 3
       /** Those that were there fade away first. */
       const none = () => until("no rows", async () => (await rows.count()) === 0)
       await step(`${w} wide: what is there is drawn`, v, () => until("two and the way to one more", async () => (await rows.count()) === n))
       await step("while they are on their way there are grey bars, and nobody is asked to connect one", v, async () => {
-        await again()
+        await again(v)
         await bones.waitFor()
         await none()
       })
       await step("when they can't be had it says so, with a key", v, async () => {
-        await end("no")
+        await end(v, "no")
         await retry.waitFor()
         await none()
       })
@@ -113,5 +113,30 @@ await run({
         assert.equal(new Set(at).size, 1, JSON.stringify(at))
       })
     }
+  },
+  async find() {
+    const v = await visit("nobody")
+    await its(v)
+    await v.go("/?scene=dot-find-new&lang=en&theme=light")
+    const names = () => v.page.locator(".pal b").allTextContents(), box = v.page.getByRole("combobox")
+    const offers = async (words, name, yes) => {
+      await box.fill(words)
+      await until(`${words}: ${yes ? "" : "no "}${name}`, async () => (await names()).includes("New session") && (await names()).includes(name) === yes)
+    }
+    const both = async (yes) => (await offers("dot", "Connect Dot", yes), await offers("assistants", "Connect an assistant", yes))
+    await step("with none, the finder offers to connect one", v, () => both(true))
+    await step("not before it is known that there is none", v, async () => {
+      await again(v)
+      await both(false)
+    })
+    await step("nor when that can't be had", v, async () => {
+      await end(v, "no")
+      await rest(300)
+      await both(false)
+    })
+    await step("and again once it is known", v, async () => {
+      await v.page.evaluate(async () => void (await its("/src/data/store.ts")).retry("agents"))
+      await both(true)
+    })
   },
 })
