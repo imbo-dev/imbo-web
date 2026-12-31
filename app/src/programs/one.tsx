@@ -5,7 +5,7 @@ import { changeProgram, jobsOf, programPage, removeProgram, setProgramAvatar, ty
 import { t } from "@/i18n"
 import { shortDate, shortWhen, toolName } from "@/lib/format"
 import { goUp, setPath } from "@/lib/router"
-import { B, Bold, Bones, cut, Failed, Fold, Key, onArrows, Oops, sideOf, Swap, Switch, Tabs } from "@/ui/bits"
+import { B, Bones, cut, Failed, Fold, Key, onArrows, Oops, sideOf, Swap, Switch, Tabs } from "@/ui/bits"
 import { usePicture } from "@/ui/crop"
 import { AppTile } from "@/ui/faces"
 import { useKept } from "@/ui/frame"
@@ -300,7 +300,7 @@ function Page({ s, dev, p: kept }: Of) {
       <div className="set-end" data-flip="end">
         {sure === "revoke" ? (
           <Ask tone="error" cls="is-in" yes={t("Revoke key")} busy={busy} onYes={() => void revoke()} onNo={() => setSure(null)}>
-            <Bold words={t("can't be restored")} say={(part) => (!open ? t("Permanent. Reconnect required. 30-day history.") : open === 1 ? t("Permanent. Cancels 1 job. Reconnect required. 30-day history.") : t("Permanent. Cancels {n} jobs. Reconnect required. 30-day history.", { n: open })).replace(t("can't be restored"), part)} />
+            {!open ? t("Permanent. Reconnect required. 30-day history.") : open === 1 ? t("Permanent. Cancels 1 job. Reconnect required. 30-day history.") : t("Permanent. Cancels {n} jobs. Reconnect required. 30-day history.", { n: open })}
           </Ask>
         ) : (
           <Key look="danger" sm onClick={() => setSure("revoke")}>

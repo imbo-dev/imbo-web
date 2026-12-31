@@ -952,7 +952,6 @@ export const zh = {
   "Made {date}": "{date}生成",
   "Changes": "修改",
   "Revoke key": "作废密钥",
-  "can't be restored": "不可恢复",
   "Permanent. Reconnect required. 30-day history.": "永久作废，须重连。记录留存 30 天。",
   "Permanent. Cancels 1 job. Reconnect required. 30-day history.": "永久作废，取消 1 个任务，须重连。记录留存 30 天。",
   "Permanent. Cancels {n} jobs. Reconnect required. 30-day history.": "永久作废，取消 {n} 个任务，须重连。记录留存 30 天。",
