@@ -309,6 +309,8 @@ export type MsgProps = {
   whole?: boolean
   /** Who said what it answers, by the name it has here. */
   quoted?: string
+  /** What it answers is plain, and isn't written over it. */
+  plain?: boolean
   /** What is being looked for; `hit`: this is the one it is at. */
   mark?: string
   hit?: boolean
@@ -334,14 +336,14 @@ function endOf(el: HTMLElement) {
   return at > 0 && foot(lines[Math.min(lines.length, 2) - 1]) > max ? foot(blocks[at - 1]) : undefined
 }
 
-const Row = ({ s, m, k, kind, dev, first, last, out, slim, still, picked, going, seen, whole, quoted, mark, hit, lit, fresh, branches, says, kept }: MsgProps) => {
+const Row = ({ s, m, k, kind, dev, first, last, out, slim, still, picked, going, seen, whole, quoted, plain: bare, mark, hit, lit, fresh, branches, says, kept }: MsgProps) => {
   const row = useRef<HTMLDivElement>(null), inner = useRef<HTMLDivElement>(null)
   const side = sideOf(s, m, k), mine = byMe(s, m)
   const asked = askedOf(m, itOf(k)), head = first && !asked ? headOf(s, m, k) : undefined
   const body = wordsOf(m), names = m.mentions.flatMap((x) => x.name || [])
   // Only code, pictures, videos, files or a record: they stand by themselves, what they answer above them and the time below.
-  const code = !asked && onlyCode(body), cards = !!asked || ((m.files.length > 0 || !!m.forward) && readable(m)), extra = code || cards
-  const said = !code && !asked && (!!body || (!!m.quote && !cards))
+  const re = bare ? undefined : m.quote, code = !asked && onlyCode(body), cards = !!asked || ((m.files.length > 0 || !!m.forward) && readable(m)), extra = code || cards
+  const said = !code && !asked && (!!body || (!!re && !cards))
   const topic = still || k !== `c:${m.conversation.id}` ? undefined : m.topic
   const fail = out && failureOf(s, k, out)
   const picking = picked !== undefined
@@ -401,7 +403,7 @@ const Row = ({ s, m, k, kind, dev, first, last, out, slim, still, picked, going,
     if (!el) return
     el.style.width = ""
     delete el.dataset.w
-  }, [body, !state, long, m.quote, head?.name, head?.to])
+  }, [body, !state, long, re, head?.name, head?.to])
 
   const time = (
     <time className={inLine ? "is-in-line" : ""} dateTime={m.created_at} title={dateTime(m.created_at)}>
@@ -409,7 +411,7 @@ const Row = ({ s, m, k, kind, dev, first, last, out, slim, still, picked, going,
       {state}
     </time>
   )
-  const quote = m.quote && <Quote q={m.quote} who={quoted} onOpen={still || out ? undefined : () => jump(k, m.quote!.id)} />
+  const quote = re && <Quote q={re} who={quoted} onOpen={still || out ? undefined : () => jump(k, re.id)} />
   const more = long && (
     <button type="button" className="more focus-ring" aria-expanded={!!whole} onClick={() => setUi((u) => ({ long: { ...u.long, [m.id]: !whole } }))}>
       <span className="more-t">{whole ? t("Show less") : t("Show more")}</span>

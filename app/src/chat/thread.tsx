@@ -1,5 +1,6 @@
 import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react"
 import { ArrowDown } from "lucide-react"
+import { plainlyAnswers } from "@/assistants/answers"
 import { footOf, HelperFoot, SentLine, useSent } from "@/assistants/talk"
 import type { Ask as Asked, Message } from "@/data/contract"
 import { bringIn, byMe, conversationOf, isMe, loadOlder, loadThread, openThread, seeThread, whoOf, type Opening, type Outgoing, type State, type Thread as Loaded, type ThreadKey } from "@/data/store"
@@ -158,6 +159,7 @@ export function Thread({ s, u, sub, dev, slim, says, branches, empty, foot }: { 
   const went = useSent(helper, mine?.out ? undefined : mine?.m, messages), ends = !!own && items.at(-1) === own
   const holds = helper?.assistant.ready && mine && (mine.out ? mine.out.status === "sending" : went === "typing" ? ends : went ? went !== "late" && went !== "held" : mine.m.state === "pending")
   const said = useMemo(() => new Map(messages?.map((m) => [m.id, m])), [messages])
+  const plain = useMemo(() => new Set(helper && messages?.filter((m) => plainlyAnswers(m, messages))), [!helper, messages])
   // One thing at a time stands under it all, and which that is.
   const bare = !items.length && !thread?.hasMore, [note, foots] = helper ? [footOf(helper, went, ends), <HelperFoot h={helper} is={went} last={ends} />] : foot(bare)
 
@@ -455,6 +457,7 @@ export function Thread({ s, u, sub, dev, slim, says, branches, empty, foot }: { 
                 seen={menu === `seen:${m.id}`}
                 whole={!!u.long[m.id]}
                 quoted={quoted(m.quote?.id)}
+                plain={plain.has(m) || undefined}
                 mark={mark}
                 hit={hit === m.id}
                 lit={lit === m.id}
