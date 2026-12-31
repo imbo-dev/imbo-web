@@ -62,7 +62,7 @@ export function blocks(html: string, label: string): string {
     const pres = run.match(PRE)!, out: string[] = [];
     for (let i = 0; i < pres.length; i++) {
       if (RUN.every((l, k) => pres[i + k] && attr(pres[i + k]!, "language") === l)) { out.push(group(pres.slice(i, i + 3), `code${++n}`, label)); i += 2; }
-      else { const pre = pres[i]!, name = attr(pre, "name"); out.push(box((name && `<p class="code-n">${name}</p>`) + pre, RUN.includes(attr(pre, "language")))); }
+      else { const pre = pres[i]!, name = attr(pre, "name"); out.push(box((name && `<p class="code-n">${name}</p>`) + pre, [...RUN, "powershell"].includes(attr(pre, "language")))); }
     }
     return out.join("");
   });
