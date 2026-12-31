@@ -9,7 +9,7 @@ import { Guard } from "@/ui/guard"
 import { I } from "@/ui/icons"
 import { attempt, setUi, toast, type Dev, type Ui } from "@/ui/state"
 import { addFiles, Composer } from "./composer"
-import { closed, Working } from "./foot"
+import { closed, footOf, Working } from "./foot"
 import { PickBar, SeekBar } from "./pick"
 import { shutOf, type Shut, type Subject } from "./subject"
 import { shows, Thread } from "./thread"
@@ -137,7 +137,7 @@ function Said({ s, u, sub, dev, head, dock, listed, branches, slim }: Shown) {
         </>
       )}
       {head}
-      <Thread s={s} u={u} sub={sub} dev={dev} slim={slim} says={says} branches={branches} empty={helper ? helper.assistant.ready && <HelperHush s={s} h={helper} fill={fill} /> : emptyOf(s, sub)} foot={(bare) => (opening ? <OpeningFoot s={s} o={opening} dev={dev} /> : sub.x && <Working s={s} x={sub.x} bare={bare} />)} />
+      <Thread s={s} u={u} sub={sub} dev={dev} slim={slim} says={says} branches={branches} empty={helper ? helper.assistant.ready && <HelperHush s={s} h={helper} fill={fill} /> : emptyOf(s, sub)} foot={(bare) => (opening ? [opening.spawn?.state, <OpeningFoot s={s} o={opening} dev={dev} />] : sub.x ? [footOf(s, sub.x, bare), <Working s={s} x={sub.x} bare={bare} />] : [])} />
       {at && (phone ? <Dock k={at.k} over={`${s.replying[sub.key]?.id}/${s.attachments[sub.key]?.length ?? 0}`}>{at.node}</Dock> : <div key={at.k}>{at.node}</div>)}
       {drop.over && (
         <div className="drop">

@@ -55,29 +55,37 @@ export const Typing = ({ children }: { children?: ReactNode }) => (
 /** It isn't open, which is nothing out of the ordinary; not that its computer can't be reached. */
 export const closed = (s: State, x: MyAgent) => nowOf(s, x) === "off" && x.wake?.state !== "failed" && (!!x.wakeable || !cutOff(s, x))
 
-/** After the last message of a session: the dots and what it's doing; or that it can't go on, and why. `bare`: there is none, and that it's closed is said in the middle. */
-export function Working({ s, x, bare }: { s: State; x: MyAgent; bare: boolean }) {
-  const now = nowOf(s, x), on = x.device_name ?? t("its computer")
-  if (now === "busy" || now === "opening") return <Typing key="works">{now === "opening" ? t("Opening on {on}", { on }) : doingOf(s, x)}</Typing>
+/** What stands after the last message of a session. `bare`: there is none, and that it's closed is said in the middle. */
+export function footOf(s: State, x: MyAgent, bare: boolean) {
+  const now = nowOf(s, x)
+  if (now === "busy" || now === "opening") return "works"
   // The card it waits on says so itself.
-  if (now === "stuck" && askedThere(x, s.asks)) return null
-  if (now === "stuck")
+  if (now === "stuck") return askedThere(x, s.asks) ? undefined : "stuck"
+  if (now !== "off") return
+  if (x.wake?.state === "failed") return "failed"
+  return closed(s, x) ? (bare ? undefined : "closed") : "lost"
+}
+/** The dots and what it's doing; or that it can't go on, and why. */
+export function Working({ s, x, bare }: { s: State; x: MyAgent; bare: boolean }) {
+  const at = footOf(s, x, bare), on = x.device_name ?? t("its computer")
+  if (!at) return null
+  if (at === "works") return <Typing key="works">{nowOf(s, x) === "opening" ? t("Opening on {on}", { on }) : doingOf(s, x)}</Typing>
+  if (at === "stuck")
     return (
       <Told key="stuck" icon={Laptop} title={t("Action needed on computer")}>
         {x.stuck_on === "login" ? t("On {on}, sign back into {tool}", { on, tool: toolName(x.tool) }) : t("Reply on {on}", { on })}
       </Told>
     )
-  if (now !== "off") return null
-  if (x.wake?.state === "failed") {
-    const why = x.wake.detail && whyOf(x.wake.detail), kept = t("Queued until reopened")
+  if (at === "failed") {
+    const why = x.wake?.detail && whyOf(x.wake.detail), kept = t("Queued until reopened")
     return (
       <Told key="failed" icon={Unplug} title={t("Failed to open on {on}", { on })}>
         {why ? `${why}${why.endsWith("。") ? "" : " "}${kept}` : kept}
       </Told>
     )
   }
-  if (closed(s, x))
-    return bare ? null : (
+  if (at === "closed")
+    return (
       <Told key="closed" tone="plain" icon={Laptop} title={t("Closed")}>
         {x.wakeable ? t("Send to reopen") : t("Queued until reopened")}
       </Told>

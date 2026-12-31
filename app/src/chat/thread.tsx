@@ -137,7 +137,7 @@ const LIT_MS = 1400
 /** As long as a box takes to grow or close up (ui/move.tsx), and a little. */
 const FOLDS_MS = 320
 
-export function Thread({ s, u, sub, dev, slim, says, branches, empty, foot }: { s: State; u: Ui; sub: Subject; dev: Dev; slim?: boolean; says: boolean; branches?: boolean; empty?: ReactNode; foot: (bare: boolean) => ReactNode }) {
+export function Thread({ s, u, sub, dev, slim, says, branches, empty, foot }: { s: State; u: Ui; sub: Subject; dev: Dev; slim?: boolean; says: boolean; branches?: boolean; empty?: ReactNode; foot: (bare: boolean) => [is?: string, node?: ReactNode] }) {
   const { key } = sub
   const session = sub.kind === "s" ? key.slice(2) : undefined
   // One still being opened has nothing on the server yet.
@@ -158,6 +158,8 @@ export function Thread({ s, u, sub, dev, slim, says, branches, empty, foot }: { 
   const went = useSent(helper, mine?.out ? undefined : mine?.m, messages), ends = !!own && items.at(-1) === own
   const holds = helper?.assistant.ready && mine && (mine.out ? mine.out.status === "sending" : went === "typing" ? ends : went ? went !== "late" && went !== "held" : mine.m.state === "pending")
   const said = useMemo(() => new Map(messages?.map((m) => [m.id, m])), [messages])
+  // One thing at a time stands under it all, and which that is.
+  const bare = !items.length && !thread?.hasMore, [note, foots] = helper ? [footOf(helper, went, ends), <HelperFoot h={helper} is={went} last={ends} />] : foot(bare)
 
   const box = useRef<HTMLDivElement>(null)
   const [far, setFar] = useState(false)
@@ -261,8 +263,8 @@ export function Thread({ s, u, sub, dev, slim, says, branches, empty, foot }: { 
     setFar(true)
   }, [unread, items, lined])
 
-  // More at the end, or an assistant's note under it: along with it, unless it was scrolled away to read. My own always.
-  const tail = items.at(-1)?.k, sent = s.sent[key] ?? 0, note = helper && footOf(helper, went, ends), seen = useRef({ tail, sent, note })
+  // More at the end, or something else under it all: along with it, unless it was scrolled away to read. My own always.
+  const tail = items.at(-1)?.k, sent = s.sent[key] ?? 0, seen = useRef({ tail, sent, note })
   useLayoutEffect(() => {
     const el = box.current, was = seen.current
     seen.current = { tail, sent, note }
@@ -391,7 +393,7 @@ export function Thread({ s, u, sub, dev, slim, says, branches, empty, foot }: { 
     return m && whoOf(s, m)
   }
   const opens = (m: Message) => !!branches && m.conversation.kind === "channel" && m.id !== root?.id && (!!m.topic || !conversationOf(s, m.conversation.id)?.archived)
-  const x = sub.x, there = x && askedThere(x, asks), bare = !items.length && !thread?.hasMore
+  const x = sub.x, there = x && askedThere(x, asks)
   return (
     <div className="t-box">
       <div className="thread" ref={box} onScroll={onScroll} onClickCapture={onFold} role="log" aria-label={t("Messages with {name}", { name: sub.name })} tabIndex={-1}>
@@ -464,7 +466,7 @@ export function Thread({ s, u, sub, dev, slim, says, branches, empty, foot }: { 
             )
             return i === own && holds ? [row, <SentLine key="sent" h={helper!} is={out ? undefined : went} low={!ends} />] : row
           })}
-          {helper ? <HelperFoot h={helper} is={went} last={ends} /> : foot(bare)}
+          {foots}
         </div>
       </div>
       {far && (
