@@ -1,0 +1,7 @@
+---
+import Guide from "../../../layouts/Guide.astro";
+import { slugs } from "../../../config/guide";
+import { zh } from "../../../copy/zh";
+export const getStaticPaths = () => slugs.map((slug) => ({ params: { slug } }));
+---
+<Guide t={zh} slug={Astro.params.slug} />

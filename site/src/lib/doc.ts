@@ -26,7 +26,7 @@ function open(html: string): { lede: string; turns: Turn[]; rest: string } {
 /** 中英文之间的空，做法和 T.astro 一样：加在前一个字的右边，折行以后下一行不往里缩；中间只隔着行内标签的也算挨着。
     源文件里中文段落折了行的，先把换行去掉，不然浏览器会当成一个空格。
     一段的最后三个字连着换行，末行就不会只剩一个字 */
-function gaps(html: string): string {
+export function gaps(html: string): string {
   const parts = html.split(/(<pre\b[\s\S]*?<\/pre>|<code\b[\s\S]*?<\/code>|<[^>]+>)/).map((p, i) => (i % 2 ? p : p.replace(/(?<=[\u3000-\u9fff\uff00-\uffef])\n|\n(?=[\u3000-\u9fff\uff00-\uffef])/g, "")));
   const next = (i: number): string => {
     for (let k = i + 1; k < parts.length; k++) {
@@ -43,20 +43,20 @@ function gaps(html: string): string {
 }
 
 /** 标题整个是一条指到它自己的链接 */
-function anchors(html: string, ids: string[]): string {
+export function anchors(html: string, ids: string[]): string {
   let i = 0;
   return html.replace(/<h([23])\b[^>]*>([\s\S]*?)<\/h\1>/g, (_, n: string, text: string) => { const id = ids[i++]!; return `<h${n} id="${id}"><a class="focus-ring" href="#${id}">${text}<span class="doc-hash" aria-hidden="true">#</span></a></h${n}>`; });
 }
 
 /** 墨黑的是要跑的，白的是它回的。墨黑那种两种主题下都用深色的一套颜色 */
-const box = (inner: string, ink: boolean, more = ""): string => `<div class="code${ink ? " is-ink" : ""}${more}"${ink ? ' data-theme="dark"' : ""} data-box>${inner}</div>`;
+export const box = (inner: string, ink: boolean, more = ""): string => `<div class="code${ink ? " is-ink" : ""}${more}"${ink ? ' data-theme="dark"' : ""} data-box>${inner}</div>`;
 /** 三种写法都在 HTML 里，露哪一种看 html 的 data-code；没有脚本时没有这个属性，三种依次都露 */
 function group(pres: string[], id: string, label: string): string {
   const tabs = RUN.map((l, i) => `<button class="focus-ring" type="button" role="tab" id="${id}-${l}" aria-controls="${id}-${l}-p" data-tab="${l}" aria-selected="${!i}" tabindex="${i ? -1 : 0}">${TAB[i]}</button>`).join("");
   const panels = RUN.map((l, i) => `<div role="tabpanel" id="${id}-${l}-p" aria-labelledby="${id}-${l}" data-lang="${l}"><p class="code-n" data-as="${TAB[i]}">${attr(pres[i]!, "name")}</p>${pres[i]}</div>`).join("");
   return box(`<div class="code-h" data-bar><div class="code-t" role="tablist" aria-label="${label}">${tabs}</div></div>${panels}`, true, " is-group");
 }
-function blocks(html: string, label: string): string {
+export function blocks(html: string, label: string): string {
   let n = 0;
   return html.replace(/(?:<pre\b[\s\S]*?<\/pre>\s*)+/g, (run) => {
     const pres = run.match(PRE)!, out: string[] = [];
@@ -70,10 +70,10 @@ function blocks(html: string, label: string): string {
 
 /** 窄屏上表格一行排成一块，display 一改，有的浏览器就不当它是表格了，所以把角色写明 */
 const ROLE = { table: 'role="table"', thead: 'role="rowgroup"', tbody: 'role="rowgroup"', tr: 'role="row"', th: 'role="columnheader" scope="col"', td: 'role="cell"' };
-const tables = (html: string): string => html.replace(/<(table|thead|tbody|tr|th|td)\b/g, (_, t: keyof typeof ROLE) => `<${t} ${ROLE[t]}`);
+export const tables = (html: string): string => html.replace(/<(table|thead|tbody|tr|th|td)\b/g, (_, t: keyof typeof ROLE) => `<${t} ${ROLE[t]}`);
 
 /** 每个 ## 一节，里面每个 ### 一小节。目录和搜索按 data-sec 认位置 */
-function nest(html: string): string {
+export function nest(html: string): string {
   const id = (s: string) => s.match(/id="([^"]+)"/)![1];
   return html.split(/(?=<h2\b)/).map((s) => { const [top, ...subs] = s.split(/(?=<h3\b)/); return `<section data-sec="${id(s)}">${top}${subs.map((x) => `<div data-sec="${id(x)}">${x}</div>`).join("")}</section>`; }).join("");
 }
