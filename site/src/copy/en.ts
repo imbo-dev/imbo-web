@@ -22,7 +22,7 @@ export const en = {
     label: "On this page", away: "On the home page", open: "Show the page menu",
     /** 锚点和名字。哪几节算在哪一项里，写在 top.ts */
     items: [["how", "Overview"], ["sessions", "Sessions"], ["channels", "Channels"], ["phone", "Phone"], ["tools", "Tools"], ["pricing", "Pricing"], ["faq", "FAQ"]] as [string, string][],
-    other: "中文", otherLang: "zh-CN", get: "Download", home: "Imbo home",
+    guide: "Guide", other: "中文", otherLang: "zh-CN", get: "Download", home: "Imbo home",
   },
   get: { mac: "Download for Mac", ios: "iPhone app", android: "Android APK", win: "Windows preview", copy: "Copy command", copied: "Copied", terms: "Free with email signup.", need: `Apple silicon · ${minMac}+`, needWin: `${release.win ? "App + CLI" : "CLI only"} for Claude Code & Codex. CLI tested on Windows 11 ARM, Server 2025 x64. Windows 10 untested.` },
 
@@ -269,7 +269,7 @@ export const en = {
   end: {
     title: ["Get", "Imbo."],
     live: (n: string) => `${n} sessions online`,
-    foot: { get: "Download", jobs: "Jobs API", github: "GitHub", privacy: "Privacy", terms: "Terms", support: "Support" },
+    foot: { get: "Download", guide: "Guide", jobs: "Jobs API", github: "GitHub", privacy: "Privacy", terms: "Terms", support: "Support" },
   },
 
   lost: { tab: "Page not found", title: ["Page", "not found."], text: "Check the address.", home: "Home" },

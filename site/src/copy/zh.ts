@@ -16,7 +16,7 @@ export const zh: Copy = {
   nav: {
     label: "本页目录", away: "首页目录", open: "展开目录",
     items: [["how", "用法"], ["sessions", "会话"], ["channels", "频道"], ["phone", "手机"], ["tools", "工具"], ["pricing", "价格"], ["faq", "问答"]],
-    other: "English", otherLang: "en", get: "下载", home: "Imbo首页",
+    guide: "指南", other: "English", otherLang: "en", get: "下载", home: "Imbo首页",
   },
   get: { mac: "下载 Mac 版", ios: "iPhone 版", android: "安卓 APK", win: "Windows 预览版", copy: "复制命令", copied: "已复制", terms: "邮箱注册，免费。", need: `Apple 芯片 · ${minMac} 及以上`, needWin: `${release.win ? "桌面端和 CLI 均支持" : "仅 CLI 支持"} Claude Code 和 Codex。CLI 已测 Windows 11 ARM、Server 2025 x64，Windows 10 未测。` },
 
@@ -262,7 +262,7 @@ export const zh: Copy = {
   end: {
     title: ["下载", "Imbo"],
     live: (n) => `${n} 个会话在线`,
-    foot: { get: "下载", jobs: "派活接口", github: "GitHub", privacy: "隐私（英文）", terms: "条款（英文）", support: "支持" },
+    foot: { get: "下载", guide: "使用指南", jobs: "派活接口", github: "GitHub", privacy: "隐私（英文）", terms: "条款（英文）", support: "支持" },
   },
 
   lost: { tab: "页面不存在", title: ["未找到", "页面。"], text: "请检查网址。", home: "返回首页" },

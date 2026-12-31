@@ -11,12 +11,12 @@ async function get(url, init = {}) {
 }
 const all = (list, f) => Promise.all(list.map(f));
 
-const pages = ["/", "/zh/", "/download", "/zh/download", "/docs/jobs", "/zh/docs/jobs", "/privacy", "/terms"], html = {};
+const pages = ["/", "/zh/", "/download", "/zh/download", "/docs/jobs", "/zh/docs/jobs", "/privacy", "/terms", ...["", "install", "first-message", "ask-a-teammate", "approve-from-phone", "start-from-phone", "channels", "topics", "troubleshooting"].flatMap((s) => [`/docs/${s}`, `/zh/docs/${s}`])], html = {};
 for (const [p, r] of await all(pages, async (p) => [p, await get(p)])) {
   html[p] = r.body; say(r.is === 200 && r.body.includes('<meta property="og:site_name" content="Imbo"') && r.body.includes(`<link rel="canonical" href="https://imbo.dev${p}"`), p, r.is);
 }
 for (const [p, lang, r] of await all([["/no-such-page", "en"], ["/zh/no-such-page", "zh-CN"]], async ([p, lang]) => [p, lang, await get(p)])) say(r.is === 404 && r.body.includes(`<html lang="${lang}"`), `${p} 是 ${lang} 的 404 页`, r.is);
-for (const [p, to, r] of await all([["/zh", "/zh/"], ["/privacy/", "/privacy"], ["/docs", "/docs/jobs"], ["/zh/docs", "/zh/docs/jobs"]], async ([p, to]) => [p, to, await get(p)])) say(r.is > 300 && r.is < 309 && new URL(r.to, root).pathname === to, `${p} 跳到 ${to}`, `${r.is} ${r.to}`);
+for (const [p, to, r] of await all([["/zh", "/zh/"], ["/privacy/", "/privacy"], ["/docs", "/docs/"], ["/zh/docs", "/zh/docs/"]], async ([p, to]) => [p, to, await get(p)])) say(r.is > 300 && r.is < 309 && new URL(r.to, root).pathname === to, `${p} 跳到 ${to}`, `${r.is} ${r.to}`);
 const files = [["/robots.txt", "text/plain"], ["/sitemap.xml", "xml"], ["/llms.txt", "text/plain"], ["/og-en.png", "image/png"], ["/og-zh.png", "image/png"], ["/og-invite.png", "image/png"], ["/docs/jobs.md", "text/markdown"], ["/zh/docs/jobs.md", "text/markdown"], ["/.well-known/apple-app-site-association", "application/json"], ["/.well-known/assetlinks.json", "application/json"]];
 for (const [p, type, r] of await all(files, async ([p, type]) => [p, type, await get(p)])) {
   say(r.is === 200 && r.h("content-type").includes(type), p, `${r.is} ${r.h("content-type")}`);

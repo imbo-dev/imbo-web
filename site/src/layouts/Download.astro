@@ -118,7 +118,7 @@ const shots = [{ ...s.sign, id: `step-sign-in-${lang}` }, { ...s.tools, id: `ste
               <figure class:list={["dl-f", mac]}><picture><source media="(prefers-color-scheme: dark)" srcset={pic(`${id}-dark.avif`)} type="image/avif" /><source media="(prefers-color-scheme: dark)" srcset={pic(`${id}-dark.webp`)} /><source srcset={pic(`${id}.avif`)} type="image/avif" /><img src={pic(`${id}.webp`)} width="1480" height="1150" alt={alt} loading="lazy" decoding="async" /></picture></figure>
             </li>))}
         </ol>
-        <div class="dl-e"><p><T s={s.more} /></p>{[s.server, s.again].map((p) => <p>{p.map((x, i) => i % 2 ? <code>{x}</code> : <T s={x} />)}</p>)}</div>
+        <div class="dl-e"><p><T s={s.more} />{" "}<a class="focus-ring" href={`${t.path}docs/install`}><T s={s.guide} /></a></p>{[s.server, s.again].map((p) => <p>{p.map((x, i) => i % 2 ? <code>{x}</code> : <T s={x} />)}</p>)}</div>
       </div>
     </section>
   </main>

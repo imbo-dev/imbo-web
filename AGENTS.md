@@ -13,6 +13,7 @@
 - `public/.well-known/` 里两个文件让装了 App 的手机点这两类链接直接进 App。
 - 下载页 `/download`：文案在 `src/copy/download.ts`；版本和大小由 `src/config/release.ts` 在构建时从 GitHub 最新发布读，页面写明是哪天的，所以发了新的桌面端、安卓包或命令行以后要重新部署一次官网。首页写明平台的下载键指到 `/download?get=mac|android|win`，一到就开始下；Windows 的桌面端要两种芯片的 `Imbo-windows-*.exe` 都在最新发布里，才露出那颗键、改掉全站「只有命令行」的说法、把三步换成 Windows 的，没有时按 `win` 只到下载页；看有桌面端的样子，用 `IMBO_RELEASES` 指一份假发布再构建；安卓 App 里的「去下载」也打开 `/download?get=android`（中文加 `/zh`），这个地址和做法要留着。
 - 接入说明 `/docs/jobs`：正文只有 `src/docs/jobs.{en,zh}.md` 两份，网页和给 agent 读的 `/docs/jobs.md` 都从它出。中英标题一一对应，中文的锚点用英文的；连着的 sh、js、python 三块在网页上合成一组。改了代码要真跑一遍：`scripts/try-docs.py`。改了内容把开头的 `updated` 换成当天。
+- 使用指南 `/docs/`：有哪些页、怎么分组在 `src/config/guide.ts`，正文在 `src/docs/guide/<页>.{en,zh}.md`，目录名、总览页的字在 `src/copy/guide.ts`。加一页：在 `guide.ts` 登记、写中英两份（标题数和层级要一样）、把网址补进 `scripts/smoke.mjs`；目录、上一页下一页、sitemap、llms.txt 自己会有。图写成 `![替代文字](shot:名字 "图注")`，文件是 `src/assets/guide/<名字>-<en|zh>[-dark].webp` 加同名 `.avif`，有同名 `.mp4` 的就是录像，点了才放。截图里的数据是演示数据，界面改了要重拍。
 - `public/_redirects` 把 `/install` 跳到 GitHub 最新 release 的 `install.sh`，安装命令 `curl -fsSL https://imbo.dev/install | sh` 靠它；`/install.ps1` 跳到同一次发布的 `install.ps1`，Windows 的 `irm https://imbo.dev/install.ps1 | iex` 靠它。改页面时都保留。
 
 部署在 Cloudflare Pages 项目 `imbo`，发布、回滚、排障见 `docs/DEPLOY.md`（入口 `site/deploy.sh`）。

@@ -3,6 +3,8 @@ import { release } from "../config/release";
 import { live, type Tool } from "../config/tools";
 import { download } from "../copy/download";
 import { en } from "../copy/en";
+import { slugs } from "../config/guide";
+import { front } from "../lib/guide";
 
 const names = (is: (t: Tool) => unknown) => live.filter(is).map((t) => t.name).join(", ");
 
@@ -38,6 +40,11 @@ ${en.ask.items.map(([q, a]) => `- ${q} ${a}`).join("\n").replaceAll("\u00a0", " 
 - [Pricing](https://imbo.dev/#pricing)
 - [FAQ](https://imbo.dev/#faq)
 - [简体中文](https://imbo.dev/zh/)
+
+## Guide
+
+${slugs.map((s) => `- [${front(s, "en").title}](https://imbo.dev/docs/${s}): ${front(s, "en").description}`).join("\n")}
+- [简体中文](https://imbo.dev/zh/docs/)
 
 ## Jobs API
 

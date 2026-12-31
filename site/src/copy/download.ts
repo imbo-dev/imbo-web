@@ -8,7 +8,7 @@ export interface Cap { name: string; need: string; go: string; sr: string; about
 
 const en = {
   path: "/download",
-  tab: "Download Imbo — Apps and CLI",
+  tab: "Download Imbo for Mac, Windows, iPhone, Android and Linux",
   share: "Get Imbo for desktop and mobile",
   description: `Get free apps for Mac, iPhone and Android or the CLI for macOS and Linux. The Windows preview includes ${release.win ? "the app and CLI" : "only the CLI"}.`,
   title: ["Download", "Imbo"],
@@ -54,6 +54,7 @@ const en = {
     },
     sign: { name: "Sign in", text: "Enter the 6-digit email code or scan with Imbo.", alt: "Email verification on desktop." },
     tools: { name: "Connect tools", text: "Connect detected tools, including those in Claude and ChatGPT, to see sessions.", alt: "Connected tools and session counts." },
+    guide: "Step-by-step guide",
     more: "Use one email across devices. CLI setup includes sign-in and tool selection.",
     /** 字和命令一段隔一段 */
     again: ["Updates preserve sign-in. CLI users run ", "imbo update", ", then on Linux ", "imbo setup", ". Restart sessions."],
@@ -63,7 +64,7 @@ const en = {
 
 const zh: typeof en = {
   path: "/zh/download",
-  tab: "下载 Imbo｜客户端和命令行",
+  tab: "下载 Imbo｜Mac、Windows、iPhone、安卓和 Linux",
   share: "下载 Imbo 电脑端和手机端",
   description: `免费下载 Mac、iPhone 和安卓版 Imbo。macOS 和 Linux 可用命令行。Windows 预览版${release.win ? "提供桌面端和命令行" : "仅提供命令行"}。`,
   title: ["下载", "Imbo"],
@@ -107,6 +108,7 @@ const zh: typeof en = {
     },
     sign: { name: "登录", text: "用邮箱 6 位码或 Imbo 扫码。", alt: "桌面端邮箱验证。" },
     tools: { name: "接入", text: "接入后显示会话，含 Claude、ChatGPT 内置工具。", alt: "已接入的工具与会话数。" },
+    guide: "图文安装指南",
     more: "手机用同一邮箱。CLI 引导登录和接入。",
     again: ["覆盖安装免重登。CLI 运行 ", "imbo update", "（Linux 还需 ", "imbo setup", "），再重启会话。"],
     server: ["Linux 上运行 ", "sudo loginctl enable-linger $USER", " 一次，否则注销约 10 秒后离线。"],
