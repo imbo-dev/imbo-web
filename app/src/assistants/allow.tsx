@@ -6,7 +6,7 @@ import { ApiError, messageOf } from "@/data/layer"
 import { answerGrant, grantOf, saidTo, signOut } from "@/data/store"
 import { t, type Key as Text } from "@/i18n"
 import { Failed, Key, Oops, Swap, useTry, YesNo } from "@/ui/bits"
-import { Avatar } from "@/ui/faces"
+import { Avatar, Mark } from "@/ui/faces"
 import { I } from "@/ui/icons"
 import type { View } from "@/ui/props"
 import { attempt, copy, useUi } from "@/ui/state"
@@ -50,9 +50,7 @@ function Ask({ me, home, cold, answer }: { me: Account; home: Home; cold: boolea
   return (
     <div className="w-card">
       <span className="pr-how">
-        <span className="tile is-mate">
-          <img src={home.web?.site ?? home.mark} alt={home.app} />
-        </span>
+        <span className="tile is-mate">{home.web ? <img src={home.web.site} alt={home.app} /> : <Mark home={home} />}</span>
         <I of={ArrowRight} size={18} />
         <img className="app-i" src={imbo} alt="Imbo" />
       </span>
