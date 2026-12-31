@@ -548,7 +548,7 @@ const SCENES: Record<string, Scene> = {
   "dot-duet-half": among((w) => half(w, "claude-duet", 3, "14:07")),
   "dot-trio": among(says.trio),
   "dot-trio-set": { path: "/settings/assistants", before: says.trio },
-  "dot-trio-find": looking("助理"),
+  "dot-trio-find": { ...looking(""), after: () => setUi({ palette: t("Assistants") }) },
   "dot-set": { path: "/settings/assistants" },
   "dot-set-on": { path: "/settings/assistants", before: (w) => (dot(w), dot2(w)) },
   "dot-tie-none": tying("dot", 1, { sent: "none" }),

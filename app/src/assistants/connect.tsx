@@ -13,7 +13,7 @@ import { TieArt } from "./art"
 import { addressOf, bare, HOMES, homeOf, type Home } from "./homes"
 import { HookFields, useHook } from "./hook"
 import { PickRows } from "./pick"
-import { connectPath, isMet, openOf, stepOf } from "./steps"
+import { connectPath, isMet, openOf, patience, stepOf } from "./steps"
 import { Words } from "./words"
 
 // Connecting an assistant (prototype/parts/9-dot-tie.js): Imbo is added where it lives, allowed on Imbo's own page, and it is told
@@ -88,7 +88,7 @@ function Steps({ s, dev, home, h }: { s: State; dev: Dev; home: Home; h?: Helper
   const [back, setBack] = useState(!!h && isMet(h))
   if (!back && a?.gone) setBack(true)
 
-  const said = id && !done ? s.ties.said[id] : undefined, late = useAfter(said, home.slow ? 3_600_000 : 180_000) && !!home.miss, wait = !!said && !late
+  const said = id && !done ? s.ties.said[id] : undefined, late = useAfter(said, patience(home)) && !!home.miss, wait = !!said && !late
   // Whether one that fell silent has its task still isn't known: it can be told anew, or what it is woken by pasted at once.
   const paste = four && at === 3 && (!!said || a?.gone === "silent"), mute = !done && hook.now === "none"
   const sent = going ? ({ by: "here" } as const) : id ? s.ties.sent[id] : undefined, here = sent?.by === "here", away = !!sent && !here

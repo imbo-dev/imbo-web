@@ -21,10 +21,12 @@ export const metOf = (s: State) => s.helpers.filter((h) => isMet(h) && homeOf(h.
 /** The one that is on its way, of several the one begun last. */
 export const halfOf = (s: State) => s.helpers.findLast((h) => isHalf(h) && !isMet(h) && homeOf(h.tool))
 
+/** How long after its words were copied it is late. */
+export const patience = (home: Home) => (home.slow ? 3_600_000 : 180_000)
 /** What is left to do before one that is on its way is connected. */
 export function noteOf(s: State, h: Helper) {
-  const home = homeOf(h.tool)!, at = stepOf(home, h)
-  return home.slow && at === 3 && s.ties.said[h.id] ? t("Waiting for its first check") : t("{n} to go", { n: home.steps + 1 - at })
+  const home = homeOf(h.tool)!, at = stepOf(home, h), said = s.ties.said[h.id]
+  return home.slow && at === 3 && said && Date.now() < Date.parse(said) + patience(home) ? t("Waiting for its first check") : t("{n} to go", { n: home.steps + 1 - at })
 }
 /** The one of it to go on with rather than begin another: on its way, else disconnected. */
 export function openOf(s: State, home: Home) {
