@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react"
+import { useEffect, useRef, useState, type ReactNode } from "react"
 import { ArrowRight, Check, CircleCheck, CircleSlash, Clock, Copy, Eye, MessageCircle, ShieldCheck, TriangleAlert } from "lucide-react"
 import imbo from "@/brand/logo/imbo-app-icon-rounded.svg"
 import type { Account, Grant } from "@/data/contract"
@@ -23,6 +23,8 @@ const CAN: [typeof Eye, Text, Text?][] = [
   [MessageCircle, "Message your sessions and reply to you in Imbo", "What you and your sessions say to it goes to {name}."],
   [ShieldCheck, "Can't see chats or channels, or approve anything for you"],
 ]
+/** What the way back carries is good for one time: it is set out on once, and again only by who is still here after this. */
+const AGAIN = 10_000
 /** Where it says to go on to, unless that is no site: over http only on this very computer, where Grok Bot waits for it. */
 function goodUrl(to: string) {
   try {
@@ -88,14 +90,18 @@ function Ask({ me, home, cold, answer }: { me: Account; home: Home; cold: boolea
 
 /** Once it is answered: on to where its site waits for that. `late`: it was allowed, but never came for what it was given. */
 function Answered({ home, to, its, yes, late }: { home: Home; to: string; its?: string; yes: boolean; late: boolean }) {
-  const copied = useUi().copied === "allow", url = goodUrl(to), name = home.app
-  const go = () => url && location.assign(url)
+  const copied = useUi().copied === "allow", url = goodUrl(to), name = home.app, held = useRef(0)
+  const go = (after = 0) => {
+    if (!url || performance.now() < held.current) return
+    held.current = performance.now() + AGAIN
+    setTimeout(() => location.assign(url), after)
+  }
   if (!yes || late)
     return (
       <Card icon={yes ? Clock : CircleSlash} no title={yes ? t("Didn't finish connecting") : t("Not connected")}>
         <p>{yes ? t("You didn't return to {name} within 5 minutes. Please add Imbo again.", { name }) : t("{name} can't access your Imbo.", { name })}</p>
         {url && (
-          <Key look={yes ? undefined : "plain"} cls="is-lg" onClick={go}>
+          <Key look={yes ? undefined : "plain"} cls="is-lg" onClick={() => go()}>
             {t("Go to {name}", { name })}
           </Key>
         )}
@@ -122,7 +128,7 @@ function Answered({ home, to, its, yes, late }: { home: Home; to: string; its?: 
         disabled={!url}
         onClick={async () => {
           if ((await copy("allow", t(home.word))) && its) saidTo(its)
-          setTimeout(go, 800)
+          go(800)
         }}
       >
         <Swap k={copied ? "copied" : ""} cls="w-lab">
