@@ -1418,7 +1418,6 @@ export const zh = {
   "In ChatGPT · Replies in about a minute": "ChatGPT 中的助理 · 一分钟左右回复",
   "From Grok · Replies in about 20 seconds": "Grok 的助理 · 20 秒左右回复",
   "From Claude · Checks once an hour": "Claude 的助理 · 每小时查看一次",
-  "Connected. You can add another": "已连接，可以再连一个",
   "Chat in Imbo. They can ask your sessions for you.": "在 Imbo 中和它们对话，它们也能替你问会话。",
   "Only you can find them and talk to them": "只有你能和它们说话，别人找不到它们",
   "{n} to go": "还差 {n} 步",

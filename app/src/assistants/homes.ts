@@ -88,7 +88,7 @@ export const HOMES: Home[] = [
     link: "Connect Grok Bot",
     what: "Your assistant from Grok",
     pace: "From Grok · Replies in about 20 seconds",
-    more: "Connected. You can add another",
+    more: "Connected. Add another with a different account",
     sub: "Grok · Cloud",
     add: "Connect apps › Add a custom connector › Remote HTTPS, then paste {url}",
     tell: "Send to Grok Bot",
