@@ -5,9 +5,9 @@ import { test } from "node:test"
 
 const { plainlyAnswers } = await import("../src/assistants/answers.ts")
 
-const DOT = { id: "dot", tool: "dots" }, REFUND = { id: "refund", tool: "claude-code" }, CANARY = { id: "canary", tool: "codex" }, ME = { id: "inbox-me", tool: "terminal" }
-/** `[from, to, what it answers]`, numbered from 1; what it answers is a number or a whole quote. */
-const talk = (...l) => l.map(([from, to, re], i) => ({ id: i + 1, from: { account_id: 1, agent: from === ME ? undefined : from }, from_me: from === ME, to, body: "", quote: typeof re === "number" ? { id: re, from_name: "阿原", preview: "…" } : re }))
+const DOT = { id: "dot", tool: "dots" }, REFUND = { id: "refund", tool: "claude-code" }, CANARY = { id: "canary", tool: "codex" }, ME = { id: "inbox-me", tool: "terminal" }, SHELL = { id: "shell", tool: "terminal" }
+/** `[from, to, what it answers]`, numbered from 1; what it answers is a number or a whole quote. From SHELL: I, out of a terminal. */
+const talk = (...l) => l.map(([from, to, re], i) => ({ id: i + 1, from: { account_id: 1, agent: from === ME ? undefined : from }, from_me: from === ME || from === SHELL, to, body: "", quote: typeof re === "number" ? { id: re, from_name: "阿原", preview: "…" } : re }))
 const plain = (all, id) => plainlyAnswers(all.find((m) => m.id === id), all)
 
 test("right under what it answers", () => {
@@ -38,6 +38,12 @@ test("the last of two I sent", () => {
 test("three I sent, answered one by one", () => {
   const all = talk([ME, DOT], [ME, DOT], [ME, DOT], [DOT, ME, 1], [DOT, ME, 2], [DOT, ME, 3])
   for (const id of [4, 5, 6]) assert.ok(!plain(all, id), `answer ${id - 3}`)
+})
+test("one I sent on a page, one out of a terminal, either answered", () => {
+  const all = talk([ME, DOT], [SHELL, DOT], [DOT, ME, 1], [DOT, ME, 2])
+  assert.ok(!plain(all, 3) && !plain(all, 4))
+  assert.ok(!plain(talk([SHELL, DOT], [ME, DOT], [DOT, ME, 1]), 3))
+  assert.ok(plain(talk([SHELL, DOT], [DOT, ME, 1]), 2), "right under it")
 })
 test("two it asked the same session, the first answered", () => {
   const all = talk([DOT, REFUND], [DOT, REFUND], [REFUND, DOT, 1])

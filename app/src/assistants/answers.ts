@@ -1,6 +1,7 @@
 import type { Message } from "@/data/contract"
 
-const by = (m: Message) => m.from.agent?.id
+/** I am one, on a page or out of a terminal. */
+const by = (m: Message) => (m.from_me ? undefined : m.from.agent?.id)
 const to = (m: Message) => (m.to?.tool === "terminal" ? undefined : m.to?.id)
 
 /**
