@@ -1186,7 +1186,6 @@ export const zh = {
   "{n}|programs": "{n} 个",
   "{n}|computers": "{n} 台",
   "1|computers": "1 台",
-  "Disconnected|programs": "未连接",
   "Command approval|list": "命令待审批",
   "Review 1 file edit|list": "修改 1 个文件待批",
   "Review {n} file edits|list": "修改 {n} 个文件待批",

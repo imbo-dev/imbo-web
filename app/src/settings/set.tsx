@@ -271,7 +271,7 @@ function Front({ s, u }: View) {
   const me = s.account!, waits = questionsTotal(s), n = dataOf(s.devices)?.length, known = s.agents.status === "ready", mates = metOf(s).length, half = halfOf(s)
   const rows: [Part, typeof Bell, ReactNode][] = [
     ["computers", Laptop, n !== undefined && <small>{n === 1 ? t("1|computers") : t("{n}|computers", { n })}</small>],
-    ["programs", AppWindow, waits ? <small className="is-link">{waits === 1 ? t("1 pending") : t("{n} pending", { n: waits })}</small> : <small>{s.programs.length ? t("{n}|programs", { n: s.programs.length }) : t("Disconnected|programs")}</small>],
+    ["programs", AppWindow, waits ? <small className="is-link">{waits === 1 ? t("1 pending") : t("{n} pending", { n: waits })}</small> : <small>{s.programs.length ? t("{n}|programs", { n: s.programs.length }) : t("Not connected")}</small>],
     ["assistants", ConciergeBell, known && <small key="mates">{mates ? t("{n}|assistants", { n: mates }) : half ? noteOf(s, half) : t("Not connected")}</small>],
     ["alerts", Bell, null],
     ["look", SunMoon, <small key="look">{LOOKS[u.look]()}</small>],
