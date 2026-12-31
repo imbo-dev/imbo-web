@@ -86,7 +86,8 @@ export function HelperFoot({ h, is, last }: { h: Helper; is?: Sent; last: boolea
         </Key>
       </div>
     )
-  if (is === "typing" && !last) return (
+  if (is === "typing" && !last)
+    return (
       <div key="works" className="working" data-flip="">
         <Dots />
       </div>
