@@ -13,7 +13,7 @@
 /* 授权页：一张卡片，窗口高就放在正中，矮了从头往下滚 */
 .w-page { height: 100%; overflow-y: auto; scrollbar-width: none; } .w-page > .swap { min-height: 100%; } .wide .w-page > .swap { align-content: center; }
 .w-card { box-sizing: border-box; display: grid; justify-items: center; gap: 16px; width: 400px; max-width: 100%; margin: 0 auto; padding: 40px 0 32px; text-align: center; font-size: var(--t-body); line-height: 1.6; } .phone .w-card { padding: calc(80px + var(--roof)) 24px calc(24px + var(--low)); }
-.w-card h1 { font-size: 20px; font-weight: 700; line-height: 28px; text-wrap: balance; } .w-card p { text-wrap: balance; }
+.w-card h1 { font-size: 20px; font-weight: 700; line-height: 28px; text-wrap: balance; } .w-card p, .w-line { text-wrap: balance; } .w-line { display: block; }
 .w-card .pr-how { margin: 0; } .w-card .pr-how > .tile { --size: 48px; } .w-card .pr-how > .tile > img { width: 66%; height: 66%; object-fit: contain; } .w-card .pr-how > .app-i { width: 48px; height: 48px; }
 .w-me { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0 8px; max-width: 100%; color: var(--semantic-color-text-secondary); } .w-me > span:not(.avatar) { min-width: 0; overflow-wrap: anywhere; } .w-me .link { align-self: center; } .w-me + ul { margin-top: 8px; }
 .w-card ul { justify-self: stretch; display: grid; gap: 16px; list-style: none; text-align: left; } .w-card li { display: flex; gap: 12px; } .w-card li svg { flex: none; margin-top: 1px; color: var(--semantic-color-icon-muted); } .w-card li b { font-weight: 400; white-space: normal; } .w-card li small { white-space: normal; font-size: var(--t-sub); color: var(--semantic-color-text-tertiary); }

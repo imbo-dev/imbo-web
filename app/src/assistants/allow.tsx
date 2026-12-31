@@ -103,7 +103,15 @@ function Answered({ home, to, its, yes, late }: { home: Home; to: string; its?: 
     )
   return (
     <Card icon={CircleCheck} title={home.steps === 3 ? t("Allowed. One step left.") : t("Allowed. Two steps left.")}>
-      <p>{t(home.after)}</p>
+      <p>
+        {t(home.after)
+          .match(/[^。.]+[。.]/g)!
+          .map((x) => (
+            <span key={x} className="w-line">
+              {x.trim()}
+            </span>
+          ))}
+      </p>
       <div className="well is-field pr-cmd">
         <span className="is-text">
           <Words home={home} />
