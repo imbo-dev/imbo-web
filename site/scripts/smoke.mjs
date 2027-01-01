@@ -11,7 +11,7 @@ async function get(url, init = {}) {
 }
 const all = (list, f) => Promise.all(list.map(f));
 
-const pages = ["/", "/zh/", "/download", "/zh/download", "/docs/jobs", "/zh/docs/jobs", "/privacy", "/terms", ...["", "install", "first-message", "ask-a-teammate", "approve-from-phone", "start-from-phone", "channels", "topics", "troubleshooting"].flatMap((s) => [`/docs/${s}`, `/zh/docs/${s}`])], html = {};
+const pages = ["/", "/zh/", "/download", "/zh/download", "/docs/jobs", "/zh/docs/jobs", "/privacy", "/terms", ...["", "install", "first-message", "ask-a-teammate", "approve-from-phone", "start-from-phone", "channels", "topics", "connect-dot", "connect-grok-bot", "connect-duet", "troubleshooting"].flatMap((s) => [`/docs/${s}`, `/zh/docs/${s}`])], html = {};
 for (const [p, r] of await all(pages, async (p) => [p, await get(p)])) {
   html[p] = r.body; say(r.is === 200 && r.body.includes('<meta property="og:site_name" content="Imbo"') && r.body.includes(`<link rel="canonical" href="https://imbo.dev${p}"`), p, r.is);
 }

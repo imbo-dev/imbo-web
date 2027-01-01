@@ -3,6 +3,7 @@
 export const guide = [
   { id: "start", pages: ["install", "first-message"] },
   { id: "daily", pages: ["ask-a-teammate", "approve-from-phone", "start-from-phone", "channels", "topics"] },
+  { id: "assistants", pages: ["connect-dot", "connect-grok-bot", "connect-duet"] },
   { id: "help", pages: ["troubleshooting"] },
 ] as const;
 
